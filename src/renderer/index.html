@@ -620,9 +620,9 @@
             <div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">UI scale</span>
-                <span class="setting-value" id="settings-val-scale">100%</span>
+                <span class="setting-value" id="settings-val-scale">105%</span>
               </div>
-              <input type="range" class="pill-range" id="settings-slider-scale" min="80" max="130" step="5" value="100">
+              <input type="range" class="pill-range" id="settings-slider-scale" min="80" max="130" step="5" value="105">
               <div class="setting-hints"><span>Compact</span><span>Default</span><span>Large</span></div>
             </div>
 
@@ -715,6 +715,16 @@
               </div>
             </div>
 
+            <div class="setting-item" id="setting-show-yt-platform">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Show YouTube platform</span>
+                  <span class="setting-hint" data-i18n>Not recommended: regular YouTube includes non-music videos and loads slower than YouTube Music</span>
+                </div>
+                <button class="effect-switch-btn" id="btn-show-yt-platform" type="button"><span class="thumb"></span></button>
+              </div>
+            </div>
+
             <div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -748,11 +758,11 @@
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <span class="setting-name">Interface opacity</span>
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <span class="setting-value" id="val-ui-alpha">20%</span>
+                  <span class="setting-value" id="val-ui-alpha">100%</span>
                   <button class="btn-outline-pill" id="btn-reset-ui-alpha" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));">Reset</button>
                 </div>
               </div>
-              <input type="range" class="pill-range" id="slider-ui-alpha" min="20" max="100" step="1" value="20">
+              <input type="range" class="pill-range" id="slider-ui-alpha" min="20" max="100" step="1" value="100">
               <div class="setting-hints"><span>20%</span><span>Default</span><span>100%</span></div>
             </div>
 
@@ -781,7 +791,7 @@
             <div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Show wave visualizer in bottom bar</span>
-                <button class="effect-switch-btn active" id="btn-bar-wave"><span class="thumb"></span></button>
+                <button class="effect-switch-btn" id="btn-bar-wave"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -1121,7 +1131,7 @@
                   <span class="setting-name">Track banners</span>
                   <span class="setting-hint" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show artwork backdrop banner for currently playing track</span>
                 </div>
-                <button class="effect-switch-btn active" data-adv="track_banners" id="btn-toggle-track-banners"><span class="thumb"></span></button>
+                <button class="effect-switch-btn" data-adv="track_banners" id="btn-toggle-track-banners"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -1218,7 +1228,7 @@
                   <span class="setting-name">Cover background</span>
                   <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Uses a blurred version of the current cover as the background</span>
                 </div>
-                <button class="effect-switch-btn active" data-adv="cover_bg"><span class="thumb"></span></button>
+                <button class="effect-switch-btn" data-adv="cover_bg"><span class="thumb"></span></button>
               </div>
             </div>
 

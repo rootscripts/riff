@@ -1448,62 +1448,115 @@ function runGUI() {
         return { success: true, loggedIn: true };
       }
 
+      const CLEAN_LOGIN_UA = process.platform === 'darwin'
+        ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        : process.platform === 'win32'
+        ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+      async function openYoutubeSignInWindow() {
+        if (!fs.existsSync(YT_LOGOUT_FLAG)) {
+          const imported = await exportYoutubeCookiesToDisk().catch(() => false);
+          if (imported && hasValidYtCookiesFile()) {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('youtube-playback-auth', { success: true, loggedIn: true });
+            }
+            return { success: true, loggedIn: true };
+          }
+        }
+
+        if (youtubePlaybackWindow && !youtubePlaybackWindow.isDestroyed()) {
+          youtubePlaybackWindow.show();
+          youtubePlaybackWindow.focus();
+          return new Promise((resolve) => {
+            youtubePlaybackWindow.once('closed', () => {
+              resolve({ success: hasValidYtCookiesFile(), loggedIn: hasValidYtCookiesFile() });
+            });
+          });
+        }
+
+        const googleSession = session.fromPartition('persist:riff-google');
+        googleSession.setUserAgent(CLEAN_LOGIN_UA);
+
+        return new Promise((resolve) => {
+          const loginWindow = new BrowserWindow({
+            width: 960,
+            height: 720,
+            title: 'Sign in to YouTube Music',
+            autoHideMenuBar: true,
+            parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+            webPreferences: {
+              session: googleSession,
+              nodeIntegration: false,
+              contextIsolation: true,
+              sandbox: true
+            }
+          });
+          youtubePlaybackWindow = loginWindow;
+          loginWindow.webContents.setUserAgent(CLEAN_LOGIN_UA);
+
+          let pollTimer = null;
+          let settled = false;
+          const finishAuth = async () => {
+            if (settled) return;
+            settled = true;
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            const result = await saveYoutubePlaybackCookies().catch(error => ({
+              success: false,
+              loggedIn: false,
+              error: error && error.message ? error.message : 'Could not save the YouTube session.'
+            }));
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('youtube-playback-auth', result);
+            }
+            resolve(result);
+          };
+
+          pollTimer = setInterval(async () => {
+            if (!loginWindow || loginWindow.isDestroyed()) {
+              clearInterval(pollTimer);
+              return;
+            }
+            try {
+              const cookies = await googleSession.cookies.get({});
+              const hasAuth = cookies.some(c =>
+                ['SAPISID', '__Secure-3PAPISID', '__Secure-1PAPISID', 'LOGIN_INFO'].includes(c.name) &&
+                String(c.domain || '').includes('youtube.com')
+              );
+              if (hasAuth) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                await finishAuth();
+                if (!loginWindow.isDestroyed()) loginWindow.close();
+              }
+            } catch (_) {}
+          }, 1200);
+
+          loginWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
+            if (isYoutubeAuthUrl(targetUrl)) return { action: 'allow' };
+            shell.openExternal(targetUrl);
+            return { action: 'deny' };
+          });
+
+          loginWindow.once('closed', async () => {
+            if (youtubePlaybackWindow === loginWindow) youtubePlaybackWindow = null;
+            await finishAuth();
+          });
+
+          loginWindow.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fmusic.youtube.com%2F').then(() => {
+            if (!loginWindow.isDestroyed()) loginWindow.show();
+          }).catch(() => {
+            if (!loginWindow.isDestroyed()) loginWindow.loadURL('https://music.youtube.com/').catch(() => {});
+          });
+        });
+      }
+
       ipcMain.handle('youtube-playback-status', () => ({
         loggedIn: hasValidYtCookiesFile()
       }));
 
       ipcMain.handle('youtube-playback-login', async () => {
-        if (youtubePlaybackWindow && !youtubePlaybackWindow.isDestroyed()) {
-          youtubePlaybackWindow.show();
-          youtubePlaybackWindow.focus();
-          return { success: true };
-        }
-
-        const googleSession = session.fromPartition('persist:riff-google');
-        const loginWindow = new BrowserWindow({
-          width: 1000,
-          height: 760,
-          title: 'Sign in to YouTube',
-          autoHideMenuBar: true,
-          parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
-          webPreferences: {
-            session: googleSession,
-            nodeIntegration: false,
-            contextIsolation: true,
-            sandbox: true
-          }
-        });
-        youtubePlaybackWindow = loginWindow;
-        loginWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
-          if (isYoutubeAuthUrl(targetUrl)) return { action: 'allow' };
-          shell.openExternal(targetUrl);
-          return { action: 'deny' };
-        });
-        loginWindow.webContents.on('will-navigate', (event, targetUrl) => {
-          if (!isYoutubeAuthUrl(targetUrl)) {
-            event.preventDefault();
-            shell.openExternal(targetUrl);
-          }
-        });
-        loginWindow.once('closed', async () => {
-          if (youtubePlaybackWindow === loginWindow) youtubePlaybackWindow = null;
-          const result = await saveYoutubePlaybackCookies().catch(error => ({
-            success: false,
-            error: error && error.message ? error.message : 'Could not save the YouTube session.'
-          }));
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('youtube-playback-auth', result);
-          }
-        });
-
-        try {
-          await loginWindow.loadURL('https://music.youtube.com/');
-          loginWindow.show();
-          return { success: true };
-        } catch (error) {
-          if (!loginWindow.isDestroyed()) loginWindow.destroy();
-          return { success: false, error: error && error.message ? error.message : 'Could not open YouTube sign-in.' };
-        }
+        return await openYoutubeSignInWindow();
       });
 
       ipcMain.handle('youtube-playback-logout', async () => {
@@ -1746,12 +1799,12 @@ function runGUI() {
       }
 
       ipcMain.handle('google-auth-status', async () => {
-        try {
-          const auth = readGoogleOAuthData();
-          return { loggedIn: !!(auth && auth.refreshToken) };
-        } catch (e) {
-          return { loggedIn: false, error: e && e.message ? e.message : 'Google sign-in status unavailable' };
+        const hasCookies = hasValidYtCookiesFile();
+        if (hasCookies) {
+          await importYoutubeCookiesToSession().catch(() => {});
+          return { loggedIn: true };
         }
+        return { loggedIn: false };
       });
 
       ipcMain.handle('google-logout', async () => {
@@ -1790,12 +1843,7 @@ function runGUI() {
       });
 
       ipcMain.handle('google-login', async () => {
-        try {
-          await startGoogleOAuthLogin();
-          return { success: true, loggedIn: true };
-        } catch (e) {
-          return { success: false, loggedIn: false, error: e && e.message ? e.message : 'Google sign-in failed' };
-        }
+        return await openYoutubeSignInWindow();
       });
 
       ipcMain.handle('google-import-library', async (event, opts) => {
@@ -1803,23 +1851,19 @@ function runGUI() {
         const doLikes = !opts || opts.doLikes !== false;
         const doPlaylists = !opts || opts.doPlaylists !== false;
 
-        if (platform === 'youtube') {
-          try {
-            const accessToken = await getGoogleAccessToken();
-            return {
-              success: true,
-              ...await fetchYouTubeLibrary(accessToken, { platform, doLikes, doPlaylists })
-            };
-          } catch (e) {
-            return { success: false, error: e && e.message ? e.message : 'Failed to fetch YouTube library' };
-          }
+        if (hasValidYtCookiesFile()) {
+          await importYoutubeCookiesToSession().catch(() => {});
         }
 
         const s = session.fromPartition('persist:riff-google');
-        const cookies = await s.cookies.get({ name: 'SAPISID' });
-        const sapisidCookie = Array.isArray(cookies) ? cookies.find(c => c && c.value) : null;
+        const cookies = await s.cookies.get({});
+        const sapisidCookie = Array.isArray(cookies) ? (
+          cookies.find(c => c && c.name === 'SAPISID' && c.value) ||
+          cookies.find(c => c && c.name === '__Secure-3PAPISID' && c.value) ||
+          cookies.find(c => c && c.name === '__Secure-1PAPISID' && c.value)
+        ) : null;
         if (!sapisidCookie) {
-          return { success: false, error: 'YouTube Music import still requires an active YouTube Music browser session.' };
+          return { success: false, error: 'YouTube import requires an active YouTube browser session.' };
         }
         const sapisid = sapisidCookie.value;
 

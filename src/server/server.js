@@ -82,6 +82,26 @@ const { getSystemAudioOutputInfo } = require('../shared/audio-output');
 
 let serverActiveProxy = '';
 
+function checkProxyAlive(proxyUrl, timeoutMs = 1200) {
+  return new Promise((resolve) => {
+    if (!proxyUrl) return resolve(false);
+    try {
+      const u = new URL(proxyUrl.includes('://') ? proxyUrl : ('socks5://' + proxyUrl));
+      const port = parseInt(u.port, 10);
+      const host = u.hostname || '127.0.0.1';
+      if (!port) return resolve(false);
+      const sock = net.connect({ host, port, timeout: timeoutMs });
+      let done = false;
+      const finish = (ok) => { if (done) return; done = true; try { sock.destroy(); } catch (_) {} resolve(ok); };
+      sock.on('connect', () => finish(true));
+      sock.on('timeout', () => finish(false));
+      sock.on('error', () => finish(false));
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
 const _nativeFetch = typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
 function riffFetch(...args) {
   if (serverActiveProxy && typeof global.riffSessionFetch === 'function') {
@@ -577,9 +597,10 @@ function normalizeSoundCloudUrl(rawUrl) {
 
 function extractYtIdFromAny(urlOrId) {
   const s = String(urlOrId || '').trim();
+  if (!s || /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-)/i.test(s)) return '';
   if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
   const m = s.match(/(?:v=|youtu\.be\/|\/embed\/|\/v\/)([a-zA-Z0-9_-]{11})/);
-  return m ? m[1] : '';
+  return (m && !/^(cand_|dz_|it_|sp_|ym_)/i.test(m[1])) ? m[1] : '';
 }
 
 function evictStreamCache(rawUrl) {
@@ -1906,7 +1927,7 @@ async function prefetchTrack(trackUrl, trackId, platform) {
   try {
     if (platform === 'soundcloud' || (trackUrl && trackUrl.includes('soundcloud.com'))) {
       streamUrl = await fetchDirectSoundCloudStreamServer(trackUrl || cleanId, '');
-    } else if (cleanId && /^[a-zA-Z0-9_-]{11}$/.test(cleanId)) {
+    } else if (cleanId && extractYtIdFromAny(cleanId)) {
       streamUrl = await fetchDirectYoutubeStreamServer(cleanId, quality);
     }
     if (streamUrl) {
@@ -1947,6 +1968,23 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
   const body = JSON.stringify(reqBody);
 
   return new Promise((resolve, reject) => {
+    const doSessionFallback = () => {
+      if (typeof global.riffSessionFetch === 'function') {
+        return global.riffSessionFetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Origin': 'https://music.youtube.com',
+            'Referer': 'https://music.youtube.com/',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          },
+          body,
+          signal: AbortSignal.timeout(7000)
+        }).then(r => r.json()).then(resolve).catch(reject);
+      }
+      return false;
+    };
+
     const req = https.request({
       hostname: 'music.youtube.com',
       path: '/youtubei/v1/search?prettyPrint=false',
@@ -1965,6 +2003,9 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
       if (res.statusCode < 200 || res.statusCode >= 300) {
         try { logger.log('warn', `ytmusic search status ${res.statusCode}`); } catch (_) {}
         res.resume();
+        if (typeof global.riffSessionFetch === 'function') {
+          return doSessionFallback();
+        }
         return reject(new Error(`ytmusic status ${res.statusCode}`));
       }
       let raw = '';
@@ -1975,6 +2016,9 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
           resolve(JSON.parse(raw));
         } catch (err) {
           try { logger.log('warn', `ytmusic search parse error: ${err.message}`); } catch (_) {}
+          if (typeof global.riffSessionFetch === 'function') {
+            return doSessionFallback();
+          }
           reject(err);
         }
       });
@@ -1984,6 +2028,9 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
       if (attempt < 2) {
         return resolve(ytmSearchRequest(query, params, attempt + 1));
       }
+      if (typeof global.riffSessionFetch === 'function') {
+        return doSessionFallback();
+      }
       const timeoutErr = new Error('The operation was aborted due to timeout');
       try { logger.log('warn', `ytmusic search error: ${timeoutErr.message}`); } catch (_) {}
       reject(timeoutErr);
@@ -1991,6 +2038,9 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
     req.on('error', (err) => {
       if (attempt < 2 && /ECONNRESET|socket hang up|EPIPE|ETIMEDOUT/i.test(err && err.message || '')) {
         return resolve(ytmSearchRequest(query, params, attempt + 1));
+      }
+      if (typeof global.riffSessionFetch === 'function') {
+        return doSessionFallback();
       }
       try { logger.log('warn', `ytmusic search error: ${err.message}`); } catch (_) {}
       reject(err);
@@ -2182,6 +2232,56 @@ async function fetchSoundCloudSearch(query, limit = 20) {
   return [];
 }
 
+async function fetchMetadataSearchFallback(query, limit = 24) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  try {
+    const dzData = await httpGetJson('https://api.deezer.com/search?q=' + encodeURIComponent(q) + '&limit=' + limit, 5000);
+    if (dzData && Array.isArray(dzData.data) && dzData.data.length > 0) {
+      return dzData.data.filter(item => item && item.title).map(item => {
+        const art = stripYoutubeTopic(item.artist?.name || 'Unknown Artist');
+        const cover = item.album?.cover_xl || item.album?.cover_big || item.album?.cover_medium || '';
+        return {
+          id: 'dz_' + item.id,
+          title: item.title,
+          artist: art,
+          album: item.album?.title || '',
+          duration: Number(item.duration) || 180,
+          thumbnail: cover,
+          cover: cover,
+          url: '',
+          searchQuery: (art + ' - ' + item.title).trim(),
+          platform: 'ytmusic',
+          isExplicit: Boolean(item.explicit_lyrics || item.explicit_content_lyrics === 1)
+        };
+      });
+    }
+  } catch (_) {}
+  try {
+    const itData = await httpGetJson('https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&entity=song&limit=' + limit, 5000);
+    if (itData && Array.isArray(itData.results) && itData.results.length > 0) {
+      return itData.results.filter(item => item && item.trackName).map(item => {
+        const art = item.artistName || 'Unknown Artist';
+        const cover = (item.artworkUrl100 || '').replace('100x100', '600x600');
+        return {
+          id: 'it_' + item.trackId,
+          title: item.trackName,
+          artist: art,
+          album: item.collectionName || '',
+          duration: Math.round((item.trackTimeMillis || 180000) / 1000),
+          thumbnail: cover,
+          cover: cover,
+          url: '',
+          searchQuery: (art + ' - ' + item.trackName).trim(),
+          platform: 'ytmusic',
+          isExplicit: item.trackExplicitness === 'explicit'
+        };
+      });
+    }
+  } catch (_) {}
+  return [];
+}
+
 async function ytmusicSearch(query) {
   let json;
   try {
@@ -2254,6 +2354,9 @@ async function handleSearch(req, res, query, platform = 'ytmusic', limit = 12, o
     if (platform === 'youtube') {
       pool = (await directYoutubeSearch(qStr, false, 40).catch(() => [])) || [];
       pool = cleanSearchResults(pool, qStr);
+      if (pool.length === 0) {
+        pool = await fetchMetadataSearchFallback(qStr, 30);
+      }
       searchCache.set(poolCacheKey, pool);
       setTimeout(() => { searchCache.delete(poolCacheKey); }, 300000);
       const sliced = pool.slice(0, limit);
@@ -2281,6 +2384,9 @@ async function handleSearch(req, res, query, platform = 'ytmusic', limit = 12, o
         pool = (await directYoutubeSearch(qStr, false, 40).catch(() => [])) || [];
       }
       pool = cleanSearchResults(pool, qStr);
+      if (pool.length === 0) {
+        pool = await fetchMetadataSearchFallback(qStr, 30);
+      }
       searchCache.set(poolCacheKey, pool);
       setTimeout(() => { searchCache.delete(poolCacheKey); }, 300000);
       const sliced = pool.slice(0, limit);
@@ -2315,6 +2421,9 @@ async function handleSearch(req, res, query, platform = 'ytmusic', limit = 12, o
       }
     }
     pool = cleanSearchResults(pool, qStr);
+    if ((platform === 'ytmusic' || platform === 'youtube') && pool.length === 0) {
+      pool = await fetchMetadataSearchFallback(qStr, 30);
+    }
     searchCache.set(poolCacheKey, pool);
     setTimeout(() => { searchCache.delete(poolCacheKey); }, 300000);
   }
@@ -2578,7 +2687,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   if (!cleanId && trackUrl && trackUrl.includes('v=')) {
     cleanId = cleanTrackId(trackUrl.split('v=')[1].split('&')[0]);
   }
-  const isRealYtId = /^[a-zA-Z0-9_-]{11}$/.test(cleanId) && !/^(cand_|dz_|it_|sp_|ym_)/i.test(cleanId);
+  const isRealYtId = Boolean(extractYtIdFromAny(cleanId));
   if (!isRealYtId && trackUrl && /cand_|dz_|it_|sp_|ym_/i.test(trackUrl)) {
     trackUrl = '';
   }
@@ -2658,6 +2767,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
 
   let streamUrl = null;
   let needYtAuth = false;
+  let shareWebUrl = '';
   let resolveInflight, rejectInflight;
   const inflightPromise = new Promise((res, rej) => { resolveInflight = res; rejectInflight = rej; });
   streamInfoInflight.set(cacheKey, inflightPromise);
@@ -2717,13 +2827,14 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       const vUrl = `https://www.youtube.com/watch?v=${vid}`;
       const hasCookies = fs.existsSync(YT_COOKIES_FILE);
       const clientSpecs = hasCookies
-        ? ['web,tv,ios', 'default']
-        : ['web_embedded,web,tv', 'ios'];
+        ? ['android_vr,tv,web', 'default']
+        : ['android_vr,tv,mweb', 'ios,web_embedded'];
       for (const clientSpec of clientSpecs) {
         if (s) break;
         try {
           const args = [
             '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
+            '--legacy-server-connect',
             '--js-runtimes', 'node', '--remote-components', 'ejs:github',
             '--socket-timeout', '6', '--retries', '1',
             '--extractor-args', 'youtube:player_client=' + clientSpec,
@@ -2856,7 +2967,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     }
 
 
-    let shareWebUrl = '';
+    shareWebUrl = '';
     if (forShare && (!streamUrl || streamUrl.includes('.m3u8')) && (title || artist)) {
       try {
         const rawYt = await runYtDlp([
@@ -7681,11 +7792,17 @@ const server = http.createServer(async (req, res) => {
   if (parsedUrl.pathname === '/api/proxy-config' && req.method === 'POST') {
     let body = '';
     req.on('data', chunk => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
+    req.on('end', async () => {
       const payload = safeJsonParse(body, {});
       const enabled = Boolean(payload.enabled);
       const proxyUrl = payload.proxyUrl;
-      serverActiveProxy = enabled ? String(proxyUrl || '').trim() : '';
+      const candidateProxy = enabled ? String(proxyUrl || '').trim() : '';
+      if (candidateProxy) {
+        const alive = await checkProxyAlive(candidateProxy, 1500);
+        serverActiveProxy = alive ? candidateProxy : '';
+      } else {
+        serverActiveProxy = '';
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true }));
     });

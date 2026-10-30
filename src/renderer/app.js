@@ -513,7 +513,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  const savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '100');
+  if (localStorage.getItem('riff_defaults_v44_applied') !== '1') {
+    localStorage.setItem('riff_defaults_v44_applied', '1');
+    if (!localStorage.getItem('riff_platform') || localStorage.getItem('riff_platform') === 'youtube') {
+      localStorage.setItem('riff_platform', 'ytmusic');
+    }
+    if (!localStorage.getItem('riff_ui_alpha') || localStorage.getItem('riff_ui_alpha') === '20') {
+      localStorage.setItem('riff_ui_alpha', '100');
+    }
+    if (localStorage.getItem('riff_adv_cover_bg') === null) {
+      localStorage.setItem('riff_adv_cover_bg', 'false');
+    }
+    if (localStorage.getItem('riff_adv_track_banners') === null) {
+      localStorage.setItem('riff_adv_track_banners', 'false');
+    }
+    if (localStorage.getItem('riff_bar_wave') === null) {
+      localStorage.setItem('riff_bar_wave', '0');
+    }
+    if (!localStorage.getItem('riff_theme_accent') || localStorage.getItem('riff_theme_accent') === '#6750A4') {
+      localStorage.setItem('riff_theme_accent', '#1DB954');
+      if (!localStorage.getItem('riff_theme_intensity') || localStorage.getItem('riff_theme_intensity') === '0') {
+        localStorage.setItem('riff_theme_intensity', '85');
+      }
+      if (!localStorage.getItem('riff_theme_brightness') || localStorage.getItem('riff_theme_brightness') === '0') {
+        localStorage.setItem('riff_theme_brightness', '50');
+      }
+    }
+    if (!localStorage.getItem('devsize_ui_scale') || localStorage.getItem('devsize_ui_scale') === '100') {
+      localStorage.setItem('devsize_ui_scale', '105');
+    }
+  }
+
+  const savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '105');
   applyScale(savedScale);
 
   function applyScale(scalePercent) {
@@ -731,9 +762,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     themeMode: localStorage.getItem('riff_theme_mode') || 'dark',
     paletteStyle: localStorage.getItem('riff_palette_style') || 'classic',
     meshBrightness: parseInt(localStorage.getItem('riff_mesh_brightness') || '100', 10),
-    themeAccent: localStorage.getItem('riff_theme_accent') || '#6750A4',
-    themeIntensity: parseInt(localStorage.getItem('riff_theme_intensity') || '0'),
-    themeBrightness: parseInt(localStorage.getItem('riff_theme_brightness') || '0'),
+    themeAccent: localStorage.getItem('riff_theme_accent') || '#1DB954',
+    themeIntensity: parseInt(localStorage.getItem('riff_theme_intensity') || '85'),
+    themeBrightness: parseInt(localStorage.getItem('riff_theme_brightness') || '50'),
     trEnabled: localStorage.getItem('riff_tr_enabled') === 'true',
     trLang: localStorage.getItem('riff_tr_lang') || 'en',
     lyricsTranslationLang: localStorage.getItem('riff_tr_lang') || 'en',
@@ -1515,7 +1546,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let activeCoverBgUrl = '';
 
   function setCoverBg(url) {
-    const enabled = getAdv('cover_bg', true);
+    const enabled = getAdv('cover_bg', false);
     const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
     if (!enabled || !url) {
       activeCoverBgUrl = '';
@@ -2305,7 +2336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyBannerFit(savedBannerFit);
 
   function applyUiOpacity() {
-    const rawUi = parseInt(localStorage.getItem('riff_ui_alpha') || '20', 10);
+    const rawUi = parseInt(localStorage.getItem('riff_ui_alpha') || '100', 10);
     const rawText = parseInt(localStorage.getItem('riff_text_alpha') || '100', 10);
     const uiAlpha = Math.max(20, Math.min(100, isNaN(rawUi) ? 100 : rawUi));
     const textAlpha = Math.max(1, Math.min(100, isNaN(rawText) ? 100 : rawText));
@@ -2689,14 +2720,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         el.scrubberTrack.appendChild(scrubberCanvas);
       }
       const rect = el.scrubberTrack.getBoundingClientRect();
-      const rw = rect.width || (el.scrubberTrack.clientWidth) || 300;
+      const rw = Math.max(100, rect.width || el.scrubberTrack.clientWidth || 300);
+      const rh = Math.max(18, rect.height || el.scrubberTrack.clientHeight || 28);
       cachedTrackWidth = rw;
-      cachedTrackHeight = Math.max(40, rect.height);
+      cachedTrackHeight = rh;
       hasDrawnPausedFrame = false;
       scrubberCanvas.width = Math.round(rw * dpr);
-      scrubberCanvas.height = Math.round(Math.max(40, rect.height) * dpr);
-      scrubberCanvas.style.width = '100%';
-      scrubberCanvas.style.height = '100%';
+      scrubberCanvas.height = Math.round(rh * dpr);
+      scrubberCanvas.style.width = `${rw}px`;
+      scrubberCanvas.style.height = `${rh}px`;
       const ctx = scrubberCanvas.getContext('2d');
       ctx.resetTransform();
       ctx.scale(dpr, dpr);
@@ -3019,7 +3051,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     miniCtx.fillStyle = '#ffffff';
                     miniCtx.beginPath();
-                    miniCtx.roundRect(x, y, barWidth, barHeight, 2);
+                    miniCtx.roundRect(x, y, Math.max(0, barWidth), Math.max(0, barHeight), 2);
                     miniCtx.fill();
                   }
                 }
@@ -3081,7 +3113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     tvkCtx.fillStyle = '#ffffff';
                     tvkCtx.beginPath();
-                    tvkCtx.roundRect(x, y, barWidth, barH, Math.min(barWidth / 2, 3));
+                    tvkCtx.roundRect(x, y, Math.max(0, barWidth), Math.max(0, barH), Math.max(0, Math.min(barWidth / 2, 3)));
                     tvkCtx.fill();
                   }
                 }
@@ -3113,7 +3145,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     tvkCtx.fillStyle = '#ffffff';
                     tvkCtx.beginPath();
-                    tvkCtx.roundRect(x, y, barWidth, barH, Math.min(barWidth / 2, 3));
+                    tvkCtx.roundRect(x, y, Math.max(0, barWidth), Math.max(0, barH), Math.max(0, Math.min(barWidth / 2, 3)));
                     tvkCtx.fill();
                   }
                 }
@@ -3176,7 +3208,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
                     const x = startX + i * (barW + gap);
                     barBgCtx.beginPath();
-                    barBgCtx.roundRect(x, bh - barH, barW, barH, 3);
+                    barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), 3);
                     barBgCtx.fill();
                   }
                 }
@@ -3210,7 +3242,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
                     const x = startX + i * (barW + gap);
                     barBgCtx.beginPath();
-                    barBgCtx.roundRect(x, bh - barH, barW, barH, 3);
+                    barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), 3);
                     barBgCtx.fill();
                   }
                 }
@@ -3247,7 +3279,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const sh = cachedTrackHeight || 40;
         if (!state.isTvKaraokeOpen) sCtx.clearRect(0, 0, sw, sh);
 
-        const dt = scrubLastTime === 0 ? 0.016 : Math.min((timestamp - scrubLastTime) / 1000, 0.1);
+        const dt = (scrubLastTime <= 0 || timestamp <= scrubLastTime) ? 0.016 : Math.min((timestamp - scrubLastTime) / 1000, 0.1);
         scrubLastTime = timestamp;
 
         const dur = getReliableTrackDuration();
@@ -3300,9 +3332,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
           scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
-          const curKnobW = 7.5 + (9.0 - 7.5) * scrubKnobAnim;
-          const curKnobH = 24 + (32 - 24) * scrubKnobAnim;
-          const curKnobR = Math.max(0, 3.75 + (4.5 - 3.75) * scrubKnobAnim);
+          const curKnobW = 4.5 + (6.5 - 4.5) * scrubKnobAnim;
+          const curKnobH = (document.body.classList.contains('mini') ? 14 : 18) + 4 * scrubKnobAnim;
+          const curKnobR = Math.max(0, curKnobW / 2);
 
           const padLeft = 5.5;
           const padRight = 5.5;
@@ -3313,7 +3345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const deltaX = knobCenterX - scrubPrevKnobX;
           scrubPrevKnobX = knobCenterX;
 
-          const k = (2 * Math.PI) / 42;
+          const k = (2 * Math.PI) / 28;
 
           if (isDraggingScrubber) {
             scrubPhase += deltaX * k;
@@ -3322,7 +3354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
 
           const noKnob = document.body.classList.contains('no-knob');
-          const capRadius = 9.5 / 2;
+          const capRadius = 2.0;
           const knobLeft = knobCenterX - curKnobW / 2;
           const waveStart = padLeft;
           const waveEnd = noKnob ? knobCenterX : (knobLeft - 4.5 - capRadius);
@@ -3341,7 +3373,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sCtx.save();
             sCtx.globalAlpha = 0.3;
             sCtx.beginPath();
-            sCtx.lineWidth = 11;
+            sCtx.lineWidth = 4.0;
             sCtx.lineCap = 'round';
             sCtx.strokeStyle = dimColor;
             sCtx.moveTo(bgStartX, centerY);
@@ -3352,11 +3384,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           if (waveEnd > waveStart) {
             sCtx.beginPath();
-            sCtx.lineWidth = 9.5;
+            sCtx.lineWidth = 4.0;
             sCtx.lineCap = 'round';
             sCtx.lineJoin = 'round';
             sCtx.strokeStyle = primaryColor;
 
+            const waveAmp = document.body.classList.contains('mini') ? 2.2 : 3.2;
             if (document.body.classList.contains('no-wavy')) {
               sCtx.moveTo(waveStart, centerY);
               sCtx.lineTo(waveEnd, centerY);
@@ -3365,7 +3398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               const step = 2;
               for (let x = waveStart; x <= waveEnd; x += step) {
                 const angle = scrubPhase - (waveEnd - x) * k;
-                const y = centerY + Math.sin(angle) * 5;
+                const y = centerY + Math.sin(angle) * waveAmp;
                 if (x === waveStart) {
                   sCtx.moveTo(x, y);
                 } else {
@@ -3373,7 +3406,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
               }
 
-              const finalY = centerY + Math.sin(scrubPhase) * 5;
+              const finalY = centerY + Math.sin(scrubPhase) * waveAmp;
               sCtx.lineTo(waveEnd, finalY);
               sCtx.stroke();
             }
@@ -3381,7 +3414,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           if (!noKnob) {
             sCtx.beginPath();
-            sCtx.roundRect(knobLeft, centerY - curKnobH / 2, curKnobW, curKnobH, curKnobR);
+            sCtx.roundRect(knobLeft, centerY - curKnobH / 2, Math.max(1, curKnobW), Math.max(1, curKnobH), Math.max(0, curKnobR));
             sCtx.fillStyle = primaryColor;
             sCtx.fill();
           }
@@ -3401,9 +3434,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const targetAnim = isDraggingScrubber ? 1 : 0;
             scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
             scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
-            const curKnobW = 7.5 + (9.0 - 7.5) * scrubKnobAnim;
-            const curKnobH = 22 + (28 - 22) * scrubKnobAnim;
-            const curKnobR = Math.max(0, 3.75 + (4.5 - 3.75) * scrubKnobAnim);
+            const curKnobW = 4.5 + (6.5 - 4.5) * scrubKnobAnim;
+            const curKnobH = (document.body.classList.contains('mini') ? 14 : 18) + 4 * scrubKnobAnim;
+            const curKnobR = Math.max(0, curKnobW / 2);
 
             const padLeft = 5.5;
             const padRight = 5.5;
@@ -3414,7 +3447,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const deltaX = knobCenterX - scrubPrevKnobX;
             scrubPrevKnobX = knobCenterX;
 
-            const k = (2 * Math.PI) / 42;
+            const k = (2 * Math.PI) / 28;
 
             if (isDraggingScrubber) {
               scrubPhase += deltaX * k;
@@ -3423,7 +3456,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             const noKnob = document.body.classList.contains('no-knob');
-            const capRadius = 9.5 / 2;
+            const capRadius = 2.0;
             const knobLeft = knobCenterX - curKnobW / 2;
             const waveStart = padLeft;
             const waveEnd = noKnob ? knobCenterX : (knobLeft - 4.5 - capRadius);
@@ -3436,7 +3469,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (bgStartX < bgEndX - 1) {
               tCtx.save();
               tCtx.beginPath();
-              tCtx.lineWidth = 9.5;
+              tCtx.lineWidth = 4.0;
               tCtx.lineCap = 'round';
               tCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
               tCtx.moveTo(bgStartX, centerY);
@@ -3447,11 +3480,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (waveEnd > waveStart) {
               tCtx.beginPath();
-              tCtx.lineWidth = 9.5;
+              tCtx.lineWidth = 4.0;
               tCtx.lineCap = 'round';
               tCtx.lineJoin = 'round';
               tCtx.strokeStyle = '#ffffff';
 
+              const waveAmp = document.body.classList.contains('mini') ? 2.2 : 3.2;
               if (document.body.classList.contains('no-wavy')) {
                 tCtx.moveTo(waveStart, centerY);
                 tCtx.lineTo(waveEnd, centerY);
@@ -3460,7 +3494,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const step = 2;
                 for (let x = waveStart; x <= waveEnd; x += step) {
                   const angle = scrubPhase - (waveEnd - x) * k;
-                  const y = centerY + Math.sin(angle) * 5;
+                  const y = centerY + Math.sin(angle) * waveAmp;
                   if (x === waveStart) {
                     tCtx.moveTo(x, y);
                   } else {
@@ -3468,7 +3502,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                   }
                 }
 
-                const finalY = centerY + Math.sin(scrubPhase) * 5;
+                const finalY = centerY + Math.sin(scrubPhase) * waveAmp;
                 tCtx.lineTo(waveEnd, finalY);
                 tCtx.stroke();
               }
@@ -3476,7 +3510,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (!noKnob) {
               tCtx.beginPath();
-              tCtx.roundRect(knobLeft, centerY - curKnobH / 2, curKnobW, curKnobH, curKnobR);
+              tCtx.roundRect(knobLeft, centerY - curKnobH / 2, Math.max(1, curKnobW), Math.max(1, curKnobH), Math.max(0, curKnobR));
               tCtx.fillStyle = '#ffffff';
               tCtx.fill();
             }
@@ -3484,7 +3518,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
     }
-    renderLoop(0);
+    requestAnimationFrame(renderLoop);
   }
 
   function handleVisibilityChange(visible) {
@@ -3760,7 +3794,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateRightPanelBanner(thumbUrl) {
     const banner = document.getElementById('right-panel-banner');
     if (!banner) return;
-    if (!getAdv('banners', true) || !getAdv('track_banners', true)) {
+    if (!getAdv('banners', true) || !getAdv('track_banners', false)) {
       banner.style.display = 'none';
       if (state.isTvKaraokeOpen) syncTvBanner();
       return;
@@ -13887,7 +13921,13 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
 
+  const showYtPlatform = localStorage.getItem('riff_show_yt_platform') === '1';
+  document.body.classList.toggle('show-yt-platform', showYtPlatform);
+
   function setPlatform(platform, triggerSearch = true) {
+    if (platform === 'youtube' && localStorage.getItem('riff_show_yt_platform') !== '1') {
+      platform = 'ytmusic';
+    }
     if (!['youtube', 'ytmusic', 'soundcloud'].includes(platform)) platform = 'ytmusic';
     state.platform = platform;
     localStorage.setItem('riff_platform', platform);
@@ -13958,6 +13998,24 @@ function bindCoverHoldZoom(wrapEl) {
         document.documentElement.style.setProperty('--engine-gap', '16px');
       }
     }
+  }
+
+  const btnShowYtPlatform = document.getElementById('btn-show-yt-platform');
+  if (btnShowYtPlatform) {
+    btnShowYtPlatform.classList.toggle('active', showYtPlatform);
+    btnShowYtPlatform.addEventListener('click', () => {
+      const next = !btnShowYtPlatform.classList.contains('active');
+      btnShowYtPlatform.classList.toggle('active', next);
+      localStorage.setItem('riff_show_yt_platform', next ? '1' : '0');
+      document.body.classList.toggle('show-yt-platform', next);
+      if (next) {
+        showToast('Warning: YouTube may return non-music videos and load slower than YouTube Music', 'warning', 5000);
+      } else if (state.platform === 'youtube') {
+        setPlatform('ytmusic', false);
+      }
+      updateEngineWidthVar();
+      setTimeout(updateEngineWidthVar, 350);
+    });
   }
 
   const btnCompactEngineBtns = document.getElementById('btn-compact-engine-btns');
@@ -15420,7 +15478,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   function currentUiAlpha() { return Number(document.getElementById('slider-ui-alpha').value); }
   function setUiAlphaViaSlider(v) { const s = document.getElementById('slider-ui-alpha'); if (!s) return; s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }
-  function backgroundActive() { return !!localStorage.getItem('riff_bg_url') || getAdv('cover_bg', true); }
+  function backgroundActive() { return !!localStorage.getItem('riff_bg_url') || getAdv('cover_bg', false); }
   function onBackgroundChanged(kind, enabled) {
     if (document.body.classList.contains('light') || document.body.getAttribute('data-theme') === 'light') return;
     if (!getAdv('ui_alpha_auto', true)) return;
@@ -15766,7 +15824,7 @@ function bindCoverHoldZoom(wrapEl) {
   const advButtons = document.querySelectorAll('.effect-switch-btn[data-adv]');
   advButtons.forEach(btn => {
     const key = btn.dataset.adv;
-    const defaultVal = key === 'reduce_motion' ? systemPrefersReducedMotion() : (key === 'mesh_gradient' || key === 'mesh_cover_color' || key === 'clip_fx' || key === 'intensity_bg' || key === 'hide_titlebar' || key === 'classic_sidebar') ? false : true;
+    const defaultVal = key === 'reduce_motion' ? systemPrefersReducedMotion() : (key === 'mesh_gradient' || key === 'mesh_cover_color' || key === 'clip_fx' || key === 'intensity_bg' || key === 'hide_titlebar' || key === 'classic_sidebar' || key === 'cover_bg' || key === 'track_banners') ? false : true;
     const currentVal = getAdv(key, defaultVal);
     btn.classList.toggle('active', currentVal);
 
@@ -15826,7 +15884,7 @@ function bindCoverHoldZoom(wrapEl) {
       } else if (key === 'banners' || key === 'track_banners') {
         const bannerR = document.getElementById('right-panel-banner');
         const bannerP = document.getElementById('playlist-header-banner');
-        const showR = getAdv('banners', true) && getAdv('track_banners', true);
+        const showR = getAdv('banners', true) && getAdv('track_banners', false);
         const showP = getAdv('banners', true);
         if (bannerR) {
           bannerR.style.display = showR ? '' : 'none';
@@ -16349,7 +16407,7 @@ function bindCoverHoldZoom(wrapEl) {
     applyM3Cover();
   }
   const btnBarWave = document.getElementById('btn-bar-wave');
-  const barWaveOn = localStorage.getItem('riff_bar_wave') !== '0';
+  const barWaveOn = localStorage.getItem('riff_bar_wave') === '1';
   function applyBarWave(on) {
     const vc = document.getElementById('visualizer-container');
     if (vc) {
@@ -20564,6 +20622,7 @@ function bindCoverHoldZoom(wrapEl) {
     window.electronAPI.onYoutubePlaybackAuth((result) => {
       const loggedIn = !!(result && result.success && result.loggedIn);
       updateYoutubePlaybackAuthUI(loggedIn);
+      checkGoogleAuthStatus();
       if (loggedIn) showToast('YouTube playback sign-in saved.', 'success');
       else showToast((result && result.error) || 'YouTube playback sign-in was not completed.', 'error');
     });
@@ -20765,10 +20824,11 @@ function bindCoverHoldZoom(wrapEl) {
       btnYoutubePlaybackLogin.disabled = true;
       try {
         const result = await window.electronAPI.youtubePlaybackLogin();
-        if (result && result.success) {
-          showToast('Sign in to YouTube in the opened window, then close it to save your session.', 'info');
-        } else {
-          showToast((result && result.error) || 'Could not open YouTube sign-in.', 'error');
+        if (result && result.success && result.loggedIn) {
+          updateYoutubePlaybackAuthUI(true);
+          checkGoogleAuthStatus();
+        } else if (result && !result.success && result.error) {
+          showToast(result.error, 'error');
         }
       } catch (error) {
         showToast(`Could not open YouTube sign-in: ${error.message || error}`, 'error');
@@ -20786,6 +20846,7 @@ function bindCoverHoldZoom(wrapEl) {
         const result = await window.electronAPI.youtubePlaybackLogout();
         if (result && result.success) {
           updateYoutubePlaybackAuthUI(false);
+          checkGoogleAuthStatus();
           showToast('YouTube playback session removed from this device.', 'info');
         } else {
           showToast((result && result.error) || 'Could not sign out of YouTube playback.', 'error');
@@ -21287,15 +21348,20 @@ function bindCoverHoldZoom(wrapEl) {
       const rawTracks = Array.isArray(item.tracks) ? item.tracks : [];
       const tracks = rawTracks.map(t => {
         if (!t || typeof t !== 'object') return null;
+        const plat = (t.platform === 'soundcloud' || t.source === 'soundcloud') ? 'soundcloud' : 'ytmusic';
+        const hasValidUrl = typeof t.url === 'string' && /^https?:\/\//i.test(t.url) && !/results\?search_query=/i.test(t.url);
         return {
-          id: t.id || ('track_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+          id: (hasValidUrl && t.id) ? String(t.id) : ('sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
           title: t.title || '',
           artist: t.artist || '',
           album: t.album || '',
           duration: Number(t.duration) || 0,
-          url: t.url || '',
+          url: hasValidUrl ? t.url : '',
+          thumbnail: t.cover || t.thumbnail || '',
           cover: t.cover || t.thumbnail || '',
-          source: t.source || t.platform || 'youtube'
+          platform: plat,
+          source: t.source || plat,
+          searchQuery: ((t.artist ? t.artist + ' - ' : '') + (t.title || '')).trim()
         };
       }).filter(Boolean);
       const cover = item.cover || '';

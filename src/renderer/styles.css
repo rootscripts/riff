@@ -2,8 +2,8 @@
 
 @property --md-sys-color-background { syntax: '<color>'; inherits: true; initial-value: #121214; }
 @property --md-sys-color-surface { syntax: '<color>'; inherits: true; initial-value: #121214; }
-@property --md-sys-color-primary { syntax: '<color>'; inherits: true; initial-value: #D0BCFF; }
-@property --md-sys-color-primary-container { syntax: '<color>'; inherits: true; initial-value: #4F378B; }
+@property --md-sys-color-primary { syntax: '<color>'; inherits: true; initial-value: #1DB954; }
+@property --md-sys-color-primary-container { syntax: '<color>'; inherits: true; initial-value: #005321; }
 @property --md-sys-color-surface-container { syntax: '<color>'; inherits: true; initial-value: #1E1F22; }
 @property --banner-fade-end { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
 @property --banner-fade-base { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
@@ -26,7 +26,7 @@
   --mesh-p2y: 5%;
   --mesh-speed: 0s;
   --mesh-blur: 0px;
-  --ui-alpha: 20%;
+  --ui-alpha: 100%;
   --text-alpha: 100%;
   --md-sys-color-background-solid: #121214;
   --md-sys-color-background: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
@@ -47,10 +47,10 @@
   --md-sys-color-surface-container-highest-solid: #333438;
   --md-sys-color-surface-container-highest: color-mix(in srgb, #333438 var(--ui-alpha), transparent);
 
-  --md-sys-color-primary: #D0BCFF;
-  --md-sys-color-on-primary: #381E72;
-  --md-sys-color-primary-container: #4F378B;
-  --md-sys-color-on-primary-container: #EADDFF;
+  --md-sys-color-primary: #1DB954;
+  --md-sys-color-on-primary: #003915;
+  --md-sys-color-primary-container: #005321;
+  --md-sys-color-on-primary-container: #6FFbbe;
   --md-sys-color-secondary-container: #4A4458;
   --md-sys-color-on-secondary-container: #E8DEF8;
   --md-sys-color-tertiary-container: #633B48;
@@ -9323,7 +9323,7 @@ body[data-theme="light"] .tv-karaoke {
   padding-bottom: 4px !important;
 }
 .scrubber-track-container {
-  height: 26px !important;
+  height: 28px !important;
   overflow-x: clip !important;
 }
 .presets-chips-container { align-content: flex-start !important; align-items: flex-start !important; justify-content: flex-start; gap: 8px; }
@@ -10281,7 +10281,7 @@ body.perf .ota-btn-ignore {
 
 :root {
   --page-solid: var(--md-sys-color-background-solid, #121214);
-  --page-bg: color-mix(in srgb, var(--page-solid) var(--ui-alpha, 20%), #000000);
+  --page-bg: color-mix(in srgb, var(--page-solid) var(--ui-alpha, 100%), #000000);
   --panel-bg: color-mix(in srgb, var(--page-bg) 97%, white 3%);
   --bar-editor-bg: var(--panel-bg);
 }
@@ -10766,3 +10766,10 @@ body.perf .np-queue-panel { transition: none; }
 .sh-remove:hover { color: var(--md-sys-color-on-surface); }
 .verified-check { color: var(--md-sys-color-primary); flex-shrink: 0; vertical-align: -2px; margin-left: 6px; }
 .sh-title .verified-check { margin-left: 0; }
+
+body:not(.show-yt-platform) #platform-yt,
+body:not(.show-yt-platform) #engine-api-menu .m3-dropdown-option[data-value="youtube"],
+body:not(.show-yt-platform) #card-yt-import,
+body:not(.show-yt-platform) .cpm-service-btn[data-platform="youtube"] {
+  display: none !important;
+}
