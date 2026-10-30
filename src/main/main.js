@@ -52,7 +52,13 @@ const { getSystemAudioOutputInfo } = require('../shared/audio-output');
 const { log, tail, LOG_DIR } = require('../shared/logger');
 const logger = { log, tail, LOG_DIR, error: (msg, err) => log('ERROR', `${msg}: ${err && err.message ? err.message : err}`) };
 
+try {
+  if (process.stdout && typeof process.stdout.on === 'function') process.stdout.on('error', () => {});
+  if (process.stderr && typeof process.stderr.on === 'function') process.stderr.on('error', () => {});
+} catch (_) {}
+
 process.on('uncaughtException', (err) => {
+  if (err && (err.code === 'EPIPE' || /EPIPE|broken pipe/i.test(err.message || ''))) return;
   try { logger.error('Uncaught exception in main', err); } catch (_) {}
 });
 process.on('unhandledRejection', (reason) => {

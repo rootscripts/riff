@@ -16,9 +16,33 @@ const { StringDecoder } = require("string_decoder");
 const dns = require('dns');
 const net = require('net');
 
+const os = require('os');
 const PORT = 38472;
-const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH, LIBRARY_DIR, LIBRARY_PATH, ytDlpCommand, resolveDownloadDir, defaultDownloadDir, resolveBinary } = require('../shared/platform');
+let ACTIVE_PORT = PORT;
+const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH, LIBRARY_DIR, LIBRARY_PATH, ytDlpCommand, resolveDownloadDir, defaultDownloadDir, resolveBinary, clearBinaryCache, cookieJarHasYtLogin } = require('../shared/platform');
 const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
+
+// A browser cookie export can contain .google.com session cookies without the
+// user actually being signed in to YouTube. Passing those to yt-dlp makes the
+// YouTube extractor fail with "The page needs to be reloaded.", so only treat
+// the cookies as usable when YouTube itself has a login cookie.
+let ytCookieCache = { mtime: -1, valid: false };
+function hasYtLoginCookies() {
+  try {
+    if (!fs.existsSync(YT_COOKIES_FILE)) {
+      ytCookieCache = { mtime: -1, valid: false };
+      return false;
+    }
+    const stat = fs.statSync(YT_COOKIES_FILE);
+    if (stat.mtimeMs === ytCookieCache.mtime) return ytCookieCache.valid;
+    const txt = fs.readFileSync(YT_COOKIES_FILE, 'utf8');
+    const valid = cookieJarHasYtLogin(txt);
+    ytCookieCache = { mtime: stat.mtimeMs, valid };
+    return valid;
+  } catch (_) {
+    return false;
+  }
+}
 
 function getYtAuthHeaders(origin = 'https://www.youtube.com') {
   try {
@@ -59,6 +83,14 @@ function getYtAuthHeaders(origin = 'https://www.youtube.com') {
 
 const I18N_DIR = path.join(DATA_DIR, 'i18n');
 try { fs.mkdirSync(I18N_DIR, { recursive: true }); } catch (_) {}
+try {
+  const files = fs.readdirSync(I18N_DIR);
+  for (const f of files) {
+    const p = path.join(I18N_DIR, f);
+    const content = fs.readFileSync(p, 'utf8');
+    if (content.includes('linux.do')) fs.unlinkSync(p);
+  }
+} catch (_) {}
 
 const I18N_FIX = {
   ru: {
@@ -75,7 +107,7 @@ const I18N_FIX = {
 };
 
 function i18nValueBroken(key, value) {
-  return typeof value !== 'string' || !value || value === key || value.indexOf(String.fromCharCode(0xFFFD)) !== -1;
+  return typeof value !== 'string' || !value || value === key || value.indexOf(String.fromCharCode(0xFFFD)) !== -1 || value.includes('linux.do') || /https?:\/\//i.test(value);
 }
 const logger = require('../shared/logger');
 const { getSystemAudioOutputInfo } = require('../shared/audio-output');
@@ -625,21 +657,30 @@ function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3) {
     try {
       const parsed = new URL(streamUrl);
       const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
-      let ua = userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+      let ua = userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
       if (!userAgent) {
         if (cParam === 'IOS') ua = 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)';
         else if (cParam === 'ANDROID_VR') ua = 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
       }
+      const isGooglevideo = parsed.hostname.endsWith('googlevideo.com');
       const req = https.request(streamUrl, {
         method: 'GET',
         agent: keepAliveHttpsAgent,
         family: 4,
-        timeout: 2500,
-        headers: {
+        timeout: 5000,
+        headers: Object.assign({
           'Host': parsed.host,
           'Range': 'bytes=0-',
-          'User-Agent': ua
-        }
+          'User-Agent': ua,
+          // Same header set yt-dlp/ffmpeg uses for googlevideo.
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-us,en;q=0.5',
+          'Sec-Fetch-Mode': 'navigate'
+        }, isGooglevideo ? {
+          // googlevideo rejects WEB_EMBEDDED_PLAYER URLs without these.
+          'Origin': 'https://www.youtube.com',
+          'Referer': 'https://www.youtube.com/'
+        } : {})
       }, (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
           res.resume();
@@ -769,11 +810,11 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
               pool.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
             }
             const chosenUrl = pool[0].url;
-            if (await verifyStreamPlayable(chosenUrl, c.userAgent)) return resolve(chosenUrl);
+            return resolve(chosenUrl);
           }
           const itag18 = muxed.find(f => f && f.itag === 18 && f.url && !f.signatureCipher && !f.cipher);
           if (itag18) {
-            if (await verifyStreamPlayable(itag18.url, c.userAgent)) return resolve(itag18.url);
+            return resolve(itag18.url);
           }
           if (data.streamingData && typeof data.streamingData.hlsManifestUrl === 'string' && data.streamingData.hlsManifestUrl.startsWith('http')) {
             return resolve(data.streamingData.hlsManifestUrl);
@@ -792,7 +833,11 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
 
   try {
     return await Promise.any(clients.map(queryClient));
-  } catch (_) {
+  } catch (e) {
+    try {
+      const reasons = (e && e.errors ? e.errors : [e]).map((x) => String((x && x.message) || x)).join(' | ');
+      logger.log('warn', `Innertube direct failed for ${vid}: ${reasons.slice(0, 300)}`);
+    } catch (_) {}
     return null;
   }
 }
@@ -1673,16 +1718,42 @@ function directYoutubeSearch(query, isMusic = false, limit = 40) {
 function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
   return new Promise((resolve, reject) => {
     const cleanEnv = Object.assign({}, process.env);
+    {
+      // Electron started from a desktop launcher often has a minimal PATH, so
+      // yt-dlp cannot find the JS runtime (node/deno) it needs to solve
+      // YouTube challenges -> "Requested format is not available".
+      const home = os.homedir();
+      const extra = ['/usr/bin', '/usr/local/bin', path.join(home, '.local/bin'), path.join(home, '.deno/bin'), '/opt/homebrew/bin'];
+      const cur = (cleanEnv.PATH || '').split(path.delimiter).filter(Boolean);
+      for (const d of extra) if (!cur.includes(d)) cur.push(d);
+      cleanEnv.PATH = cur.join(path.delimiter);
+    }
     let finalArgs = Array.isArray(args) ? [...args] : [];
     const prependFlags = [];
+    let cookieJarPath = null;
+    const cleanupCookieJar = () => {
+      if (!cookieJarPath) return;
+      const p = cookieJarPath;
+      cookieJarPath = null;
+      try { fs.unlinkSync(p); } catch (_) {}
+    };
     if (!finalArgs.includes('--force-ipv4')) prependFlags.push('--force-ipv4');
     if (!finalArgs.includes('--geo-bypass')) prependFlags.push('--geo-bypass');
     if (!finalArgs.includes('--js-runtimes')) {
       prependFlags.push('--js-runtimes', 'node');
     }
     if (!finalArgs.includes('--remote-components')) prependFlags.push('--remote-components', 'ejs:github');
-    if (fs.existsSync(YT_COOKIES_FILE) && !finalArgs.includes('--cookies')) {
-      prependFlags.push('--cookies', YT_COOKIES_FILE);
+    if (!opts.noCookies && hasYtLoginCookies() && !finalArgs.includes('--cookies')) {
+      // Several yt-dlp processes can run at once (playback, prefetch, download).
+      // Give each one a private copy of the jar so they cannot rewrite the
+      // shared cookie file concurrently and corrupt the YouTube session.
+      try {
+        cookieJarPath = path.join(DATA_DIR, `.yt-cookies-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.tmp`);
+        fs.copyFileSync(YT_COOKIES_FILE, cookieJarPath);
+        prependFlags.push('--cookies', cookieJarPath);
+      } catch (_) {
+        prependFlags.push('--cookies', YT_COOKIES_FILE);
+      }
     }
     if (prependFlags.length > 0) {
       finalArgs.unshift(...prependFlags);
@@ -1701,7 +1772,13 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
         finalArgs.unshift('--proxy', '');
       }
     }
-    const cmd = ytDlpCommand(finalArgs);
+    let cmd;
+    try {
+      cmd = ytDlpCommand(finalArgs);
+    } catch (cmdErr) {
+      cleanupCookieJar();
+      return reject(cmdErr);
+    }
     const YTDLP_PATH = cmd.bin;
     const proc = spawn(YTDLP_PATH, cmd.args, { windowsHide: true, env: cleanEnv });
     if (opts && typeof opts.onChild === 'function') {
@@ -1716,6 +1793,7 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     if (timeoutMs > 0) {
       timer = setTimeout(() => {
         try { proc.kill('SIGKILL'); } catch (e) {}
+        cleanupCookieJar();
         reject(new Error(`yt-dlp timed out after ${timeoutMs}ms`));
       }, timeoutMs);
     }
@@ -1724,6 +1802,7 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     proc.stderr.on('data', (d) => { stderr += errDecoder.write(d); });
 
     proc.on('close', (code) => {
+      cleanupCookieJar();
       if (timer) clearTimeout(timer);
       if (code === 0) {
         resolve(stdout);
@@ -1731,16 +1810,29 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
         const firstArgs = (args || []).slice(0, 3).join(' ');
         const errSnippet = String(stderr || `code ${code}`).slice(0, 300);
         const isWarn = !stderr || /not available|unavailable|private video|timed out/i.test(errSnippet);
-        try { logger.log(isWarn ? 'warn' : 'error', `yt-dlp failed: ${firstArgs} - ${errSnippet}`); } catch (_) {}
+        if (!opts.quiet) {
+          try { logger.log(isWarn ? 'warn' : 'error', `yt-dlp failed: ${firstArgs} - ${errSnippet}`); } catch (_) {}
+        }
         reject(new Error(stderr || `yt-dlp exited with code ${code}`));
       }
     });
 
     proc.on('error', (err) => {
+      cleanupCookieJar();
       if (timer) clearTimeout(timer);
       const firstArgs = (args || []).slice(0, 3).join(' ');
       const errSnippet = String(err && err.message ? err.message : err).slice(0, 300);
       try { logger.log('error', `yt-dlp spawn error: ${firstArgs} - ${errSnippet}`); } catch (_) {}
+      // A managed yt-dlp binary can disappear during playback (e.g. broken
+      // self-update, cleared data dir). Drop the stale cache entry and retry
+      // once so we can fall back to a binary from PATH.
+      if (err && err.code === 'ENOENT' && !opts.retried) {
+        clearBinaryCache();
+        try {
+          resolveBinary('yt-dlp');
+        } catch (_) {}
+        return executeYtDlp(args, timeoutMs, Object.assign({}, opts, { retried: true })).then(resolve, reject);
+      }
       reject(err);
     });
   });
@@ -1932,11 +2024,11 @@ async function prefetchTrack(trackUrl, trackId, platform) {
     }
     if (streamUrl) {
       const isHls = streamUrl.includes('.m3u8');
-      const proxied = 'http://127.0.0.1:' + PORT + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
+      const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
       const data = {
         success: true,
         isLocal: false,
-        streamUrl: isHls ? streamUrl : proxied,
+        streamUrl: streamUrl,
         rawStreamUrl: streamUrl,
         proxyUrl: proxied,
         isHls
@@ -1959,7 +2051,7 @@ const YTM_CLIENT_VERSION = '1.20250101.01.00';
 let ytmFailUntil = 0;
 let ytmFailCount = 0;
 
-async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
+async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 2) {
   const reqBody = {
     context: { client: { clientName: 'WEB_REMIX', clientVersion: YTM_CLIENT_VERSION, hl: 'en', gl: 'US' } },
     query
@@ -1991,7 +2083,7 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
       method: 'POST',
       agent: attempt === 0 ? keepAliveHttpsAgent : false,
       family: 4,
-      timeout: 10000,
+      timeout: timeoutMs,
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body),
@@ -2023,21 +2115,26 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0) {
         }
       });
     });
-    req.on('timeout', () => {
-      req.destroy();
-      if (attempt < 2) {
-        return resolve(ytmSearchRequest(query, params, attempt + 1));
+    let retryStarted = false;
+    const retryOrReject = (err) => {
+      if (retryStarted) return;
+      retryStarted = true;
+      if (attempt < maxRetries) {
+        return resolve(ytmSearchRequest(query, params, attempt + 1, timeoutMs, maxRetries));
       }
       if (typeof global.riffSessionFetch === 'function') {
         return doSessionFallback();
       }
-      const timeoutErr = new Error('The operation was aborted due to timeout');
-      try { logger.log('warn', `ytmusic search error: ${timeoutErr.message}`); } catch (_) {}
-      reject(timeoutErr);
+      try { logger.log('warn', `ytmusic search error: ${err.message}`); } catch (_) {}
+      reject(err);
+    };
+    req.on('timeout', () => {
+      req.destroy();
+      retryOrReject(new Error('The operation was aborted due to timeout'));
     });
     req.on('error', (err) => {
-      if (attempt < 2 && /ECONNRESET|socket hang up|EPIPE|ETIMEDOUT/i.test(err && err.message || '')) {
-        return resolve(ytmSearchRequest(query, params, attempt + 1));
+      if (/ECONNRESET|socket hang up|EPIPE|ETIMEDOUT/i.test(err && err.message || '')) {
+        return retryOrReject(err);
       }
       if (typeof global.riffSessionFetch === 'function') {
         return doSessionFallback();
@@ -2282,16 +2379,16 @@ async function fetchMetadataSearchFallback(query, limit = 24) {
   return [];
 }
 
-async function ytmusicSearch(query) {
+async function ytmusicSearch(query, options = {}) {
+  const timeoutMs = options.timeoutMs || 10000;
+  const maxRetries = Number.isInteger(options.maxRetries) ? options.maxRetries : 2;
+  const useFallback = options.fallback !== false;
   let json;
   try {
-    json = await ytmSearchRequest(query);
+    json = await ytmSearchRequest(query, YTM_SONGS_PARAMS, 0, timeoutMs, maxRetries);
   } catch (_) {
-    try {
-      json = await ytmSearchRequest(query);
-    } catch (_) {
-      return [];
-    }
+    if (!useFallback) return [];
+    try { return await directYoutubeSearch(query, true).then(tracks => tracks || []); } catch (_) { return []; }
   }
   try {
     const songs = parseYtmSongs(json);
@@ -2313,6 +2410,7 @@ async function ytmusicSearch(query) {
       });
     }
   } catch (_) {}
+  if (!useFallback) return [];
   return [];
 }
 
@@ -2649,10 +2747,15 @@ function makeCleanSearchQuery(artist, title) {
 async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube', title = '', artist = '', duration = 0, thumbnail = '', timeoutSec = 20) {
   const deadlineAt = Date.now() + timeoutSec * 1000;
   let timedOut = false;
-  let activeYtDlp = null;
+  const activeYtDlps = new Set();
+  const stopActiveYtDlps = () => {
+    for (const proc of activeYtDlps) {
+      if (!proc.killed) proc.kill('SIGKILL');
+    }
+  };
   const deadlineTimer = setTimeout(() => {
     timedOut = true;
-    if (activeYtDlp && !activeYtDlp.killed) activeYtDlp.kill('SIGKILL');
+    stopActiveYtDlps();
     if (!res.writableEnded) {
       res.writeHead(504, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: false, error: 'Stream resolution timed out' }));
@@ -2661,17 +2764,16 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   deadlineTimer.unref();
   res.once('close', () => {
     clearTimeout(deadlineTimer);
-    if (!res.writableEnded && activeYtDlp && !activeYtDlp.killed) activeYtDlp.kill('SIGKILL');
+    if (!res.writableEnded) stopActiveYtDlps();
   });
-  const runYtDlp = (args, limit) => {
+  const runYtDlp = (args, limit, extraOpts = {}) => {
     const remaining = deadlineAt - Date.now();
     if (timedOut || remaining <= 0) return Promise.reject(new Error('Stream resolution timed out'));
     return executeYtDlp(args, Math.max(1, Math.min(limit, remaining)), {
+      ...extraOpts,
       onChild: (proc) => {
-        activeYtDlp = proc;
-        proc.once('close', () => {
-          if (activeYtDlp === proc) activeYtDlp = null;
-        });
+        activeYtDlps.add(proc);
+        proc.once('close', () => activeYtDlps.delete(proc));
         if (timedOut) proc.kill('SIGKILL');
       }
     });
@@ -2712,7 +2814,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const data = {
       success: true,
       isLocal: true,
-      streamUrl: `http://127.0.0.1:${PORT}/api/local-track?id=${encodeURIComponent(cleanId)}`
+      streamUrl: `http://127.0.0.1:${ACTIVE_PORT}/api/local-track?id=${encodeURIComponent(cleanId)}`
     };
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(data));
@@ -2723,7 +2825,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       success: true,
       isLocal: true,
       isDownload: true,
-      streamUrl: `http://127.0.0.1:${PORT}/api/downloaded-track?name=${encodeURIComponent(downloadedName)}`
+      streamUrl: `http://127.0.0.1:${ACTIVE_PORT}/api/downloaded-track?name=${encodeURIComponent(downloadedName)}`
     };
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(data));
@@ -2747,7 +2849,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const inflightUrl = await streamInfoInflight.get(cacheKey).catch(() => null);
     if (inflightUrl) {
       const isHls = inflightUrl.includes('.m3u8');
-      const proxied = 'http://127.0.0.1:' + PORT + '/api/audio-proxy?url=' + encodeURIComponent(inflightUrl);
+      const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(inflightUrl);
       const data = {
         success: true,
         isLocal: false,
@@ -2798,12 +2900,14 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: true, streamUrl: url, shareWebUrl }));
       }
+      const portVal = typeof ACTIVE_PORT !== 'undefined' ? ACTIVE_PORT : PORT;
       const isHls = url.includes('.m3u8');
-      const proxied = 'http://127.0.0.1:' + PORT + '/api/audio-proxy?url=' + encodeURIComponent(url);
+      const proxied = 'http://127.0.0.1:' + portVal + '/api/audio-proxy?url=' + encodeURIComponent(url);
+      const useProxy = Boolean(forceYtDlp && !isHls);
       const data = {
         success: true,
         isLocal: false,
-        streamUrl: isHls ? url : proxied,
+        streamUrl: useProxy ? proxied : url,
         rawStreamUrl: url,
         proxyUrl: proxied,
         isHls: isHls
@@ -2819,46 +2923,82 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const resolveYtCandidateStream = async (candId) => {
       const vid = extractYtIdFromAny(candId);
       if (!vid) return null;
-      let s = null;
       if (!forceYtDlp) {
-        try { s = await fetchDirectYoutubeStreamServer(vid, quality); } catch (_) {}
-        if (s) return s;
-      }
-      const vUrl = `https://www.youtube.com/watch?v=${vid}`;
-      const hasCookies = fs.existsSync(YT_COOKIES_FILE);
-      const clientSpecs = hasCookies
-        ? ['android_vr,tv,web', 'default']
-        : ['android_vr,tv,mweb', 'ios,web_embedded'];
-      for (const clientSpec of clientSpecs) {
-        if (s) break;
         try {
-          const args = [
-            '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
-            '--legacy-server-connect',
-            '--js-runtimes', 'node', '--remote-components', 'ejs:github',
-            '--socket-timeout', '6', '--retries', '1',
-            '--extractor-args', 'youtube:player_client=' + clientSpec,
-            '-f', (forShare ? audioFormat : ytDlpQualityFormat),
-            '--', vUrl
-          ];
-          const raw = await runYtDlp(args, 18000);
-          const lines = raw.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
-          for (const lineUrl of lines) {
-            if (await verifyStreamPlayable(lineUrl)) {
+          const direct = await fetchDirectYoutubeStreamServer(vid, quality);
+          if (direct) return direct;
+        } catch (_) {}
+      }
+      try {
+        return await resolveYtCandidateStreamDlp(candId);
+      } catch (_) {
+        return null;
+      }
+    };
+
+    const resolveYtCandidateStreamDlp = async (candId) => {
+      const vid = extractYtIdFromAny(candId);
+      if (!vid) return null;
+      let s = null;
+      const vUrl = `https://www.youtube.com/watch?v=${vid}`;
+      const hasCookies = hasYtLoginCookies();
+      // web_embedded yields WEB_EMBEDDED_PLAYER URLs that work with a plain
+      // YouTube Origin header. Try it cookie-free first: it is the fastest and
+      // most reliable path, and cookies can trigger "unavailable (152-18)".
+      const attempts = [];
+      // yt-dlp's own default clients are the ones that currently work; forcing
+      // a client list made every request fail with "format is not available".
+      attempts.push({ clientSpec: '', cookies: false });
+      attempts.push({ clientSpec: 'web_embedded,web,tv', cookies: false });
+      if (hasCookies) attempts.push({ clientSpec: 'web_embedded,web,tv', cookies: true });
+      attempts.push({ clientSpec: 'ios', cookies: false });
+      if (hasCookies) attempts.push({ clientSpec: 'default', cookies: true });
+      let lastAttemptError = '';
+      let stopAttempts = false;
+      for (const attempt of attempts) {
+        if (s || stopAttempts) break;
+        // Rapid track skipping makes YouTube intermittently answer with
+        // "Requested format is not available" / "The page needs to be
+        // reloaded." even for otherwise playable videos. Retry once.
+        for (let tryNo = 0; tryNo < 2 && !s && !stopAttempts; tryNo++) {
+          let retryable = false;
+          try {
+            const args = [
+              '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
+              '--js-runtimes', 'node', '--remote-components', 'ejs:github',
+              '--socket-timeout', '6', '--retries', '1',
+              ...(attempt.clientSpec ? ['--extractor-args', 'youtube:player_client=' + attempt.clientSpec] : []),
+              '-f', (forShare ? audioFormat : ytDlpQualityFormat),
+              '--', vUrl
+            ];
+            const raw = await runYtDlp(args, 18000, { noCookies: !attempt.cookies, quiet: true });
+            const lines = raw.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
+            for (const lineUrl of lines) {
+              // yt-dlp output is trusted as-is (the player recovers on its own).
               s = lineUrl;
               break;
             }
+          } catch (err) {
+            const msg = String((err && err.message) || err || '');
+            lastAttemptError = msg;
+            if (/confirm your age|not a bot|Sign in to confirm|age-restricted|LOGIN_REQUIRED/i.test(msg)) {
+              needYtAuth = true;
+              // Still try the cookie attempt before giving up on login-gated videos.
+              if (!hasCookies || attempt.cookies) stopAttempts = true;
+              break;
+            }
+            if (/Video unavailable|This video is not available|Private video/i.test(msg)) {
+              stopAttempts = true;
+              break;
+            }
+            retryable = /format is not available|page needs to be reloaded|429|too many requests|temporar/i.test(msg);
           }
-        } catch (err) {
-          const msg = String((err && err.message) || err || '');
-          if (/confirm your age|not a bot|Sign in to confirm|age-restricted|LOGIN_REQUIRED/i.test(msg)) {
-            needYtAuth = true;
-            break;
-          }
-          if (/Video unavailable|This video is not available|Private video/i.test(msg)) {
-            break;
-          }
+          if (!retryable || tryNo === 1) break;
+          await new Promise((r) => setTimeout(r, 900));
         }
+      }
+      if (!s) {
+        try { logger.log('warn', `No stream for ${vid}: ${String(lastAttemptError || 'all attempts failed').slice(0, 200)}`); } catch (_) {}
       }
       return s;
     };
@@ -2899,37 +3039,31 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const searchQ = makeCleanSearchQuery(artist, title) || q;
     if (!streamUrl && searchQ) {
       const maxCand = needYtAuth ? 1 : 3;
-      try {
-        const ytmHits = await ytmusicSearch(searchQ);
-        if (Array.isArray(ytmHits) && ytmHits.length > 0) {
-          const scored = ytmHits
-            .filter(c => c && c.id && !failedYtIds.has(c.id))
-            .map(c => ({ cand: c, score: scoreImportedCandidate(title || searchQ, artist, duration, c) }))
-            .sort((a, b) => b.score - a.score);
-          for (const item of scored.slice(0, maxCand)) {
-            failedYtIds.add(item.cand.id);
-            streamUrl = await resolveYtCandidateStream(item.cand.id);
-            if (streamUrl) return sendStreamResponse(streamUrl, item.cand.id);
-          }
+      const [ytmHits, ytHits] = await Promise.all([
+        ytmusicSearch(searchQ, { timeoutMs: 3500, maxRetries: 0, fallback: false }).catch(() => []),
+        directYoutubeSearch(searchQ, false, 12).catch(() => [])
+      ]);
+      const candidates = new Map();
+      for (const candidate of [...(ytmHits || []), ...(ytHits || [])]) {
+        if (candidate && candidate.id && !failedYtIds.has(candidate.id) && !candidates.has(candidate.id)) {
+          candidates.set(candidate.id, candidate);
         }
-      } catch (_) {}
-
-      if (!streamUrl) {
-        try {
-          const ytHits = await directYoutubeSearch(searchQ, false, 12);
-          if (Array.isArray(ytHits) && ytHits.length > 0) {
-            const scored = ytHits
-              .filter(c => c && c.id && !failedYtIds.has(c.id))
-              .map(c => ({ cand: c, score: scoreImportedCandidate(title || searchQ, artist, duration, c) }))
-              .sort((a, b) => b.score - a.score);
-            for (const item of scored.slice(0, maxCand)) {
-              failedYtIds.add(item.cand.id);
-              streamUrl = await resolveYtCandidateStream(item.cand.id);
-              if (streamUrl) return sendStreamResponse(streamUrl, item.cand.id);
-            }
-          }
-        } catch (_) {}
       }
+      const rankedCandidates = Array.from(candidates.values())
+        .map(cand => ({ cand, score: scoreImportedCandidate(title || searchQ, artist, duration, cand) }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, maxCand);
+      rankedCandidates.forEach(item => failedYtIds.add(item.cand.id));
+      const streamResults = await Promise.all(rankedCandidates.map(async ({ cand }) => {
+        try {
+          const url = await resolveYtCandidateStream(cand.id);
+          return url ? { url, id: cand.id } : null;
+        } catch (_) {
+          return null;
+        }
+      }));
+      const bestMatch = streamResults.find(result => result !== null);
+      if (bestMatch) return sendStreamResponse(bestMatch.url, bestMatch.id);
 
       if (!streamUrl) {
         try {
@@ -3021,7 +3155,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   }
 
   const isHls = streamUrl.includes('.m3u8');
-  const proxied = 'http://127.0.0.1:' + PORT + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
+  const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
   const data = {
     success: true,
     isLocal: false,
@@ -3710,6 +3844,10 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       if (!forward['range']) {
         forward['range'] = 'bytes=0-';
       }
+      // googlevideo rejects requests without a YouTube origin/referer pair
+      // (403 with an empty body), which surfaced as playback failures.
+      forward['origin'] = 'https://www.youtube.com';
+      forward['referer'] = 'https://www.youtube.com/';
       const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
       if (cParam === 'IOS') {
         forward['user-agent'] = 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)';
@@ -3722,9 +3860,9 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       } else if (cParam.startsWith('ANDROID')) {
         forward['user-agent'] = 'com.google.android.youtube/19.44.38 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip';
       } else {
-        forward['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        forward['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
       }
-      if ((cParam === 'WEB' || cParam === 'WEB_REMIX' || cParam === 'TVHTML5') && fs.existsSync(YT_COOKIES_FILE)) {
+      if ((cParam === 'WEB' || cParam === 'WEB_REMIX' || cParam === 'TVHTML5') && hasYtLoginCookies()) {
         const authHdrs = getYtAuthHeaders();
         if (authHdrs && authHdrs.Cookie) forward['cookie'] = authHdrs.Cookie;
       }
@@ -3847,22 +3985,16 @@ async function buildDownloadsIndex() {
 }
 
 async function findDownloadedFile(title, artist) {
-  if (!title && !artist) return null;
   if (!downloadsIndex || Date.now() - downloadsIndexBuiltAt > DOWNLOADS_INDEX_TTL) {
     await buildDownloadsIndex();
   }
+  return findDownloadedFileName(downloadsIndex, title, artist);
+}
+
+function findDownloadedFileName(index, title, artist) {
+  if (!title && !artist) return null;
   const key = `${sanitizeFilename(artist || 'unknown artist')} - ${sanitizeFilename(title || 'untitled')}`.toLowerCase();
-  let found = downloadsIndex.get(key);
-  if (!found && (title || artist)) {
-    const sTitle = sanitizeFilename(title || '').toLowerCase();
-    for (const [k, v] of downloadsIndex.entries()) {
-      if (sTitle && (k.includes(sTitle) || sTitle.includes(k))) {
-        found = v;
-        break;
-      }
-    }
-  }
-  return found || null;
+  return index.get(key) || null;
 }
 
 async function cleanupDownloadArtifacts(dir, beforeSet, baseName, videoId, chosenExt, keepSuccessFile) {
@@ -4489,6 +4621,14 @@ function logNetworkFailure(targetUrl) {
   } catch (_) {}
 }
 
+function decodeUtf8Chunks(chunks) {
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function hasBrokenLyricText(text) {
+  return typeof text === 'string' && text.includes('\uFFFD');
+}
+
 function fetchLyricsDirect(title, artist) {
   return new Promise((resolve) => {
     const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
@@ -4499,6 +4639,7 @@ function fetchLyricsDirect(title, artist) {
       const dec = new StringDecoder('utf8');
       res.on('data', c => data += dec.write(c));
       res.on('end', () => {
+        data += dec.end();
         try {
           if (res.statusCode === 200) {
             const parsed = JSON.parse(data);
@@ -4514,9 +4655,10 @@ function fetchLyricsDirect(title, artist) {
         const query = `${cleanArtist} ${cleanTitle}`.trim();
         const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(query)}`;
         const req2 = https.get(searchUrl, { headers: { 'User-Agent': 'devsize/2.0' }, timeout: 8000 }, (res2) => {
-          let data2 = '';
-          res2.on('data', c => data2 += c);
+          const chunks = [];
+          res2.on('data', chunk => chunks.push(chunk));
           res2.on('end', () => {
+            const data2 = decodeUtf8Chunks(chunks);
             try {
               const list = JSON.parse(data2);
               if (Array.isArray(list) && list.length > 0) {
@@ -4629,9 +4771,10 @@ function fetchGeniusLyrics(title, artist) {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
       timeout: 8000
     }, (res) => {
-      let data = '';
-      res.on('data', c => data += c);
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
       res.on('end', () => {
+        const data = decodeUtf8Chunks(chunks);
         if (res.statusCode !== 200) {
           logNetworkFailure(searchUrl);
           return resolve(null);
@@ -4668,9 +4811,10 @@ function fetchGeniusLyrics(title, artist) {
           headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
           timeout: 8000
         }, (pageRes) => {
-          let html = '';
-          pageRes.on('data', c => html += c);
+          const chunks = [];
+          pageRes.on('data', chunk => chunks.push(chunk));
           pageRes.on('end', () => {
+            const html = decodeUtf8Chunks(chunks);
             if (pageRes.statusCode !== 200) {
               logNetworkFailure(songUrl);
               return resolve(null);
@@ -4943,9 +5087,10 @@ function fetchNeteaseLyrics(title, artist, targetDuration) {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Referer': 'https://music.163.com' },
         timeout: 8000
       }, res => {
-        let d = '';
-        res.on('data', c => d += c);
+        const chunks = [];
+        res.on('data', chunk => chunks.push(chunk));
         res.on('end', () => {
+          const d = decodeUtf8Chunks(chunks);
           if (res.statusCode !== 200) return resolve(null);
           try {
             const j = JSON.parse(d);
@@ -4971,9 +5116,10 @@ function fetchNeteaseLyrics(title, artist, targetDuration) {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Referer': 'https://music.163.com' },
       timeout: 8000
     }, res => {
-      let d = '';
-      res.on('data', c => d += c);
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
       res.on('end', () => {
+        const d = decodeUtf8Chunks(chunks);
         if (res.statusCode !== 200) return resolve(null);
         try {
           const j = JSON.parse(d);
@@ -5021,9 +5167,10 @@ function fetchNetEaseWords(title, artist, targetDuration) {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Referer': 'https://music.163.com' },
         timeout: 8000
       }, res => {
-        let d = '';
-        res.on('data', c => d += c);
+        const chunks = [];
+        res.on('data', chunk => chunks.push(chunk));
         res.on('end', () => {
+          const d = decodeUtf8Chunks(chunks);
           if (res.statusCode !== 200) {
             logNetworkFailure(lyricUrl);
             return resolve(null);
@@ -5057,9 +5204,10 @@ function fetchNetEaseWords(title, artist, targetDuration) {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Referer': 'https://music.163.com' },
         timeout: 8000
       }, res => {
-        let d = '';
-        res.on('data', c => d += c);
+        const chunks = [];
+        res.on('data', chunk => chunks.push(chunk));
         res.on('end', () => {
+          const d = decodeUtf8Chunks(chunks);
           if (res.statusCode !== 200) {
             logNetworkFailure(searchUrl);
             if (isWeb) {
@@ -5201,20 +5349,27 @@ function isLyricsExplicit(lyrics) {
 
 async function handleLyrics(req, res, title, artist, allowOnline = true, source = 'lrclib', duration = 0) {
   const normSource = source || 'lrclib';
-  const cacheKey = `${artist}:${title}:${normSource}`;
-  const cached = lyricsCache.get(cacheKey);
+  const cacheKey = `${normSource}::${lyricsKey(title, artist)}`;
+  let cached = lyricsCache.get(cacheKey);
   if (cached?.promise) {
     const outcome = await cached.promise;
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(outcome));
+    if (!hasBrokenLyricText(outcome.lyrics)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(outcome));
+    }
+    if (lyricsCache.get(cacheKey) === cached) lyricsCache.delete(cacheKey);
+    cached = null;
   }
   if (cached) {
     if (cached.instrumental) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: true, instrumental: true, syncedLyrics: '', plainLyrics: '' }));
     }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, lyrics: cached.text, isCustom: cached.isCustom || false, isExplicit: isLyricsExplicit(cached.text) }));
+    if (!hasBrokenLyricText(cached.text)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, lyrics: cached.text, isCustom: cached.isCustom || false, isExplicit: isLyricsExplicit(cached.text) }));
+    }
+    lyricsCache.delete(cacheKey);
   }
 
   let resolveLyrics;
@@ -5272,10 +5427,14 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
     if (normSource !== 'genius' && fs.existsSync(fetchedLyricsPath)) {
       try {
         const diskLyrics = await fs.promises.readFile(fetchedLyricsPath, 'utf-8');
-        if (lyricsCache.get(cacheKey) === inFlightEntry) {
-          lyricsCache.set(cacheKey, { text: diskLyrics, isCustom: false });
+        if (hasBrokenLyricText(diskLyrics)) {
+          await fs.promises.unlink(fetchedLyricsPath);
+        } else {
+          if (lyricsCache.get(cacheKey) === inFlightEntry) {
+            lyricsCache.set(cacheKey, { text: diskLyrics, isCustom: false });
+          }
+          return sendLyrics(diskLyrics);
         }
-        return sendLyrics(diskLyrics);
       } catch (e) {}
     }
 
@@ -5369,6 +5528,8 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
           }
         }
       }
+
+      if (hasBrokenLyricText(rawLyrics)) rawLyrics = '';
 
       if (rawLyrics && rawLyrics.trim().length > 0) {
         if (successfulBackend && successfulBackend !== 'genius') {
@@ -6961,15 +7122,88 @@ async function handleSpotifyLibrary(req, res, query) {
   }
 }
 
-function callTranslate(text, to) {
+const DEEPL_LANG_MAP = {
+  'en': 'EN', 'ru': 'RU', 'uk': 'UK', 'de': 'DE', 'fr': 'FR',
+  'es': 'ES', 'it': 'IT', 'pt': 'PT', 'pl': 'PL', 'nl': 'NL',
+  'ja': 'JA', 'zh-CN': 'ZH', 'zh-TW': 'ZH', 'ko': 'KO', 'tr': 'TR',
+  'sv': 'SV', 'da': 'DA', 'fi': 'FI', 'cs': 'CS', 'ro': 'RO',
+  'hu': 'HU', 'el': 'EL', 'bg': 'BG', 'id': 'ID'
+};
+
+async function queryOfficialDeepLApi(text, targetLang, key) {
+  const isFree = key.endsWith(':fx');
+  const host = isFree ? 'api-free.deepl.com' : 'api.deepl.com';
+  const postData = JSON.stringify({
+    text: text.split('\n'),
+    target_lang: targetLang,
+    preserve_formatting: true
+  });
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      hostname: host,
+      path: '/v2/translate',
+      method: 'POST',
+      headers: {
+        'Authorization': `DeepL-Auth-Key ${key}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(postData)
+      },
+      timeout: 9000
+    }, (res) => {
+      let b = '';
+      res.on('data', chunk => b += chunk);
+      res.on('end', () => {
+        if (res.statusCode !== 200) return reject(new Error(`DeepL API HTTP ${res.statusCode}`));
+        try {
+          const json = JSON.parse(b);
+          if (Array.isArray(json?.translations)) {
+            resolve(json.translations.map(t => t.text));
+          } else reject(new Error('Invalid DeepL response'));
+        } catch (e) { reject(e); }
+      });
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('DeepL timeout')); });
+    req.write(postData);
+    req.end();
+  });
+}
+
+async function queryDeepLXInstance(text, targetLang) {
+  const instances = [
+    'https://deeplx.mingming.dev/translate',
+    'https://api.deeplx.org/translate',
+    'https://deepl.tr1ck.top/translate'
+  ];
+  for (const endpoint of instances) {
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, source_lang: 'auto', target_lang: targetLang }),
+        signal: AbortSignal.timeout(5000)
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        const resText = json?.data || json?.text || (json?.translations && json.translations[0]?.text);
+        if (typeof resText === 'string' && resText.trim()) {
+          return resText.split('\n');
+        }
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+function queryGoogleTranslateFallback(text, to) {
   return new Promise((resolve) => {
-    const clients = ['dict-chrome-ex', 'gtx'];
+    const clients = ['gtx', 'dict-chrome-ex'];
     let idx = 0;
     function tryNext() {
       if (idx >= clients.length) return resolve(null);
       const c = clients[idx++];
       const u = `https://translate.googleapis.com/translate_a/single?client=${c}&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
-      const req = https.get(u, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 8000 }, (res) => {
+      const req = https.get(u, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 7000 }, (res) => {
         let b = '';
         res.on('data', chunk => b += chunk);
         res.on('end', () => {
@@ -6977,10 +7211,9 @@ function callTranslate(text, to) {
           try {
             const data = JSON.parse(b);
             if (data && Array.isArray(data[0])) {
-              const joined = data[0].map(s => s[0]).join('').split('\n');
-              return resolve(joined);
+              return resolve(data[0].map(s => s[0]).join('').split('\n'));
             }
-          } catch (e) {}
+          } catch (_) {}
           tryNext();
         });
       });
@@ -6991,7 +7224,35 @@ function callTranslate(text, to) {
   });
 }
 
-async function handleTranslate(req, res, lines, to = 'en') {
+async function callDeepLTranslate(text, toLang, apiKey = '') {
+  if (!text || typeof text !== 'string') return null;
+  const targetCode = DEEPL_LANG_MAP[toLang] || DEEPL_LANG_MAP[toLang.split('-')[0]] || toLang.toUpperCase();
+  const safeText = text.replace(/\bRiff\b/g, '__RIFF_BRAND__');
+
+  let results = null;
+  if (apiKey && apiKey.trim()) {
+    try {
+      results = await queryOfficialDeepLApi(safeText, targetCode, apiKey.trim());
+    } catch (err) {
+      console.warn('[DeepL] Official API failed, falling back to DeepLX:', err.message);
+    }
+  }
+
+  if (!results) {
+    results = await queryDeepLXInstance(safeText, targetCode);
+  }
+
+  if (!results) {
+    results = await queryGoogleTranslateFallback(safeText, toLang);
+  }
+
+  if (Array.isArray(results)) {
+    return results.map(str => str.replace(/__RIFF_BRAND__/g, 'Riff').replace(/__RIFF_APP__/g, 'Riff'));
+  }
+  return null;
+}
+
+async function handleTranslate(req, res, lines, to = 'en', apiKey = '') {
   if (!Array.isArray(lines) || lines.length === 0) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true, translations: [] }));
@@ -7014,7 +7275,7 @@ async function handleTranslate(req, res, lines, to = 'en') {
   const allTranslations = [];
   for (const chunk of chunks) {
     const joined = chunk.join('\n');
-    let chunkTrans = await callTranslate(joined, to);
+    let chunkTrans = await callDeepLTranslate(joined, to, apiKey);
     if (!chunkTrans || chunkTrans.length !== chunk.length) {
       chunkTrans = [];
       for (const line of chunk) {
@@ -7022,7 +7283,7 @@ async function handleTranslate(req, res, lines, to = 'en') {
           chunkTrans.push('');
           continue;
         }
-        const single = await callTranslate(line, to);
+        const single = await callDeepLTranslate(line, to, apiKey);
         chunkTrans.push((single && single[0]) ? single[0] : line);
       }
     }
@@ -7623,7 +7884,56 @@ async function handleLastFmRoute(req, res, pathname) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+let i18nJobRunning = false;
+const activeRequests = new Map();
+let activeReqSeq = 0;
+const LONG_LIVED_ROUTES = new Set(['/api/audio-proxy', '/api/lyrics-stream', '/api/local-track', '/api/downloaded-track', '/api/library-file', '/api/download', '/api/encode']);
+setInterval(() => {
+  try {
+    const now = Date.now();
+    const stuck = [];
+    for (const r of activeRequests.values()) if (now - r.t > 8000) stuck.push(`${r.path} ${Math.round((now - r.t) / 1000)}s${r.sent ? ' (headers sent)' : ' (NO RESPONSE)'}`);
+    if (stuck.length) logger.log('warn', `Open requests (${activeRequests.size} total): ` + stuck.slice(0, 12).join(' | '));
+  } catch (_) {}
+}, 10000).unref();
+
+const server = http.createServer((req, res) => {
+  const _reqId = ++activeReqSeq;
+  const _reqPath = String(req.url || '').split('?')[0];
+  const _rec = { t: Date.now(), path: _reqPath, sent: false };
+  activeRequests.set(_reqId, _rec);
+  const _done = () => activeRequests.delete(_reqId);
+  res.once('close', _done);
+  res.once('finish', _done);
+  // Watchdog: a normal API call must start answering within 25s, otherwise it
+  // would hold one of Chromium's 6 connections to this host forever and
+  // block every other request (search, lyrics, tracks) behind it.
+  if (!LONG_LIVED_ROUTES.has(_reqPath)) {
+    const wd = setTimeout(() => {
+      try {
+        if (!res.headersSent && !res.writableEnded) {
+          logger.log('error', `Watchdog 504: ${_reqPath} did not respond in 25s`);
+          res.writeHead(504, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: 'server timeout' }));
+        }
+      } catch (_) {}
+    }, 25000);
+    res.once('close', () => clearTimeout(wd));
+    res.once('finish', () => clearTimeout(wd));
+  }
+  const _wh = res.writeHead.bind(res);
+  res.writeHead = (...a) => { if (res.headersSent || res.writableEnded) return res; _rec.sent = true; return _wh(...a); };
+  const _end = res.end.bind(res);
+  res.end = (...a) => res.writableEnded ? res : _end(...a);
+  Promise.resolve(requestHandler(req, res)).catch((err) => {
+    try { logger.log('error', 'Request failed: ' + (req.url || '').split('?')[0] + ' - ' + (err && err.message)); } catch (_) {}
+    try {
+      if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'internal error' })); }
+      else res.destroy();
+    } catch (_) {}
+  });
+});
+async function requestHandler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -7677,7 +7987,8 @@ const server = http.createServer(async (req, res) => {
       const payload = safeJsonParse(body, {});
       const texts = payload.texts || payload.lines || [];
       const targetLang = payload.targetLang || payload.to || 'en';
-      handleTranslate(req, res, texts, targetLang);
+      const apiKey = String(payload.apiKey || payload.deeplKey || '').trim();
+      handleTranslate(req, res, texts, targetLang, apiKey);
     });
     return;
   }
@@ -7698,6 +8009,7 @@ const server = http.createServer(async (req, res) => {
     });
     req.on('end', async () => {
       const payload = safeJsonParse(body, {});
+      const apiKey = String(payload.apiKey || payload.deeplKey || '').trim();
       const target = payload.target || payload.targetLang || payload.to || 'en';
       const texts = Array.isArray(payload.texts) ? payload.texts : [];
       const safeLang = String(target || 'en').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -7717,6 +8029,12 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      const i18nDeadline = Date.now() + 8000;
+      const i18nTranslate = (txt) => Promise.race([
+        callDeepLTranslate(txt, safeLang, apiKey).catch(() => null),
+        new Promise((r) => setTimeout(() => r(null), 5000))
+      ]);
+      const i18nWork = async () => {
       if (missing.length > 0) {
         let changed = false;
         if (safeLang === 'en') {
@@ -7740,8 +8058,9 @@ const server = http.createServer(async (req, res) => {
           if (curChunk.length > 0) chunks.push(curChunk);
 
           for (const chunk of chunks) {
+            if (Date.now() > i18nDeadline) break;
             const joined = chunk.join('\n');
-            let chunkTrans = await callTranslate(joined, safeLang);
+            let chunkTrans = await i18nTranslate(joined);
             if (chunkTrans && chunkTrans.length === chunk.length) {
               for (let i = 0; i < chunk.length; i++) {
                 if (i18nValueBroken(chunk[i], chunkTrans[i])) continue;
@@ -7750,7 +8069,8 @@ const server = http.createServer(async (req, res) => {
               }
             } else {
               for (const str of chunk) {
-                const single = await callTranslate(str, safeLang);
+                if (Date.now() > i18nDeadline) break;
+                const single = await i18nTranslate(str);
                 if (single && single[0] && !i18nValueBroken(str, single[0])) {
                   dict[str] = single[0];
                   changed = true;
@@ -7764,6 +8084,15 @@ const server = http.createServer(async (req, res) => {
             fs.writeFileSync(langFile, JSON.stringify(dict, null, 2), 'utf8');
           } catch (_) {}
         }
+      }
+      };
+      // Never keep the connection waiting on external translators: answer
+      // within ~2.5s with what is known; the job finishes in the background
+      // (only one job at a time, so requests can't pile up).
+      if (missing.length > 0 && !i18nJobRunning) {
+        i18nJobRunning = true;
+        const job = i18nWork().catch(() => {}).finally(() => { i18nJobRunning = false; });
+        await Promise.race([job, new Promise((r) => setTimeout(r, 2500))]);
       }
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -8052,7 +8381,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ 
       cached: !!cachedFile, 
-      streamUrl: cachedFile ? `http://127.0.0.1:${PORT}/api/local-track?id=${encodeURIComponent(cleanId)}` : null 
+      streamUrl: cachedFile ? `http://127.0.0.1:${ACTIVE_PORT}/api/local-track?id=${encodeURIComponent(cleanId)}` : null 
     }));
   }
 
@@ -8309,7 +8638,7 @@ const server = http.createServer(async (req, res) => {
             artist: meta.artist || 'Unknown artist',
             duration: meta.duration || 0,
             thumbnail: meta.thumbnail || '',
-            localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? `http://127.0.0.1:${PORT}/api/local-thumbnail?id=${cleanId}` : (meta.thumbnail || ''),
+            localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? `http://127.0.0.1:${ACTIVE_PORT}/api/local-thumbnail?id=${cleanId}` : (meta.thumbnail || ''),
             platform: meta.platform || 'youtube',
             fileSize: stat.size,
             lastPlayed: meta.lastPlayed || stat.mtimeMs,
@@ -8420,7 +8749,7 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(404);
   res.end('Not found');
-});
+}
 
 function startServer(port = PORT) {
   if (server.listening) {
@@ -8430,6 +8759,8 @@ function startServer(port = PORT) {
   return new Promise((resolve, reject) => {
     server.listen(port, '127.0.0.1', () => {
       const p = server.address().port;
+      ACTIVE_PORT = p;
+      try { logger.log('info', `server.js build fix9 listening on ${p} (ACTIVE_PORT)`); } catch (_) {}
       console.log(`devsize internal server running on http://127.0.0.1:${p}`);
       require('./tools').updateYtDlpIfManaged().catch(() => {});
       resolve(p);
@@ -8437,6 +8768,8 @@ function startServer(port = PORT) {
       if (err.code === 'EADDRINUSE') {
         server.listen(0, '127.0.0.1', () => {
           const p = server.address().port;
+          ACTIVE_PORT = p;
+          try { logger.log('warn', `server.js build fix9: port ${PORT} busy, fallback to ${p}`); } catch (_) {}
           console.log(`devsize internal server running on fallback port http://127.0.0.1:${p}`);
           require('./tools').updateYtDlpIfManaged().catch(() => {});
           resolve(p);
