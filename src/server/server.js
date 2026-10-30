@@ -717,6 +717,14 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
   if (!vid) return null;
   const clients = [
     {
+      clientName: 'ANDROID_TESTSUITE',
+      clientVersion: '1.9',
+      androidSdkVersion: 30,
+      userAgent: 'com.google.android.youtube/1.9 (Linux; U; Android 11; en_US) gzip',
+      osName: 'Android',
+      osVersion: '11'
+    },
+    {
       clientName: 'ANDROID_VR',
       clientVersion: '1.61.48',
       androidSdkVersion: 32,
@@ -745,6 +753,9 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       extraHeaders: authHeaders
     });
+    for (const c of clients) {
+      c.extraHeaders = Object.assign({}, c.extraHeaders, authHeaders);
+    }
   }
 
   const queryClient = (c) => new Promise((resolve, reject) => {
@@ -815,9 +826,6 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
           const itag18 = muxed.find(f => f && f.itag === 18 && f.url && !f.signatureCipher && !f.cipher);
           if (itag18) {
             return resolve(itag18.url);
-          }
-          if (data.streamingData && typeof data.streamingData.hlsManifestUrl === 'string' && data.streamingData.hlsManifestUrl.startsWith('http')) {
-            return resolve(data.streamingData.hlsManifestUrl);
           }
           reject(new Error('no audio formats'));
         } catch (e) {
@@ -1910,6 +1918,62 @@ async function cacheThumbnailToDisk(cleanId, thumbnailUrl) {
   return null;
 }
 
+async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondaryCleanId, platform, meta = {}) {
+  const ids = Array.from(new Set([cleanTrackId(primaryCleanId), cleanTrackId(secondaryCleanId)].filter(Boolean)));
+  if (!ids.length || !rawStreamUrl || rawStreamUrl.includes('.m3u8')) return;
+  const mainId = ids[0];
+  if (downloadingSet.has(mainId) || await findCachedFile(mainId)) return;
+  downloadingSet.add(mainId);
+
+  const ext = (rawStreamUrl.includes('mime=audio%2Fwebm') || rawStreamUrl.includes('mime=audio/webm')) ? '.webm'
+            : (rawStreamUrl.includes('.mp3') ? '.mp3' : '.m4a');
+  const tempPath = path.join(CACHE_DIR, `${mainId}.temp${ext}`);
+  const finalPath = path.join(CACHE_DIR, `${mainId}${ext}`);
+
+  if (meta.thumbnail) {
+    ids.forEach(id => cacheThumbnailToDisk(id, meta.thumbnail).catch(() => {}));
+  }
+
+  try {
+    let parsed;
+    try { parsed = new URL(rawStreamUrl); } catch (_) { downloadingSet.delete(mainId); return; }
+    const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
+    if (parsed.hostname.endsWith('googlevideo.com')) {
+      headers['User-Agent'] = googleVideoUserAgent(parsed);
+      headers['Range'] = 'bytes=0-';
+    }
+    const resp = await fetch(rawStreamUrl, { headers, signal: AbortSignal.timeout(45000) });
+    if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
+    const arrayBuf = await resp.arrayBuffer();
+    const buf = Buffer.from(arrayBuf);
+    if (buf.length > 64000) {
+      await fs.promises.writeFile(tempPath, buf);
+      await fs.promises.rename(tempPath, finalPath);
+      for (const id of ids) {
+        if (id !== mainId) {
+          const aliasPath = path.join(CACHE_DIR, `${id}${ext}`);
+          if (!fs.existsSync(aliasPath)) {
+            try { await fs.promises.copyFile(finalPath, aliasPath); } catch (_) {}
+          }
+        }
+        saveTrackMetadata(id, {
+          id,
+          title: meta.title || '',
+          artist: meta.artist || '',
+          duration: meta.duration || 0,
+          thumbnail: meta.thumbnail || '',
+          platform: platform || 'ytmusic',
+          fileSize: buf.length
+        });
+      }
+    }
+  } catch (_) {
+    try { if (fs.existsSync(tempPath)) await fs.promises.unlink(tempPath); } catch (_) {}
+  } finally {
+    downloadingSet.delete(mainId);
+  }
+}
+
 async function downloadTrackToDisk(trackUrl, trackId, platform, meta = {}) {
   const cleanId = cleanTrackId(trackId);
   if (downloadingSet.has(cleanId) || await findCachedFile(cleanId)) return;
@@ -2023,15 +2087,16 @@ async function prefetchTrack(trackUrl, trackId, platform) {
       streamUrl = await fetchDirectYoutubeStreamServer(cleanId, quality);
     }
     if (streamUrl) {
+      const portVal = typeof ACTIVE_PORT !== 'undefined' ? ACTIVE_PORT : PORT;
       const isHls = streamUrl.includes('.m3u8');
-      const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
+      const proxied = 'http://127.0.0.1:' + portVal + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
       const data = {
         success: true,
         isLocal: false,
-        streamUrl: streamUrl,
+        streamUrl: isHls ? streamUrl : proxied,
         rawStreamUrl: streamUrl,
         proxyUrl: proxied,
-        isHls
+        isHls: isHls
       };
       cacheSet(streamUrlCache, cacheKey, { timestamp: Date.now(), data });
       if (cleanId) cacheSet(streamUrlCache, cleanId + '_' + quality, { timestamp: Date.now(), data });
@@ -2840,7 +2905,9 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const cached = streamUrlCache.get(cacheKey) || (cleanId ? streamUrlCache.get(cleanId + '_' + quality) : null);
     if (cached && (Date.now() - cached.timestamp < 7200000)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      if (cleanId) setTimeout(() => downloadTrackToDisk(trackUrl, cleanId, platform, meta), 45000);
+      const url = cached.data && (cached.data.rawStreamUrl || cached.data.streamUrl);
+      const finalId = cleanId;
+      if (url && (cleanId || finalId)) setTimeout(() => cacheResolvedStreamToDisk(url, cleanId || finalId, finalId, platform, meta), 3000);
       return res.end(JSON.stringify(cached.data));
     }
   }
@@ -2877,18 +2944,16 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   try {
     needYtAuth = false;
     const isYt = platform === 'youtube' || platform === 'ytmusic' || (trackUrl && (trackUrl.includes('youtube.com') || trackUrl.includes('youtu.be')));
-    let ytDlpQualityFormat = 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/18/best';
-    if (quality === 'low') {
-      ytDlpQualityFormat = 'worstaudio[ext=m4a]/worstaudio/bestaudio/18/best';
-    } else if (quality === 'high' || quality === 'max') {
-      ytDlpQualityFormat = 'bestaudio/18/best';
-    }
+    let ytDlpQualityFormat = 'ba[ext=m4a]/ba[ext=webm]/ba/18/b/best';
+    if (quality === 'low') ytDlpQualityFormat = 'wa[ext=m4a]/wa/ba/18/b/best';
+    else if (quality === 'high' || quality === 'max') ytDlpQualityFormat = 'ba/18/b/best';
 
     const audioFormat = (forShare || platform === 'soundcloud' || isSc)
       ? 'http_mp3_128/bestaudio[ext=mp3][protocol^=http][protocol!=http_dash_segments]/bestaudio[ext=m4a][protocol^=http]/bestaudio[protocol=https]/bestaudio/18/best'
       : ytDlpQualityFormat;
 
     const q = ((artist ? artist + ' - ' : '') + (title || '')).trim() || queryQ;
+    const searchQ = makeCleanSearchQuery(artist, title) || q;
 
     const sendStreamResponse = (url, resolvedId = null) => {
       if (res.writableEnded) return;
@@ -2903,11 +2968,10 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       const portVal = typeof ACTIVE_PORT !== 'undefined' ? ACTIVE_PORT : PORT;
       const isHls = url.includes('.m3u8');
       const proxied = 'http://127.0.0.1:' + portVal + '/api/audio-proxy?url=' + encodeURIComponent(url);
-      const useProxy = Boolean(forceYtDlp && !isHls);
       const data = {
         success: true,
         isLocal: false,
-        streamUrl: useProxy ? proxied : url,
+        streamUrl: isHls ? url : proxied,
         rawStreamUrl: url,
         proxyUrl: proxied,
         isHls: isHls
@@ -2915,7 +2979,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       if (resolvedId) data.resolvedId = resolvedId;
       if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
       if (finalId && finalId !== cacheKey) streamUrlCache.set(finalId + '_' + quality, { timestamp: Date.now(), data });
-      if (finalId) setTimeout(() => downloadTrackToDisk(trackUrl || `https://www.youtube.com/watch?v=${finalId}`, finalId, 'youtube', meta), 45000);
+      if (cleanId || finalId) setTimeout(() => cacheResolvedStreamToDisk(url, cleanId || finalId, finalId, platform, meta), 3000);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(data));
     };
@@ -2923,11 +2987,16 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const resolveYtCandidateStream = async (candId) => {
       const vid = extractYtIdFromAny(candId);
       if (!vid) return null;
+      let s = null;
       if (!forceYtDlp) {
         try {
-          const direct = await fetchDirectYoutubeStreamServer(vid, quality);
-          if (direct) return direct;
+          s = await fetchDirectYoutubeStreamServer(vid, quality);
+          if (s) return s;
         } catch (_) {}
+      }
+      if (!s && (q || searchQ)) {
+        try { s = await fetchDirectSoundCloudStreamServer('', q || searchQ); } catch (_) {}
+        if (s) return s;
       }
       try {
         return await resolveYtCandidateStreamDlp(candId);
@@ -2941,64 +3010,25 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       if (!vid) return null;
       let s = null;
       const vUrl = `https://www.youtube.com/watch?v=${vid}`;
-      const hasCookies = hasYtLoginCookies();
-      // web_embedded yields WEB_EMBEDDED_PLAYER URLs that work with a plain
-      // YouTube Origin header. Try it cookie-free first: it is the fastest and
-      // most reliable path, and cookies can trigger "unavailable (152-18)".
-      const attempts = [];
-      // yt-dlp's own default clients are the ones that currently work; forcing
-      // a client list made every request fail with "format is not available".
-      attempts.push({ clientSpec: '', cookies: false });
-      attempts.push({ clientSpec: 'web_embedded,web,tv', cookies: false });
-      if (hasCookies) attempts.push({ clientSpec: 'web_embedded,web,tv', cookies: true });
-      attempts.push({ clientSpec: 'ios', cookies: false });
-      if (hasCookies) attempts.push({ clientSpec: 'default', cookies: true });
-      let lastAttemptError = '';
-      let stopAttempts = false;
-      for (const attempt of attempts) {
-        if (s || stopAttempts) break;
-        // Rapid track skipping makes YouTube intermittently answer with
-        // "Requested format is not available" / "The page needs to be
-        // reloaded." even for otherwise playable videos. Retry once.
-        for (let tryNo = 0; tryNo < 2 && !s && !stopAttempts; tryNo++) {
-          let retryable = false;
-          try {
-            const args = [
-              '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
-              '--js-runtimes', 'node', '--remote-components', 'ejs:github',
-              '--socket-timeout', '6', '--retries', '1',
-              ...(attempt.clientSpec ? ['--extractor-args', 'youtube:player_client=' + attempt.clientSpec] : []),
-              '-f', (forShare ? audioFormat : ytDlpQualityFormat),
-              '--', vUrl
-            ];
-            const raw = await runYtDlp(args, 18000, { noCookies: !attempt.cookies, quiet: true });
-            const lines = raw.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
-            for (const lineUrl of lines) {
-              // yt-dlp output is trusted as-is (the player recovers on its own).
-              s = lineUrl;
-              break;
-            }
-          } catch (err) {
-            const msg = String((err && err.message) || err || '');
-            lastAttemptError = msg;
-            if (/confirm your age|not a bot|Sign in to confirm|age-restricted|LOGIN_REQUIRED/i.test(msg)) {
-              needYtAuth = true;
-              // Still try the cookie attempt before giving up on login-gated videos.
-              if (!hasCookies || attempt.cookies) stopAttempts = true;
-              break;
-            }
-            if (/Video unavailable|This video is not available|Private video/i.test(msg)) {
-              stopAttempts = true;
-              break;
-            }
-            retryable = /format is not available|page needs to be reloaded|429|too many requests|temporar/i.test(msg);
-          }
-          if (!retryable || tryNo === 1) break;
-          await new Promise((r) => setTimeout(r, 900));
+      try {
+        const args = [
+          '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
+          '--socket-timeout', '6', '--retries', '1',
+          '-f', 'ba[ext=m4a]/ba[ext=webm]/ba/18/b',
+          '--', vUrl
+        ];
+        const raw = await runYtDlp(args, 8000, { quiet: true });
+        const lines = raw.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
+        if (lines.length > 0) s = lines[0];
+      } catch (err) {
+        const msg = String((err && err.message) || err || '');
+        if (/confirm your age|not a bot|Sign in to confirm|age-restricted|LOGIN_REQUIRED/i.test(msg)) {
+          needYtAuth = true;
         }
       }
-      if (!s) {
-        try { logger.log('warn', `No stream for ${vid}: ${String(lastAttemptError || 'all attempts failed').slice(0, 200)}`); } catch (_) {}
+      if (!s && (q || searchQ)) {
+        try { s = await fetchDirectSoundCloudStreamServer('', q || searchQ); } catch (_) {}
+        if (s) return s;
       }
       return s;
     };
@@ -3036,7 +3066,6 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       failedYtIds.add(cleanId);
     }
 
-    const searchQ = makeCleanSearchQuery(artist, title) || q;
     if (!streamUrl && searchQ) {
       const maxCand = needYtAuth ? 1 : 3;
       const [ytmHits, ytHits] = await Promise.all([
@@ -3154,8 +3183,9 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     return res.end(JSON.stringify({ success: false, needAuth: needYtAuth, error: needYtAuth ? 'YouTube sign-in required for this track' : 'could not extract audio stream' }));
   }
 
+  const portVal = typeof ACTIVE_PORT !== 'undefined' ? ACTIVE_PORT : PORT;
   const isHls = streamUrl.includes('.m3u8');
-  const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
+  const proxied = 'http://127.0.0.1:' + portVal + '/api/audio-proxy?url=' + encodeURIComponent(streamUrl);
   const data = {
     success: true,
     isLocal: false,
@@ -3165,9 +3195,11 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     isHls: isHls
   };
 
+  const url = streamUrl;
+  const finalId = cleanId;
   if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
   if (cleanId && cleanId !== cacheKey) streamUrlCache.set(cleanId, { timestamp: Date.now(), data });
-  if (cleanId) setTimeout(() => downloadTrackToDisk(trackUrl, cleanId, platform, meta), 45000);
+  if (cleanId || finalId) setTimeout(() => cacheResolvedStreamToDisk(url, cleanId || finalId, finalId, platform, meta), 3000);
 
   if (res.writableEnded) return;
   res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -5349,7 +5381,7 @@ function isLyricsExplicit(lyrics) {
 
 async function handleLyrics(req, res, title, artist, allowOnline = true, source = 'lrclib', duration = 0) {
   const normSource = source || 'lrclib';
-  const cacheKey = `${normSource}::${lyricsKey(title, artist)}`;
+  const cacheKey = `${artist || ''}:${title || ''}:${normSource}`.toLowerCase();
   let cached = lyricsCache.get(cacheKey);
   if (cached?.promise) {
     const outcome = await cached.promise;

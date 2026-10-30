@@ -4288,16 +4288,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function warmUpNextAudioBuffer(streamUrl) {
     if (!streamUrl || typeof streamUrl !== 'string' || streamUrl.includes('.m3u8')) return;
-    try {
-      if (!preloadAudioEl) {
-        preloadAudioEl = new Audio();
-        preloadAudioEl.muted = true;
-      }
-      if (preloadAudioEl.src === streamUrl) return;
-      preloadAudioEl.preload = 'auto';
-      preloadAudioEl.src = streamUrl;
-      preloadAudioEl.load();
-    } catch (_) {}
+    fetch(streamUrl, { headers: { 'Range': 'bytes=0-262143' } }).catch(() => {});
   }
 
   async function preloadNextTrackStream() {
