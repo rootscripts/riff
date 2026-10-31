@@ -2292,11 +2292,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     { code: 'zu', name: 'Zulu', flag: '🇿🇦' }
   ];
   window.TRANSLATION_LANGUAGES = TRANSLATION_LANGUAGES;
-  const UI_TRANSLATION_LANGUAGES = [
-    { code: 'en', name: 'English', flag: '🇺🇸' },
-    { code: 'ru', name: 'Русский', flag: '🇷🇺' },
-    { code: 'uk', name: 'Українська', flag: '🇺🇦' }
-  ];
+  const UI_TRANSLATION_LANGUAGES = TRANSLATION_LANGUAGES;
   const UI_TRANSLATION_LANGUAGE_CODES = new Set(UI_TRANSLATION_LANGUAGES.map(language => language.code));
 
   function getSupportedUiLanguage(language) {
@@ -2384,6 +2380,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearTitlebarRevealHideTimer();
     document.body.classList.remove('titlebar-reveal');
   });
+
+  // macOS draws native traffic lights over the titlebar area; hide them while
+  // the titlebar is collapsed so they do not float over the content.
+  if (window.electronAPI && window.electronAPI.platform === 'darwin' && window.electronAPI.setWindowButtonsVisible) {
+    let macButtonsVisible = null;
+    const syncMacWindowButtons = () => {
+      const cls = document.body.classList;
+      const visible = !cls.contains('hide-titlebar') || cls.contains('titlebar-reveal');
+      if (visible === macButtonsVisible) return;
+      macButtonsVisible = visible;
+      window.electronAPI.setWindowButtonsVisible(visible);
+    };
+    new MutationObserver(syncMacWindowButtons).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    syncMacWindowButtons();
+  }
 
   const savedBannerBlur = parseInt(localStorage.getItem('riff_banner_blur') || '3', 10);
   const savedBannerOpacity = parseInt(localStorage.getItem('riff_banner_opacity') || '100', 10);
@@ -5521,39 +5532,48 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (v.includes('linux.do')) localStorage.removeItem(k);
       }
     }
-    if (localStorage.getItem('riff_ui_lang') === 'uk') {
-      localStorage.setItem('riff_ui_lang', 'ru');
-    }
   } catch (_) {}
 
   const savedUiLang = getSupportedUiLanguage(localStorage.getItem('riff_ui_lang') || 'en');
   localStorage.setItem('riff_ui_lang', savedUiLang);
   syncDocumentDirection(savedUiLang);
   let i18nApplyVersion = 0;
-  if (savedUiLang !== 'en') {
-    applyI18n(savedUiLang);
-    setTimeout(() => applyI18n(savedUiLang), 1500);
-  }
+
+  const RU_TO_EN_REPAIR = {
+    'О приложении': 'About',
+    'Об исполнителе': 'About the artist',
+    'Интерфейс': 'Interface',
+    'Тема': 'Theme',
+    'Баннеры': 'Banners',
+    'Треки': 'Tracks',
+    'Интеграции': 'Integrations',
+    'Хранилище': 'Storage',
+    'Расширенные': 'Advanced',
+    'Кастомные темы': 'Custom themes',
+    'Плагины': 'Plugins',
+    'Язык интерфейса': 'Interface language',
+    'Для вас': 'For you',
+    'Радио': 'Radio'
+  };
 
   function collectI18n() {
     const list = new Set();
     document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
       if (isI18nFixed(elNode)) return;
-      if (!elNode.dataset.i18nOrig) {
-        elNode.dataset.i18nOrig = elNode.textContent.trim();
+      if (!elNode.dataset.i18nEn) {
+        const raw = elNode.textContent.trim();
+        elNode.dataset.i18nEn = RU_TO_EN_REPAIR[raw] || elNode.dataset.i18nOrig || raw;
       }
-      if (!elNode.dataset.origText) {
-        elNode.dataset.origText = elNode.dataset.i18nOrig;
-      }
-      const val = elNode.dataset.i18nOrig || elNode.dataset.origText;
-      if (val) list.add(val);
+      elNode.dataset.i18nOrig = elNode.dataset.i18nEn;
+      if (elNode.dataset.i18nEn) list.add(elNode.dataset.i18nEn);
     });
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(input => {
       if (isI18nFixed(input)) return;
-      if (!input.dataset.origPlaceholder) {
-        input.dataset.origPlaceholder = input.placeholder;
+      if (!input.dataset.i18nEnPlaceholder) {
+        input.dataset.i18nEnPlaceholder = input.dataset.origPlaceholder || input.placeholder;
       }
-      if (input.dataset.origPlaceholder) list.add(input.dataset.origPlaceholder);
+      input.dataset.origPlaceholder = input.dataset.i18nEnPlaceholder;
+      if (input.dataset.i18nEnPlaceholder) list.add(input.dataset.i18nEnPlaceholder);
     });
     document.querySelectorAll('[data-i18n-attr]').forEach(el => {
       if (isI18nFixed(el)) return;
@@ -5579,28 +5599,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       uiLangLabel.textContent = `${found.flag} ${found.name} (${found.code})`;
     }
 
+    collectI18n();
+
     if (lang === 'en') {
-      document.querySelectorAll('[data-i18n-orig], [data-orig-text]').forEach(elNode => {
-        if (isI18nFixed(elNode)) return;
-        const orig = elNode.dataset.i18nOrig || elNode.dataset.origText;
-        if (orig) {
-          elNode.textContent = orig;
-          elNode.dataset.i18nShown = orig;
-        }
-      });
       document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
         if (isI18nFixed(elNode)) return;
-        if (elNode.dataset.i18nOrig) {
-          elNode.textContent = elNode.dataset.i18nOrig;
-          elNode.dataset.i18nShown = elNode.textContent;
-        } else if (elNode.dataset.origText) {
-          elNode.textContent = elNode.dataset.origText;
-          elNode.dataset.i18nShown = elNode.textContent;
-        } else if (elNode._i18n_orig) elNode.textContent = elNode._i18n_orig;
+        const enText = elNode.dataset.i18nEn || elNode.dataset.i18nOrig;
+        if (enText) {
+          elNode.textContent = enText;
+          elNode.dataset.i18nShown = enText;
+        }
       });
-      document.querySelectorAll('[data-orig-placeholder], input[placeholder], textarea[placeholder]').forEach(input => {
+      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(input => {
         if (isI18nFixed(input)) return;
-        if (input.dataset.origPlaceholder) input.placeholder = input.dataset.origPlaceholder;
+        const enPh = input.dataset.i18nEnPlaceholder || input.dataset.origPlaceholder;
+        if (enPh) input.placeholder = enPh;
       });
       document.querySelectorAll('[data-i18n-attr]').forEach(el => {
         if (isI18nFixed(el)) return;
@@ -5620,26 +5633,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!dict.size) {
       try {
         const stored = JSON.parse(localStorage.getItem('riff_i18n_' + lang) || '{}');
-        Object.keys(stored).forEach(k => { if (stored[k] && !dict.has(k)) dict.set(k, stored[k]); });
+        Object.keys(stored).forEach(k => {
+          if (stored[k] && stored[k] !== k && !String(stored[k]).includes('linux.do') && !dict.has(k)) {
+            dict.set(k, stored[k]);
+          }
+        });
       } catch (_) {}
     }
 
     const texts = collectI18n();
-    const commonToasts = [
-      'Save at least 5 tracks to tune For you',
-      'Playing For you',
-      'Track added to favorites',
-      'Track removed from favorites',
-      'Copied to clipboard',
-      'Downloaded track',
-      'Download failed',
-      'Playlist created',
-      'Playlist deleted'
-    ];
-    for (const ct of commonToasts) {
-      if (!texts.includes(ct)) texts.push(ct);
-    }
-
     const missing = texts.filter(s => !dict.has(s));
     if (missing.length > 0) {
       try {
@@ -5648,73 +5650,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await fetch(`http://127.0.0.1:${port}/api/i18n-batch`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ target: lang, texts: missing, apiKey: deeplKey }),
-          signal: AbortSignal.timeout(20000)
+          body: JSON.stringify({ target: lang, texts: missing, apiKey: deeplKey })
         });
         const data = await res.json();
         if (applyVersion !== i18nApplyVersion) return;
         if (data && data.success && Array.isArray(data.translations)) {
           missing.forEach((str, i) => {
-            if (data.translations[i] && data.translations[i] !== str) {
-              dict.set(str, data.translations[i]);
+            const tr = data.translations[i];
+            if (tr && tr !== str && !String(tr).includes('linux.do')) {
+              dict.set(str, tr);
             }
           });
         }
       } catch (e) {
         if (applyVersion !== i18nApplyVersion) return;
-        console.warn('applyI18n fetch error:', e);
       }
       try {
         const toPersist = {};
         for (const [k, v] of dict.entries()) {
-          if (v && v !== k) toPersist[k] = v;
+          if (v && v !== k && !String(v).includes('linux.do')) toPersist[k] = v;
         }
         localStorage.setItem('riff_i18n_' + lang, JSON.stringify(toPersist));
       } catch (_) {}
     }
 
     if (applyVersion !== i18nApplyVersion) return;
-    const translations = {};
-    for (const [k, v] of dict.entries()) {
-      translations[k] = v;
-    }
-
     document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
       if (isI18nFixed(elNode)) return;
-      if (!elNode.dataset.i18nOrig) elNode.dataset.i18nOrig = elNode.textContent.trim();
-      if (!elNode.dataset.origText) elNode.dataset.origText = elNode.dataset.i18nOrig;
-      const key = elNode.dataset.i18nOrig || elNode.dataset.origText;
+      const key = elNode.dataset.i18nEn || elNode.dataset.i18nOrig;
       if (!key) return;
-      if (elNode.dataset.i18nShown !== undefined && elNode.textContent !== elNode.dataset.i18nShown) return;
-      const next = translations[key] || key;
+      const next = dict.get(key) || key;
       if (elNode.textContent !== next) elNode.textContent = next;
       elNode.dataset.i18nShown = next;
     });
-
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(input => {
       if (isI18nFixed(input)) return;
-      if (!input.dataset.origPlaceholder) input.dataset.origPlaceholder = input.placeholder;
-      if (input.dataset.origPlaceholder) {
-        const next = translations[input.dataset.origPlaceholder] || input.dataset.origPlaceholder;
+      const key = input.dataset.i18nEnPlaceholder || input.dataset.origPlaceholder;
+      if (key) {
+        const next = dict.get(key) || key;
         if (input.placeholder !== next) input.placeholder = next;
       }
     });
-
     document.querySelectorAll('[data-i18n-attr]').forEach(el => {
       if (isI18nFixed(el)) return;
       const attr = el.getAttribute('data-i18n-attr') || 'placeholder';
-      if (!el._i18n_orig_attrs) el._i18n_orig_attrs = {};
-      if (!el._i18n_orig_attrs[attr]) el._i18n_orig_attrs[attr] = el.getAttribute(attr) || '';
-      const origVal = el._i18n_orig_attrs[attr];
-      if (origVal && translations[origVal]) {
-        el.setAttribute(attr, translations[origVal]);
+      const origVal = el._i18n_orig_attrs && el._i18n_orig_attrs[attr];
+      if (origVal && dict.has(origVal)) {
+        el.setAttribute(attr, dict.get(origVal));
       }
     });
   }
   window.collectI18n = collectI18n;
   window.applyI18n = applyI18n;
 
+  collectI18n();
   if (savedUiLang !== 'en') {
+    applyI18n(savedUiLang);
+    setTimeout(() => applyI18n(savedUiLang), 1500);
     setTimeout(() => applyI18n(savedUiLang).catch(() => {}), 4000);
     setTimeout(() => applyI18n(savedUiLang).catch(() => {}), 12000);
   }
@@ -9476,6 +9468,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   window.updateRowFade = updateRowFade;
 
+  // Rows that need their edge fade refreshed on resize. One shared listener;
+  // rows that left the document are dropped whenever a new row is bound.
+  const fadeRows = new Set();
+  window.addEventListener('resize', () => {
+    for (const row of fadeRows) {
+      if (row.isConnected) updateRowFade(row);
+      else fadeRows.delete(row);
+    }
+  }, { passive: true });
+
   function bindHorizontalWheel(row) {
     if (!row || row._wheelBound) return;
     row._wheelBound = true;
@@ -9495,16 +9497,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     let scrollStart = 0;
     let dragged = false;
 
+    // Rows are rebuilt on every search/render, so the window listener only
+    // lives for the duration of a drag; a permanent one kept every detached
+    // row (and its images) alive.
+    const onMouseUp = () => {
+      window.removeEventListener('mouseup', onMouseUp);
+      isDown = false;
+      setTimeout(() => { dragged = false; }, 40);
+    };
     row.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       isDown = true;
       dragged = false;
       startX = e.pageX - row.offsetLeft;
       scrollStart = row.scrollLeft;
-    });
-    window.addEventListener('mouseup', () => {
-      isDown = false;
-      setTimeout(() => { dragged = false; }, 40);
+      window.addEventListener('mouseup', onMouseUp);
     });
     row.addEventListener('mousemove', (e) => {
       if (!isDown) return;
@@ -9524,7 +9531,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, true);
 
     row.addEventListener('scroll', () => updateRowFade(row), { passive: true });
-    window.addEventListener('resize', () => updateRowFade(row), { passive: true });
+    for (const r of fadeRows) if (!r.isConnected) fadeRows.delete(r);
+    fadeRows.add(row);
     updateRowFade(row);
   }
   window.bindHorizontalWheel = bindHorizontalWheel;
@@ -17908,6 +17916,8 @@ function bindCoverHoldZoom(wrapEl) {
       if (action === 'play-pause') togglePlayPause();
       else if (action === 'next') playNext();
       else if (action === 'prev') playPrev();
+      else if (action === 'volume-up') adjustVolume(0.05);
+      else if (action === 'volume-down') adjustVolume(-0.05);
     });
   }
   function applyWelcomeResult(d) {
@@ -25554,7 +25564,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (!status) return;
 
     const isYtDlp = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp);
-    const isFfmpeg = Boolean(status.ffmpeg);
+    const isFfmpeg = Boolean(status.ffmpeg || status.ffmpegOptional);
     const isReady = isYtDlp && isFfmpeg;
     state.toolsReady = isReady;
 
@@ -25698,7 +25708,7 @@ function bindCoverHoldZoom(wrapEl) {
         const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/tools/status`);
         const status = await res.json();
         updateToolsUI(status);
-        const isReady = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp) && Boolean(status.ffmpeg);
+        const isReady = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp) && Boolean(status.ffmpeg || status.ffmpegOptional);
         const isError = Boolean(status.error || (status.progress && status.progress.status === 'error'));
         if (isReady) {
           clearInterval(toolsPollInterval);
@@ -25749,7 +25759,7 @@ function bindCoverHoldZoom(wrapEl) {
       updateToolsUI(status);
 
       const isYtDlp = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp);
-      const isFfmpeg = Boolean(status.ffmpeg);
+      const isFfmpeg = Boolean(status.ffmpeg || status.ffmpegOptional);
       if (!isYtDlp || !isFfmpeg) {
         state.toolsReady = false;
         const modal = document.getElementById('tools-install-modal');

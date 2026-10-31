@@ -7212,14 +7212,14 @@ async function queryDeepLXInstance(text, targetLang) {
   return null;
 }
 
-function queryGoogleTranslateFallback(text, to) {
+function queryGoogleTranslateFallback(text, to, from = 'en') {
   return new Promise((resolve) => {
     const clients = ['gtx', 'dict-chrome-ex'];
     let idx = 0;
     function tryNext() {
       if (idx >= clients.length) return resolve(null);
       const c = clients[idx++];
-      const u = `https://translate.googleapis.com/translate_a/single?client=${c}&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
+      const u = `https://translate.googleapis.com/translate_a/single?client=${c}&sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
       const req = https.get(u, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 7000 }, (res) => {
         let b = '';
         res.on('data', chunk => b += chunk);
@@ -7252,19 +7252,20 @@ async function callDeepLTranslate(text, toLang, apiKey = '') {
       results = await queryOfficialDeepLApi(safeText, targetCode, apiKey.trim());
     } catch (err) {
       console.warn('[DeepL] Official API failed, falling back to DeepLX:', err.message);
+      results = await queryDeepLXInstance(safeText, targetCode);
     }
+  } else {
+    results = await queryGoogleTranslateFallback(safeText, toLang, 'en');
   }
 
   if (!results) {
-    results = await queryDeepLXInstance(safeText, targetCode);
-  }
-
-  if (!results) {
-    results = await queryGoogleTranslateFallback(safeText, toLang);
+    results = await queryGoogleTranslateFallback(safeText, toLang, 'en');
   }
 
   if (Array.isArray(results)) {
-    return results.map(str => str.replace(/__RIFF_BRAND__/g, 'Riff').replace(/__RIFF_APP__/g, 'Riff'));
+    return results
+      .map(str => str.replace(/__RIFF_BRAND__/g, 'Riff').replace(/__RIFF_APP__/g, 'Riff'))
+      .filter(str => str && !str.includes('linux.do') && !/https?:\/\//i.test(str));
   }
   return null;
 }
@@ -8113,7 +8114,7 @@ async function requestHandler(req, res) {
       }
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, translations: texts.map(s => dict[s] || s) }));
+      res.end(JSON.stringify({ success: true, translations: texts.map(s => (!i18nValueBroken(s, dict[s]) ? dict[s] : s)) }));
     });
     return;
   }

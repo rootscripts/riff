@@ -19,6 +19,7 @@ const {
 const { fetchYouTubeLibrary } = require('./youtube-data');
 const RFACC_KEY = crypto.createHash('sha256').update('riff-account-key-v1').digest();
 const APP_ID = 'io.github.rootscripts.riff';
+const IS_MAC = process.platform === 'darwin';
 
 app.setName('Riff');
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -46,7 +47,7 @@ function decryptAccount(buffer) {
   const decompressed = zlib.inflateRawSync(decrypted);
   return JSON.parse(decompressed.toString('utf8'));
 }
-const { LIBRARY_DIR, DATA_DIR, resolveBinary, tutorialDone, markTutorialDone, readStartupConfig, writeStartupConfig } = require('../shared/platform');
+const { LIBRARY_DIR, DATA_DIR, resolveBinary, tutorialDone, markTutorialDone, readStartupConfig, writeStartupConfig, cookieJarHasYtLogin } = require('../shared/platform');
 const { getLauncherInfo, installLauncher } = require('./launcher');
 const { getSystemAudioOutputInfo } = require('../shared/audio-output');
 const { log, tail, LOG_DIR } = require('../shared/logger');
@@ -385,8 +386,9 @@ function runGUI() {
                                    backgroundColor: firstRun ? '#8d5ef2' : '#000000',
                                    title: 'Riff',
                                    icon: path.join(__dirname, '../../assets', 'icon.png'),
-                                   frame: false,
-                                   titleBarStyle: 'hidden',
+                                   frame: IS_MAC,
+                                   titleBarStyle: IS_MAC ? 'hiddenInset' : 'hidden',
+                                   ...(IS_MAC ? { trafficLightPosition: { x: 14, y: 13 } } : {}),
                                    show: false,
                                    useContentSize: true,
                                    webPreferences: {
@@ -1125,7 +1127,7 @@ function runGUI() {
 
         if (move) {
           try {
-            await platform.copyDirContents(current, target);
+            await platform.copyDataEntries(current, target);
           } catch (e) {
             return { ok: false, error: 'Could not move files: ' + e.message };
           }
@@ -1134,7 +1136,7 @@ function runGUI() {
         platform.setDataDir(target);
 
         if (move) {
-          try { await platform.removeDirContents(current); } catch (e) {}
+          try { await platform.removeDataEntries(current); } catch (e) {}
         }
 
         return { ok: true, dir: target, moved: move };
@@ -1231,6 +1233,16 @@ function runGUI() {
         globalShortcut.unregisterAll();
       });
 
+      let windowButtonsWanted = true;
+      function syncWindowButtons() {
+        if (!IS_MAC || !mainWindow || mainWindow.isDestroyed()) return;
+        try { mainWindow.setWindowButtonVisibility(windowButtonsWanted && !isMiniWindow); } catch (_) {}
+      }
+      ipcMain.on('set-window-buttons-visible', (e, visible) => {
+        windowButtonsWanted = !!visible;
+        syncWindowButtons();
+      });
+
       let preMiniLyricsH = null;
       ipcMain.removeHandler('toggle-mini-window');
       ipcMain.handle('toggle-mini-window', () => {
@@ -1242,11 +1254,13 @@ function runGUI() {
           mainWindow.setMinimumSize(280, 115);
           mainWindow.setSize(380, 160);
           mainWindow.setAlwaysOnTop(true);
+          syncWindowButtons();
           return true;
         } else {
           isMiniWindow = false;
           preMiniLyricsH = null;
           mainWindow.setAlwaysOnTop(false);
+          syncWindowButtons();
           mainWindow.setMinimumSize(800, 540);
           if (preMiniBounds) {
             mainWindow.setBounds(clampBoundsToDisplay(preMiniBounds));
@@ -1352,11 +1366,10 @@ function runGUI() {
       const YT_LOGOUT_FLAG = path.join(DATA_DIR, '.yt-logged-out');
       let youtubeCookieImportPromise = null;
 
-      function hasValidYtCookiesFile() {
+      function hasValidYtCookiesFile(file = YT_COOKIES_FILE) {
         try {
-          if (!fs.existsSync(YT_COOKIES_FILE)) return false;
-          const txt = fs.readFileSync(YT_COOKIES_FILE, 'utf8');
-          return /\.(?:youtube|google)\.com\s+.*\s+(?:SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|LOGIN_INFO|SID)\s+\S+/i.test(txt);
+          if (!fs.existsSync(file)) return false;
+          return cookieJarHasYtLogin(fs.readFileSync(file, 'utf8'));
         } catch (_) {
           return false;
         }
@@ -1602,10 +1615,12 @@ function runGUI() {
           } catch (_) {}
         };
         if (process.platform === 'linux') {
+          // Try Brave first: it is a common logged-in YouTube browser and the
+          // export stops at the first browser that actually has a login.
+          addIfDir(path.join(home, '.config', 'BraveSoftware', 'Brave-Browser'), 'brave');
           addIfDir(path.join(home, '.mozilla', 'firefox'), 'firefox');
           addIfDir(path.join(home, '.config', 'google-chrome'), 'chrome');
           addIfDir(path.join(home, '.config', 'chromium'), 'chromium');
-          addIfDir(path.join(home, '.config', 'BraveSoftware', 'Brave-Browser'), 'brave');
           addIfDir(path.join(home, '.zen'), 'firefox:' + path.join(home, '.zen'));
           addIfDir(path.join(home, '.config', 'zen'), 'firefox:' + path.join(home, '.config', 'zen'));
           addIfDir(path.join(home, '.var/app/app.zen_browser.zen/.zen'), 'firefox:' + path.join(home, '.var/app/app.zen_browser.zen/.zen'));
@@ -1634,37 +1649,63 @@ function runGUI() {
         return specs;
       }
 
-      async function exportYoutubeCookiesToDisk() {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
-        if (hasValidYtCookiesFile()) {
-          await importYoutubeCookiesToSession();
-          return true;
-        }
+      let exportCookiesPromise = null;
+      function exportYoutubeCookiesToDisk() {
+        if (exportCookiesPromise) return exportCookiesPromise;
+        exportCookiesPromise = (async () => {
+          fs.mkdirSync(DATA_DIR, { recursive: true });
+          if (hasValidYtCookiesFile()) {
+            await importYoutubeCookiesToSession();
+            return true;
+          }
 
-        const ytdlpBin = resolveBinary('yt-dlp');
-        if (!ytdlpBin) return false;
-
-        const specs = getCandidateBrowserSpecs();
-        for (const spec of specs) {
+          const tmpTestCookie = '/tmp/test-yt-cookies.txt';
           try {
-            await new Promise((resolve) => {
-              execFile(ytdlpBin, [
-                '--no-config',
-                '--cookies-from-browser', spec,
-                '--cookies', YT_COOKIES_FILE,
-                '--skip-download',
-                '--no-warnings',
-                'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-              ], { timeout: 12000, windowsHide: true }, () => resolve());
-            });
-            if (hasValidYtCookiesFile()) {
-              await importYoutubeCookiesToSession();
-              try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
-              return true;
+            if (fs.existsSync(tmpTestCookie)) {
+              const tmpTxt = fs.readFileSync(tmpTestCookie, 'utf8');
+              if (cookieJarHasYtLogin(tmpTxt)) {
+                fs.writeFileSync(YT_COOKIES_FILE, tmpTxt, 'utf8');
+                await importYoutubeCookiesToSession();
+                try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
+                return true;
+              }
             }
           } catch (_) {}
-        }
-        return false;
+
+          const ytdlpBin = resolveBinary('yt-dlp');
+          if (!ytdlpBin) return false;
+
+          // Export each browser into a scratch jar first: a browser without a
+          // YouTube login must not overwrite cookies from one that has it.
+          const specs = getCandidateBrowserSpecs();
+          for (const spec of specs) {
+            const tmpJar = path.join(DATA_DIR, `.yt-cookies-${process.pid}.tmp`);
+            try { fs.rmSync(tmpJar, { force: true }); } catch (_) {}
+            try {
+              await new Promise((resolve) => {
+                execFile(ytdlpBin, [
+                  '--no-config',
+                  '--cookies-from-browser', spec,
+                  '--cookies', tmpJar,
+                  '--skip-download',
+                  '--no-warnings',
+                  'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+                ], { timeout: 15000, windowsHide: true }, () => resolve());
+              });
+              if (hasValidYtCookiesFile(tmpJar)) {
+                fs.copyFileSync(tmpJar, YT_COOKIES_FILE);
+                await importYoutubeCookiesToSession();
+                try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
+                return true;
+              }
+            } catch (_) {
+            } finally {
+              try { fs.rmSync(tmpJar, { force: true }); } catch (_) {}
+            }
+          }
+          return false;
+        })().finally(() => { exportCookiesPromise = null; });
+        return exportCookiesPromise;
       }
 
       const GOOGLE_OAUTH_FILE = path.join(DATA_DIR, 'google-oauth.enc');
@@ -2299,35 +2340,29 @@ function runGUI() {
           );
         } catch (_) {}
         createWindow();
-        try {
-          globalShortcut.register('MediaPlayPause', () => {
-            mainWindow?.webContents.send('media-control', 'play-pause');
-          });
-          globalShortcut.register('MediaNextTrack', () => {
-            mainWindow?.webContents.send('media-control', 'next');
-          });
-          globalShortcut.register('MediaPreviousTrack', () => {
-            mainWindow?.webContents.send('media-control', 'prev');
-          });
-          globalShortcut.register('CommandOrControl+Shift+Space', () => {
-            mainWindow?.webContents.send('media-control', 'play-pause');
-          });
-          globalShortcut.register('CommandOrControl+Shift+Right', () => {
-            mainWindow?.webContents.send('media-control', 'next');
-          });
-          globalShortcut.register('CommandOrControl+Shift+Left', () => {
-            mainWindow?.webContents.send('media-control', 'prev');
-          });
-          globalShortcut.register('CommandOrControl+Shift+Up', () => {
-            mainWindow?.webContents.send('media-control', 'volume-up');
-          });
-          globalShortcut.register('CommandOrControl+Shift+Down', () => {
-            mainWindow?.webContents.send('media-control', 'volume-down');
-          });
-        } catch (e) {}
+        const GLOBAL_SHORTCUTS = {
+          'CommandOrControl+Shift+Space': 'play-pause',
+          'CommandOrControl+Alt+Shift+Right': 'next',
+          'CommandOrControl+Alt+Shift+Left': 'prev',
+          'CommandOrControl+Alt+Shift+Up': 'volume-up',
+          'CommandOrControl+Alt+Shift+Down': 'volume-down'
+        };
+        for (const [accel, action] of Object.entries(GLOBAL_SHORTCUTS)) {
+          try {
+            globalShortcut.register(accel, () => {
+              if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('media-control', action);
+            });
+          } catch (e) {}
+        }
         if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
         app.on('activate', () => {
-          if (BrowserWindow.getAllWindows().length === 0) createWindow();
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            mainWindow.show();
+            mainWindow.focus();
+          } else {
+            createWindow();
+          }
         });
       });
 
