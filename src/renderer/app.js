@@ -4589,6 +4589,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadSyncedLyrics(track.title, track.artist, currentToken);
 
     try {
+      if (track.isCached && track.id) {
+        const clean = cleanTrackId(track.id);
+        const localStreamUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(clean)}`;
+        if (currentToken !== state.loadToken) return;
+        el.nativeAudio.src = localStreamUrl;
+        playSmooth();
+        applyAudioSettings();
+        return;
+      }
+
+      if (track.platform === 'local') {
+        const streamUrl = track.url || (track.path ? (track.path.startsWith('file:') ? track.path : 'file://' + encodeURI(track.path)) : `http://127.0.0.1:${state.serverPort}/api/library-file?id=${encodeURIComponent(track.id)}`);
+        if (currentToken !== state.loadToken) return;
+        el.nativeAudio.src = streamUrl;
+        playSmooth();
+        applyAudioSettings();
+        return;
+      }
+
       if (track._preloadedStreamUrl && !(track._errorRetryStage > 0)) {
         if (currentToken !== state.loadToken) return;
         if (hlsInstance) {
@@ -4596,6 +4615,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           hlsInstance = null;
         }
         el.nativeAudio.preload = 'auto';
+        const onNativeAudioErrorOnce = () => {
+          state.isLoadingTrack = false;
+          state.isPlaying = false;
+          updatePlayPauseButton(false, false);
+          if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
+        };
+        el.nativeAudio.addEventListener('error', onNativeAudioErrorOnce, { once: true });
         if (track._preloadedStreamUrl.includes('.m3u8') && window.Hls && Hls.isSupported()) {
           hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 30 * 1000 * 1000 });
           hlsInstance.on(Hls.Events.ERROR, (_, errData) => {
@@ -4616,23 +4642,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           el.nativeAudio.src = track._preloadedStreamUrl;
           playSmooth();
         }
-        applyAudioSettings();
-        return;
-      }
-
-      if (track.platform === 'local') {
-        const streamUrl = track.url || (track.path ? (track.path.startsWith('file:') ? track.path : 'file://' + encodeURI(track.path)) : `http://127.0.0.1:${state.serverPort}/api/library-file?id=${encodeURIComponent(track.id)}`);
-        if (currentToken !== state.loadToken) return;
-        el.nativeAudio.src = streamUrl;
-        playSmooth();
-        applyAudioSettings();
-        return;
-      }
-      if (track.isCached && track.id) {
-        const localStreamUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(cleanTrackId(track.id))}`;
-        if (currentToken !== state.loadToken) return;
-        el.nativeAudio.src = localStreamUrl;
-        playSmooth();
         applyAudioSettings();
         return;
       }
@@ -4674,6 +4683,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       el.nativeAudio.preload = 'auto';
+
+      const onNativeAudioErrorOnce = () => {
+        state.isLoadingTrack = false;
+        state.isPlaying = false;
+        updatePlayPauseButton(false, false);
+        if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
+      };
+      el.nativeAudio.addEventListener('error', onNativeAudioErrorOnce, { once: true });
 
       if (data.isHls && window.Hls && Hls.isSupported()) {
         hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 30 * 1000 * 1000 });

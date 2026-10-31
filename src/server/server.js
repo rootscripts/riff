@@ -731,22 +731,6 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
   const visitorData = '';
   const clients = [
     {
-      clientName: 'ANDROID_VR',
-      clientVersion: '1.62.27',
-      androidSdkVersion: 34,
-      deviceMake: 'Oculus',
-      deviceModel: 'Quest 3',
-      userAgent: 'com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 14; en_US; Quest 3 Build/UP1A.231005.007.A1) gzip',
-      osName: 'Android',
-      osVersion: '14'
-    },
-    {
-      clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER',
-      clientVersion: '2.0',
-      userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36',
-      embedded: true
-    },
-    {
       clientName: 'IOS',
       clientVersion: '20.10.4',
       deviceMake: 'Apple',
@@ -754,6 +738,13 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
       userAgent: 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
       osName: 'iOS',
       osVersion: '18.3.2.22D60'
+    },
+    {
+      clientName: 'ANDROID_MUSIC',
+      clientVersion: '7.27.52',
+      androidSdkVersion: 34,
+      userAgent: 'com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; Quest 3) gzip',
+      host: 'music.youtube.com'
     }
   ];
 
@@ -799,7 +790,7 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
     }, c.extraHeaders || (visitorData ? { 'X-Goog-Visitor-Id': visitorData } : {}));
 
     const req = https.request({
-      hostname: 'www.youtube.com',
+      hostname: c.host || 'www.youtube.com',
       path: '/youtubei/v1/player?prettyPrint=false',
       method: 'POST',
       agent: keepAliveHttpsAgent,
@@ -3025,11 +3016,11 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       try {
         const args = [
           '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
-          '--socket-timeout', '6', '--retries', '1',
-          '-f', 'ba[ext=m4a]/ba[ext=webm]/ba/18/b',
+          '--socket-timeout', '10', '--retries', '2',
+          '-f', 'bestaudio/best',
           '--', vUrl
         ];
-        const raw = await runYtDlp(args, 18000, { quiet: true });
+        const raw = await runYtDlp(args, 15000, { quiet: true });
         const lines = raw.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
         if (lines.length > 0) s = lines[0];
       } catch (err) {
@@ -3793,14 +3784,9 @@ const GV_UA = {
   WEB: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 };
 function googleVideoUserAgent(parsed) {
-  const c = (parsed.searchParams.get('c') || '').toUpperCase();
-  if (c === 'IOS') return GV_UA.IOS;
-  if (c === 'ANDROID_VR') return GV_UA.ANDROID_VR;
-  if (c === 'ANDROID_MUSIC') return GV_UA.ANDROID_MUSIC;
-  if (c.startsWith('TVHTML5')) return GV_UA.TV;
-  if (c === 'ANDROID_TESTSUITE') return GV_UA.ANDROID_TESTSUITE;
-  if (c.startsWith('ANDROID')) return GV_UA.ANDROID;
-  return GV_UA.WEB;
+  const c = (parsed && parsed.searchParams && parsed.searchParams.get('c') || '').toUpperCase();
+  if (c === 'ANDROID_MUSIC') return 'com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip';
+  return 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)';
 }
 
 
