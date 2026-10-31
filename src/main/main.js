@@ -1615,8 +1615,6 @@ function runGUI() {
           } catch (_) {}
         };
         if (process.platform === 'linux') {
-          // Try Brave first: it is a common logged-in YouTube browser and the
-          // export stops at the first browser that actually has a login.
           addIfDir(path.join(home, '.config', 'BraveSoftware', 'Brave-Browser'), 'brave');
           addIfDir(path.join(home, '.mozilla', 'firefox'), 'firefox');
           addIfDir(path.join(home, '.config', 'google-chrome'), 'chrome');
@@ -1675,8 +1673,6 @@ function runGUI() {
           const ytdlpBin = resolveBinary('yt-dlp');
           if (!ytdlpBin) return false;
 
-          // Export each browser into a scratch jar first: a browser without a
-          // YouTube login must not overwrite cookies from one that has it.
           const specs = getCandidateBrowserSpecs();
           for (const spec of specs) {
             const tmpJar = path.join(DATA_DIR, `.yt-cookies-${process.pid}.tmp`);

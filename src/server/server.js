@@ -22,10 +22,6 @@ let ACTIVE_PORT = PORT;
 const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH, LIBRARY_DIR, LIBRARY_PATH, ytDlpCommand, resolveDownloadDir, defaultDownloadDir, resolveBinary, clearBinaryCache, cookieJarHasYtLogin } = require('../shared/platform');
 const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
 
-// A browser cookie export can contain .google.com session cookies without the
-// user actually being signed in to YouTube. Passing those to yt-dlp makes the
-// YouTube extractor fail with "The page needs to be reloaded.", so only treat
-// the cookies as usable when YouTube itself has a login cookie.
 let ytCookieCache = { mtime: -1, valid: false };
 function hasYtLoginCookies() {
   try {
@@ -107,7 +103,12 @@ const I18N_FIX = {
 };
 
 function i18nValueBroken(key, value) {
-  return typeof value !== 'string' || !value || value === key || value.indexOf(String.fromCharCode(0xFFFD)) !== -1 || value.includes('linux.do') || /https?:\/\//i.test(value);
+  if (typeof value !== 'string') return true;
+  const v = value.trim();
+  if (!v) return true;
+  if (v.indexOf(String.fromCharCode(0xFFFD)) !== -1) return true;
+  if (/https?:\/\/|linux\.do/i.test(v)) return true;
+  return false;
 }
 const logger = require('../shared/logger');
 const { getSystemAudioOutputInfo } = require('../shared/audio-output');
@@ -411,6 +412,25 @@ async function findCachedFile(trackId) {
   return null;
 }
 
+function findCachedFileByMeta(title, artist) {
+  if (!title) return null;
+  const targetTitle = title.toLowerCase().trim();
+  const targetArtist = (artist || '').toLowerCase().trim();
+  for (const [cid, meta] of Object.entries(trackMetadataIndex)) {
+    if (meta && meta.title && meta.title.toLowerCase().trim() === targetTitle) {
+      const metaArtist = (meta.artist || '').toLowerCase().trim();
+      if (!artist || !meta.artist || metaArtist === targetArtist || metaArtist.includes(targetArtist)) {
+        const extensions = ['.opus', '.webm', '.m4a', '.mp3'];
+        for (const ext of extensions) {
+          const fp = path.join(CACHE_DIR, `${cid}${ext}`);
+          if (fs.existsSync(fp)) return fp;
+        }
+      }
+    }
+  }
+  return null;
+}
+
 async function pruneDiskCache() {
   try {
     const files = await fs.promises.readdir(CACHE_DIR);
@@ -645,12 +665,10 @@ function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3) {
           'Host': parsed.host,
           'Range': 'bytes=0-',
           'User-Agent': ua,
-          // Same header set yt-dlp/ffmpeg uses for googlevideo.
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'en-us,en;q=0.5',
           'Sec-Fetch-Mode': 'navigate'
         }, isGooglevideo ? {
-          // googlevideo rejects WEB_EMBEDDED_PLAYER URLs without these.
           'Origin': 'https://www.youtube.com',
           'Referer': 'https://www.youtube.com/'
         } : {})
@@ -1715,9 +1733,6 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
   return new Promise((resolve, reject) => {
     const cleanEnv = Object.assign({}, process.env);
     {
-      // Electron started from a desktop launcher often has a minimal PATH, so
-      // yt-dlp cannot find the JS runtime (node/deno) it needs to solve
-      // YouTube challenges -> "Requested format is not available".
       const home = os.homedir();
       const extra = ['/usr/bin', '/usr/local/bin', path.join(home, '.local/bin'), path.join(home, '.deno/bin'), '/opt/homebrew/bin'];
       const cur = (cleanEnv.PATH || '').split(path.delimiter).filter(Boolean);
@@ -1735,9 +1750,6 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     };
     if (!finalArgs.includes('--force-ipv4')) prependFlags.push('--force-ipv4');
     if (!finalArgs.includes('--geo-bypass')) prependFlags.push('--geo-bypass');
-    if (!finalArgs.includes('--js-runtimes')) {
-      prependFlags.push('--js-runtimes', 'node');
-    }
     if (!opts.noCookies && hasYtLoginCookies() && !finalArgs.includes('--cookies')) {
       // Several yt-dlp processes can run at once (playback, prefetch, download).
       // Give each one a private copy of the jar so they cannot rewrite the
@@ -1755,8 +1767,8 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     }
     const hasProxy = finalArgs.some(a => typeof a === 'string' && (a === '--proxy' || a.startsWith('--proxy=')));
     if (!hasProxy) {
-      if (serverActiveProxy) {
-        finalArgs.unshift('--proxy', serverActiveProxy);
+      if (serverActiveProxy && typeof serverActiveProxy === 'string' && serverActiveProxy.trim()) {
+        finalArgs.unshift('--proxy', serverActiveProxy.trim());
       } else {
         delete cleanEnv.HTTP_PROXY;
         delete cleanEnv.HTTPS_PROXY;
@@ -1764,7 +1776,6 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
         delete cleanEnv.http_proxy;
         delete cleanEnv.https_proxy;
         delete cleanEnv.all_proxy;
-        finalArgs.unshift('--proxy', '');
       }
     }
     let cmd;
@@ -1818,9 +1829,6 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
       const firstArgs = (args || []).slice(0, 3).join(' ');
       const errSnippet = String(err && err.message ? err.message : err).slice(0, 300);
       try { logger.log('error', `yt-dlp spawn error: ${firstArgs} - ${errSnippet}`); } catch (_) {}
-      // A managed yt-dlp binary can disappear during playback (e.g. broken
-      // self-update, cleared data dir). Drop the stale cache entry and retry
-      // once so we can fall back to a binary from PATH.
       if (err && err.code === 'ENOENT' && !opts.retried) {
         clearBinaryCache();
         try {
@@ -2857,16 +2865,26 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
 
   const meta = { title, artist, duration, thumbnail };
 
-  const [cachedFile, downloadedName] = await Promise.all([
-    cleanId ? findCachedFile(cleanId) : Promise.resolve(null),
-    (title || artist) ? findDownloadedFile(title, artist) : Promise.resolve(null)
-  ]);
+  let cachedFile = cleanId ? await findCachedFile(cleanId) : null;
+  if (!cachedFile && (title || artist)) {
+    cachedFile = findCachedFileByMeta(title, artist);
+    if (cachedFile) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: true,
+        isLocal: true,
+        streamUrl: `http://127.0.0.1:${PORT}/api/local-track?id=${encodeURIComponent(cleanId || cleanTrackId(title))}`
+      }));
+    }
+  }
+  const downloadedName = (title || artist) ? await findDownloadedFile(title, artist) : null;
 
   if (!forShare && cachedFile) {
+    const cachedId = path.basename(cachedFile, path.extname(cachedFile));
     const data = {
       success: true,
       isLocal: true,
-      streamUrl: `http://127.0.0.1:${ACTIVE_PORT}/api/local-track?id=${encodeURIComponent(cleanId)}`
+      streamUrl: `http://127.0.0.1:${ACTIVE_PORT}/api/local-track?id=${encodeURIComponent(cachedId || cleanId)}`
     };
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(data));
@@ -2883,13 +2901,23 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     return res.end(JSON.stringify(data));
   }
 
+  const cleanArtist = (artist || '').toLowerCase().trim();
+  const cleanTitle = (title || '').toLowerCase().trim();
+  const metaStreamKey = (cleanArtist && cleanTitle) ? `${cleanArtist}::${cleanTitle}_${quality}` : null;
   const cacheKey = (cleanId || trackUrl || queryQ || `${artist}_${title}`).toLowerCase() + '_' + quality;
   if (forceYtDlp) {
     if (cacheKey) streamUrlCache.delete(cacheKey);
     if (cleanId) streamUrlCache.delete(cleanId + '_' + quality);
+    if (metaStreamKey) streamUrlCache.delete(metaStreamKey);
   }
-  if (!forShare && !forceYtDlp && cacheKey && (streamUrlCache.has(cacheKey) || (cleanId && streamUrlCache.has(cleanId + '_' + quality)))) {
-    const cached = streamUrlCache.get(cacheKey) || (cleanId ? streamUrlCache.get(cleanId + '_' + quality) : null);
+  if (!forShare && !forceYtDlp && (
+    (cacheKey && streamUrlCache.has(cacheKey)) ||
+    (cleanId && streamUrlCache.has(cleanId + '_' + quality)) ||
+    (metaStreamKey && streamUrlCache.has(metaStreamKey))
+  )) {
+    const cached = (cacheKey && streamUrlCache.get(cacheKey)) ||
+      (cleanId ? streamUrlCache.get(cleanId + '_' + quality) : null) ||
+      (metaStreamKey ? streamUrlCache.get(metaStreamKey) : null);
     if (cached && (Date.now() - cached.timestamp < 7200000)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(cached.data));
@@ -2963,6 +2991,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       if (resolvedId) data.resolvedId = resolvedId;
       if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
       if (finalId && finalId !== cacheKey) streamUrlCache.set(finalId + '_' + quality, { timestamp: Date.now(), data });
+      if (metaStreamKey) streamUrlCache.set(metaStreamKey, { timestamp: Date.now(), data });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(data));
     };
@@ -3000,7 +3029,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
           '-f', 'ba[ext=m4a]/ba[ext=webm]/ba/18/b',
           '--', vUrl
         ];
-        const raw = await runYtDlp(args, 8000, { quiet: true });
+        const raw = await runYtDlp(args, 18000, { quiet: true });
         const lines = raw.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
         if (lines.length > 0) s = lines[0];
       } catch (err) {
@@ -3047,6 +3076,18 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       streamUrl = await resolveYtCandidateStream(cleanId);
       if (streamUrl) return sendStreamResponse(streamUrl, cleanId);
       failedYtIds.add(cleanId);
+    }
+
+    if (!cachedFile && (title || artist)) {
+      cachedFile = findCachedFileByMeta(title, artist);
+      if (cachedFile) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({
+          success: true,
+          isLocal: true,
+          streamUrl: `http://127.0.0.1:${PORT}/api/local-track?id=${encodeURIComponent(cleanId || cleanTrackId(title))}`
+        }));
+      }
     }
 
     if (!streamUrl && searchQ) {
@@ -3109,7 +3150,6 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         try {
           const fbRaw = await runYtDlp([
             '--no-config', '-g', '--no-warnings', '--no-playlist', '--no-check-certificates',
-            '--js-runtimes', 'node',
             '--socket-timeout', '8', '--retries', '1',
             '--extractor-args', 'youtube:player_client=default,android_vr',
             '-f', 'bestaudio/18/best',
@@ -3442,17 +3482,42 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
         }).on('error', () => resolve(null));
       });
       if (albData && Array.isArray(albData.data)) {
-        albums = albData.data
-          .filter(a => a && a.title && (a.artist?.id === artistMatch.id || norm(a.artist?.name || artistMatch.name) === normClean))
-          .map(a => ({
-            id: String(a.id),
-            title: a.title,
-            artist: artistMatch.name,
-            cover: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || ''),
-            year: a.release_date ? a.release_date.slice(0, 4) : '',
-            trackCount: a.nb_tracks || 0,
-            source: 'deezer'
-          }));
+        const rawAlbums = albData.data.filter(a => a && a.title && (a.artist?.id === artistMatch.id || norm(a.artist?.name || artistMatch.name) === normClean));
+        albums = [];
+        const existingTrackTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
+        for (const a of rawAlbums) {
+          const isSingle = a.nb_tracks === 1 || (a.record_type === 'single' && (!a.nb_tracks || a.nb_tracks <= 1));
+          if (isSingle) {
+            const cTitle = cleanTitleForMatching(a.title);
+            if (cTitle && !existingTrackTitles.has(cTitle)) {
+              existingTrackTitles.add(cTitle);
+              tracks.push({
+                id: `dz_s_${a.id}`,
+                title: a.title,
+                artist: artistMatch.name || resolvedName,
+                duration: 180,
+                durationMs: 180000,
+                thumbnail: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || avatar),
+                url: '',
+                searchQuery: `${artistMatch.name || resolvedName} - ${a.title}`,
+                platform: 'ytmusic',
+                isCached: false,
+                isExplicit: Boolean(a.explicit_lyrics || isTextExplicit(a.title))
+              });
+            }
+          } else {
+            albums.push({
+              id: String(a.id),
+              title: a.title,
+              artist: artistMatch.name,
+              cover: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || ''),
+              year: a.release_date ? a.release_date.slice(0, 4) : '',
+              trackCount: a.nb_tracks || 0,
+              recordType: a.record_type || 'album',
+              source: 'deezer'
+            });
+          }
+        }
       }
     } catch (_) {}
   } else {
@@ -3539,7 +3604,19 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
 
 async function handleLocalTrack(req, res, trackId) {
   const cleanId = cleanTrackId(trackId);
-  const filePath = await findCachedFile(cleanId);
+  let filePath = await findCachedFile(cleanId);
+  if (!filePath) {
+    for (const [cid, meta] of Object.entries(trackMetadataIndex)) {
+      if (cid === cleanId || (meta && meta.title && cleanTrackId(meta.title) === cleanId)) {
+        const extensions = ['.opus', '.webm', '.m4a', '.mp3'];
+        for (const ext of extensions) {
+          const fp = path.join(CACHE_DIR, `${cid}${ext}`);
+          if (fs.existsSync(fp)) { filePath = fp; break; }
+        }
+      }
+      if (filePath) break;
+    }
+  }
 
   if (!filePath) {
     res.writeHead(404);
@@ -3887,10 +3964,11 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       forward['user-agent'] = req.headers['user-agent'] || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
     }
 
+    const isGv = hostLower.endsWith('googlevideo.com');
     const proxyReq = client.request(targetUrl, {
       method: req.method,
       family: 4,
-      agent: parsed.protocol === 'https:' ? keepAliveHttpsAgent : undefined,
+      agent: isGv ? false : (parsed.protocol === 'https:' ? keepAliveHttpsAgent : undefined),
       headers: forward
     }, (proxyRes) => {
       if (res.writableEnded) {
@@ -5750,6 +5828,44 @@ function fetchSpotifyEmbed(playlistId, ua) {
   });
 }
 
+const BRAND_ICON_COLORS = {
+  spotify: '1ED760',
+  youtubemusic: 'FF0000',
+  youtube: 'FF0000',
+  soundcloud: 'FF5500',
+  applemusic: 'FA243C',
+  deezer: 'A238FF',
+  yandexmusic: 'FFCC00',
+  json: '7E7A8A'
+};
+
+async function handleBrandIcon(req, res, brandName) {
+  const brand = String(brandName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!brand) {
+    res.writeHead(400); return res.end();
+  }
+  const color = BRAND_ICON_COLORS[brand] || '';
+  const cachedFile = path.join(THUMBNAILS_DIR, `brand_${brand}.svg`);
+  if (fs.existsSync(cachedFile)) {
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=604800' });
+    return fs.createReadStream(cachedFile).pipe(res);
+  }
+  try {
+    const cdnUrl = color ? `https://cdn.simpleicons.org/${brand}/${color}` : `https://cdn.simpleicons.org/${brand}`;
+    const resp = await fetch(cdnUrl, { signal: AbortSignal.timeout(6000) });
+    if (resp.ok) {
+      const svgText = await resp.text();
+      if (svgText && svgText.includes('<svg')) {
+        await fs.promises.writeFile(cachedFile, svgText, 'utf8');
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=604800' });
+        return res.end(svgText);
+      }
+    }
+  } catch (_) {}
+  res.writeHead(302, { Location: `https://cdn.simpleicons.org/${brand}${color ? '/' + color : ''}` });
+  res.end();
+}
+
 async function handleSpotifyImport(req, res, inputUrl) {
   const m = (inputUrl || '').match(/^(?:(?:https:\/\/)?open\.spotify\.com\/(?:embed\/)?playlist\/|spotify:playlist:)([a-zA-Z0-9]{22})(?:[/?#]|$)/);
   if (!m) {
@@ -7212,58 +7328,80 @@ async function queryDeepLXInstance(text, targetLang) {
   return null;
 }
 
-function queryGoogleTranslateFallback(text, to, from = 'en') {
+function queryGoogleTranslateFallback(text, to) {
   return new Promise((resolve) => {
-    const clients = ['gtx', 'dict-chrome-ex'];
-    let idx = 0;
-    function tryNext() {
-      if (idx >= clients.length) return resolve(null);
-      const c = clients[idx++];
-      const u = `https://translate.googleapis.com/translate_a/single?client=${c}&sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
-      const req = https.get(u, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 7000 }, (res) => {
-        let b = '';
-        res.on('data', chunk => b += chunk);
-        res.on('end', () => {
-          if (res.statusCode !== 200) return tryNext();
-          try {
-            const data = JSON.parse(b);
-            if (data && Array.isArray(data[0])) {
-              return resolve(data[0].map(s => s[0]).join('').split('\n'));
-            }
-          } catch (_) {}
-          tryNext();
-        });
+    if (!text || !to) return resolve(null);
+    const cleanTo = String(to).split(/[-_]/)[0];
+    const postData = 'q=' + encodeURIComponent(text);
+    const req = https.request({
+      hostname: 'translate.googleapis.com',
+      path: `/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(cleanTo)}&dt=t`,
+      method: 'POST',
+      family: 4,
+      agent: keepAliveHttpsAgent,
+      timeout: 6000,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'Content-Length': Buffer.byteLength(postData),
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36'
+      }
+    }, (res) => {
+      let b = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => { b += chunk; });
+      res.on('end', () => {
+        if (res.statusCode !== 200) return resolve(null);
+        try {
+          const data = JSON.parse(b);
+          if (data && Array.isArray(data[0])) {
+            const out = data[0].map(s => s[0] || '').join('');
+            return resolve(out.split('\n').map(s => s.trim()));
+          }
+        } catch (_) {}
+        resolve(null);
       });
-      req.on('error', tryNext);
-      req.on('timeout', () => { req.destroy(); tryNext(); });
-    }
-    tryNext();
+    });
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
+    req.write(postData);
+    req.end();
   });
 }
 
 async function callDeepLTranslate(text, toLang, apiKey = '') {
   if (!text || typeof text !== 'string') return null;
-  const targetCode = DEEPL_LANG_MAP[toLang] || DEEPL_LANG_MAP[toLang.split('-')[0]] || toLang.toUpperCase();
   const safeText = text.replace(/\bRiff\b/g, '__RIFF_BRAND__');
+  if (!DEEPL_LANG_MAP[toLang]) {
+    const googleResult = await queryGoogleTranslateFallback(safeText, toLang);
+    const gArr = Array.isArray(googleResult) ? googleResult : (typeof googleResult === 'string' ? googleResult.split('\n') : null);
+    if (gArr) {
+      return gArr
+        .map(str => str.replace(/__RIFF_BRAND__/g, 'Riff').replace(/__RIFF_APP__/g, 'Riff'))
+        .filter(str => str && !str.includes('linux.do') && !/https?:\/\//i.test(str));
+    }
+    return null;
+  }
+  const targetCode = DEEPL_LANG_MAP[toLang];
 
   let results = null;
   if (apiKey && apiKey.trim()) {
     try {
       results = await queryOfficialDeepLApi(safeText, targetCode, apiKey.trim());
     } catch (err) {
-      console.warn('[DeepL] Official API failed, falling back to DeepLX:', err.message);
-      results = await queryDeepLXInstance(safeText, targetCode);
+      console.warn('[DeepL] Official API failed, falling back to Google Translate:', err.message);
+      results = await queryGoogleTranslateFallback(safeText, toLang);
     }
   } else {
-    results = await queryGoogleTranslateFallback(safeText, toLang, 'en');
+    results = await queryGoogleTranslateFallback(safeText, toLang);
   }
 
   if (!results) {
-    results = await queryGoogleTranslateFallback(safeText, toLang, 'en');
+    results = await queryGoogleTranslateFallback(safeText, toLang);
   }
 
-  if (Array.isArray(results)) {
-    return results
+  const resArr = Array.isArray(results) ? results : (typeof results === 'string' ? results.split('\n') : null);
+  if (resArr) {
+    return resArr
       .map(str => str.replace(/__RIFF_BRAND__/g, 'Riff').replace(/__RIFF_APP__/g, 'Riff'))
       .filter(str => str && !str.includes('linux.do') && !/https?:\/\//i.test(str));
   }
@@ -7923,9 +8061,6 @@ const server = http.createServer((req, res) => {
   const _done = () => activeRequests.delete(_reqId);
   res.once('close', _done);
   res.once('finish', _done);
-  // Watchdog: a normal API call must start answering within 25s, otherwise it
-  // would hold one of Chromium's 6 connections to this host forever and
-  // block every other request (search, lyrics, tracks) behind it.
   if (!LONG_LIVED_ROUTES.has(_reqPath)) {
     const wd = setTimeout(() => {
       try {
@@ -7998,6 +8133,20 @@ async function requestHandler(req, res) {
     return res.end(JSON.stringify(info));
   }
 
+  if (parsedUrl.pathname === '/api/devsize-memes' && req.method === 'GET') {
+    let files = [];
+    try {
+      const dir = path.join(__dirname, '../../assets/devsize');
+      if (fs.existsSync(dir)) {
+        files = fs.readdirSync(dir)
+          .filter(f => /\.(png|jpe?g|webp|gif|svg)$/i.test(f))
+          .map(f => '../../assets/devsize/' + encodeURIComponent(f));
+      }
+    } catch (_) {}
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, files }));
+  }
+
   if (parsedUrl.pathname === '/api/translate' && req.method === 'POST') {
     let body = '';
     req.on('data', chunk => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
@@ -8035,8 +8184,13 @@ async function requestHandler(req, res) {
       let dict = {};
       try { dict = JSON.parse(fs.readFileSync(langFile, 'utf8')); } catch (_) {}
       let dictDirty = false;
-      for (const k of Object.keys(dict)) {
-        if (i18nValueBroken(k, dict[k])) { delete dict[k]; dictDirty = true; }
+      if (safeLang !== 'en') {
+        for (const k of Object.keys(dict)) {
+          if (dict[k] === k || i18nValueBroken(k, dict[k])) {
+            delete dict[k];
+            dictDirty = true;
+          }
+        }
       }
       Object.assign(dict, I18N_FIX[safeLang] || {});
 
@@ -8047,70 +8201,35 @@ async function requestHandler(req, res) {
         }
       }
 
-      const i18nDeadline = Date.now() + 8000;
-      const i18nTranslate = (txt) => Promise.race([
-        callDeepLTranslate(txt, safeLang, apiKey).catch(() => null),
-        new Promise((r) => setTimeout(() => r(null), 5000))
-      ]);
-      const i18nWork = async () => {
       if (missing.length > 0) {
         let changed = false;
         if (safeLang === 'en') {
-          for (const str of missing) {
-            dict[str] = str;
-            changed = true;
-          }
+          for (const str of missing) { dict[str] = str; changed = true; }
         } else {
-          const chunks = [];
-          let curChunk = [];
-          let curLen = 0;
-          for (const line of missing) {
-            if (curChunk.length > 0 && curLen + line.length + 1 > 1500) {
-              chunks.push(curChunk);
-              curChunk = [];
-              curLen = 0;
-            }
-            curChunk.push(line);
-            curLen += line.length + 1;
+          const batches = [];
+          for (let i = 0; i < missing.length; i += 25) {
+            batches.push(missing.slice(i, i + 25));
           }
-          if (curChunk.length > 0) chunks.push(curChunk);
-
-          for (const chunk of chunks) {
-            if (Date.now() > i18nDeadline) break;
-            const joined = chunk.join('\n');
-            let chunkTrans = await i18nTranslate(joined);
-            if (chunkTrans && chunkTrans.length === chunk.length) {
-              for (let i = 0; i < chunk.length; i++) {
-                if (i18nValueBroken(chunk[i], chunkTrans[i])) continue;
-                dict[chunk[i]] = chunkTrans[i];
-                changed = true;
-              }
-            } else {
-              for (const str of chunk) {
-                if (Date.now() > i18nDeadline) break;
-                const single = await i18nTranslate(str);
-                if (single && single[0] && !i18nValueBroken(str, single[0])) {
-                  dict[str] = single[0];
+          for (const batch of batches) {
+            const joined = batch.join('\n');
+            const resLines = await callDeepLTranslate(joined, safeLang, apiKey);
+            if (resLines && Array.isArray(resLines)) {
+              for (let j = 0; j < Math.min(batch.length, resLines.length); j++) {
+                const tr = (resLines[j] || '').trim();
+                if (tr && !i18nValueBroken(batch[j], tr)) {
+                  dict[batch[j]] = tr;
                   changed = true;
                 }
               }
             }
           }
+          Object.assign(dict, I18N_FIX[safeLang] || {});
         }
         if (changed || dictDirty) {
-          try {
-            fs.writeFileSync(langFile, JSON.stringify(dict, null, 2), 'utf8');
-          } catch (_) {}
+          try { fs.writeFileSync(langFile, JSON.stringify(dict, null, 2), 'utf8'); } catch (_) {}
         }
-      }
-      };
-      // Never keep the connection waiting on external translators: answer
-      // within ~2.5s with what is known; the job finishes in the background
-      // (only one job at a time, so requests can't pile up).
-      if (missing.length > 0 && !i18nJobRunning) {
-        i18nJobRunning = true;
-        const job = i18nWork().catch(() => {}).finally(() => { i18nJobRunning = false; });
-        await Promise.race([job, new Promise((r) => setTimeout(r, 2500))]);
+      } else if (dictDirty) {
+        try { fs.writeFileSync(langFile, JSON.stringify(dict, null, 2), 'utf8'); } catch (_) {}
       }
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -8217,6 +8336,10 @@ async function requestHandler(req, res) {
 
   if (parsedUrl.pathname === '/api/encode' && req.method === 'POST') {
     return handleEncode(req, res, parsedUrl);
+  }
+
+  if (parsedUrl.pathname === '/api/brand-icon') {
+    return handleBrandIcon(req, res, parsedUrl.query.name || '');
   }
 
   if (parsedUrl.pathname === '/api/spotify-import') {
