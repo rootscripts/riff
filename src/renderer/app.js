@@ -1339,9 +1339,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   let cachedDimColor = '';
   let animationFrameId = null;
   function refreshCachedThemeColors() {
+    const btn = document.getElementById('btn-play-pause');
+    const btnBg = btn ? getComputedStyle(btn).backgroundColor : '';
+    const bodyStyle = getComputedStyle(document.body);
     const rootStyle = getComputedStyle(document.documentElement);
-    cachedPrimaryColor = rootStyle.getPropertyValue('--md-sys-color-primary').trim() || '#6750A4';
-    cachedDimColor = rootStyle.getPropertyValue('--md-sys-color-on-surface').trim() || '#E6E0E9';
+    const rawPri = (btnBg && btnBg !== 'rgba(0, 0, 0, 0)' && btnBg !== 'transparent')
+      ? btnBg
+      : (bodyStyle.getPropertyValue('--md-sys-color-primary').trim() || rootStyle.getPropertyValue('--md-sys-color-primary').trim() || state.themeAccent || '#B69DF8');
+    cachedPrimaryColor = rawPri;
+    cachedDimColor = bodyStyle.getPropertyValue('--md-sys-color-on-surface-solid').trim() || rootStyle.getPropertyValue('--md-sys-color-on-surface-solid').trim() || '#E6E0E9';
     hasDrawnPausedFrame = false;
   }
 
@@ -3419,8 +3425,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           const bgStartX = noKnob ? knobCenterX : (knobCenterX + (curKnobW / 2) + 4);
           const bgEndX = sw - padRight;
 
-          if (!cachedPrimaryColor) refreshCachedThemeColors();
-          const primaryColor = '#ffffff';
+          if (!cachedPrimaryColor || cachedPrimaryColor.startsWith('var(') || cachedPrimaryColor.startsWith('color-mix')) refreshCachedThemeColors();
+          const primaryColor = cachedPrimaryColor;
           const dimColor = cachedDimColor;
 
           const centerY = sh / 2;
@@ -4356,6 +4362,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       delete track._preloadedStreamQuality;
     }
     prioritizeTrackStream(track);
+    state.isLoadingTrack = true;
     if (el.nativeAudio && !el.nativeAudio.paused) {
       try { el.nativeAudio.pause(); } catch (_) {}
     }
@@ -4596,6 +4603,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       applyAudioSettings();
     } catch (err) {
+      state.isLoadingTrack = false;
       if (err.name === 'AbortError' && !didTimeoutAbort) return;
       if (currentToken === state.loadToken) {
         console.warn('Track playback notice:', err);
@@ -7705,6 +7713,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('beforeunload', () => { isAppClosing = true; });
 
   function pauseSmooth() {
+    state.isLoadingTrack = false;
     const curToken = ++smoothFadeToken;
     isPauseFading = true;
     frozenCurTime = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
@@ -7797,11 +7806,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch(e => {
             if (curToken !== smoothFadeToken || !el.nativeAudio?.paused) return;
+            const errName = (e && e.name) ? e.name : '';
+            const errMsg = (e && e.message) ? e.message : '';
+            if (errName === 'AbortError') return;
+            if (errName === 'NotSupportedError' || /no supported source|failed to load|interrupted by a new load/i.test(errMsg)) {
+              state.isLoadingTrack = true;
+              if (typeof recoverCurrentStream === 'function') {
+                recoverCurrentStream((el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0);
+              }
+              return;
+            }
             console.warn('Play error:', e);
             state.isPlaying = false;
             updatePlayPauseButton(false, false);
             if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
-            showToast(e.message || 'Could not start playback', 'error');
           });
         }
       } catch (e) {
@@ -8186,7 +8204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (retryStage <= 1) {
         cur._errorRetryStage = retryStage + 1;
-        updatePlayPauseButton(false, true);
+        state.isLoadingTrack = true;
         const retryController = new AbortController();
         const retryTimeout = setTimeout(() => retryController.abort(), 22000);
         try {
@@ -8233,23 +8251,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       cur._errorRetryStage = 0;
-      state.isPlaying = false;
-      updatePlayPauseButton(false, false);
-      
-
-      
-
-      
-
-      state.consecutivePlayFailures = (state.consecutivePlayFailures || 0) + 1;
-      const maxAutoSkips = Math.min(5, Math.max(1, (state.queue && state.queue.length) || 1));
-      if (state.consecutivePlayFailures >= maxAutoSkips) {
-        state.consecutivePlayFailures = 0;
-        showToast('Could not play several tracks in a row. Check your connection and try again.', 'error');
+      state.isLoadingTrack = false;
+      if (state.isRepeat && el.nativeAudio) {
+        el.nativeAudio.currentTime = 0;
+        playTrack(cur, state.queue, state.queueIndex);
         return;
       }
+      state.isPlaying = false;
+      updatePlayPauseButton(false, false);
       showToast('Could not load audio stream', 'error');
-      setTimeout(() => { if (state.currentTrack === cur) playNext(); }, 600);
     }
 
     let playbackStallTimer = null;
@@ -8260,11 +8270,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     function watchPlaybackStall() {
       clearPlaybackStallTimer();
       const token = state.loadToken;
+      const stallPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
       playbackStallTimer = setTimeout(() => {
         playbackStallTimer = null;
-        if (token !== state.loadToken || el.nativeAudio.paused || el.nativeAudio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+        if (token !== state.loadToken || !el.nativeAudio || el.nativeAudio.paused || el.nativeAudio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+        if (Math.abs((el.nativeAudio.currentTime || 0) - stallPos) > 0.5) return;
         recoverCurrentStream(el.nativeAudio.currentTime || 0);
-      }, 12000);
+      }, 28000);
     }
 
     el.nativeAudio.addEventListener('error', () => {
@@ -8287,6 +8299,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     el.nativeAudio.addEventListener('playing', () => {
+      state.isLoadingTrack = false;
       clearPlaybackStallTimer();
       state.isPlaying = true;
       state.consecutivePlayFailures = 0;
@@ -8384,6 +8397,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     el.nativeAudio.addEventListener('pause', () => {
+      if (state.isLoadingTrack || activeStreamRecovery) return;
       clearPlaybackStallTimer();
       isPauseFading = false;
       emitPluginEvent('pause');

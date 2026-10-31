@@ -712,27 +712,48 @@ function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3) {
 }
 const verifyGoogleVideoStream = verifyStreamPlayable;
 
+let cachedYtVisitorData = '';
+let cachedYtVisitorTs = 0;
+async function getYtVisitorData() {
+  if (cachedYtVisitorData && (Date.now() - cachedYtVisitorTs < 30 * 60 * 1000)) return cachedYtVisitorData;
+  try {
+    const r = await fetch('https://www.youtube.com/sw.js_data', {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' },
+      signal: AbortSignal.timeout(2500)
+    });
+    if (r.ok) {
+      const txt = await r.text();
+      const m = txt.match(/["']([Cgt][a-zA-Z0-9_%-]{10,60})["']/);
+      if (m && m[1]) {
+        cachedYtVisitorData = m[1];
+        cachedYtVisitorTs = Date.now();
+        return cachedYtVisitorData;
+      }
+    }
+  } catch (_) {}
+  return cachedYtVisitorData;
+}
+
 async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
   const vid = extractYtIdFromAny(videoId);
   if (!vid) return null;
+  const visitorData = '';
   const clients = [
     {
-      clientName: 'ANDROID_TESTSUITE',
-      clientVersion: '1.9',
-      androidSdkVersion: 30,
-      userAgent: 'com.google.android.youtube/1.9 (Linux; U; Android 11; en_US) gzip',
-      osName: 'Android',
-      osVersion: '11'
-    },
-    {
       clientName: 'ANDROID_VR',
-      clientVersion: '1.61.48',
-      androidSdkVersion: 32,
+      clientVersion: '1.62.27',
+      androidSdkVersion: 34,
       deviceMake: 'Oculus',
       deviceModel: 'Quest 3',
-      userAgent: 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+      userAgent: 'com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 14; en_US; Quest 3 Build/UP1A.231005.007.A1) gzip',
       osName: 'Android',
-      osVersion: '12L'
+      osVersion: '14'
+    },
+    {
+      clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER',
+      clientVersion: '2.0',
+      userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36',
+      embedded: true
     },
     {
       clientName: 'IOS',
@@ -747,15 +768,12 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
 
   const authHeaders = getYtAuthHeaders('https://www.youtube.com');
   if (authHeaders) {
-    clients.push({
-      clientName: 'WEB_REMIX',
-      clientVersion: '1.20250922.01.00',
-      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    clients.unshift({
+      clientName: 'TVHTML5',
+      clientVersion: '7.20250312.16.00',
+      userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36',
       extraHeaders: authHeaders
     });
-    for (const c of clients) {
-      c.extraHeaders = Object.assign({}, c.extraHeaders, authHeaders);
-    }
   }
 
   const queryClient = (c) => new Promise((resolve, reject) => {
@@ -765,15 +783,19 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
       hl: 'en',
       gl: 'US'
     };
+    if (visitorData && !c.extraHeaders) clientPayload.visitorData = visitorData;
     if (c.androidSdkVersion) clientPayload.androidSdkVersion = c.androidSdkVersion;
     if (c.deviceMake) clientPayload.deviceMake = c.deviceMake;
     if (c.deviceModel) clientPayload.deviceModel = c.deviceModel;
     if (c.osName) clientPayload.osName = c.osName;
     if (c.osVersion) clientPayload.osVersion = c.osVersion;
 
+    const ctx = { client: clientPayload };
+    if (c.embedded) ctx.thirdParty = { embedUrl: 'https://www.youtube.com/' };
+
     const bodyPayload = JSON.stringify({
       videoId: vid,
-      context: { client: clientPayload },
+      context: ctx,
       contentCheckOk: true,
       racyCheckOk: true
     });
@@ -783,7 +805,7 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
       'Content-Length': Buffer.byteLength(bodyPayload),
       'User-Agent': c.userAgent,
       'X-Goog-Api-Format-Version': '2'
-    }, c.extraHeaders || {});
+    }, c.extraHeaders || (visitorData ? { 'X-Goog-Visitor-Id': visitorData } : {}));
 
     const req = https.request({
       hostname: 'www.youtube.com',
@@ -791,13 +813,13 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
       method: 'POST',
       agent: keepAliveHttpsAgent,
       family: 4,
-      timeout: 4000,
+      timeout: 3500,
       headers: reqHeaders
     }, (res) => {
       let raw = '';
       res.setEncoding('utf8');
       res.on('data', chunk => { raw += chunk; });
-      res.on('end', async () => {
+      res.on('end', () => {
         if (res.statusCode !== 200) return reject(new Error('status ' + res.statusCode));
         try {
           const data = JSON.parse(raw);
@@ -820,13 +842,10 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
               pool = m4a.length > 0 ? m4a : webm.length > 0 ? webm : audioFormats;
               pool.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
             }
-            const chosenUrl = pool[0].url;
-            return resolve(chosenUrl);
+            return resolve(pool[0].url);
           }
           const itag18 = muxed.find(f => f && f.itag === 18 && f.url && !f.signatureCipher && !f.cipher);
-          if (itag18) {
-            return resolve(itag18.url);
-          }
+          if (itag18) return resolve(itag18.url);
           reject(new Error('no audio formats'));
         } catch (e) {
           reject(e);
@@ -841,11 +860,7 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
 
   try {
     return await Promise.any(clients.map(queryClient));
-  } catch (e) {
-    try {
-      const reasons = (e && e.errors ? e.errors : [e]).map((x) => String((x && x.message) || x)).join(' | ');
-      logger.log('warn', `Innertube direct failed for ${vid}: ${reasons.slice(0, 300)}`);
-    } catch (_) {}
+  } catch (_) {
     return null;
   }
 }
@@ -2845,7 +2860,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   };
   artist = stripYoutubeTopic(artist);
   trackUrl = normalizeSoundCloudUrl(trackUrl);
-  const parsedUrl = (req && req.url) ? url.parse(req.url, true) : { query: {} };
+  const parsedUrl = (req && req.url) ? require('url').parse(req.url, true) : { query: {} };
   const forShare = Boolean(parsedUrl.query && parsedUrl.query.forShare === '1');
   const forceYtDlp = Boolean(parsedUrl.query && parsedUrl.query.forceYtDlp === '1');
   const quality = (parsedUrl.query && parsedUrl.query.quality) || 'medium';
@@ -2905,9 +2920,6 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const cached = streamUrlCache.get(cacheKey) || (cleanId ? streamUrlCache.get(cleanId + '_' + quality) : null);
     if (cached && (Date.now() - cached.timestamp < 7200000)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      const url = cached.data && (cached.data.rawStreamUrl || cached.data.streamUrl);
-      const finalId = cleanId;
-      if (url && (cleanId || finalId)) setTimeout(() => cacheResolvedStreamToDisk(url, cleanId || finalId, finalId, platform, meta), 3000);
       return res.end(JSON.stringify(cached.data));
     }
   }
@@ -2955,31 +2967,30 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const q = ((artist ? artist + ' - ' : '') + (title || '')).trim() || queryQ;
     const searchQ = makeCleanSearchQuery(artist, title) || q;
 
-    const sendStreamResponse = (url, resolvedId = null) => {
+    const sendStreamResponse = (resolvedStreamUrl, resolvedId = null) => {
       if (res.writableEnded) return;
-      resolveInflight(url);
+      resolveInflight(resolvedStreamUrl);
       streamInfoInflight.delete(cacheKey);
       const finalId = resolvedId || cleanId;
       if (forShare) {
         const shareWebUrl = finalId ? `https://www.youtube.com/watch?v=${finalId}` : (trackUrl || '');
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: true, streamUrl: url, shareWebUrl }));
+        return res.end(JSON.stringify({ success: true, streamUrl: resolvedStreamUrl, shareWebUrl }));
       }
       const portVal = typeof ACTIVE_PORT !== 'undefined' ? ACTIVE_PORT : PORT;
-      const isHls = url.includes('.m3u8');
-      const proxied = 'http://127.0.0.1:' + portVal + '/api/audio-proxy?url=' + encodeURIComponent(url);
+      const isHls = resolvedStreamUrl.includes('.m3u8');
+      const proxied = 'http://127.0.0.1:' + portVal + '/api/audio-proxy?url=' + encodeURIComponent(resolvedStreamUrl);
       const data = {
         success: true,
         isLocal: false,
-        streamUrl: isHls ? url : proxied,
-        rawStreamUrl: url,
+        streamUrl: isHls ? resolvedStreamUrl : proxied,
+        rawStreamUrl: resolvedStreamUrl,
         proxyUrl: proxied,
         isHls: isHls
       };
       if (resolvedId) data.resolvedId = resolvedId;
       if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
       if (finalId && finalId !== cacheKey) streamUrlCache.set(finalId + '_' + quality, { timestamp: Date.now(), data });
-      if (cleanId || finalId) setTimeout(() => cacheResolvedStreamToDisk(url, cleanId || finalId, finalId, platform, meta), 3000);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(data));
     };
@@ -3085,8 +3096,8 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       rankedCandidates.forEach(item => failedYtIds.add(item.cand.id));
       const streamResults = await Promise.all(rankedCandidates.map(async ({ cand }) => {
         try {
-          const url = await resolveYtCandidateStream(cand.id);
-          return url ? { url, id: cand.id } : null;
+          const candResolvedUrl = await resolveYtCandidateStream(cand.id);
+          return candResolvedUrl ? { url: candResolvedUrl, id: cand.id } : null;
         } catch (_) {
           return null;
         }
@@ -3195,11 +3206,9 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     isHls: isHls
   };
 
-  const url = streamUrl;
   const finalId = cleanId;
   if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
   if (cleanId && cleanId !== cacheKey) streamUrlCache.set(cleanId, { timestamp: Date.now(), data });
-  if (cleanId || finalId) setTimeout(() => cacheResolvedStreamToDisk(url, cleanId || finalId, finalId, platform, meta), 3000);
 
   if (res.writableEnded) return;
   res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -3706,7 +3715,7 @@ async function handleDownloadedTrack(req, res, name) {
 
 const GV_UA = {
   IOS: 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
-  ANDROID_VR: 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+  ANDROID_VR: 'com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 14; en_US; Quest 3 Build/UP1A.231005.007.A1) gzip',
   ANDROID_MUSIC: 'com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
   TV: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36',
   ANDROID_TESTSUITE: 'com.google.android.youtube/1.9 (Linux; U; Android 11; en_US) gzip',
@@ -3734,8 +3743,7 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
   let parsed;
   try { parsed = new URL(targetUrl); } catch (_) { res.writeHead(400); return res.end('Invalid url'); }
   const ua = googleVideoUserAgent(parsed);
-  const isVr = (parsed.searchParams.get('c') || '').toUpperCase() === 'ANDROID_VR';
-  const CHUNK = isVr ? 1024 * 1024 : 4 * 1024 * 1024;
+  const CHUNK = 1536 * 1024;
   const mime = (parsed.searchParams.get('mime') || 'audio/mp4').replace(/%2F/i, '/');
   let total = parseInt(parsed.searchParams.get('clen') || '0', 10) || ytContentLengthByUrl.get(targetUrl) || 0;
 
@@ -3750,7 +3758,7 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
 
   const fetchChunk = (pos, end, useQuery, urlStr) => new Promise((resolve, reject) => {
     let u = urlStr;
-    const headers = { 'User-Agent': ua, 'Accept': '*/*', 'Accept-Language': 'en-US,en;q=0.9', 'Origin': 'https://www.youtube.com', 'Referer': 'https://www.youtube.com/' };
+    const headers = { 'User-Agent': ua, 'Accept': '*/*', 'Accept-Language': 'en-US,en;q=0.9' };
     if (useQuery) {
       const uu = new URL(urlStr);
       uu.searchParams.set('range', `${pos}-${end}`);
@@ -3876,25 +3884,9 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       if (!forward['range']) {
         forward['range'] = 'bytes=0-';
       }
-      // googlevideo rejects requests without a YouTube origin/referer pair
-      // (403 with an empty body), which surfaced as playback failures.
-      forward['origin'] = 'https://www.youtube.com';
-      forward['referer'] = 'https://www.youtube.com/';
       const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
-      if (cParam === 'IOS') {
-        forward['user-agent'] = 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)';
-      } else if (cParam === 'ANDROID_VR') {
-        forward['user-agent'] = 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
-      } else if (cParam === 'ANDROID_MUSIC') {
-        forward['user-agent'] = 'com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip';
-      } else if (cParam === 'ANDROID_TESTSUITE') {
-        forward['user-agent'] = 'com.google.android.youtube/1.9 (Linux; U; Android 11; en_US) gzip';
-      } else if (cParam.startsWith('ANDROID')) {
-        forward['user-agent'] = 'com.google.android.youtube/19.44.38 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip';
-      } else {
-        forward['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
-      }
-      if ((cParam === 'WEB' || cParam === 'WEB_REMIX' || cParam === 'TVHTML5') && hasYtLoginCookies()) {
+      forward['user-agent'] = googleVideoUserAgent(parsed);
+      if ((cParam === 'WEB' || cParam === 'WEB_REMIX' || cParam === 'TVHTML5') && fs.existsSync(YT_COOKIES_FILE)) {
         const authHdrs = getYtAuthHeaders();
         if (authHdrs && authHdrs.Cookie) forward['cookie'] = authHdrs.Cookie;
       }
