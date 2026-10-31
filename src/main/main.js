@@ -99,18 +99,18 @@ app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-speech-api');
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=384');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256 --expose-gc');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
-app.commandLine.appendSwitch('disk-cache-size', '52428800');
-app.commandLine.appendSwitch('media-cache-size', '52428800');
+app.commandLine.appendSwitch('disk-cache-size', '25165824');
+app.commandLine.appendSwitch('media-cache-size', '25165824');
 
 setInterval(() => {
   try {
     session.defaultSession.clearCache().catch(() => {});
     if (global.gc) global.gc();
   } catch (_) {}
-}, 180000);
+}, 90000);
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;

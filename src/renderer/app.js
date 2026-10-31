@@ -5729,7 +5729,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       applyI18n(lang).catch(() => {});
     }, 600);
   }
-  new MutationObserver(scheduleI18nApply).observe(document.body, { childList: true, subtree: true });
 
   const lyricsTranslationCache = new Map();
 
@@ -16454,8 +16453,6 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
   enhanceSliders();
-  let sliderRaf = 0;
-  new MutationObserver(() => { if (sliderRaf) return; sliderRaf = requestAnimationFrame(() => { sliderRaf = 0; enhanceSliders(); }); }).observe(document.body, { childList: true, subtree: true });
 
   (function initHueSegments() {
     const input = document.getElementById('slider-theme-hue');
@@ -16719,7 +16716,11 @@ function bindCoverHoldZoom(wrapEl) {
     if (state.isPlaying) m3c.phase += 0.0075 * delta;
 
     m3cDraw(now);
-    m3c.raf = requestAnimationFrame(m3cLoop);
+    if (state.isPlaying || m3c.isHovered || isHoverAnimating || Math.abs(rateDiff) > 0.01) {
+      m3c.raf = requestAnimationFrame(m3cLoop);
+    } else {
+      m3c.raf = 0;
+    }
   }
   function m3cStart() { if (m3c && !m3c.raf) m3c.raf = requestAnimationFrame(m3cLoop); }
   function applyM3Cover() {
@@ -17295,6 +17296,10 @@ function bindCoverHoldZoom(wrapEl) {
     const pane = document.querySelector('#view-settings .settings-pane'); if (pane) pane.scrollTop = 0;
     try { localStorage.setItem('riff_settings_cat', cat); } catch (e) {}
     if (cat === 'custom-themes' && typeof renderThemeCards === 'function') renderThemeCards();
+    if (cat !== 'custom-themes') {
+      const ctl = document.getElementById('custom-themes-list');
+      if (ctl && ctl.innerHTML) ctl.innerHTML = '';
+    }
     if (cat === 'plugins' && typeof reloadPluginsList === 'function') reloadPluginsList();
     requestAnimationFrame(() => refreshStacks());
   }
@@ -17519,7 +17524,6 @@ function bindCoverHoldZoom(wrapEl) {
     }
     customThemes = await window.electronAPI.listThemes();
     applyCustomStyles();
-    renderThemeCards();
   }
 
   const btnAddTheme = document.getElementById('btn-add-theme');
@@ -17849,8 +17853,25 @@ function bindCoverHoldZoom(wrapEl) {
       t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sw-icon"/></svg>';
     });
   }
-  let swRaf = 0;
-  new MutationObserver(() => { if (swRaf) return; swRaf = requestAnimationFrame(() => { swRaf = 0; decorateSwitches(); }); }).observe(document.body, { childList: true, subtree: true });
+
+  let domUiMaintTimer = 0;
+  new MutationObserver((mutations) => {
+    let hasStructuralAdd = false;
+    for (let i = 0; i < mutations.length; i++) {
+      const m = mutations[i];
+      const t = m.target;
+      if (!t || !t.nodeType) continue;
+      if (t.id === 'lyrics-container' || t.id === 'mini-lyrics-container' || t.id === 'm3-dynamic-defs' || t.classList?.contains('lyric-line')) continue;
+      if (m.addedNodes && m.addedNodes.length > 0) { hasStructuralAdd = true; break; }
+    }
+    if (!hasStructuralAdd || domUiMaintTimer) return;
+    domUiMaintTimer = setTimeout(() => {
+      domUiMaintTimer = 0;
+      enhanceSliders();
+      decorateSwitches();
+      scheduleI18nApply();
+    }, 250);
+  }).observe(document.body, { childList: true, subtree: true });
   decorateSwitches();
 
   const settingWinMediaKeys = document.getElementById('setting-win-media-keys');

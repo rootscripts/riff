@@ -569,40 +569,14 @@ function trackFingerprint(track) {
 }
 
 function cleanSearchResults(tracks, query) {
-  const queryTokens = String(query || '').toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(token => token.length > 1);
-  const minimumRelevance = queryTokens.length > 1 ? Math.max(2, Math.ceil(queryTokens.length / 2)) : queryTokens.length;
   const seenIds = new Set();
   const seenTracks = new Set();
   return (Array.isArray(tracks) ? tracks : [])
-    .map((track, index) => {
+    .filter((track) => {
       const clean = normalizeTrack(track);
-      if (!clean) return null;
+      if (!clean) return false;
       if (/\b\d+\s*(?:hours?|hrs?)\b/i.test(clean.title) ||
-          /\b(?:tiktok|nightcore)\s+audios?\b/i.test(clean.title) ||
-          /\b(?:playlist|compilation)\s+of\b/i.test(clean.title)) return null;
-      const text = `${clean.title} ${clean.artist}`.toLowerCase()
-        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-        .split(/\s+/)
-        .filter(Boolean);
-      const words = new Set(text);
-      const titleWords = new Set(clean.title.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean));
-      const artistWords = new Set(clean.artist.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean));
-      const relevance = queryTokens.reduce((score, token) => score + (words.has(token) ? 1 : 0), 0);
-      const titleRelevance = queryTokens.reduce((score, token) => score + (titleWords.has(token) ? 1 : 0), 0);
-      const artistRelevance = queryTokens.reduce((score, token) => score + (artistWords.has(token) ? 1 : 0), 0);
-      return { track, index, clean, relevance, titleRelevance, artistRelevance };
-    })
-    .filter(item => item && (!queryTokens.length ||
-      (item.relevance >= minimumRelevance &&
-        (queryTokens.length < 2 ||
-          (item.titleRelevance > 0 && item.artistRelevance > 0) ||
-          item.titleRelevance === queryTokens.length ||
-          item.artistRelevance === queryTokens.length))))
-    .sort((a, b) => b.relevance - a.relevance || a.index - b.index)
-    .filter(({ track, clean }) => {
+          /\b(?:playlist|compilation)\s+of\b/i.test(clean.title)) return false;
       const idKey = clean.id ? `${clean.platform}:${clean.id}` : '';
       const fingerprint = trackFingerprint(track);
       if (idKey && seenIds.has(idKey)) return false;
@@ -610,8 +584,7 @@ function cleanSearchResults(tracks, query) {
       if (idKey) seenIds.add(idKey);
       if (fingerprint) seenTracks.add(fingerprint);
       return true;
-    })
-    .map(item => item.track);
+    });
 }
 
 const recentlyRecommendedTrackIds = new Set();
@@ -813,7 +786,7 @@ async function fetchDirectYoutubeStreamServer(videoId, quality = 'medium') {
       method: 'POST',
       agent: keepAliveHttpsAgent,
       family: 4,
-      timeout: 3500,
+      timeout: 2200,
       headers: reqHeaders
     }, (res) => {
       let raw = '';
@@ -1765,7 +1738,6 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     if (!finalArgs.includes('--js-runtimes')) {
       prependFlags.push('--js-runtimes', 'node');
     }
-    if (!finalArgs.includes('--remote-components')) prependFlags.push('--remote-components', 'ejs:github');
     if (!opts.noCookies && hasYtLoginCookies() && !finalArgs.includes('--cookies')) {
       // Several yt-dlp processes can run at once (playback, prefetch, download).
       // Give each one a private copy of the jar so they cannot rewrite the
@@ -3079,30 +3051,51 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
 
     if (!streamUrl && searchQ) {
       const maxCand = needYtAuth ? 1 : 3;
-      const [ytmHits, ytHits] = await Promise.all([
-        ytmusicSearch(searchQ, { timeoutMs: 3500, maxRetries: 0, fallback: false }).catch(() => []),
-        directYoutubeSearch(searchQ, false, 12).catch(() => [])
-      ]);
-      const candidates = new Map();
-      for (const candidate of [...(ytmHits || []), ...(ytHits || [])]) {
-        if (candidate && candidate.id && !failedYtIds.has(candidate.id) && !candidates.has(candidate.id)) {
-          candidates.set(candidate.id, candidate);
+      const needScRace = failedYtIds.size > 0 || !cleanId || !isRealYtId;
+      const scFallback = needScRace
+        ? fetchDirectSoundCloudStreamServer('', q || searchQ).then(u => u ? { url: u, id: null } : Promise.reject(new Error('no sc')))
+        : null;
+
+      const ytCandidateResolution = (async () => {
+        const [ytmHits, ytHits] = await Promise.all([
+          ytmusicSearch(searchQ, { timeoutMs: 3500, maxRetries: 0, fallback: false }).catch(() => []),
+          directYoutubeSearch(searchQ, false, 12).catch(() => [])
+        ]);
+        const candidates = new Map();
+        for (const candidate of [...(ytmHits || []), ...(ytHits || [])]) {
+          if (candidate && candidate.id && !failedYtIds.has(candidate.id) && !candidates.has(candidate.id)) {
+            candidates.set(candidate.id, candidate);
+          }
         }
-      }
-      const rankedCandidates = Array.from(candidates.values())
-        .map(cand => ({ cand, score: scoreImportedCandidate(title || searchQ, artist, duration, cand) }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, maxCand);
-      rankedCandidates.forEach(item => failedYtIds.add(item.cand.id));
-      const streamResults = await Promise.all(rankedCandidates.map(async ({ cand }) => {
+        const rankedCandidates = Array.from(candidates.values())
+          .map(cand => ({ cand, score: scoreImportedCandidate(title || searchQ, artist, duration, cand) }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, maxCand);
+        rankedCandidates.forEach(item => failedYtIds.add(item.cand.id));
+        if (!rankedCandidates.length) throw new Error('no yt candidates');
+        const streamResults = await Promise.all(rankedCandidates.map(async ({ cand }) => {
+          try {
+            const candResolvedUrl = await resolveYtCandidateStream(cand.id);
+            return candResolvedUrl ? { url: candResolvedUrl, id: cand.id } : null;
+          } catch (_) {
+            return null;
+          }
+        }));
+        const match = streamResults.find(result => result !== null);
+        if (match) return match;
+        throw new Error('no yt match');
+      })();
+
+      let bestMatch = null;
+      if (scFallback) {
         try {
-          const candResolvedUrl = await resolveYtCandidateStream(cand.id);
-          return candResolvedUrl ? { url: candResolvedUrl, id: cand.id } : null;
-        } catch (_) {
-          return null;
-        }
-      }));
-      const bestMatch = streamResults.find(result => result !== null);
+          bestMatch = await Promise.any([ytCandidateResolution, scFallback]);
+        } catch (_) {}
+      } else {
+        try {
+          bestMatch = await ytCandidateResolution;
+        } catch (_) {}
+      }
       if (bestMatch) return sendStreamResponse(bestMatch.url, bestMatch.id);
 
       if (!streamUrl) {

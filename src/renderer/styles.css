@@ -11494,3 +11494,21 @@ body.perf .sb-lib-row {
   font-weight: 500 !important;
 }
 
+.tv-karaoke.hidden #tvk-ambient-bg,
+.tv-karaoke.hidden .tvk-ambient-blob {
+  display: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+body:not(.cover-bg-on) #cover-bg,
+body:not(.cover-bg-on) .cover-bg-layer {
+  display: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+.bg-mesh-layer[style*="opacity: 0"] {
+  display: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+
