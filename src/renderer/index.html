@@ -795,22 +795,21 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
             </button>
             <div class="artist-hero-info">
-              <div class="artist-name-row">
+              <div class="artist-action-buttons" style="display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                <button type="button" class="btn-pill-primary artist-follow-btn" id="btn-artist-follow" style="height:36px; padding:0 16px; font-size:13px;">Follow</button>
+                <button type="button" class="btn-outline-pill artist-block-btn" id="btn-artist-block" style="height:36px; padding:0 16px; font-size:13px; color:#ffb4ab;">Block</button>
+                <button type="button" class="btn-outline-pill artist-bio-btn hidden" id="btn-artist-bio-modal" style="height:36px; padding:0 16px; font-size:13px;">Bio</button>
+              </div>
+              <div class="artist-title-wrap" style="display:flex; align-items:center; gap:12px;">
                 <h1 class="artist-title" id="artist-profile-name">Artist</h1>
-                <svg class="artist-verified-check hidden" id="artist-verified-badge" viewBox="0 0 24 24" width="24" height="24">
-                  <circle cx="12" cy="12" r="10" fill="#1d9bf0"/>
-                  <path d="M9 12l2 2 4-4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                </svg>
-                <button type="button" class="btn-outline-pill artist-follow-btn" id="btn-artist-follow">Follow</button>
-                <button type="button" class="btn-outline-pill artist-block-btn" id="btn-artist-block" style="height:34px;padding:0 14px;font-size:13px;color:#ffb4ab;">Block</button>
+                <div class="artist-m3-cookie-badge hidden" id="artist-verified-badge" title="Verified artist">
+                  <span class="m3-cookie-shape"></span>
+                  <svg class="m3-cookie-check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
               </div>
               <div class="artist-fans-line" id="artist-fans-line"></div>
+              <div id="artist-profile-bio" style="display:none;"></div>
             </div>
-          </div>
-          <div class="artist-about-card hidden" id="artist-about-card">
-            <div class="artist-about-title" data-orig-text="About the artist">About the artist</div>
-            <div class="artist-about-bio" id="artist-profile-bio"></div>
-            <button class="btn-text artist-about-more hidden" id="btn-artist-bio-more">Show all</button>
           </div>
         </div>
 
@@ -2149,7 +2148,7 @@
             <div class="setting-item" id="card-yandex-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/yandexmusic/FFCC00" alt="Yandex Music" width="24" height="24" />
+                  <img class="brand-icon-img" src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" alt="Yandex Music" width="24" height="24" />
                   <span class="setting-name" data-i18n-fixed>Yandex Music</span>
                 </div>
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-yandex-import" data-platform="yandex" type="button">Import</button>
@@ -2672,7 +2671,7 @@
                   </div>
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Riff</span>
-                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 44.1.0</span>
+                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 44.1.1</span>
                   </div>
                 </div>
                 <button class="btn-pill-primary" id="btn-check-updates" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Check for updates</button>
@@ -2709,7 +2708,7 @@
               </svg>
               Riff made by rootless, support me: <a href="https://t.me/riffplayer" target="_blank" rel="noopener">t.me/riffplayer</a>
             </span>
-            <span class="settings-version-tag">v44.1.0</span>
+            <span class="settings-version-tag">v44.1.1</span>
           </div>
             </div>
           </div>
@@ -3966,7 +3965,7 @@
     <div class="ota-update-sheet" id="update-sheet-card">
       <div class="ota-update-time" id="update-release-time">Just now</div>
       <div class="ota-update-top-row">
-        <span class="ota-update-version" id="update-version-badge">v43.2</span>
+        <span class="ota-update-version" id="update-version-badge">v44.1.1</span>
         <div class="ota-update-actions">
           <button class="ota-btn-update" id="btn-update-now" type="button" data-i18n>Update</button>
           <button class="ota-btn-ignore" id="btn-update-later" type="button" data-i18n>Ignore</button>

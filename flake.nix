@@ -11,10 +11,10 @@
       mkRiff = pkgs:
         pkgs.buildNpmPackage rec {
           pname = "riff";
-          version = "44.1.0";
+          version = "44.1.1";
           src = self;
 
-          npmDepsHash = "sha256-z3eMR3f5c7LwQHeyqkhFAVlcUw3VwG0RV5ST4x1a/Zs=";
+          npmDepsHash = "sha256-8GzxrmM3CO5uoaRzWuwAMYspLXzL5GjoRe7XqpLiWl0=";
 
           ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
           forceGitDeps = true;
