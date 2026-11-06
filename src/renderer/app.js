@@ -18967,186 +18967,38 @@ function bindCoverHoldZoom(wrapEl) {
         box-shadow: none !important;
       }
 
-      /* TV Karaoke Settings UI Frosted Glass Redesign */
-      .tv-karaoke .tvk-panel {
-        background: rgba(20, 20, 26, 0.74) !important;
-        -webkit-backdrop-filter: blur(32px) saturate(1.8) !important;
-        backdrop-filter: blur(32px) saturate(1.8) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        border-top: none !important;
-        border-radius: 0 0 24px 24px !important;
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset !important;
+      /* Material Symbols: cancel fake programmatic SVG fill and allow real font glyphs */
+      body[data-icon-pack="material-filled"] svg[fill="none"][stroke="currentColor"]:not(.play-pause-morph) {
+        fill: none !important;
       }
-      .tv-karaoke .tvk-panel::before,
-      .tv-karaoke .tvk-panel::after {
+      #sidebar .nav-indicator > .ms-injected-icon,
+      #sidebar .nav-indicator > .material-symbols-outlined,
+      #sidebar .nav-indicator > .material-symbols-rounded,
+      #sidebar .nav-indicator > .material-symbols-sharp {
+        display: inline-flex !important;
+        font-size: 22px !important;
+        width: 24px !important;
+        height: 24px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        line-height: 1 !important;
+        user-select: none !important;
+      }
+      body[data-icon-pack^="material"] #sidebar .nav-indicator > svg {
         display: none !important;
       }
-      .tv-karaoke .tvk-panel-inner {
-        padding: 20px 22px 24px 22px !important;
-        gap: 14px !important;
+      body:not([data-icon-pack^="material"]) .ms-injected-icon {
+        display: none !important;
       }
-      .tv-karaoke .tvk-row {
-        gap: 7px !important;
-      }
-      .tv-karaoke .tvk-label {
-        font-size: 12.5px !important;
-        font-weight: 500 !important;
-        letter-spacing: -0.01em !important;
-        color: rgba(255, 255, 255, 0.75) !important;
-      }
-      .tv-karaoke .tvk-val {
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        color: rgba(255, 255, 255, 0.95) !important;
-        font-variant-numeric: tabular-nums !important;
-      }
-      .tv-karaoke .tvk-panel .m3-dropdown-trigger {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        border-radius: 12px !important;
-        color: #ffffff !important;
-        height: 36px !important;
-        padding: 0 12px !important;
-        font-size: 13px !important;
-        font-weight: 500 !important;
-        transition: background 0.15s ease, border-color 0.15s ease !important;
-      }
-      .tv-karaoke .tvk-panel .m3-dropdown-trigger:hover {
-        background: rgba(255, 255, 255, 0.13) !important;
-        border-color: rgba(255, 255, 255, 0.22) !important;
-      }
-      .tv-karaoke .tvk-panel .m3-dropdown-menu,
-      #tvk-font-menu,
-      #tvk-viz-style-m3-menu {
-        background: rgba(24, 24, 30, 0.90) !important;
-        -webkit-backdrop-filter: blur(28px) saturate(1.8) !important;
-        backdrop-filter: blur(28px) saturate(1.8) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset !important;
-        padding: 5px !important;
-        z-index: 99999 !important;
-      }
-      .tv-karaoke .tvk-panel .m3-dropdown-option {
-        border-radius: 9px !important;
-        color: rgba(255, 255, 255, 0.8) !important;
-        font-size: 13px !important;
-        padding: 8px 12px !important;
-        transition: all 0.12s ease !important;
-        background: transparent !important;
-      }
-      .tv-karaoke .tvk-panel .m3-dropdown-option:hover {
-        background: rgba(255, 255, 255, 0.12) !important;
-        color: #ffffff !important;
-      }
-      .tv-karaoke .tvk-panel .m3-dropdown-option.selected {
-        background: rgba(255, 255, 255, 0.22) !important;
-        color: #ffffff !important;
-        font-weight: 600 !important;
-      }
-      .tv-karaoke .tvk-panel .tvk-pill-group {
-        background: rgba(255, 255, 255, 0.06) !important;
-        border: 1px solid rgba(255, 255, 255, 0.09) !important;
-        border-radius: 12px !important;
-        padding: 3px !important;
-        gap: 3px !important;
-        display: flex !important;
-      }
-      .tv-karaoke .tvk-panel .tvk-pill-btn {
-        border-radius: 9px !important;
-        background: transparent !important;
-        color: rgba(255, 255, 255, 0.65) !important;
-        border: none !important;
-        padding: 6px 12px !important;
-        font-size: 12.5px !important;
-        font-weight: 500 !important;
-        transition: all 0.15s ease !important;
-      }
-      .tv-karaoke .tvk-panel .tvk-pill-btn:hover {
-        color: #ffffff !important;
-        background: rgba(255, 255, 255, 0.08) !important;
-      }
-      .tv-karaoke .tvk-panel .tvk-pill-btn.active {
-        background: rgba(255, 255, 255, 0.22) !important;
-        color: #ffffff !important;
-        font-weight: 600 !important;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
-      }
-      .tv-karaoke .tvk-panel .effect-switch-btn {
-        background: rgba(255, 255, 255, 0.12) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        width: 38px !important;
-        height: 22px !important;
-        border-radius: 999px !important;
-        position: relative !important;
-        transition: background 0.2s ease, border-color 0.2s ease !important;
-      }
-      .tv-karaoke .tvk-panel .effect-switch-btn.active {
-        background: rgba(255, 255, 255, 0.9) !important;
-        border-color: rgba(255, 255, 255, 0.9) !important;
-      }
-      .tv-karaoke .tvk-panel .effect-switch-btn .thumb {
-        width: 16px !important;
-        height: 16px !important;
-        border-radius: 50% !important;
-        background: #ffffff !important;
-        top: 2px !important;
-        left: 2px !important;
-        transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
-      }
-      .tv-karaoke .tvk-panel .effect-switch-btn.active .thumb {
-        transform: translateX(16px) !important;
-        background: #111115 !important;
-        box-shadow: none !important;
-      }
-      .tv-karaoke .tvk-panel .pill-range {
-        height: 4px !important;
-        border-radius: 999px !important;
-        background: rgba(255, 255, 255, 0.16) !important;
-        margin: 6px 0 !important;
-        -webkit-appearance: none !important;
-        appearance: none !important;
-      }
-      .tv-karaoke .tvk-panel .pill-range::-webkit-slider-runnable-track {
-        height: 4px !important;
-        background: transparent !important;
-        border: none !important;
-      }
-      .tv-karaoke .tvk-panel .pill-range::-webkit-slider-thumb {
-        -webkit-appearance: none !important;
-        appearance: none !important;
-        width: 8px !important;
-        height: 8px !important;
-        border-radius: 50% !important;
-        background: #ffffff !important;
-        box-shadow: none !important;
-        border: none !important;
-        cursor: pointer !important;
-        margin-top: -2px !important;
-        transform: none !important;
-      }
-      .tv-karaoke .tvk-panel .pill-range:hover::-webkit-slider-thumb,
-      .tv-karaoke .tvk-panel .pill-range:active::-webkit-slider-thumb {
-        width: 8px !important;
-        height: 8px !important;
-        transform: none !important;
-        box-shadow: none !important;
-      }
-      .tv-karaoke .tvk-panel #btn-tvk-reset {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        color: rgba(255, 255, 255, 0.85) !important;
-        border-radius: 999px !important;
-        padding: 6px 18px !important;
-        font-size: 12px !important;
-        font-weight: 500 !important;
-        cursor: pointer !important;
-        transition: all 0.15s ease !important;
-      }
-      .tv-karaoke .tvk-panel #btn-tvk-reset:hover {
-        background: rgba(255, 255, 255, 0.15) !important;
-        color: #ffffff !important;
+      .material-symbols-outlined.filled,
+      .material-symbols-rounded.filled,
+      .material-symbols-sharp.filled,
+      .ms-injected-icon.filled,
+      body[data-icon-pack="material-filled"] .ms-injected-icon,
+      body[data-icon-pack="material-filled"] .material-symbols-outlined,
+      body[data-icon-pack="material-filled"] .material-symbols-rounded,
+      body[data-icon-pack="material-filled"] .material-symbols-sharp {
+        font-variation-settings: 'FILL' 1, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
       }
 
       /* Audio Editor: clean ruler slider for ALL sliders inside audio-menu-card (Tempo, Enhance, Effects, EQ) */
@@ -19443,11 +19295,27 @@ function bindCoverHoldZoom(wrapEl) {
   };
 
   const MATERIAL_SYMBOL_NAMES = {
+    '#nav-favorites svg': 'favorite',
+    '#nav-albums svg': 'album',
+    '#nav-local svg': 'folder',
+    '#nav-history svg': 'history',
+    '#nav-queue svg': 'queue_music',
+    '#nav-settings svg': 'settings',
+    '#btn-sb-settings svg': 'settings',
+    '#btn-sb-new-playlist svg': 'playlist_add',
+    '#btn-sb-collapse svg': 'dock_to_left',
+    '#btn-sb-create-pill svg': 'add',
+    '#btn-toggle-presets-drawer svg': 'tune',
+    '#btn-toggle-playlists-drawer svg': 'queue_music',
     '#btn-toggle-lyrics-panel svg': 'dock_to_left',
     '#btn-toggle-queue-panel svg': 'queue_music',
     '#btn-open-settings svg': 'tune',
-    '#btn-sb-settings svg': 'settings',
-    '#btn-sb-new-playlist svg': 'playlist_add'
+    '#btn-sb-lib-search svg': 'search',
+    '#btn-sb-lib-sort svg': 'sort',
+    '#btn-playbar-more svg': 'download',
+    '#btn-playbar-share svg': 'share',
+    '#btn-edit-current-track svg': 'edit',
+    '#btn-close-right-panel svg': 'close'
   };
 
   function applyIconPack(pack) {
@@ -19491,21 +19359,15 @@ function bindCoverHoldZoom(wrapEl) {
       }
     });
 
-                                                                   
     document.querySelectorAll('#sidebar .nav-indicator').forEach(ind => {
       Array.from(ind.children).forEach(child => {
-        if (!child.matches('svg, .nav-badge, img')) {
+        if (!child.matches('svg, .nav-badge, img, .ms-injected-icon, [class*="material-symbols-"]')) {
           child.remove();
         }
       });
       const svgs = ind.querySelectorAll('svg');
       for (let i = 1; i < svgs.length; i++) {
         svgs[i].remove();
-      }
-      const svg = ind.querySelector('svg');
-      if (svg) {
-        svg.style.display = '';
-        svg.style.removeProperty('display');
       }
     });
     document.querySelectorAll('#sidebar .nav-item').forEach(item => {
@@ -19515,9 +19377,10 @@ function bindCoverHoldZoom(wrapEl) {
         }
       });
     });
-    document.querySelectorAll('#sidebar .ms-injected-icon').forEach(span => span.remove());
 
-    const isMaterialSymbol = ['material-rounded', 'material-filled', 'material-sharp'].includes(pack);
+    const isMaterialSymbol = pack.startsWith('material');
+    const msClass = pack === 'material-sharp' ? 'material-symbols-sharp' : (pack === 'material' ? 'material-symbols-outlined' : 'material-symbols-rounded');
+
     if (isMaterialSymbol) {
       Object.entries(MATERIAL_SYMBOL_NAMES).forEach(([sel, ligature]) => {
         const svg = document.querySelector(sel);
@@ -19526,18 +19389,24 @@ function bindCoverHoldZoom(wrapEl) {
         let msSpan = svg.parentElement ? svg.parentElement.querySelector(':scope > .ms-injected-icon') : null;
         if (!msSpan) {
           msSpan = document.createElement('span');
-          msSpan.className = 'ms-injected-icon';
           svg.insertAdjacentElement('afterend', msSpan);
         }
+        msSpan.className = `ms-injected-icon ${msClass}${msFill === '1' ? ' filled' : ''}`;
         msSpan.textContent = ligature;
-        msSpan.style.cssText = `font-family: var(--ms-icon-font) !important; font-variation-settings: 'FILL' var(--ms-icon-fill, 0), 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important; font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;`;
+        msSpan.style.cssText = `font-family: var(--ms-icon-font) !important; font-variation-settings: 'FILL' ${msFill}, 'wght' ${msWght}, 'GRAD' 0, 'opsz' 24 !important; font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; user-select: none;`;
+      });
+
+      document.querySelectorAll('.material-symbols-outlined:not(.ms-injected-icon), .material-symbols-rounded:not(.ms-injected-icon), .material-symbols-sharp:not(.ms-injected-icon)').forEach(el => {
+        el.classList.remove('material-symbols-outlined', 'material-symbols-rounded', 'material-symbols-sharp');
+        el.classList.add(msClass);
+        el.classList.toggle('filled', msFill === '1');
+        el.style.fontVariationSettings = `'FILL' ${msFill}, 'wght' ${msWght}, 'GRAD' 0, 'opsz' 24 !important`;
       });
     } else {
       document.querySelectorAll('.ms-injected-icon').forEach(span => span.remove());
       Object.keys(MATERIAL_SYMBOL_NAMES).forEach(sel => {
         const svg = document.querySelector(sel);
         if (svg) {
-          svg.style.display = '';
           svg.style.removeProperty('display');
         }
       });
@@ -19586,15 +19455,9 @@ function bindCoverHoldZoom(wrapEl) {
       btnFilled.classList.toggle('active', msFill === '1');
     }
 
-    document.querySelectorAll('.sidebar-nav .nav-item .nav-indicator').forEach(indicator => {
-      const icons = Array.from(indicator.querySelectorAll('svg, .material-symbols-outlined, i'));
-      if (icons.length > 1) {
-        const firstSvg = indicator.querySelector('svg') || icons[0];
-        icons.forEach(icon => {
-          if (icon !== firstSvg) icon.remove();
-        });
-      }
-    });
+    if (typeof deduplicateSidebarNavIcons === 'function') {
+      deduplicateSidebarNavIcons();
+    }
     applyPlaybarHardcodedIcons();
   }
 
@@ -19662,9 +19525,9 @@ function bindCoverHoldZoom(wrapEl) {
       localStorage.setItem('riff_icon_wght', wght);
       const strokeW = ((parseInt(wght, 10) / 400) * 2).toFixed(2) + 'px';
       document.documentElement.style.setProperty('--ms-icon-wght', wght);
-      document.documentElement.style.setProperty('--svg-stroke-w', strokeW);
-      document.querySelectorAll('.ms-injected-icon').forEach(span => {
-        span.style.fontVariationSettings = `'FILL' var(--ms-icon-fill, 0), 'wght' ${wght}, 'GRAD' 0, 'opsz' 24 !important`;
+      const fillVal = (localStorage.getItem('riff_icon_fill') || '0') === '1' || (localStorage.getItem('riff_icon_pack') === 'material-filled') ? '1' : '0';
+      document.querySelectorAll('.ms-injected-icon, .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp').forEach(span => {
+        span.style.fontVariationSettings = `'FILL' ${fillVal}, 'wght' ${wght}, 'GRAD' 0, 'opsz' 24 !important`;
       });
     });
   }
@@ -33518,15 +33381,22 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function deduplicateSidebarNavIcons() {
+    const curPack = localStorage.getItem('riff_icon_pack') || 'material';
+    const isMaterial = curPack.startsWith('material');
     document.querySelectorAll('.sidebar-nav .nav-item .nav-indicator').forEach(indicator => {
-      const icons = Array.from(indicator.querySelectorAll('svg, .material-symbols-outlined, .ms-injected-icon, i, span:not(.nav-badge)'));
-      if (icons.length > 1) {
-        const firstSvg = indicator.querySelector('svg') || icons[0];
-        icons.forEach(icon => {
-          if (icon !== firstSvg && !icon.classList.contains('nav-badge') && !icon.classList.contains('nav-home-app-icon')) {
-            icon.remove();
-          }
-        });
+      const msIcons = Array.from(indicator.querySelectorAll('.ms-injected-icon, [class*="material-symbols-"]'));
+      if (msIcons.length > 1) {
+        for (let i = 1; i < msIcons.length; i++) msIcons[i].remove();
+      }
+      const svgs = Array.from(indicator.querySelectorAll('svg'));
+      if (svgs.length > 1) {
+        for (let i = 1; i < svgs.length; i++) svgs[i].remove();
+      }
+      if (!isMaterial) {
+        msIcons.forEach(icon => icon.remove());
+        if (svgs[0]) svgs[0].style.removeProperty('display');
+      } else {
+        if (svgs[0]) svgs[0].style.setProperty('display', 'none', 'important');
       }
     });
   }
