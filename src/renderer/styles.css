@@ -1071,6 +1071,14 @@ body.perf .app-icon-option-box {
   animation: m3ContainerClose 280ms cubic-bezier(0.3, 0, 1, 1) both;
 }
 
+/* Вырезать скрытые секции из дерева рендеринга и калькуляции стилей */
+main section[id^="view-"]:not(.active),
+#search-results-container.hidden,
+.view-hidden {
+  display: none !important;
+  content-visibility: hidden !important;
+}
+
 @keyframes m3ContainerOpen {
   from { opacity: 0; transform: translateY(16px) scale(0.96); }
   to { opacity: 1; transform: none; }
@@ -1777,12 +1785,12 @@ body.perf .track-row-thumb {
   color: var(--md-sys-color-on-surface);
 }
 
-:is(#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name) {
+:is(#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip !important;
-  -webkit-mask-image: none;
-  mask-image: none;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
 }
 
 :is(#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist):is(.fade-end, .is-overflowing, .fade-overflow) {
@@ -7949,15 +7957,16 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   animation: none !important;
   transform: none !important;
 }
-#view-settings {
+#view-settings:not(.active) {
+  display: none !important;
+  content-visibility: hidden !important;
+}
+#view-settings.active {
   display: flex !important;
   visibility: hidden !important;
   pointer-events: none !important;
   opacity: 0 !important;
   transition: opacity 190ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 190ms !important;
-}
-#view-settings.active {
-  visibility: visible !important;
 }
 #view-settings.active.modal-open {
   opacity: 1 !important;
@@ -8174,9 +8183,9 @@ body:not(.highlight-buttons) .btn-pill-primary:hover { background: var(--md-sys-
 body.highlight-buttons .btn-pill-primary { background: var(--md-sys-color-primary) !important; color: var(--md-sys-color-on-primary) !important; }
 
 .sl { --v: 0.5; position: relative; width: 100%; height: 28px; flex: 1 1 auto; }
-.sl-active, .sl-inactive { position: absolute; top: 6px; height: 16px; pointer-events: none; transition: background-color 0.2s ease; }
-.sl-active { left: 0; width: max(0px, calc((100% - 6px) * var(--v) + 3px - 8px)); background: var(--md-sys-color-primary); border-radius: 8px 3px 3px 8px; }
-.sl-inactive { right: 0; width: max(0px, calc(100% - ((100% - 6px) * var(--v) + 3px) - 8px)); background: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, transparent); border-radius: 3px 8px 8px 3px; }
+.sl-active, .sl-inactive { position: absolute; top: 6px; height: 16px; pointer-events: none; transition: background-color 0.2s ease; border-radius: 8px; }
+.sl-inactive { left: 0; right: 0; width: 100%; background: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, transparent); z-index: 0; }
+.sl-active { left: 0; width: calc(100% * var(--v, 0.5)); background: var(--md-sys-color-primary); z-index: 1; }
 .sl input[type="range"] { position: absolute; inset: 0; width: 100%; height: 28px; margin: 0; padding: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; z-index: 2; }
 .sl input[type="range"]::-webkit-slider-runnable-track { height: 28px; background: transparent; }
 .sl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 6px; height: 28px; border-radius: 3px; background: var(--md-sys-color-primary); border: none; box-shadow: none; transform: none; transition: width 0.15s ease; }
@@ -9123,7 +9132,7 @@ body.no-clip-fx .main-content { background: transparent !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: clip !important;
+  text-overflow: ellipsis !important;
 }
 .search-album-sub {
   font-size: calc(12px * var(--font-scale, 1));
@@ -10058,7 +10067,13 @@ body:not(.home-spotify) #sp-home { display: none; }
   font-size: 12.5px !important;
   color: var(--md-sys-color-on-surface-variant);
 }
-.sp-tile-title, .sp-tile-sub, .sp-fade { white-space: nowrap; overflow: hidden; text-overflow: clip; -webkit-mask-image: none; mask-image: none; }
+.sp-tile-title, .sp-tile-sub, .sp-fade {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
 :is(.sp-tile-title, .sp-tile-sub, .sp-fade):is(.fade-overflow, .fade-end, .is-overflowing) { -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important; mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important; }
 .sp-row {
   display: grid;
@@ -13584,8 +13599,8 @@ body.perf .tg-pat-meme.switching {
   text-overflow: clip !important;
   white-space: nowrap !important;
   min-width: 0;
-  -webkit-mask-image: none;
-  mask-image: none;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
 }
 :is(.track-row-title:has(.track-unavail-wrap) .track-title-text, .track-title-text):is(.fade-end, .is-overflowing, .fade-overflow) {
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important;
