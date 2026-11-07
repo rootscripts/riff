@@ -2871,11 +2871,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('pointercancel', release, true);
   }, true);
 
-  const RIPPLE_SEL = '.btn-pill-primary, .btn-outline-pill, .btn-icon-pill, .chip-btn, .control-btn, .rail-icon-btn, .preset-chip, .theme-mode-btn, .nav-item, .audio-tab, .titlebar-btn, .mix-card, .track-row';
+  const RIPPLE_SEL = '.btn-pill-primary, .btn-outline-pill, .btn-icon-pill, .chip-btn, .rail-icon-btn, .preset-chip, .theme-mode-btn, .nav-item, .audio-tab, .titlebar-btn';
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || document.body.classList.contains('perf')) return;
     const el = e.target.closest(RIPPLE_SEL);
-    if (!el || el.disabled || el.closest('.settings-nav-btn')) return;
+    if (!el || el.disabled || el.closest('.settings-nav-btn, .playback-controls, .tvk-controls, .control-btn, .btn-play-pause, #btn-shuffle, #btn-repeat, #btn-prev, #btn-next, #btn-tvk-shuffle, #btn-tvk-prev, #btn-tvk-play, #btn-tvk-next, #btn-tvk-repeat, .track-row, .mix-card, .track-card, .sp-card, .sp-tile, .song-card')) return;
     const r = el.getBoundingClientRect();
     let host = el.querySelector(':scope > .ripple-host');
     if (!host) {
@@ -6255,7 +6255,91 @@ document.addEventListener('DOMContentLoaded', async () => {
     void warnEl.offsetWidth;
     warnEl.classList.add('warn-animate');
   }
-  window.showLyricsWarnToast = showLyricsWarnToast;
+  async function fallbackDirectLyricsSearch(title, artist) {
+    const cleanTitle = (title || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/official\s*(music)?\s*video|official\s*audio|lyrics|hd|4k|remastered|visualizer/gi, '').replace(/ft\.?|feat\.?.*$/i, '').trim();
+    const cleanArtist = (artist || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/- topic|vevo|records|official/gi, '').trim();
+    const qTitle = cleanTitle || title || '';
+    const qArtist = cleanArtist || artist || '';
+    if (!qTitle) return null;
+
+    // 1. Try LRCLIB direct get
+    try {
+      const lrcUrl = `https://lrclib.net/api/get?track_name=${encodeURIComponent(qTitle)}&artist_name=${encodeURIComponent(qArtist)}`;
+      const lrcRes = await fetch(lrcUrl, { signal: AbortSignal.timeout(4000) });
+      if (lrcRes.ok) {
+        const lrcJson = await lrcRes.json();
+        const txt = lrcJson?.syncedLyrics || lrcJson?.plainLyrics;
+        if (txt && txt.trim()) return { success: true, lyrics: txt };
+      }
+    } catch (_) {}
+
+    // 2. Try LRCLIB search
+    try {
+      const sUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(qArtist + ' ' + qTitle)}`;
+      const sRes = await fetch(sUrl, { signal: AbortSignal.timeout(4000) });
+      if (sRes.ok) {
+        const sJson = await sRes.json();
+        if (Array.isArray(sJson) && sJson.length) {
+          const best = sJson.find(i => i.syncedLyrics) || sJson[0];
+          const txt = best?.syncedLyrics || best?.plainLyrics;
+          if (txt && txt.trim()) return { success: true, lyrics: txt };
+        }
+      }
+    } catch (_) {}
+
+    // 3. Try Genius search
+    try {
+      const gQuery = encodeURIComponent((qArtist + ' ' + qTitle).trim());
+      const gRes = await fetch(`https://genius.com/api/search/multi?q=${gQuery}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const sections = gData?.response?.sections || [];
+        let songUrl = null;
+        for (const sec of sections) {
+          if (Array.isArray(sec?.hits)) {
+            for (const h of sec.hits) {
+              const u = h?.result?.url;
+              if (typeof u === 'string' && u.endsWith('-lyrics')) {
+                songUrl = u;
+                break;
+              }
+            }
+          }
+          if (songUrl) break;
+        }
+        if (songUrl) {
+          const pageRes = await fetch(songUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+            signal: AbortSignal.timeout(6000)
+          });
+          if (pageRes.ok) {
+            const html = await pageRes.text();
+            const matches = html.match(/class="[^"]*Lyrics__Container[^"]*"[^>]*>([\s\S]*?)<\/div>/g);
+            if (matches && matches.length) {
+              const rawLyrics = matches.map(m => {
+                return m.replace(/^<div[^>]*>/, '')
+                        .replace(/<\/div>$/, '')
+                        .replace(/<br\s*[\/]?>/gi, '\n')
+                        .replace(/<[^>]+>/g, '')
+                        .replace(/&#039;/g, "'")
+                        .replace(/&#39;/g, "'")
+                        .replace(/&apos;/g, "'")
+                        .replace(/&quot;/g, '"')
+                        .replace(/&amp;/g, '&')
+                        .replace(/&nbsp;/g, ' ');
+              }).join('\n').split('\n').filter(l => !/^\d+\s*Contributors/i.test(l.trim())).join('\n').trim();
+              if (rawLyrics) return { success: true, lyrics: rawLyrics };
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    return null;
+  }
 
   async function loadSyncedLyrics(title, artist, token) {
     showLyricsWarnToast(null);
@@ -6287,14 +6371,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       let data = lyricsSessionCache.get(lyricsCacheKey);
       if (!data) {
-        const isLocalTrack = Boolean(state.currentTrack && (state.currentTrack.platform === 'local' || state.currentTrack.source === 'local' || String(state.currentTrack.id || '').startsWith('local_')));
-        const isTikTok = Boolean(state.currentTrack && isStaticTikTokTrack(state.currentTrack));
-        const onlineParam = (isLocalTrack || isTikTok || !getAdv('online_lyrics', true)) ? '0' : '1';
+        const port = state.serverPort || 38472;
+        const onlineParam = !getAdv('online_lyrics', true) ? '0' : '1';
         const durationParam = (state.currentTrack && state.currentTrack.duration) ? `&duration=${encodeURIComponent(state.currentTrack.duration)}` : '';
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
         try {
-          const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/lyrics?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}&online=${onlineParam}&source=${encodeURIComponent(source)}${durationParam}`, { signal: controller.signal });
+          const res = await fetch(`http://127.0.0.1:${port}/api/lyrics?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}&online=${onlineParam}&source=${encodeURIComponent(source)}${durationParam}`, { signal: controller.signal });
           data = await res.json();
           if (data && data.success && data.lyrics) {
             lyricsSessionCache.set(lyricsCacheKey, data);
@@ -6303,6 +6386,31 @@ document.addEventListener('DOMContentLoaded', async () => {
           data = null;
         } finally {
           clearTimeout(timeoutId);
+        }
+
+        // Retry with sanitized title/artist if initial lookup returned empty
+        if ((!data || !data.success || !data.lyrics) && onlineParam === '1') {
+          const cleanTitle = (title || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/official\s*(music)?\s*video|official\s*audio|lyrics|hd|4k|remastered|visualizer/gi, '').replace(/ft\.?|feat\.?.*$/i, '').trim();
+          const cleanArtist = (artist || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/- topic|vevo|records|official/gi, '').trim();
+          if (cleanTitle && (cleanTitle !== title || cleanArtist !== artist)) {
+            try {
+              const res2 = await fetch(`http://127.0.0.1:${port}/api/lyrics?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}&online=1&source=${encodeURIComponent(source)}${durationParam}`, { signal: AbortSignal.timeout(6000) });
+              const d2 = await res2.json();
+              if (d2 && d2.success && d2.lyrics) {
+                data = d2;
+                lyricsSessionCache.set(lyricsCacheKey, data);
+              }
+            } catch (_) {}
+          }
+        }
+
+        // Direct fallback to LRCLIB and Genius if server found nothing
+        if ((!data || !data.success || !data.lyrics) && onlineParam === '1') {
+          const fb = await fallbackDirectLyricsSearch(title, artist);
+          if (fb && fb.success && fb.lyrics) {
+            data = fb;
+            lyricsSessionCache.set(lyricsCacheKey, data);
+          }
         }
       }
 
@@ -8426,7 +8534,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       blobs.forEach(b => { b.style.backgroundImage = 'none'; });
       if (tv) {
         state.tvkFg = '#ffffff';
-        tv.style.setProperty('--tvk-base', '#0a0a0e');
+        tv.style.setProperty('--tvk-base', '#000000');
         tv.style.setProperty('--tvk-fg', '#ffffff');
         tv.style.setProperty('--tvk-vignette-opacity', '1');
       }
@@ -8440,17 +8548,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cssUrl = `url(${JSON.stringify(thumb)})`;
     blobs.forEach(b => { b.style.backgroundImage = cssUrl; });
 
-    getCoverBaseColor(thumb).then(baseInfo => {
-      if (thumb !== activeTvkAmbientCover) return;
-      if (tv) {
-        const Y = (0.299 * baseInfo.r + 0.587 * baseInfo.g + 0.114 * baseInfo.b) / 255;
-        const fg = Y > 0.62 ? '#111111' : '#ffffff';
-        state.tvkFg = fg;
-        tv.style.setProperty('--tvk-base', baseInfo.rgb);
-        tv.style.setProperty('--tvk-fg', fg);
-        tv.style.setProperty('--tvk-vignette-opacity', fg === '#111111' ? '0' : '1');
-      }
-    }).catch(() => {});
+    if (tv) {
+      state.tvkFg = '#ffffff';
+      tv.style.setProperty('--tvk-base', '#000000');
+      tv.style.setProperty('--tvk-fg', '#ffffff');
+      tv.style.setProperty('--tvk-vignette-opacity', '1');
+    }
   }
 
   function syncTvkAmbientPlayback() {
@@ -13724,7 +13827,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
           })()
         : '';
-      const albumStr = track.album || track.title || '';
+      const albumStr = track.album || '';
       let playsStr = track.listenersText || track.playsText || '';
       if (!playsStr && (context === 'artist' || context === 'favorites' || context === 'playlist')) {
         if (track.playCount) {
@@ -16545,6 +16648,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (!pl) return;
     state.currentPlaylistId = playlistId;
     state.currentPlaylist = pl;
+    pl.lastOpenedAt = Date.now();
     if (Array.isArray(pl.tracks)) {
       pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
     }
@@ -18036,15 +18140,46 @@ function bindCoverHoldZoom(wrapEl) {
   window.toggleShuffle = () => el.btnShuffle && el.btnShuffle.click();
   window.toggleRepeat = () => el.btnRepeat && el.btnRepeat.click();
 
+  function updateVolumeSliderFill() {
+    const slider = (el && el.volumeSlider) || document.getElementById('volume-slider');
+    if (!slider) return;
+    const slBox = slider.closest('.sl') || slider.parentElement;
+    const v = state.isMuted ? 0 : (state.volume !== undefined ? state.volume : parseFloat(slider.value) || 0);
+    if (slBox && slBox.classList.contains('sl')) slBox.style.setProperty('--v', String(v));
+    slider.style.setProperty('--v', String(v));
+  }
+  window.updateVolumeSliderFill = updateVolumeSliderFill;
+
+  function ensureVolumeSliderDOM() {
+    const slider = (el && el.volumeSlider) || document.getElementById('volume-slider');
+    if (!slider) return;
+    if (slider.parentElement && slider.parentElement.classList.contains('sl')) {
+      updateVolumeSliderFill();
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'sl volume-sl';
+    wrap.dataset.enhanced = 'true';
+    wrap.innerHTML = '<div class="sl-inactive"></div><div class="sl-active"></div>';
+    slider.parentNode.insertBefore(wrap, slider);
+    wrap.appendChild(slider);
+    slider.classList.add('sl-done');
+    slider.dataset.enhanced = 'true';
+    updateVolumeSliderFill();
+  }
+
   function persistVolumeState() {
     try {
       localStorage.setItem('riff_volume', String(state.volume));
       localStorage.setItem('riff_muted', state.isMuted ? '1' : '0');
     } catch (e) {}
+    updateVolumeSliderFill();
   }
 
   if (el.volumeSlider) {
+    ensureVolumeSliderDOM();
     el.volumeSlider.value = String(state.volume);
+    updateVolumeSliderFill();
     if (state.isMuted) {
       if (el.volumeIcon) el.volumeIcon.classList.add('hidden');
       if (el.volumeMutedIcon) el.volumeMutedIcon.classList.remove('hidden');
@@ -19517,9 +19652,36 @@ function bindCoverHoldZoom(wrapEl) {
         -webkit-user-drag: none !important;
       }
 
-      /* Material Symbols: cancel fake programmatic SVG fill and allow real font glyphs */
-      body[data-icon-pack="material-filled"] svg[fill="none"][stroke="currentColor"]:not(.play-pause-morph) {
-        fill: none !important;
+      /* Material Symbols: ensure real filled & rounded glyphs render properly */
+      .material-symbols-rounded,
+      .material-symbols-outlined,
+      .material-symbols-sharp,
+      .ms-injected-icon {
+        font-variation-settings: 'FILL' var(--ms-icon-fill, 0), 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
+      }
+      body[data-icon-fill="1"] .material-symbols-rounded,
+      body[data-icon-fill="1"] .material-symbols-outlined,
+      body[data-icon-fill="1"] .material-symbols-sharp,
+      body[data-icon-fill="1"] .ms-injected-icon,
+      body[data-icon-pack="material-filled"] .material-symbols-rounded,
+      body[data-icon-pack="material-filled"] .material-symbols-outlined,
+      body[data-icon-pack="material-filled"] .material-symbols-sharp,
+      body[data-icon-pack="material-filled"] .ms-injected-icon,
+      .material-symbols-rounded.filled,
+      .material-symbols-outlined.filled,
+      .material-symbols-sharp.filled,
+      .ms-injected-icon.filled {
+        font-variation-settings: 'FILL' 1, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
+      }
+      body[data-icon-pack="material-rounded"] .material-symbols-outlined {
+        font-family: 'Material Symbols Rounded' !important;
+      }
+      body[data-icon-pack="material-sharp"] .material-symbols-outlined {
+        font-family: 'Material Symbols Sharp' !important;
+      }
+      body[data-icon-pack="material-filled"] svg[fill="none"][stroke="currentColor"]:not(.play-pause-morph),
+      body[data-icon-fill="1"] svg[fill="none"][stroke="currentColor"]:not(.play-pause-morph) {
+        fill: currentColor !important;
       }
       #sidebar .nav-indicator > .ms-injected-icon,
       #sidebar .nav-indicator > .material-symbols-outlined,
@@ -19539,16 +19701,6 @@ function bindCoverHoldZoom(wrapEl) {
       }
       body:not([data-icon-pack^="material"]) .ms-injected-icon {
         display: none !important;
-      }
-      .material-symbols-outlined.filled,
-      .material-symbols-rounded.filled,
-      .material-symbols-sharp.filled,
-      .ms-injected-icon.filled,
-      body[data-icon-pack="material-filled"] .ms-injected-icon,
-      body[data-icon-pack="material-filled"] .material-symbols-outlined,
-      body[data-icon-pack="material-filled"] .material-symbols-rounded,
-      body[data-icon-pack="material-filled"] .material-symbols-sharp {
-        font-variation-settings: 'FILL' 1, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
       }
 
       /* Audio Editor: clean ruler slider for ALL sliders inside audio-menu-card (Tempo, Enhance, Effects, EQ) */
@@ -19626,6 +19778,280 @@ function bindCoverHoldZoom(wrapEl) {
       #btn-next svg path,
       #btn-prev svg path {
         fill: currentColor !important;
+      }
+
+      /* Fullscreen (tvk) mode */
+      #tv-karaoke {
+        --tvk-base: #000000 !important;
+        --tvk-fg: #ffffff !important;
+        --tvk-vignette-opacity: 1 !important;
+      }
+      #tv-karaoke .tvk-ambient-bg {
+        background: #000000 !important;
+      }
+      #tv-karaoke .tv-bg {
+        background: #000000 !important;
+      }
+      #btn-tvk-shuffle svg,
+      #btn-tvk-repeat svg,
+      #btn-tvk-next svg,
+      #btn-tvk-prev svg {
+        fill: currentColor !important;
+        width: 22px !important;
+        height: 22px !important;
+      }
+      #btn-tvk-shuffle svg path,
+      #btn-tvk-repeat svg path,
+      #btn-tvk-next svg path,
+      #btn-tvk-prev svg path {
+        fill: currentColor !important;
+      }
+
+      /* Smooth transitions for shuffle & repeat controls */
+      #btn-shuffle, #btn-repeat, #btn-tvk-shuffle, #btn-tvk-repeat {
+        position: relative !important;
+        transition: color 200ms ease, opacity 200ms ease !important;
+      }
+      #btn-shuffle::after, #btn-repeat::after, #btn-tvk-shuffle::after, #btn-tvk-repeat::after {
+        content: "" !important;
+        position: absolute !important;
+        bottom: 2px !important;
+        left: 50% !important;
+        transform: translateX(-50%) scale(0) !important;
+        width: 4px !important;
+        height: 4px !important;
+        border-radius: 50% !important;
+        background: var(--md-sys-color-primary, #ffffff) !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
+        transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease !important;
+      }
+      #btn-shuffle.active::after, #btn-repeat.active::after, #btn-tvk-shuffle.active::after, #btn-tvk-repeat.active::after {
+        transform: translateX(-50%) scale(1) !important;
+        opacity: 1 !important;
+      }
+      #btn-shuffle svg, #btn-repeat svg, #btn-tvk-shuffle svg, #btn-tvk-repeat svg {
+        transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease, color 200ms ease !important;
+      }
+      #btn-shuffle.active svg, #btn-repeat.active svg, #btn-tvk-shuffle.active svg, #btn-tvk-repeat.active svg {
+        transform: scale(1.08) !important;
+      }
+
+      /* Remove ripple effect on track controls & cards */
+      .playback-controls .ripple-host,
+      .tvk-controls .ripple-host,
+      .control-btn .ripple-host,
+      .track-row .ripple-host,
+      .mix-card .ripple-host,
+      .track-card .ripple-host,
+      .sp-card .ripple-host,
+      .sp-tile .ripple-host {
+        display: none !important;
+      }
+
+      /* Track titles: no gradient mask unless text actually overflows */
+      :is(.track-row-title, .track-title-text, .search-album-title, .playlist-item-name, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .my-wave-focused-title, .my-wave-focused-artist, #right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist) {
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+      }
+      :is(.track-row-title, .track-title-text, .search-album-title, .playlist-item-name, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .my-wave-focused-title, .my-wave-focused-artist, #right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist):is(.fade-end, .is-overflowing, .fade-overflow) {
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important;
+        mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important;
+      }
+
+      /* Artist tracks table: fix track number visibility & thumbnail size */
+      #view-artist .track-row-num,
+      #artist-tracks-list .track-row-num {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 28px !important;
+        min-width: 28px !important;
+        font-size: calc(12px * var(--font-scale, 1)) !important;
+        color: var(--md-sys-color-outline) !important;
+      }
+      #view-artist .track-row-thumb,
+      #view-artist .track-row-thumb-wrap,
+      #artist-tracks-list .track-row-thumb,
+      #artist-tracks-list .track-row-thumb-wrap {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        border-radius: 6px !important;
+      }
+      body.hide-track-numbers #view-artist .track-row-num,
+      body.hide-track-numbers #artist-tracks-list .track-row-num,
+      body.hide-track-numbers .artist-tracks-table-head .sp-th-num {
+        display: none !important;
+      }
+
+      /* Always slightly round top corners of main views */
+      .main-content,
+      #main-content,
+      .content-view,
+      main section[id^="view-"],
+      #view-artist,
+      .artist-hero,
+      #artist-hero,
+      #artist-hero-banner,
+      .artist-hero-img,
+      #view-playlist-detail,
+      .detail-hero,
+      #view-album,
+      #view-discover,
+      #sp-home,
+      .hero-fx {
+        border-top-left-radius: 12px !important;
+        border-top-right-radius: 12px !important;
+      }
+      .main-content {
+        overflow: hidden !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+      }
+      #view-playlist-detail,
+      #view-album {
+        margin-top: 0 !important;
+      }
+
+      /* Playbar volume slider: minimalist settings-style slider */
+      .volume-slider-wrapper {
+        display: flex !important;
+        align-items: center !important;
+        width: 90px !important;
+      }
+      .volume-slider-wrapper .sl {
+        height: 24px !important;
+        display: flex !important;
+        align-items: center !important;
+        position: relative !important;
+        width: 100% !important;
+      }
+      .volume-slider-wrapper .sl .sl-active {
+        top: 10px !important;
+        height: 4px !important;
+        border-radius: 999px !important;
+        background: rgba(255, 255, 255, 0.92) !important;
+        z-index: 1 !important;
+        left: 0 !important;
+        width: max(0px, calc(100% * var(--v, 0.85))) !important;
+        pointer-events: none !important;
+      }
+      body.light .volume-slider-wrapper .sl .sl-active,
+      body.theme-light .volume-slider-wrapper .sl .sl-active,
+      body[data-theme="light"] .volume-slider-wrapper .sl .sl-active {
+        background: var(--md-sys-color-primary, #1e1e1e) !important;
+      }
+      .volume-slider-wrapper .sl .sl-inactive {
+        top: 10px !important;
+        height: 4px !important;
+        border-radius: 999px !important;
+        background: rgba(255, 255, 255, 0.16) !important;
+        z-index: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        pointer-events: none !important;
+      }
+      body.light .volume-slider-wrapper .sl .sl-inactive,
+      body.theme-light .volume-slider-wrapper .sl .sl-inactive,
+      body[data-theme="light"] .volume-slider-wrapper .sl .sl-inactive {
+        background: rgba(0, 0, 0, 0.12) !important;
+      }
+      .volume-slider-wrapper .sl input[type="range"],
+      .volume-slider-wrapper input#volume-slider {
+        height: 24px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        background: transparent !important;
+        border: none !important;
+        outline: none !important;
+        cursor: pointer !important;
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        z-index: 2 !important;
+      }
+      .volume-slider-wrapper .sl input[type="range"]::-webkit-slider-runnable-track,
+      .volume-slider-wrapper input#volume-slider::-webkit-slider-runnable-track {
+        height: 24px !important;
+        background: transparent !important;
+      }
+      .volume-slider-wrapper .sl input[type="range"]::-webkit-slider-thumb,
+      .volume-slider-wrapper input#volume-slider::-webkit-slider-thumb {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        width: 0px !important;
+        height: 0px !important;
+        opacity: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .volume-slider-wrapper .sl input[type="range"]::-moz-range-track,
+      .volume-slider-wrapper input#volume-slider::-moz-range-track {
+        height: 24px !important;
+        background: transparent !important;
+      }
+      .volume-slider-wrapper .sl input[type="range"]::-moz-range-thumb,
+      .volume-slider-wrapper input#volume-slider::-moz-range-thumb {
+        width: 0px !important;
+        height: 0px !important;
+        opacity: 0 !important;
+        border: none !important;
+      }
+
+      /* Your Library redesign: 3 icon tabs in toolbar and sort dropdown */
+      #sidebar-lib-chips {
+        display: none !important;
+      }
+      .sb-lib-tabs-icons {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        flex: 1 1 auto !important;
+      }
+      .sb-lib-toolbar:has(.sb-search-open) .sb-lib-tabs-icons {
+        display: none !important;
+      }
+      .sb-lib-icon-tab {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: transparent !important;
+        border: none !important;
+        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.6)) !important;
+        cursor: pointer !important;
+        padding: 0 !important;
+        transition: all 150ms ease !important;
+      }
+      .sb-lib-icon-tab:hover {
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+      }
+      .sb-lib-icon-tab.active {
+        color: var(--md-sys-color-primary, #ffffff) !important;
+        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.14)) !important;
+      }
+      .sb-lib-icon-tab svg,
+      .sb-lib-icon-tab .material-symbols-rounded {
+        width: 18px !important;
+        height: 18px !important;
+        font-size: 18px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .sb-lib-sort-btn {
+        position: relative !important;
       }
     `;
   }
@@ -19806,6 +20232,26 @@ function bindCoverHoldZoom(wrapEl) {
       pBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
       pBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.skipPrev;
     }
+    const tsBtn = document.getElementById('btn-tvk-shuffle');
+    if (tsBtn) {
+      tsBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      tsBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.shuffle;
+    }
+    const trBtn = document.getElementById('btn-tvk-repeat');
+    if (trBtn) {
+      trBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      trBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.repeat;
+    }
+    const tnBtn = document.getElementById('btn-tvk-next');
+    if (tnBtn) {
+      tnBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      tnBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.skipNext;
+    }
+    const tpBtn = document.getElementById('btn-tvk-prev');
+    if (tpBtn) {
+      tpBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      tpBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.skipPrev;
+    }
   }
 
   const ICON_PACKS = {
@@ -19876,8 +20322,18 @@ function bindCoverHoldZoom(wrapEl) {
     if (!validPacks.includes(pack)) pack = 'material';
     document.body.setAttribute('data-icon-pack', pack);
 
+    let msLink = document.getElementById('google-fonts-material-symbols');
+    if (!msLink) {
+      msLink = document.createElement('link');
+      msLink.id = 'google-fonts-material-symbols';
+      msLink.rel = 'stylesheet';
+      msLink.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap';
+      document.head.appendChild(msLink);
+    }
+
     const msFont = pack === 'material-sharp' ? "'Material Symbols Sharp'" : (pack === 'material' ? "'Material Symbols Outlined'" : "'Material Symbols Rounded'");
-    const msFill = pack === 'material-filled' ? '1' : (localStorage.getItem('riff_icon_fill') || '0');
+    const msFill = (pack === 'material-filled' || localStorage.getItem('riff_icon_fill') === '1') ? '1' : '0';
+    document.body.setAttribute('data-icon-fill', msFill);
     const msWght = localStorage.getItem('riff_icon_wght') || '400';
     const svgStrokeW = ((parseInt(msWght, 10) / 400) * 2).toFixed(2) + 'px';
     const svgLinejoin = pack === 'material-sharp' ? 'miter' : 'round';
@@ -19953,7 +20409,7 @@ function bindCoverHoldZoom(wrapEl) {
         el.classList.remove('material-symbols-outlined', 'material-symbols-rounded', 'material-symbols-sharp');
         el.classList.add(msClass);
         el.classList.toggle('filled', msFill === '1');
-        el.style.fontVariationSettings = `'FILL' ${msFill}, 'wght' ${msWght}, 'GRAD' 0, 'opsz' 24 !important`;
+        el.style.setProperty('font-variation-settings', `'FILL' ${msFill}, 'wght' ${msWght}, 'GRAD' 0, 'opsz' 24`, 'important');
       });
     } else {
       document.querySelectorAll('.ms-injected-icon').forEach(span => span.remove());
@@ -20078,9 +20534,9 @@ function bindCoverHoldZoom(wrapEl) {
       localStorage.setItem('riff_icon_wght', wght);
       const strokeW = ((parseInt(wght, 10) / 400) * 2).toFixed(2) + 'px';
       document.documentElement.style.setProperty('--ms-icon-wght', wght);
-      const fillVal = (localStorage.getItem('riff_icon_fill') || '0') === '1' || (localStorage.getItem('riff_icon_pack') === 'material-filled') ? '1' : '0';
+      document.body.setAttribute('data-icon-fill', fillVal);
       document.querySelectorAll('.ms-injected-icon, .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp').forEach(span => {
-        span.style.fontVariationSettings = `'FILL' ${fillVal}, 'wght' ${wght}, 'GRAD' 0, 'opsz' 24 !important`;
+        span.style.setProperty('font-variation-settings', `'FILL' ${fillVal}, 'wght' ${wght}, 'GRAD' 0, 'opsz' 24`, 'important');
       });
     });
   }
@@ -29493,27 +29949,67 @@ function bindCoverHoldZoom(wrapEl) {
 
   const titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist';
 
+  let _overflowRaf = null;
+  const _overflowPendingElements = new Set();
+
+  function flushOverflowChecks() {
+    _overflowRaf = null;
+    if (_overflowPendingElements.size === 0) return;
+    const elements = Array.from(_overflowPendingElements);
+    _overflowPendingElements.clear();
+
+    // 1. Batch READ phase: read dimensions at once to avoid layout thrashing
+    const results = [];
+    for (let i = 0; i < elements.length; i++) {
+      const node = elements[i];
+      if (!node || !node.isConnected) continue;
+      const isOver = node.scrollWidth > (node.clientWidth + 1);
+      results.push({ node, isOver });
+    }
+
+    // 2. Batch WRITE phase: apply classes
+    for (let i = 0; i < results.length; i++) {
+      const { node, isOver } = results[i];
+      node.classList.toggle('fade-overflow', isOver);
+      node.classList.toggle('fade-end', isOver);
+      node.classList.toggle('is-overflowing', isOver);
+    }
+  }
+
   function updateTextFade(el) {
     if (!el) return;
-    // Overflow fading is handled purely via CSS masks without measuring clientWidth/scrollWidth
-    if (!el.classList.contains('fade-overflow')) {
-      el.classList.add('fade-overflow');
+    _overflowPendingElements.add(el);
+    if (!_overflowRaf) {
+      _overflowRaf = requestAnimationFrame(flushOverflowChecks);
     }
   }
   window.updateTextFade = updateTextFade;
 
   function refreshOverflowFades(root = document) {
-    // Pure CSS masks handle overflow fades; no forced reflow or DOM reading
+    if (!root) return;
+    try {
+      if (root.matches && root.matches(titleOverflowSelector)) {
+        _overflowPendingElements.add(root);
+      }
+      const list = root.querySelectorAll(titleOverflowSelector);
+      for (let i = 0; i < list.length; i++) {
+        _overflowPendingElements.add(list[i]);
+      }
+      if (!_overflowRaf) {
+        _overflowRaf = requestAnimationFrame(flushOverflowChecks);
+      }
+    } catch (_) {}
   }
   window.refreshOverflowFades = refreshOverflowFades;
 
   function observeTitlesUnder(root) {
-    // Pure CSS masks handle overflow fades; no-op to prevent layout thrashing
+    refreshOverflowFades(root);
   }
   window.observeTitlesUnder = observeTitlesUnder;
 
   window.addEventListener('resize', () => {
     updateRightPanelTitleMarquee();
+    refreshOverflowFades(document);
   });
 
   let ambientIdx = 0;
@@ -33501,13 +33997,35 @@ function bindCoverHoldZoom(wrapEl) {
         });
       }
 
-      const isAlpha = localStorage.getItem('riff_sb_lib_sort') === 'Alphabetical';
+      const sbSortMode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
+      const getPlScore = (pl) => {
+        if (sbSortMode === 'Alphabetical') return 0;
+        if (sbSortMode === 'Recently Added') {
+          return pl.createdAt || pl.addedAt || 0;
+        }
+        if (pl.lastPlayedAt) return pl.lastPlayedAt;
+        if (pl.lastOpenedAt) return pl.lastOpenedAt;
+        if (pl.updatedAt) return pl.updatedAt;
+        if (pl.createdAt) return pl.createdAt;
+        const hist = (state.history || []).slice(0, 30);
+        const matchIdx = hist.findIndex(h => (pl.tracks || []).some(t => isSameTrack(t, h)));
+        if (matchIdx >= 0) return 1000000000000 - matchIdx * 1000;
+        return 0;
+      };
+
       const sortedSidebarPlaylists = [...(state.playlists || [])].sort((a, b) => {
         const aPinned = isPlaylistPinned(a.id) ? 1 : 0;
         const bPinned = isPlaylistPinned(b.id) ? 1 : 0;
         if (bPinned !== aPinned) return bPinned - aPinned;
-        if (isAlpha) return (a.name || '').localeCompare(b.name || '');
-        return 0;
+        if (sbSortMode === 'Alphabetical') {
+          return (a.name || '').localeCompare(b.name || '');
+        }
+        const aScore = getPlScore(a);
+        const bScore = getPlScore(b);
+        if (aScore && bScore && aScore !== bScore) return bScore - aScore;
+        if (aScore && !bScore) return -1;
+        if (!aScore && bScore) return 1;
+        return (state.playlists.indexOf(b) - state.playlists.indexOf(a));
       });
       sortedSidebarPlaylists.forEach(pl => {
         const row = document.createElement('div');
@@ -33538,8 +34056,16 @@ function bindCoverHoldZoom(wrapEl) {
         const cid = getTrackCanonicalId(tr);
         return !pinnedTracks.some(p => (cid && getTrackCanonicalId(p) === cid) || isSameTrack(p, tr));
       });
-      if (isAlpha) {
+      if (sbSortMode === 'Alphabetical') {
         libTracks.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      } else if (sbSortMode === 'Recently Added') {
+        libTracks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      } else {
+        libTracks.sort((a, b) => {
+          const aTime = a.lastPlayedAt || a.addedAt || 0;
+          const bTime = b.lastPlayedAt || b.addedAt || 0;
+          return bTime - aTime;
+        });
       }
       libTracks.forEach((tr, idx) => {
         const row = makeTrackCard(tr, libTracks, idx, {
@@ -33572,10 +34098,13 @@ function bindCoverHoldZoom(wrapEl) {
         frag.appendChild(localRow);
       }
 
-      const isAlpha = localStorage.getItem('riff_sb_lib_sort') === 'Alphabetical';
       const albums = typeof getSavedAlbums === 'function' ? [...getSavedAlbums()] : [];
-      if (isAlpha) {
+      if (sbSortMode === 'Alphabetical') {
         albums.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      } else if (sbSortMode === 'Recently Added') {
+        albums.sort((a, b) => (b.savedAt || b.addedAt || 0) - (a.savedAt || a.addedAt || 0));
+      } else {
+        albums.sort((a, b) => (b.lastPlayedAt || b.savedAt || b.addedAt || 0) - (a.lastPlayedAt || a.savedAt || a.addedAt || 0));
       }
       if (albums.length === 0) {
         const empty = document.createElement('div');
@@ -33927,14 +34456,50 @@ function bindCoverHoldZoom(wrapEl) {
     });
 
     const tabsWrap = document.getElementById('sidebar-lib-chips');
-    const tabBtns = tabsWrap ? Array.from(tabsWrap.querySelectorAll('.sb-horiz-tab')) : [];
-    tabBtns.forEach((tabBtn) => {
-      tabBtn.addEventListener('click', () => {
+    if (tabsWrap) tabsWrap.style.display = 'none';
+
+    let iconTabsWrap = document.getElementById('sb-lib-tabs-icons');
+    if (!iconTabsWrap) {
+      const searchWrap = document.getElementById('sb-lib-search-wrap');
+      if (searchWrap) {
+        iconTabsWrap = document.createElement('div');
+        iconTabsWrap.id = 'sb-lib-tabs-icons';
+        iconTabsWrap.className = 'sb-lib-tabs-icons';
+        iconTabsWrap.innerHTML = `
+          <button type="button" class="sb-lib-icon-tab active" data-lib-filter="playlists" title="Playlists / Home" aria-label="Playlists">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4,19V10Q4,9.52 4.21,9.1Q4.43,8.67 4.8,8.4l6-4.5Q11.33,3.5 12,3.5t1.2,0.4l6,4.5q0.38,0.28 0.59,0.7Q20,9.52 20,10v9q0,0.82-0.59,1.41T18,21H15q-0.42,0-0.71-0.29Q14,20.43 14,20V15q0-0.43-0.29-0.71T13,14H11q-0.42,0-0.71,0.29T10,15v5q0,0.43-0.29,0.71T9,21H6q-0.82,0-1.41-0.59T4,19Z"/></svg>
+          </button>
+          <button type="button" class="sb-lib-icon-tab" data-lib-filter="albums" title="Albums" aria-label="Albums">
+            <span class="material-symbols-rounded">library_music</span>
+          </button>
+          <button type="button" class="sb-lib-icon-tab" data-lib-filter="queue" title="Queue" aria-label="Queue">
+            <span class="material-symbols-rounded">queue_music</span>
+          </button>
+        `;
+        searchWrap.insertAdjacentElement('afterend', iconTabsWrap);
+      }
+    }
+
+    const iconTabBtns = iconTabsWrap ? Array.from(iconTabsWrap.querySelectorAll('.sb-lib-icon-tab')) : [];
+    const syncActiveIconTabs = () => {
+      iconTabBtns.forEach((b) => {
+        b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter);
+      });
+      const legacyBtns = tabsWrap ? Array.from(tabsWrap.querySelectorAll('.sb-horiz-tab')) : [];
+      legacyBtns.forEach(b => b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter));
+    };
+    iconTabBtns.forEach((tabBtn) => {
+      tabBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         currentSidebarLibFilter = tabBtn.dataset.libFilter || 'playlists';
-        tabBtns.forEach(b => b.classList.toggle('active', b === tabBtn));
+        syncActiveIconTabs();
+        const f = document.getElementById('sidebar-library-feed');
+        if (f) f._lastSig = '';
         renderSidebarLibraryFeed(true);
       });
     });
+    syncActiveIconTabs();
+    window.syncSidebarLibTabs = syncActiveIconTabs;
 
     window.applySidebarWidth = applySidebarWidth;
 
@@ -34086,16 +34651,42 @@ function bindCoverHoldZoom(wrapEl) {
     };
     updateSortLabel();
 
+    const checkSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>';
+    const emptySpacer = '<span style="display:inline-block;width:15px;margin-right:8px;flex-shrink:0;"></span>';
+
+    const setSortMode = (mode) => {
+      localStorage.setItem('riff_sb_lib_sort', mode);
+      updateSortLabel();
+      const f = document.getElementById('sidebar-library-feed');
+      if (f) f._lastSig = '';
+      renderSidebarLibraryFeed(false);
+    };
+
     if (btnSbSort) {
       btnSbSort.addEventListener('click', (e) => {
         e.stopPropagation();
-        const currentMode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
-        const nextMode = currentMode === 'Recents' ? 'Alphabetical' : 'Recents';
-        localStorage.setItem('riff_sb_lib_sort', nextMode);
-        updateSortLabel();
-        const f = document.getElementById('sidebar-library-feed');
-        if (f) f._lastSig = '';
-        renderSidebarLibraryFeed(false);
+        const curMode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
+        const sortOptions = [
+          {
+            label: 'Recents',
+            active: curMode === 'Recents',
+            icon: curMode === 'Recents' ? checkSvg : emptySpacer,
+            action: () => setSortMode('Recents')
+          },
+          {
+            label: 'Recently Added',
+            active: curMode === 'Recently Added',
+            icon: curMode === 'Recently Added' ? checkSvg : emptySpacer,
+            action: () => setSortMode('Recently Added')
+          },
+          {
+            label: 'Alphabetical',
+            active: curMode === 'Alphabetical',
+            icon: curMode === 'Alphabetical' ? checkSvg : emptySpacer,
+            action: () => setSortMode('Alphabetical')
+          }
+        ];
+        showInAppContextMenu(e, sortOptions);
       });
     }
   }
