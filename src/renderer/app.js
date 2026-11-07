@@ -17294,7 +17294,7 @@ function updateNavIndicator(animate) {
               b.classList.add('is-loading');
             });
           }
-        }, 300);
+        }, 900);
       }
     } else {
       if (loadingDelayTimer) {
