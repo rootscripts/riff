@@ -22273,6 +22273,62 @@ function bindCoverHoldZoom(wrapEl) {
         color: var(--md-sys-color-primary, #ffffff) !important;
       }
 
+      /* Library toolbar search: wide overlay on top of compact tab icons */
+      .sb-lib-toolbar {
+        position: relative !important;
+      }
+      .sb-lib-search-wrap {
+        position: relative !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        flex: 0 0 30px !important;
+        min-width: 30px !important;
+        height: 32px !important;
+        z-index: 5 !important;
+        transition: width 200ms cubic-bezier(0.2, 0, 0, 1) !important;
+      }
+      .sb-lib-search-wrap.sb-search-open,
+      .sb-lib-search-wrap:focus-within {
+        position: absolute !important;
+        left: 4px !important;
+        top: 2px !important;
+        bottom: 2px !important;
+        right: var(--sb-sort-w, 88px) !important;
+        width: auto !important;
+        z-index: 25 !important;
+        background: var(--md-sys-color-surface-container-high, #28292c) !important;
+        border-radius: 999px !important;
+        padding-right: 8px !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+      }
+      .sb-lib-search-wrap.sb-search-open #btn-sb-lib-search,
+      .sb-lib-search-wrap:focus-within #btn-sb-lib-search {
+        flex-shrink: 0 !important;
+        opacity: 0.8 !important;
+      }
+      .sb-lib-search-wrap.sb-search-open #sb-lib-search-input,
+      .sb-lib-search-wrap:focus-within #sb-lib-search-input {
+        width: 100% !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        height: 100% !important;
+        opacity: 1 !important;
+        padding: 4px 6px !important;
+        pointer-events: auto !important;
+        background: transparent !important;
+        border: none !important;
+        outline: none !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        font-size: 12.5px !important;
+      }
+      .sb-lib-toolbar:has(.sb-search-open) .sb-lib-tabs-icons,
+      .sb-lib-toolbar:has(.sb-lib-search-wrap:focus-within) .sb-lib-tabs-icons,
+      .sb-lib-search-wrap.sb-search-open ~ .sb-lib-tabs-icons {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 150ms ease !important;
+      }
+
       /* Track row title overflow mask and error badge layout */
       .track-row-title-row {
         display: flex !important;
@@ -38414,9 +38470,16 @@ function bindCoverHoldZoom(wrapEl) {
     }
     window.applySidebarLibFilter = applySidebarLibFilter;
 
+    const updateSidebarSortWidth = () => {
+      if (!btnSbSort || !searchWrap) return;
+      const w = btnSbSort.offsetWidth || 76;
+      searchWrap.style.setProperty('--sb-sort-w', `${w + 8}px`);
+    };
+
     if (btnSbSearch && searchWrap && searchInput) {
       btnSbSearch.addEventListener('click', (e) => {
         e.stopPropagation();
+        updateSidebarSortWidth();
         const isOpen = searchWrap.classList.toggle('sb-search-open');
         if (isOpen) {
           searchInput.focus();
@@ -38440,11 +38503,21 @@ function bindCoverHoldZoom(wrapEl) {
           searchInput.blur();
         }
       });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (!searchWrap.classList.contains('sb-search-open')) return;
+        if (searchWrap.contains(e.target) || (btnSbSearch && btnSbSearch.contains(e.target))) return;
+        if (!searchInput.value.trim()) {
+          searchWrap.classList.remove('sb-search-open');
+          searchInput.blur();
+        }
+      });
     }
 
     const updateSortLabel = () => {
       const mode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
       if (sortLabel) sortLabel.textContent = typeof t === 'function' ? t(mode) : mode;
+      updateSidebarSortWidth();
     };
     updateSortLabel();
 
