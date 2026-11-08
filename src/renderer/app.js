@@ -23104,6 +23104,8 @@ function bindCoverHoldZoom(wrapEl) {
     s.textContent = `
       .support-me-group {
         margin-bottom: 14px;
+        border: none !important;
+        outline: none !important;
       }
       .support-me-card {
         display: flex !important;
@@ -23114,7 +23116,9 @@ function bindCoverHoldZoom(wrapEl) {
         min-height: 110px !important;
         border-radius: var(--group-outer, 24px) !important;
         background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1E1F22) var(--ui-alpha, 100%), transparent) !important;
-        border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
         position: relative !important;
         overflow: hidden !important;
         box-sizing: border-box !important;
@@ -23199,6 +23203,9 @@ function bindCoverHoldZoom(wrapEl) {
         cursor: pointer !important;
         border-radius: 9999px !important;
         line-height: 1 !important;
+        border: none !important;
+        outline: none !important;
+        text-decoration: none !important;
       }
       @media (max-width: 580px) {
         .support-me-card {
@@ -23481,12 +23488,12 @@ function bindCoverHoldZoom(wrapEl) {
           <span class="support-me-title setting-name">Support me!</span>
           <span class="support-me-desc setting-hint">Riff is created and maintained by one person. If you enjoy using it, any small tip like $1 helps keep the project going!</span>
           <div class="support-me-actions">
-            <button type="button" class="btn-pill-primary support-me-btn" id="btn-support-buy-coffee">
+            <a href="https://ko-fi.com/rootlesszen/" target="_blank" rel="noopener noreferrer" class="btn-pill-primary support-me-btn" id="btn-support-buy-coffee" style="text-decoration: none !important; border: none !important; outline: none !important;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;">
                 <path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/>
               </svg>
               <span>Buy a coffee</span>
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -23502,13 +23509,10 @@ function bindCoverHoldZoom(wrapEl) {
     const btnCoffee = group.querySelector('#btn-support-buy-coffee');
     if (btnCoffee) {
       btnCoffee.addEventListener('click', (e) => {
-        e.preventDefault();
         const coffeeUrl = 'https://ko-fi.com/rootlesszen/';
-        if (window.electronAPI && typeof window.electronAPI.openExternal === 'function') {
-          window.electronAPI.openExternal(coffeeUrl);
-        } else {
-          window.open(coffeeUrl, '_blank', 'noopener,noreferrer');
-        }
+        try {
+          window.open(coffeeUrl, '_blank');
+        } catch (_) {}
       });
     }
 
