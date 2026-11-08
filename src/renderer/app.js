@@ -32051,7 +32051,13 @@ function bindCoverHoldZoom(wrapEl) {
     (async () => {
       try {
         let targetUrl = '';
-        if (track.platform === 'local' && track.path) {
+        if (track.url && String(track.url).startsWith('file:')) {
+          targetUrl = track.url;
+        } else if (track.path || track.filePath) {
+          const p = track.path || track.filePath;
+          const norm = String(p).replace(/\\/g, '/');
+          targetUrl = norm.startsWith('file:') ? norm : ('file://' + (norm.startsWith('/') ? '' : '/') + encodeURI(norm));
+        } else if (track.platform === 'local' && track.path) {
           targetUrl = `file://${encodeURI(track.path)}`;
         } else if (track.id && state.serverPort) {
           const checkRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/check-cache?id=${encodeURIComponent(track.id)}`).catch(() => null);
@@ -32064,9 +32070,18 @@ function bindCoverHoldZoom(wrapEl) {
         }
         if (!targetUrl) return;
 
-        const resp = await fetch(targetUrl, { headers: { Range: 'bytes=0-15000000' } }).catch(() => null);
-        if (!resp || !resp.ok) return;
-        const ab = await resp.arrayBuffer();
+        let ab = null;
+        if (targetUrl.startsWith('file:')) {
+          const resp = await fetch(targetUrl).catch(() => null);
+          if (resp && (resp.ok || resp.status === 200 || resp.status === 0)) {
+            ab = await resp.arrayBuffer().catch(() => null);
+          }
+        } else {
+          const resp = await fetch(targetUrl, { headers: { Range: 'bytes=0-15000000' } }).catch(() => null);
+          if (resp && resp.ok) {
+            ab = await resp.arrayBuffer().catch(() => null);
+          }
+        }
         if (!ab || ab.byteLength === 0) return;
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const audioBuffer = await ctx.decodeAudioData(ab.slice(0)).catch(() => null);
@@ -32667,44 +32682,129 @@ function bindCoverHoldZoom(wrapEl) {
 
       try {
         let audioSourceUrl = null;
+        const isLocal = Boolean(
+          t.platform === 'local' ||
+          t.source === 'local' ||
+          (typeof t.id === 'string' && t.id.startsWith('local_')) ||
+          (typeof t.url === 'string' && t.url.startsWith('file:')) ||
+          Boolean(t.path) ||
+          Boolean(t.filePath)
+        );
+
         const isCurrent = isSameTrack(t, state.currentTrack);
         if (isCurrent && el.nativeAudio && el.nativeAudio.src && !el.nativeAudio.src.startsWith('blob:')) {
           audioSourceUrl = el.nativeAudio.src;
         }
 
-        if (!audioSourceUrl && t.platform === 'local' && t.id) {
-          audioSourceUrl = `http://127.0.0.1:${state.serverPort}/api/library-file?id=${encodeURIComponent(t.id)}`;
-        }
-
-        if (!audioSourceUrl && t.id) {
-          try {
-            const checkRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/check-cache?id=${encodeURIComponent(t.id)}`, { signal: downloadAbort.signal });
-            const checkData = await checkRes.json();
-            if (checkData && checkData.cached) {
-              audioSourceUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(t.id)}`;
+        if (isLocal) {
+          if (!audioSourceUrl) {
+            const localMatch = (state.localFiles || []).concat(state.localTracks || []).find(item => item && (
+              (t.id && item.id === t.id) ||
+              (t.path && (item.path === t.path || item.filePath === t.path)) ||
+              (t.url && item.url === t.url)
+            ));
+            const p = t.path || t.filePath || localMatch?.path || localMatch?.filePath;
+            const u = t.url || localMatch?.url;
+            if (u && String(u).startsWith('file:')) {
+              audioSourceUrl = u;
+            } else if (p) {
+              const norm = String(p).replace(/\\/g, '/');
+              audioSourceUrl = norm.startsWith('file:') ? norm : ('file://' + (norm.startsWith('/') ? '' : '/') + encodeURI(norm));
+            } else if (u) {
+              audioSourceUrl = u;
             }
-          } catch (_) {}
-        }
-
-        if (!audioSourceUrl) {
-          const streamInfoUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(t.url || '')}&id=${encodeURIComponent(t.id || '')}&platform=${t.platform || 'ytmusic'}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}&duration=${encodeURIComponent(t.duration || 0)}`;
-          const streamRes = await fetch(streamInfoUrl, { signal: downloadAbort.signal });
-          const streamData = await streamRes.json();
-          if (!streamData || !streamData.success || (!streamData.streamUrl && !streamData.proxyUrl)) {
-            throw new Error((streamData && streamData.error) || 'Failed to locate track audio stream');
           }
-          audioSourceUrl = streamData.isLocal ? streamData.streamUrl : (streamData.proxyUrl || streamData.streamUrl);
+
+          if (!audioSourceUrl && t.id) {
+            try {
+              const libUrl = `http://127.0.0.1:${state.serverPort}/api/library-file?id=${encodeURIComponent(t.id)}`;
+              const checkLib = await fetch(libUrl, { method: 'HEAD', signal: downloadAbort.signal }).catch(() => null);
+              if (checkLib && checkLib.ok) {
+                audioSourceUrl = libUrl;
+              }
+            } catch (_) {}
+          }
+
+          if (!audioSourceUrl && t.id) {
+            try {
+              const checkRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/check-cache?id=${encodeURIComponent(t.id)}`, { signal: downloadAbort.signal });
+              const checkData = await checkRes.json();
+              if (checkData && checkData.cached) {
+                audioSourceUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(t.id)}`;
+              }
+            } catch (_) {}
+          }
+
+          if (!audioSourceUrl) {
+            throw new Error('Local file not found on disk');
+          }
+        } else {
+          if (!audioSourceUrl && t.id) {
+            try {
+              const checkRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/check-cache?id=${encodeURIComponent(t.id)}`, { signal: downloadAbort.signal });
+              const checkData = await checkRes.json();
+              if (checkData && checkData.cached) {
+                audioSourceUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(t.id)}`;
+              }
+            } catch (_) {}
+          }
+
+          if (!audioSourceUrl) {
+            const streamInfoUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(t.url || '')}&id=${encodeURIComponent(t.id || '')}&platform=${t.platform || 'ytmusic'}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}&duration=${encodeURIComponent(t.duration || 0)}`;
+            const streamRes = await fetch(streamInfoUrl, { signal: downloadAbort.signal });
+            const streamData = await streamRes.json();
+            if (!streamData || !streamData.success || (!streamData.streamUrl && !streamData.proxyUrl)) {
+              throw new Error((streamData && streamData.error) || 'Failed to locate track audio stream');
+            }
+            audioSourceUrl = streamData.isLocal ? streamData.streamUrl : (streamData.proxyUrl || streamData.streamUrl);
+          }
         }
 
         let fetchUrl = audioSourceUrl;
-        const isLoopback = fetchUrl.startsWith('http://127.0.0.1') || fetchUrl.startsWith('http://localhost');
+        const isFile = fetchUrl.startsWith('file:');
+        const isLoopback = isFile || fetchUrl.startsWith('http://127.0.0.1') || fetchUrl.startsWith('http://localhost');
         if (!isLoopback) {
           fetchUrl = `http://127.0.0.1:${state.serverPort}/api/audio-proxy?url=${encodeURIComponent(audioSourceUrl)}`;
         }
 
-        const resFile = await fetch(fetchUrl, { signal: downloadAbort.signal });
-        if (!resFile.ok) throw new Error(`Failed to load audio (${resFile.status})`);
-        const arrayBuffer = await resFile.arrayBuffer();
+        let arrayBuffer = null;
+        if (isFile) {
+          try {
+            const resFile = await fetch(fetchUrl, { signal: downloadAbort.signal });
+            if (resFile.ok || resFile.status === 200 || resFile.status === 0) {
+              const ab = await resFile.arrayBuffer();
+              if (ab && ab.byteLength > 0) arrayBuffer = ab;
+            }
+          } catch (fe) {
+            console.warn('Fetch local file warning, will try XHR fallback:', fe);
+          }
+          if (!arrayBuffer) {
+            arrayBuffer = await new Promise((resolve, reject) => {
+              const xhr = new XMLHttpRequest();
+              xhr.open('GET', fetchUrl, true);
+              xhr.responseType = 'arraybuffer';
+              xhr.onload = () => {
+                if ((xhr.status === 200 || xhr.status === 0) && xhr.response && xhr.response.byteLength > 0) {
+                  resolve(xhr.response);
+                } else {
+                  reject(new Error(`Failed to load audio (${xhr.status || 'empty'})`));
+                }
+              };
+              xhr.onerror = () => reject(new Error('Failed to load local audio file'));
+              if (downloadAbort?.signal) {
+                downloadAbort.signal.addEventListener('abort', () => {
+                  try { xhr.abort(); } catch (_) {}
+                  reject(new DOMException('Aborted', 'AbortError'));
+                });
+              }
+              xhr.send();
+            });
+          }
+        } else {
+          const resFile = await fetch(fetchUrl, { signal: downloadAbort.signal });
+          if (!resFile.ok) throw new Error(`Failed to load audio (${resFile.status})`);
+          arrayBuffer = await resFile.arrayBuffer();
+        }
 
         if (downloadAbort?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
@@ -32738,8 +32838,14 @@ function bindCoverHoldZoom(wrapEl) {
 
         if (downloadAbort?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
-        const customDir = state.downloadDir || localStorage.getItem('riff_download_dir') || '';
-        const thumbUrl = getTrackThumbUrl(t) || t.thumbnail || t.cover || '';
+        let thumbUrl = getTrackThumbUrl(t) || t.thumbnail || t.cover || '';
+        if (thumbUrl && String(thumbUrl).startsWith('file://')) {
+          try {
+            thumbUrl = decodeURIComponent(new URL(thumbUrl).pathname);
+          } catch (_) {
+            thumbUrl = decodeURIComponent(String(thumbUrl).replace(/^file:\/\//, ''));
+          }
+        }
         const encodeUrl = `http://127.0.0.1:${state.serverPort}/api/encode?title=${encodeURIComponent(t.title || 'untitled')}&artist=${encodeURIComponent(t.artist || 'unknown artist')}&format=${selectedFormat}&quality=${selectedQuality}&thumbnail=${encodeURIComponent(thumbUrl)}&customDir=${encodeURIComponent(customDir)}`;
         const resEncode = await fetch(encodeUrl, {
           method: 'POST',
