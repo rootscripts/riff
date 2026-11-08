@@ -19121,6 +19121,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   }
   function closeSettingsModal() {
     if (typeof resetSettingsSearch === 'function') resetSettingsSearch();
+    if (typeof updateAboutSupportLottieState === 'function') updateAboutSupportLottieState(false);
     const btnSbSettings = document.getElementById('btn-sb-settings');
     if (btnSbSettings) btnSbSettings.classList.remove('active');
     if (!el.viewSettings || !el.viewSettings.classList.contains('active')) return;
@@ -23089,6 +23090,442 @@ function bindCoverHoldZoom(wrapEl) {
   }
   ensureTopMomentIconSettingsDOM();
 
+  let cachedDuckData = null;
+  let duckFetchPromise = null;
+  let lottieLibPromise = null;
+  let aboutSupportLottieAnim = null;
+  let aboutSupportObserver = null;
+  let aboutSupportPollInterval = null;
+
+  function ensureAboutSupportStyles() {
+    if (document.getElementById('riff-support-styles')) return;
+    const s = document.createElement('style');
+    s.id = 'riff-support-styles';
+    s.textContent = `
+      .support-me-group {
+        margin-bottom: 14px;
+      }
+      .support-me-card {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 22px !important;
+        padding: 18px 22px !important;
+        min-height: 110px !important;
+        border-radius: var(--group-outer, 24px) !important;
+        background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1E1F22) var(--ui-alpha, 100%), transparent) !important;
+        border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08)) !important;
+        position: relative !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+      }
+      .support-me-lottie-wrap {
+        width: 96px;
+        height: 96px;
+        min-width: 96px;
+        min-height: 96px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        contain: strict;
+        will-change: transform;
+        transform: translateZ(0);
+        border-radius: 16px;
+      }
+      .support-me-lottie-wrap svg {
+        width: 100% !important;
+        height: 100% !important;
+        display: block !important;
+        transform: translateZ(0);
+        will-change: transform;
+        backface-visibility: hidden;
+      }
+      .support-lottie-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--md-sys-color-primary, #b388ff);
+      }
+      .support-lottie-placeholder svg {
+        animation: supportHeartBeat 1.8s ease-in-out infinite;
+        filter: drop-shadow(0 2px 8px rgba(179, 136, 255, 0.35));
+      }
+      @keyframes supportHeartBeat {
+        0%, 100% { transform: scale(1); opacity: 0.82; }
+        14% { transform: scale(1.16); opacity: 1; }
+        28% { transform: scale(1.02); opacity: 0.88; }
+        42% { transform: scale(1.22); opacity: 1; }
+        70% { transform: scale(1); opacity: 0.82; }
+      }
+      .support-me-content {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+      }
+      .support-me-title {
+        font-size: calc(20px * var(--font-scale, 1)) !important;
+        font-weight: 700 !important;
+        color: var(--md-sys-color-on-surface, #fff) !important;
+        line-height: 1.25 !important;
+        margin: 0 !important;
+        letter-spacing: -0.015em;
+      }
+      .support-me-desc {
+        font-size: calc(13px * var(--font-scale, 1)) !important;
+        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.72)) !important;
+        line-height: 1.45 !important;
+        margin: 0 !important;
+      }
+      .support-me-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+      }
+      .support-me-btn {
+        padding: 8px 20px !important;
+        font-size: calc(13px * var(--font-scale, 1)) !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        cursor: pointer !important;
+        border-radius: 9999px !important;
+        line-height: 1 !important;
+      }
+      @media (max-width: 580px) {
+        .support-me-card {
+          flex-direction: column !important;
+          align-items: flex-start !important;
+          gap: 14px !important;
+        }
+        .support-me-lottie-wrap {
+          width: 80px;
+          height: 80px;
+          min-width: 80px;
+          min-height: 80px;
+        }
+      }
+    `;
+    document.head.appendChild(s);
+  }
+
+  function getLottieLibrary() {
+    if (window.lottie) return Promise.resolve(window.lottie);
+    if (window.bodymovin) return Promise.resolve(window.bodymovin);
+    if (lottieLibPromise) return lottieLibPromise;
+
+    lottieLibPromise = new Promise(async (resolve) => {
+      try {
+        const cached = localStorage.getItem('riff_lottie_lib_cache');
+        if (cached && cached.length > 1000) {
+          const s = document.createElement('script');
+          s.textContent = cached;
+          document.head.appendChild(s);
+          if (window.lottie || window.bodymovin) {
+            resolve(window.lottie || window.bodymovin);
+            return;
+          }
+        }
+      } catch (_) {}
+
+      const localSources = ['../../assets/lottie.min.js', 'assets/lottie.min.js'];
+      for (const src of localSources) {
+        try {
+          const ok = await new Promise((resOk) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = () => resOk(true);
+            s.onerror = () => { s.remove(); resOk(false); };
+            document.head.appendChild(s);
+          });
+          if (ok && (window.lottie || window.bodymovin)) {
+            resolve(window.lottie || window.bodymovin);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      const cdnSources = [
+        'https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js',
+        'https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js'
+      ];
+      for (const cdnUrl of cdnSources) {
+        try {
+          const res = await fetch(cdnUrl, { cache: 'force-cache' });
+          if (res.ok) {
+            const code = await res.text();
+            if (code && code.length > 1000) {
+              const s = document.createElement('script');
+              s.textContent = code;
+              document.head.appendChild(s);
+              try { localStorage.setItem('riff_lottie_lib_cache', code); } catch (_) {}
+              if (window.lottie || window.bodymovin) {
+                resolve(window.lottie || window.bodymovin);
+                return;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      for (const cdnUrl of cdnSources) {
+        try {
+          const ok = await new Promise((resOk) => {
+            const s = document.createElement('script');
+            s.src = cdnUrl;
+            s.onload = () => resOk(true);
+            s.onerror = () => { s.remove(); resOk(false); };
+            document.head.appendChild(s);
+          });
+          if (ok && (window.lottie || window.bodymovin)) {
+            resolve(window.lottie || window.bodymovin);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      resolve(window.lottie || window.bodymovin || null);
+    });
+
+    return lottieLibPromise;
+  }
+
+  try { setTimeout(() => getLottieLibrary().catch(() => {}), 100); } catch (_) {}
+
+  async function loadDuckData() {
+    if (cachedDuckData) return cachedDuckData;
+    if (duckFetchPromise) return duckFetchPromise;
+
+    duckFetchPromise = (async () => {
+      const candidatePaths = [
+        new URL('../../assets/duck.json', window.location.href).href,
+        '../../assets/duck.json',
+        '../assets/duck.json',
+        './assets/duck.json',
+        'assets/duck.json',
+        '/assets/duck.json'
+      ];
+
+      for (const p of candidatePaths) {
+        try {
+          const resp = await fetch(p);
+          if (resp.ok || (resp.status === 0 && resp.type !== 'error')) {
+            const txt = await resp.text();
+            if (txt && txt.trim().startsWith('{')) {
+              const parsed = JSON.parse(txt);
+              if (parsed && (parsed.v || parsed.layers || parsed.op)) {
+                cachedDuckData = parsed;
+                return cachedDuckData;
+              }
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const xhrResult = await new Promise((resXhr) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', p, true);
+            xhr.onload = () => {
+              if ((xhr.status === 200 || xhr.status === 0) && xhr.responseText && xhr.responseText.trim().startsWith('{')) {
+                try {
+                  const parsed = JSON.parse(xhr.responseText);
+                  if (parsed && (parsed.v || parsed.layers || parsed.op)) {
+                    resXhr(parsed);
+                    return;
+                  }
+                } catch (_) {}
+              }
+              resXhr(null);
+            };
+            xhr.onerror = () => resXhr(null);
+            xhr.send();
+          });
+          if (xhrResult) {
+            cachedDuckData = xhrResult;
+            return cachedDuckData;
+          }
+        } catch (_) {}
+      }
+      return null;
+    })();
+
+    const res = await duckFetchPromise;
+    duckFetchPromise = null;
+    return res;
+  }
+
+  function isAboutTabActive() {
+    const sec = document.getElementById('settings-section-about');
+    if (!sec) return false;
+    if (sec.classList.contains('cat-hidden') || sec.style.display === 'none') return false;
+    const viewSettings = document.getElementById('view-settings');
+    if (viewSettings && !viewSettings.classList.contains('active')) return false;
+    return true;
+  }
+
+  function updateAboutSupportLottieState(isAboutActive) {
+    if (!aboutSupportLottieAnim) return;
+    const active = typeof isAboutActive === 'boolean' ? isAboutActive : isAboutTabActive();
+    if (active && !document.hidden) {
+      aboutSupportLottieAnim.play();
+    } else {
+      aboutSupportLottieAnim.pause();
+    }
+  }
+
+  async function initAboutSupportLottie() {
+    const wrap = document.getElementById('support-me-lottie-wrap');
+    if (!wrap) return;
+    if (aboutSupportLottieAnim) {
+      updateAboutSupportLottieState(isAboutTabActive());
+      return;
+    }
+
+    const [lottie, duckData] = await Promise.all([
+      getLottieLibrary(),
+      loadDuckData()
+    ]);
+
+    if (!lottie || !duckData) {
+      if (!duckData && !aboutSupportPollInterval) {
+        aboutSupportPollInterval = setInterval(async () => {
+          if (!isAboutTabActive()) return;
+          const data = await loadDuckData();
+          if (data) {
+            clearInterval(aboutSupportPollInterval);
+            aboutSupportPollInterval = null;
+            initAboutSupportLottie();
+          }
+        }, 2500);
+      }
+      return;
+    }
+
+    if (aboutSupportPollInterval) {
+      clearInterval(aboutSupportPollInterval);
+      aboutSupportPollInterval = null;
+    }
+
+    wrap.innerHTML = '';
+
+    try {
+      if (typeof lottie.setSubframe === 'function') {
+        lottie.setSubframe(true);
+      }
+      aboutSupportLottieAnim = lottie.loadAnimation({
+        container: wrap,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        animationData: duckData,
+        rendererSettings: {
+          preserveAspectRatio: 'xMidYMid meet',
+          progressiveLoad: false,
+          hideOnTransparent: true,
+          className: 'support-duck-lottie-svg'
+        }
+      });
+
+      aboutSupportLottieAnim.setSpeed(1.0);
+
+      if (!aboutSupportObserver) {
+        aboutSupportObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (!aboutSupportLottieAnim) return;
+            if (entry.isIntersecting && !document.hidden && isAboutTabActive()) {
+              aboutSupportLottieAnim.play();
+            } else {
+              aboutSupportLottieAnim.pause();
+            }
+          });
+        }, { threshold: 0.05 });
+        aboutSupportObserver.observe(wrap);
+      }
+
+      updateAboutSupportLottieState(isAboutTabActive());
+    } catch (err) {
+      console.warn('[Riff] Failed to load duck lottie animation:', err);
+    }
+  }
+
+  function ensureAboutSupportDOM() {
+    const aboutSec = document.getElementById('settings-section-about');
+    if (!aboutSec) return;
+    if (document.getElementById('support-me-group')) return;
+
+    ensureAboutSupportStyles();
+
+    const group = document.createElement('div');
+    group.className = 'm3-group support-me-group';
+    group.id = 'support-me-group';
+
+    group.innerHTML = `
+      <div class="setting-item support-me-card" id="support-me-card">
+        <div class="support-me-lottie-wrap" id="support-me-lottie-wrap">
+          <div class="support-lottie-placeholder" id="support-lottie-placeholder" title="Animated duck loading...">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="support-me-content">
+          <span class="support-me-title setting-name">Support me!</span>
+          <span class="support-me-desc setting-hint">Riff is created and maintained by one person. If you enjoy using it, any small tip like $1 helps keep the project going!</span>
+          <div class="support-me-actions">
+            <button type="button" class="btn-pill-primary support-me-btn" id="btn-support-buy-coffee">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;">
+                <path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/>
+              </svg>
+              <span>Buy a coffee</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const m3Group = aboutSec.querySelector('.m3-group');
+    if (m3Group) {
+      aboutSec.insertBefore(group, m3Group);
+    } else {
+      aboutSec.appendChild(group);
+    }
+
+    const btnCoffee = group.querySelector('#btn-support-buy-coffee');
+    if (btnCoffee) {
+      btnCoffee.addEventListener('click', (e) => {
+        e.preventDefault();
+        const coffeeUrl = 'https://ko-fi.com/rootlesszen/';
+        if (window.electronAPI && typeof window.electronAPI.openExternal === 'function') {
+          window.electronAPI.openExternal(coffeeUrl);
+        } else {
+          window.open(coffeeUrl, '_blank', 'noopener,noreferrer');
+        }
+      });
+    }
+
+    initAboutSupportLottie();
+  }
+  ensureAboutSupportDOM();
+
+  document.addEventListener('visibilitychange', () => {
+    updateAboutSupportLottieState();
+  });
+
+  if (window.electronAPI && typeof window.electronAPI.onWindowVisibility === 'function') {
+    window.electronAPI.onWindowVisibility((visible) => {
+      updateAboutSupportLottieState(!!visible);
+    });
+  }
+
   function syncAllThemeToggleIndicators() {
     document.querySelectorAll('.theme-mode-toggle, .theme-mode-selector').forEach(group => {
       let ind = group.querySelector('.theme-toggle-indicator');
@@ -25939,6 +26376,9 @@ function bindCoverHoldZoom(wrapEl) {
     if (typeof ensureDisableAnimationsDOM === 'function') ensureDisableAnimationsDOM();
     if (typeof ensureTrackRowHeightSliderDOM === 'function') ensureTrackRowHeightSliderDOM();
     if (typeof ensureTopMomentIconSettingsDOM === 'function') ensureTopMomentIconSettingsDOM();
+    if (typeof ensureAboutSupportDOM === 'function') ensureAboutSupportDOM();
+    if (typeof updateAboutSupportLottieState === 'function') updateAboutSupportLottieState(cat === 'about');
+    if (cat === 'about' && typeof initAboutSupportLottie === 'function') initAboutSupportLottie();
     document.querySelectorAll('#view-settings .setting-item.hidden').forEach(i => i.classList.remove('hidden'));
     document.querySelectorAll('#view-settings .settings-section').forEach(s => {
       s.style.display = '';
