@@ -5785,11 +5785,21 @@ function extractGeniusLyrics(html) {
     .map(l => l.trim())
     .filter(l => {
       if (/^\d*\s*Contributors/i.test(l)) return false;
-      if (/Lyrics$/i.test(l) && !l.includes(' ') && l.length < 30) return false;
-      if (/^\[?.*Lyrics\]?$/i.test(l) && l.toLowerCase().includes('lyrics') && !l.includes('[')) return false;
+      if (/(?:Lyrics|Текст песни)\s*$/i.test(l)) return false;
+      if (/^You might also like$/i.test(l)) return false;
+      if (/^\d*\s*Embed$/i.test(l)) return false;
       return true;
     });
-  return lines.join('\n').trim();
+  let cleanLyrics = lines.join('\n').trim();
+  cleanLyrics = cleanLyrics.replace(/^(?:\[[^\]]*\]\s*)?.*?(?:Lyrics|Текст песни)\s*\n+/i, '').trim();
+  const splitted = cleanLyrics.split('\n');
+  if (splitted.length >= 8) {
+    const half = Math.floor(splitted.length / 2);
+    if (splitted.slice(0, half).join('\n').trim() === splitted.slice(half).join('\n').trim()) {
+      cleanLyrics = splitted.slice(0, half).join('\n').trim();
+    }
+  }
+  return cleanLyrics;
 }
 
 async function fetchGeniusLyrics(title, artist) {
