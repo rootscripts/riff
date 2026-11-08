@@ -33,7 +33,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         z-index: 12;
         pointer-events: auto;
         opacity: 0;
-        transition: opacity 180ms ease;
+        transition: left 240ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, transform 140ms ease;
       }
       .top-moment-pin.visible {
         opacity: 1;
@@ -45,6 +45,36 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       }
       .top-moment-pin:active {
         transform: translate(-50%, -50%) scale(0.92);
+      }
+      #tvk-top-moment-pin {
+        position: absolute !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 0 !important;
+        z-index: 12 !important;
+      }
+      #tvk-top-moment-pin.visible {
+        display: flex !important;
+      }
+      #tvk-top-moment-pin:hover {
+        transform: translate(-50%, -50%) scale(1.2) !important;
+      }
+      #tvk-top-moment-pin:active {
+        transform: translate(-50%, -50%) scale(0.92) !important;
+      }
+      #tvk-squiggly-canvas, .tvk-squiggly-canvas {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        pointer-events: none !important;
+      }
+      #tvk-progress-row, .tvk-progress-row {
+        position: relative !important;
+        box-sizing: border-box !important;
       }
       :root {
         --top-moment-unfill: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 32%, var(--md-sys-color-surface-container, #1e1e1e));
@@ -4705,8 +4735,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (pin1 && pin1.classList.contains('visible')) {
               const trackW = sw || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
               if (trackW > 0) {
-                const curPx = (cur / dur) * trackW;
-                const momentPx = (momentTime / dur) * trackW;
+                const padLeft = 5.5;
+                const padRight = 5.5;
+                const trackWidth = Math.max(0, trackW - padLeft - padRight);
+                const curPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
+                const momentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
                 const fillPct = Math.max(0, Math.min(100, ((curPx - (momentPx - 9)) / 18) * 100));
                 pin1.style.setProperty('--fill-pct', `${fillPct.toFixed(1)}%`);
               }
@@ -4716,8 +4749,11 @@ document.addEventListener('DOMContentLoaded', async () => {
               const tvkRow = document.getElementById('tvk-progress-row');
               const tvkW = tvkRow ? tvkRow.clientWidth : 0;
               if (tvkW > 0) {
-                const tvkCurPx = (cur / dur) * tvkW;
-                const tvkMomentPx = (momentTime / dur) * tvkW;
+                const padLeft = 10;
+                const padRight = 10;
+                const trackWidth = Math.max(0, tvkW - padLeft - padRight);
+                const tvkCurPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
+                const tvkMomentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
                 const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
                 pin2.style.setProperty('--fill-pct', `${tvkFillPct.toFixed(1)}%`);
               }
@@ -4818,7 +4854,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               if (pin1 && pin1.classList.contains('visible')) {
                 const trackW = sw || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
                 if (trackW > 0) {
-                  const momentPx = (momentTime / dur) * trackW;
+                  const padLeft = 5.5;
+                  const padRight = 5.5;
+                  const trackWidth = Math.max(0, trackW - padLeft - padRight);
+                  const momentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
                   sCtx.save();
                   sCtx.globalCompositeOperation = 'destination-out';
                   sCtx.beginPath();
@@ -4841,8 +4880,20 @@ document.addEventListener('DOMContentLoaded', async () => {
           const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
           if (tvkScrubber && (!el.tvKaraoke || !el.tvKaraoke.classList.contains('tv-idle') || isDraggingScrubber || isHoveringTvkScrubber)) {
             const tCtx = tvkScrubber.getContext('2d');
-            const tw = cachedTvkProgWidth || 320;
+            const tvkRow = document.getElementById('tvk-progress-row');
+            const tw = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
             const th = 36;
+            const targetTvkW = Math.round(tw * dpr);
+            const targetTvkH = Math.round(th * dpr);
+            if (tvkScrubber.width !== targetTvkW || tvkScrubber.height !== targetTvkH) {
+              tvkScrubber.width = targetTvkW;
+              tvkScrubber.height = targetTvkH;
+              cachedTvkProgWidth = tw;
+              if (tCtx) {
+                tCtx.resetTransform();
+                tCtx.scale(dpr, dpr);
+              }
+            }
             tCtx.clearRect(0, 0, tw, th);
 
             const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
@@ -4930,9 +4981,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const pin2 = document.getElementById('tvk-top-moment-pin');
                 if (pin2 && pin2.classList.contains('visible')) {
                   const tvkRow = document.getElementById('tvk-progress-row');
-                  const tvkW = tvkRow ? tvkRow.clientWidth : 0;
+                  const tvkW = tvkRow ? tvkRow.clientWidth : tw;
                   if (tvkW > 0) {
-                    const tvkMomentPx = (tvkMomentTime / dur) * tvkW;
+                    const padLeft = 10;
+                    const padRight = 10;
+                    const trackWidth = Math.max(0, tvkW - padLeft - padRight);
+                    const tvkMomentPx = padLeft + Math.max(0, Math.min(1, tvkMomentTime / dur)) * trackWidth;
                     tCtx.save();
                     tCtx.globalCompositeOperation = 'destination-out';
                     tCtx.beginPath();
@@ -6405,6 +6459,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try { state.currentAbortController?.abort(); } catch (_) {}
     }, 22000);
 
+    state.audioDurationStale = true;
     state.currentTrack = track;
     saveLastPlaybackState();
     emitPluginEvent('trackchange', track);
@@ -10110,6 +10165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncTvkUI();
     resetTvIdleTimer();
     resizeCanvases();
+    if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
     if (state.isPlaying) {
       if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(true);
       startVisualizers();
@@ -12275,8 +12331,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function getReliableTrackDuration() {
-      const metaDur = (state.currentTrack && Number.isFinite(state.currentTrack.duration) && state.currentTrack.duration > 0) ? state.currentTrack.duration : 0;
+      const ct = state.currentTrack;
+      const metaDur = (ct && Number.isFinite(ct.duration) && ct.duration > 0)
+        ? ct.duration
+        : ((ct && Number.isFinite(ct.durationMs) && ct.durationMs > 0)
+            ? ct.durationMs / 1000
+            : ((ct && Number.isFinite(ct.duration_ms) && ct.duration_ms > 0)
+                ? ct.duration_ms / 1000
+                : 0));
       const audioDur = (!state.audioDurationStale && el.nativeAudio && Number.isFinite(el.nativeAudio.duration) && el.nativeAudio.duration > 1) ? el.nativeAudio.duration : 0;
+      if (state.audioDurationStale && metaDur > 0) return metaDur;
       if (metaDur > 0 && !isTrackDurationCompatible(metaDur, audioDur)) return metaDur;
       if (audioDur > 1) return audioDur;
       return metaDur;
@@ -12511,7 +12575,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const row = document.getElementById('tvk-progress-row');
     if (!row) return 0;
     const rect = row.getBoundingClientRect();
-    const padLeft = 5.5;
+    const padLeft = 10;
     const trackWidth = rect.width - 2 * padLeft;
     let pos = trackWidth > 0 ? (e.clientX - rect.left - padLeft) / trackWidth : 0;
     pos = Math.max(0, Math.min(1, pos));
@@ -15026,18 +15090,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         return;
       }
+      const isNewPin = !pin;
       if (!pin) {
         pin = document.createElement('div');
         pin.className = 'top-moment-pin';
         pin.id = containerId === 'scrubber-track' ? 'top-moment-pin' : 'tvk-top-moment-pin';
         container.appendChild(pin);
       }
-      pin.innerHTML = getTopMomentIconHtml();
+
+      const currentIconType = localStorage.getItem('riff_top_moment_icon') || 'heart';
+      if (!pin.firstElementChild || pin.dataset.iconType !== currentIconType) {
+        pin.innerHTML = getTopMomentIconHtml();
+        pin.dataset.iconType = currentIconType;
+      }
+
+      const ratio = Math.max(0, Math.min(1, momentTime / dur));
+      const targetLeft = containerId === 'tvk-progress-row'
+        ? `calc(10px + (100% - 20px) * ${ratio.toFixed(4)})`
+        : `calc(5.5px + (100% - 11px) * ${ratio.toFixed(4)})`;
+
+      const wasVisible = !isNewPin && pin.classList.contains('visible');
       pin.style.display = 'flex';
-      const pct = Math.max(0, Math.min(100, (momentTime / dur) * 100));
-      pin.style.left = `${pct.toFixed(2)}%`;
+
+      if (!wasVisible) {
+        pin.style.transition = 'none';
+        pin.style.left = targetLeft;
+        void pin.offsetWidth;
+        pin.style.transition = '';
+        requestAnimationFrame(() => pin.classList.add('visible'));
+      } else {
+        pin.classList.add('visible');
+        pin.style.left = targetLeft;
+      }
+
       pin.title = `${typeof t === 'function' ? t('Top moment') : 'Top moment'}: ${formatDuration(momentTime)} (click to jump, right click to remove)`;
-      requestAnimationFrame(() => pin.classList.add('visible'));
 
       pin.onclick = (e) => {
         e.stopPropagation();
