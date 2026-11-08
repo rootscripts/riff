@@ -64,18 +64,6 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       #tvk-top-moment-pin:active {
         transform: translate(-50%, -50%) scale(0.92) !important;
       }
-      #tvk-squiggly-canvas, .tvk-squiggly-canvas {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        pointer-events: none !important;
-      }
-      #tvk-progress-row, .tvk-progress-row {
-        position: relative !important;
-        box-sizing: border-box !important;
-      }
       :root {
         --top-moment-unfill: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 32%, var(--md-sys-color-surface-container, #1e1e1e));
       }
@@ -4880,20 +4868,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
           if (tvkScrubber && (!el.tvKaraoke || !el.tvKaraoke.classList.contains('tv-idle') || isDraggingScrubber || isHoveringTvkScrubber)) {
             const tCtx = tvkScrubber.getContext('2d');
-            const tvkRow = document.getElementById('tvk-progress-row');
-            const tw = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
+            const tw = cachedTvkProgWidth || 320;
             const th = 36;
-            const targetTvkW = Math.round(tw * dpr);
-            const targetTvkH = Math.round(th * dpr);
-            if (tvkScrubber.width !== targetTvkW || tvkScrubber.height !== targetTvkH) {
-              tvkScrubber.width = targetTvkW;
-              tvkScrubber.height = targetTvkH;
-              cachedTvkProgWidth = tw;
-              if (tCtx) {
-                tCtx.resetTransform();
-                tCtx.scale(dpr, dpr);
-              }
-            }
             tCtx.clearRect(0, 0, tw, th);
 
             const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
@@ -21679,12 +21655,37 @@ function bindCoverHoldZoom(wrapEl) {
         display: grid;
         grid-template-columns: minmax(280px, 380px) 1fr;
         gap: 24px;
+        margin-top: 16px;
         margin-bottom: 28px;
       }
       @media (max-width: 820px) {
         .search-spotify-top-section {
           grid-template-columns: 1fr;
         }
+      }
+      .search-top-result-col,
+      .search-top-songs-col {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .search-spotify-top-section .section-sub-header,
+      .search-top-result-col .section-sub-header,
+      .search-top-songs-col .section-sub-header,
+      #search-artist-card-container .section-sub-header,
+      #search-results-container .section-sub-header {
+        margin-bottom: 14px !important;
+      }
+      .search-spotify-top-section .section-sub-header h3,
+      .search-top-result-col .section-sub-header h3,
+      .search-top-songs-col .section-sub-header h3,
+      #search-artist-card-container .section-sub-header h3,
+      #search-results-container .section-sub-header h3 {
+        font-size: calc(22px * var(--font-scale, 1)) !important;
+        font-weight: 700 !important;
+        color: var(--md-sys-color-on-surface) !important;
+        margin: 0 !important;
+        line-height: 1.25 !important;
       }
       .search-top-result-card {
         background: var(--md-sys-color-surface-container) !important;
