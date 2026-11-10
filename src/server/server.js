@@ -4252,6 +4252,114 @@ async function fetchMusicBio(artistName, geniusArtistId = null) {
   return '';
 }
 
+async function fetchArchivedAlbums(artistName) {
+  if (!artistName) return [];
+  const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
+  const targetNorm = norm(artistName);
+  const archived = [];
+  const seenTitles = new Set();
+
+  
+  try {
+    const mbUrl = `https://musicbrainz.org/ws/2/release-group?query=artist:%22${encodeURIComponent(artistName)}%22+AND+(type:album+OR+type:ep)&fmt=json&limit=50`;
+    const mbData = await httpGetJson(mbUrl, 5000, {
+      'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
+      'Accept': 'application/json'
+    });
+
+    if (mbData && Array.isArray(mbData['release-groups'])) {
+      for (const rg of mbData['release-groups']) {
+        if (!rg || !rg.title || !rg.id) continue;
+        const cTitle = norm(rg.title);
+        if (!cTitle || seenTitles.has(cTitle)) continue;
+
+        const credits = Array.isArray(rg['artist-credit']) ? rg['artist-credit'] : [];
+        const matchesArtist = credits.some(c => c && (norm(c.name) === targetNorm || norm(c.artist?.name) === targetNorm)) || credits.length === 0;
+        if (!matchesArtist) continue;
+
+        seenTitles.add(cTitle);
+        const year = rg['first-release-date'] ? rg['first-release-date'].slice(0, 4) : '';
+        const cover = `https://coverartarchive.org/release-group/${rg.id}/front-250`;
+        archived.push({
+          id: `mb_${rg.id}`,
+          title: rg.title,
+          artist: artistName,
+          cover: cover,
+          year: year,
+          trackCount: rg.count || 0,
+          recordType: (rg['primary-type'] || 'album').toLowerCase(),
+          source: 'musicbrainz-archive',
+          isArchived: true
+        });
+      }
+    }
+  } catch (_) {}
+
+  
+  try {
+    const iaUrl = `https://archive.org/advancedsearch.php?q=creator:(%22${encodeURIComponent(artistName)}%22)%20AND%20mediatype:(audio)&fl[]=identifier,title,year,publicdate,creator&rows=25&output=json`;
+    const iaData = await httpGetJson(iaUrl, 4500, {
+      'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
+      'Accept': 'application/json'
+    });
+
+    if (iaData && iaData.response && Array.isArray(iaData.response.docs)) {
+      for (const doc of iaData.response.docs) {
+        if (!doc || !doc.title || !doc.identifier) continue;
+        let cleanTitle = doc.title.replace(new RegExp(`^${artistName}\\s*[-–—:]\\s*`, 'i'), '').trim();
+        const cTitle = norm(cleanTitle);
+        if (!cTitle || seenTitles.has(cTitle)) continue;
+
+        seenTitles.add(cTitle);
+        const year = doc.year ? String(doc.year) : (doc.publicdate ? String(doc.publicdate).slice(0, 4) : '');
+        const cover = `https://archive.org/services/img/${doc.identifier}`;
+        archived.push({
+          id: `ia_${doc.identifier}`,
+          title: cleanTitle,
+          artist: artistName,
+          cover: cover,
+          year: year,
+          trackCount: 0,
+          recordType: 'album',
+          source: 'internet-archive',
+          isArchived: true
+        });
+      }
+    }
+  } catch (_) {}
+
+  
+  try {
+    const itUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&limit=25`;
+    const itData = await fetchItunesJson(itUrl).catch(() => null);
+    if (itData && Array.isArray(itData.results)) {
+      for (const alb of itData.results) {
+        if (!alb || !alb.collectionName || !alb.collectionId) continue;
+        const cTitle = norm(alb.collectionName);
+        if (!cTitle || seenTitles.has(cTitle)) continue;
+        if (norm(alb.artistName) !== targetNorm && !norm(alb.artistName).includes(targetNorm)) continue;
+
+        seenTitles.add(cTitle);
+        const year = alb.releaseDate ? alb.releaseDate.slice(0, 4) : '';
+        const cover = alb.artworkUrl100 ? alb.artworkUrl100.replace('100x100', '600x600') : '';
+        archived.push({
+          id: String(alb.collectionId),
+          title: alb.collectionName,
+          artist: artistName,
+          cover: cover,
+          year: year,
+          trackCount: alb.trackCount || 0,
+          recordType: 'album',
+          source: 'itunes',
+          isArchived: false
+        });
+      }
+    }
+  } catch (_) {}
+
+  return archived;
+}
+
 async function fetchArtistInfo(artistName, hintTrack = '') {
   const cleanName = (artistName || '').replace(/ - Topic|VEVO/gi, '').trim();
   if (!cleanName) {
@@ -4510,6 +4618,20 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     isVerified = true;
     isKnownArtist = true;
   }
+
+  try {
+    const archivedAlbums = await fetchArchivedAlbums(resolvedName || cleanName);
+    if (archivedAlbums && archivedAlbums.length > 0) {
+      const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
+      for (const arch of archivedAlbums) {
+        const normT = (arch.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
+        if (normT && !existingTitles.has(normT)) {
+          existingTitles.add(normT);
+          albums.push(arch);
+        }
+      }
+    }
+  } catch (_) {}
 
   const ytmFallback = (tracks[0] && tracks[0].thumbnail) ? String(tracks[0].thumbnail).replace(/=w\d+-h\d+[^&?]*/i, '=w1400-h1400') : '';
   const result = {
@@ -9065,7 +9187,96 @@ async function handleAlbumTracks(req, res, parsedUrl) {
     let album = null;
     let tracks = [];
 
-    if (id) {
+    if (id && id.startsWith('mb_')) {
+      try {
+        const rgId = id.slice(3);
+        const rgUrl = `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(rgId)}?inc=releases&fmt=json`;
+        const rgData = await httpGetJson(rgUrl, 5000, {
+          'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
+          'Accept': 'application/json'
+        });
+        const releases = (rgData && Array.isArray(rgData.releases)) ? rgData.releases : [];
+        if (releases.length > 0) {
+          const relId = releases[0].id;
+          const relUrl = `https://musicbrainz.org/ws/2/release/${encodeURIComponent(relId)}?inc=recordings&fmt=json`;
+          const relData = await httpGetJson(relUrl, 5000, {
+            'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
+            'Accept': 'application/json'
+          });
+          const media = (relData && Array.isArray(relData.media)) ? relData.media : [];
+          const mbTracks = [];
+          media.forEach(m => {
+            const trks = Array.isArray(m.tracks) ? m.tracks : [];
+            trks.forEach(t => {
+              if (!t || !t.title) return;
+              const dur = Math.round((t.length || 180000) / 1000);
+              mbTracks.push({
+                id: `mb_${t.id || t.position}`,
+                no: t.position || mbTracks.length + 1,
+                disc: m.position || 1,
+                title: t.title,
+                artist: artist || (t['artist-credit'] && t['artist-credit'][0]?.name) || '',
+                duration: dur,
+                durationMs: t.length || (dur * 1000),
+                thumbnail: `https://coverartarchive.org/release-group/${rgId}/front-250`,
+                isExplicit: isTextExplicit(t.title)
+              });
+            });
+          });
+          if (mbTracks.length > 0) {
+            tracks = mbTracks;
+            album = {
+              id: id,
+              title: title || rgData.title || '',
+              artist: artist || '',
+              year: rgData['first-release-date'] ? rgData['first-release-date'].slice(0, 4) : '',
+              trackCount: tracks.length,
+              cover: `https://coverartarchive.org/release-group/${rgId}/front-250`
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (id && id.startsWith('ia_') && tracks.length === 0) {
+      try {
+        const iaId = id.slice(3);
+        const iaMetaUrl = `https://archive.org/metadata/${encodeURIComponent(iaId)}/files`;
+        const iaData = await httpGetJson(iaMetaUrl, 5000, {
+          'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
+          'Accept': 'application/json'
+        });
+        const files = (iaData && Array.isArray(iaData.result)) ? iaData.result : [];
+        const audioFiles = files.filter(f => f && (/\.(mp3|m4a|flac|wav|ogg)$/i.test(f.name || '') || /audio/i.test(f.format || '')));
+        if (audioFiles.length > 0) {
+          tracks = audioFiles.map((f, idx) => {
+            const trackTitle = (f.title || f.name || '').replace(/\.[^/.]+$/, '').replace(/^\d+[\s.-]+/, '').trim();
+            const dur = Math.round(parseFloat(f.length || '180') || 180);
+            return {
+              id: `ia_${iaId}_${idx}`,
+              no: parseInt(f.track || `${idx + 1}`, 10) || (idx + 1),
+              disc: 1,
+              title: trackTitle || f.name || `Track ${idx + 1}`,
+              artist: f.creator || artist || '',
+              duration: dur,
+              durationMs: dur * 1000,
+              thumbnail: `https://archive.org/services/img/${iaId}`,
+              isExplicit: isTextExplicit(trackTitle)
+            };
+          });
+          album = {
+            id: id,
+            title: title || '',
+            artist: artist || '',
+            year: '',
+            trackCount: tracks.length,
+            cover: `https://archive.org/services/img/${iaId}`
+          };
+        }
+      } catch (_) {}
+    }
+
+    if (tracks.length === 0 && id && !id.startsWith('mb_') && !id.startsWith('ia_')) {
       try {
         const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&entity=song`;
         const data = await fetchItunesJson(url);
@@ -9100,7 +9311,7 @@ async function handleAlbumTracks(req, res, parsedUrl) {
       } catch (_) {}
     }
 
-    if (tracks.length === 0 && id) {
+    if (tracks.length === 0 && id && !id.startsWith('mb_') && !id.startsWith('ia_')) {
       try {
         const dzUrl = `https://api.deezer.com/album/${encodeURIComponent(id)}/tracks?limit=50`;
         const dzData = await new Promise((resolve) => {
@@ -9169,6 +9380,34 @@ async function handleAlbumTracks(req, res, parsedUrl) {
             year: (first && first.releaseDate) ? first.releaseDate.slice(0, 4) : '',
             trackCount: tracks.length,
             cover: first ? upgradeArtworkUrl(first.artworkUrl100 || '') : ''
+          };
+        }
+      } catch (_) {}
+    }
+
+    if (tracks.length === 0 && (title || artist)) {
+      try {
+        const query = `${artist || ''} ${title || ''} album`.trim();
+        const ytmTracks = await searchYtmTracks(query, 25).catch(() => []);
+        if (ytmTracks && ytmTracks.length > 0) {
+          tracks = ytmTracks.map((item, idx) => ({
+            id: item.id || `yt_${idx}`,
+            no: idx + 1,
+            disc: 1,
+            title: item.title,
+            artist: item.artist || artist || '',
+            duration: item.duration || 180,
+            durationMs: (item.duration || 180) * 1000,
+            thumbnail: item.thumbnail || '',
+            isExplicit: item.isExplicit || false
+          }));
+          album = album || {
+            id,
+            title: title || '',
+            artist: artist || '',
+            year: '',
+            trackCount: tracks.length,
+            cover: tracks[0]?.thumbnail || ''
           };
         }
       } catch (_) {}

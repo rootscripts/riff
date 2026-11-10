@@ -364,6 +364,19 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   </header>
 
   <div class="top-nav">
+    <div class="top-nav-left" id="top-nav-left">
+      <button type="button" class="top-nav-menu-btn" id="btn-top-nav-menu" title="Menu" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+      <div class="top-nav-history-controls">
+        <button type="button" class="top-nav-arrow-btn" id="btn-nav-back" title="Go back" aria-label="Go back" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" class="top-nav-arrow-btn" id="btn-nav-forward" title="Go forward" aria-label="Go forward" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
     <div class="offline-top-banner hidden" id="offline-top-banner">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
       <span data-i18n>Offline mode</span>
@@ -3090,7 +3103,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   </div>
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Riff</span>
-                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 0.6.0</span>
+                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 0.7.0</span>
                   </div>
                 </div>
                 <button class="btn-pill-primary" id="btn-check-updates" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Check for updates</button>
@@ -3127,7 +3140,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </svg>
               Riff made by rootless, support me: <a href="https://t.me/riffplayer" target="_blank" rel="noopener">t.me/riffplayer</a>
             </span>
-            <span class="settings-version-tag">v0.6.0</span>
+            <span class="settings-version-tag">v0.7.0</span>
           </div>
             </div>
           </div>
@@ -3251,7 +3264,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </svg>
             <span class="play-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <svg id="pause-icon" class="hidden" style="display:none;" width="0" height="0"></svg>
-            <svg id="playbar-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="30" height="30"><path fill="currentColor"/></svg>
+            <svg id="playbar-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="30" height="30"><path fill="currentColor" d="M-148.0,-0.0L-142.9,-10.0L-138.6,-19.5L-136.1,-28.9L-135.0,-38.7L-135.3,-49.2L-135.0,-60.1L-132.9,-70.7L-129.1,-80.7L-123.7,-89.9L-116.8,-98.0L-108.6,-104.9L-99.4,-110.3L-89.2,-114.2L-78.5,-116.4L-68.6,-118.8L-59.7,-122.4L-51.5,-127.4L-43.5,-134.0L-35.1,-140.7L-25.7,-145.9L-15.7,-149.4L-5.3,-151.1L5.3,-151.1L15.7,-149.4L25.7,-145.9L35.1,-140.7L43.5,-134.0L51.5,-127.4L59.7,-122.4L68.6,-118.8L78.5,-116.4L89.2,-114.2L99.4,-110.3L108.6,-104.9L116.8,-98.0L123.7,-89.9L129.1,-80.7L132.9,-70.7L135.0,-60.1L135.3,-49.2L135.0,-38.7L136.1,-28.9L138.6,-19.5L142.9,-10.0L148.0,0.0L151.6,10.6L153.1,21.5L152.8,32.5L150.6,43.2L146.6,53.4L140.9,62.8L133.6,71.1L124.9,78.1L116.5,84.6L109.6,92.0L103.9,100.4L99.3,110.3L94.2,120.6L87.6,129.8L79.4,137.6L70.1,143.7L59.9,148.2L49.0,150.7L37.7,151.3L26.4,149.8L15.4,146.9L5.1,145.2L-5.1,145.2L-15.4,146.9L-26.4,149.8L-37.7,151.3L-49.0,150.7L-59.9,148.2L-70.1,143.7L-79.4,137.6L-87.6,129.8L-94.2,120.6L-99.3,110.3L-103.9,100.4L-109.6,92.0L-116.5,84.6L-124.9,78.1L-133.6,71.1L-140.9,62.8L-146.6,53.4L-150.6,43.2L-152.8,32.5L-153.1,21.5L-151.6,10.6Z"/></svg>
           </button>
         </div>
         <button class="control-btn" id="btn-next" title="Next">
@@ -3572,21 +3585,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <span class="setting-name">10-band Equalizer</span>
               <button type="button" class="btn-outline-pill" id="btn-reset-eq-bands">Reset</button>
             </div>
-            <div class="eq-faders-container">
-              <div class="eq-scale">
-                <span>+12</span>
-                <span>0</span>
-                <span>-12</span>
-              </div>
-              <div class="eq-faders-area">
-                <div class="eq-grid-lines">
-                  <div class="eq-grid-line line-max"></div>
-                  <div class="eq-grid-line line-mid"></div>
-                  <div class="eq-grid-line line-min"></div>
-                </div>
-                <div class="eq-bands" id="eq-bands"></div>
-              </div>
-            </div>
+            <div class="eq-bands" id="eq-bands"></div>
           </div>
         </div>
       </div>
@@ -4304,9 +4303,12 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   <div class="modal-backdrop hidden" id="download-modal">
     <div class="modal-card download-modal-card">
       <div class="modal-header">
-        <h3 class="modal-title" id="download-modal-title">Download track</h3>
-        <button class="btn-icon-pill" id="btn-close-download-modal" title="Close">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <h3 class="modal-title" id="download-modal-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="download-modal-title-text" data-i18n>Download track</span>
+        </h3>
+        <button class="btn-icon-pill" id="btn-close-download-modal" title="Close" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
 
@@ -4319,58 +4321,65 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         </div>
       </div>
 
-      <div class="dl-mode-tabs" id="dl-mode-tabs"><button type="button" class="dl-mode-tab active" data-dl-tab="download" data-i18n>Download file</button><button type="button" class="dl-mode-tab" data-dl-tab="trim"><span data-i18n>Trim best part</span><span class="riff-beta-badge" style="margin-left:6px;">NEW</span></button></div>
+      <div class="dl-mode-tabs" id="dl-mode-tabs">
+        <button type="button" class="dl-mode-tab active" data-dl-tab="download">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n>Download file</span>
+        </button>
+        <button type="button" class="dl-mode-tab" data-dl-tab="trim">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          <span data-i18n>Trim best part</span>
+          <span class="riff-beta-badge">NEW</span>
+        </button>
+      </div>
 
       <div id="dl-pane-download">
         <div class="download-section">
-          <span class="download-section-label">Audio format</span>
+          <span class="download-section-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span data-i18n>Audio format</span>
+          </span>
           <div class="format-chips-grid" id="format-chips-grid">
             <button class="format-chip active" data-format="mp3">
               <span class="format-chip-name">MP3</span>
-              <span class="chip-tag">Universal</span>
             </button>
             <button class="format-chip" data-format="flac">
               <span class="format-chip-name">FLAC</span>
-              <span class="chip-tag">Lossless</span>
             </button>
             <button class="format-chip" data-format="m4a">
               <span class="format-chip-name">M4A</span>
-              <span class="chip-tag">AAC</span>
             </button>
             <button class="format-chip" data-format="opus">
               <span class="format-chip-name">Opus</span>
-              <span class="chip-tag">Modern</span>
             </button>
             <button class="format-chip" data-format="wav">
               <span class="format-chip-name">WAV</span>
-              <span class="chip-tag">PCM</span>
             </button>
           </div>
         </div>
 
         <div class="download-section">
-          <span class="download-section-label">Bitrate quality</span>
+          <span class="download-section-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-6M6 20V10M18 20V4"/></svg>
+            <span data-i18n>Bitrate quality</span>
+          </span>
           <div class="quality-chips-grid" id="quality-chips-grid">
             <button class="quality-chip active" data-quality="0">
               <span class="quality-chip-name">320 kbps</span>
-              <span class="chip-tag">Studio</span>
             </button>
             <button class="quality-chip" data-quality="2">
               <span class="quality-chip-name">256 kbps</span>
-              <span class="chip-tag">High quality</span>
             </button>
             <button class="quality-chip" data-quality="4">
               <span class="quality-chip-name">192 kbps</span>
-              <span class="chip-tag">Standard</span>
             </button>
             <button class="quality-chip" data-quality="5">
               <span class="quality-chip-name">128 kbps</span>
-              <span class="chip-tag">Compact</span>
             </button>
           </div>
         </div>
 
-        <div class="download-section" id="download-trim-section">
+        <div class="download-section" id="download-trim-section" style="display:none;">
           <span class="download-section-label">Trim audio</span>
           <div class="trim-inputs">
             <input type="text" id="trim-start" class="pill-text-input" placeholder="0:00" value="0:00">
@@ -4381,22 +4390,39 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
         <div class="download-section download-effects-section" id="download-effects-section">
           <div class="effects-toggle-row">
-            <label class="effects-toggle-label" for="download-apply-effects">Apply current audio effects (Preset/High Quality)</label>
+            <label class="effects-toggle-label" for="download-apply-effects">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span data-i18n>Apply current audio effects</span>
+            </label>
             <input type="checkbox" id="download-apply-effects" class="m3-switch-input">
           </div>
         </div>
 
         <div class="download-modal-actions">
-          <button class="btn-text-error hidden" id="btn-delete-offline-track">Delete offline file</button>
+          <button class="btn-text-error hidden" id="btn-delete-offline-track">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span data-i18n>Delete offline file</span>
+          </button>
           <div class="download-actions-right">
-            <button class="btn-outline-pill" id="btn-cancel-download">Cancel</button>
+            <button class="btn-outline-pill" id="btn-cancel-download">
+              <span data-i18n>Cancel</span>
+            </button>
             <div id="download-spinner"></div>
-            <button class="btn-pill-primary" id="btn-confirm-download">
-              <span id="download-btn-text">Download MP3</span>
+            <button class="btn-pill-primary" id="btn-confirm-download" title="Download" aria-label="Download">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="download-btn-text" style="display:none !important;"></span>
             </button>
           </div>
         </div>
-        <div class="download-caption-path">Saved to <span id="download-caption-path"></span></div>
+        <div class="download-caption-path">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n>Saved to</span>
+          <span id="download-caption-path"></span>
+        </div>
       </div>
 
       <div id="dl-pane-trim" class="hidden">
@@ -4461,7 +4487,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
     <div class="ota-update-sheet" id="update-sheet-card">
       <div class="ota-update-time" id="update-release-time">Just now</div>
       <div class="ota-update-top-row">
-        <span class="ota-update-version" id="update-version-badge">v0.6.0</span>
+        <span class="ota-update-version" id="update-version-badge">v0.7.0</span>
         <div class="ota-update-actions">
           <button class="ota-btn-update" id="btn-update-now" type="button" data-i18n>Update</button>
           <button class="ota-btn-ignore" id="btn-update-later" type="button" data-i18n>Ignore</button>
@@ -4729,7 +4755,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </svg>
               <span class="play-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <svg id="tvk-pause-icon" class="pause-icon hidden" style="display:none;" width="0" height="0"></svg>
-              <svg id="tvk-play-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="36" height="36"><path fill="#ffffff"/></svg>
+              <svg id="tvk-play-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="36" height="36"><path fill="#ffffff" d="M-148.0,-0.0L-142.9,-10.0L-138.6,-19.5L-136.1,-28.9L-135.0,-38.7L-135.3,-49.2L-135.0,-60.1L-132.9,-70.7L-129.1,-80.7L-123.7,-89.9L-116.8,-98.0L-108.6,-104.9L-99.4,-110.3L-89.2,-114.2L-78.5,-116.4L-68.6,-118.8L-59.7,-122.4L-51.5,-127.4L-43.5,-134.0L-35.1,-140.7L-25.7,-145.9L-15.7,-149.4L-5.3,-151.1L5.3,-151.1L15.7,-149.4L25.7,-145.9L35.1,-140.7L43.5,-134.0L51.5,-127.4L59.7,-122.4L68.6,-118.8L78.5,-116.4L89.2,-114.2L99.4,-110.3L108.6,-104.9L116.8,-98.0L123.7,-89.9L129.1,-80.7L132.9,-70.7L135.0,-60.1L135.3,-49.2L135.0,-38.7L136.1,-28.9L138.6,-19.5L142.9,-10.0L148.0,0.0L151.6,10.6L153.1,21.5L152.8,32.5L150.6,43.2L146.6,53.4L140.9,62.8L133.6,71.1L124.9,78.1L116.5,84.6L109.6,92.0L103.9,100.4L99.3,110.3L94.2,120.6L87.6,129.8L79.4,137.6L70.1,143.7L59.9,148.2L49.0,150.7L37.7,151.3L26.4,149.8L15.4,146.9L5.1,145.2L-5.1,145.2L-15.4,146.9L-26.4,149.8L-37.7,151.3L-49.0,150.7L-59.9,148.2L-70.1,143.7L-79.4,137.6L-87.6,129.8L-94.2,120.6L-99.3,110.3L-103.9,100.4L-109.6,92.0L-116.5,84.6L-124.9,78.1L-133.6,71.1L-140.9,62.8L-146.6,53.4L-150.6,43.2L-152.8,32.5L-153.1,21.5L-151.6,10.6Z"/></svg>
             </button>
           </div>
           <button class="control-btn" id="btn-tvk-next" title="Next" aria-label="Next">
@@ -4797,6 +4823,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   </div>
 
   <div class="toast-container" id="toast-container"></div>
+  <div class="lossless-warn-badge hidden" id="lossless-warn-badge"></div>
 
   <div id="css-editor" class="css-editor hidden">
     <div class="css-editor-bar">

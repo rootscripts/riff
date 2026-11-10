@@ -69,11 +69,11 @@ process.on('unhandledRejection', (reason) => {
   } catch (_) {}
 });
 
-const enabledFeatures = [];
+const enabledFeatures = ['MemoryPurgeInBackground', 'V8MemoryReducer'];
 if (process.platform === 'linux') {
   enabledFeatures.push('WaylandWindowDecorations', 'UseOzonePlatform', 'WaylandFractionalScaleV1', 'MediaSessionService', 'HardwareMediaKeyHandling');
   app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
-  app.commandLine.appendSwitch('disable-features', 'Vulkan,AudioServiceOutOfProcess');
+  app.commandLine.appendSwitch('disable-features', 'Vulkan,AudioServiceOutOfProcess,MediaRouter,OptimizationGuideModelDownloading,Translate');
 
   if (process.env.RIFF_SKIP_GPU_BUFFER_FLAGS !== '1') {
     app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
@@ -83,7 +83,7 @@ if (process.platform === 'linux') {
 
 if (process.platform === 'win32') {
   enabledFeatures.push('HardwareMediaKeyHandling', 'MediaSessionService');
-  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,MediaRouter,OptimizationGuideModelDownloading,Translate');
 }
 
 if (enabledFeatures.length > 0) {
@@ -100,18 +100,28 @@ app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-speech-api');
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256 --expose-gc');
-app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=96 --optimize-for-size --expose-gc');
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
-app.commandLine.appendSwitch('disk-cache-size', '25165824');
-app.commandLine.appendSwitch('media-cache-size', '25165824');
+app.commandLine.appendSwitch('disk-cache-size', '8388608');
+app.commandLine.appendSwitch('media-cache-size', '8388608');
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 
-setInterval(() => {
+function performAppMemoryTrim() {
   try {
-    session.defaultSession.clearCache().catch(() => {});
+    if (session && session.defaultSession) {
+      session.defaultSession.clearCache().catch(() => {});
+    }
     if (global.gc) global.gc();
+    const allWins = BrowserWindow.getAllWindows();
+    for (const win of allWins) {
+      if (win && !win.isDestroyed() && win.webContents) {
+        win.webContents.executeJavaScript('if (typeof window.gc === "function") window.gc(); if (window.electronAPI && window.electronAPI.clearWebFrameCache) window.electronAPI.clearWebFrameCache();').catch(() => {});
+      }
+    }
   } catch (_) {}
-}, 90000);
+}
+
+setInterval(performAppMemoryTrim, 30000);
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;
@@ -410,6 +420,19 @@ function runGUI() {
       if (!mainWindow || mainWindow.isDestroyed()) return;
       mainWindow.show();
     });
+
+    let _trimDebounceTimer = null;
+    const scheduleWindowTrim = (delayMs = 1500) => {
+      if (_trimDebounceTimer) clearTimeout(_trimDebounceTimer);
+      _trimDebounceTimer = setTimeout(() => {
+        _trimDebounceTimer = null;
+        performAppMemoryTrim();
+      }, delayMs);
+    };
+
+    mainWindow.on('blur', () => scheduleWindowTrim(1500));
+    mainWindow.on('minimize', () => scheduleWindowTrim(400));
+    mainWindow.on('hide', () => scheduleWindowTrim(400));
 
     mainWindow.loadFile(path.join(__dirname, '../renderer', firstRun ? 'welcome.html' : 'index.html'));
     if (firstRun) {
