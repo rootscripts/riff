@@ -5600,8 +5600,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
       if (scrubberCanvas && el.scrubberTrack) {
+        const liveW = el.scrubberTrack.clientWidth;
+        if (liveW > 0 && Math.abs(liveW - cachedTrackWidth) > 1) {
+          resizeCanvases();
+        }
         const sCtx = scrubberCanvas.getContext('2d');
-        const sw = cachedTrackWidth || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
+        const sw = cachedTrackWidth || liveW || 0;
         const sh = cachedTrackHeight || 40;
         if (!state.isTvKaraokeOpen) sCtx.clearRect(0, 0, sw, sh);
 
@@ -5701,8 +5705,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (!state.isTvKaraokeOpen) {
           const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-          const followSpeed = isDraggingScrubber ? 32 : 45;
-          scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * followSpeed);
+          if (isDraggingScrubber) {
+            scrubProgress = targetProgress;
+          } else {
+            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
+          }
           scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
 
           const targetAnim = isDraggingScrubber ? 1 : 0;
@@ -13323,6 +13330,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function getReliableTrackDuration() {
+      const audio = el.nativeAudio;
+      if (!state.audioDurationStale && audio && Number.isFinite(audio.duration) && audio.duration > 1) {
+        return audio.duration;
+      }
       const ct = state.currentTrack;
       const metaDur = (ct && Number.isFinite(ct.duration) && ct.duration > 0)
         ? ct.duration
@@ -13331,15 +13342,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             : ((ct && Number.isFinite(ct.duration_ms) && ct.duration_ms > 0)
                 ? ct.duration_ms / 1000
                 : 0));
-      const audioDur = (!state.audioDurationStale && el.nativeAudio && Number.isFinite(el.nativeAudio.duration) && el.nativeAudio.duration > 1) ? el.nativeAudio.duration : 0;
-      if (state.audioDurationStale && metaDur > 0) return metaDur;
-      if (metaDur > 0 && !isTrackDurationCompatible(metaDur, audioDur)) return metaDur;
-      if (audioDur > 1) return audioDur;
-      return metaDur;
+      return metaDur > 0 ? metaDur : 0;
     }
 
-    function isTrackDurationCompatible(metaDur, audioDur) {
-      return !(metaDur > 0 && audioDur > 1 && Math.abs(metaDur - audioDur) > Math.max(30, metaDur * 0.25));
+    function isTrackDurationCompatible() {
+      return true;
     }
 
     el.nativeAudio.addEventListener('ended', () => {
@@ -13503,16 +13510,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateScrubberPositionFromEvent(e) {
     if (!el.scrubberTrack) return 0;
     const rect = el.scrubberTrack.getBoundingClientRect();
-    const padLeft = 5.5;
-    const trackWidth = rect.width - 2 * padLeft;
-    let pos = trackWidth > 0 ? (e.clientX - rect.left - padLeft) / trackWidth : 0;
+    const scale = rect.width > 0 && el.scrubberTrack.clientWidth > 0
+      ? (rect.width / el.scrubberTrack.clientWidth)
+      : 1;
+    const padLeft = 5.5 * scale;
+    const trackWidth = Math.max(1, rect.width - 2 * padLeft);
+    let pos = (e.clientX - rect.left - padLeft) / trackWidth;
     pos = Math.max(0, Math.min(1, pos));
-    const dur = (el.nativeAudio && Number.isFinite(el.nativeAudio.duration) && el.nativeAudio.duration > 0)
-      ? el.nativeAudio.duration
-      : (state.currentTrack && Number.isFinite(state.currentTrack.duration) ? state.currentTrack.duration : 0);
+    const dur = getReliableTrackDuration();
     const targetTime = pos * dur;
 
     state.scrubberDragTargetTime = targetTime;
+    scrubProgress = pos;
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
     return targetTime;
   }
@@ -16436,7 +16445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const lbl = typeof t === 'function' ? t(it.label) : it.label;
       if (it.id === 'reset-audio-source' && it.isNonSearchTrack) {
         btn.innerHTML = `
-          ${it.origThumb ? `<img class="riff-ctx-thumb" src="${escapeHtml(it.origThumb)}" alt="" style="width:20px;height:20px;border-radius:4px;object-fit:cover;margin-right:6px;flex-shrink:0;" onerror="this.style.display='none'">` : it.icon}
+          ${it.origThumb ? `<img class="riff-ctx-thumb" src="${escapeHtml(it.origThumb)}" alt="" style="width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; border-radius: 3px !important; object-fit: cover !important; flex-shrink: 0 !important; display: block !important; margin-right: 6px;" onerror="this.style.display='none'">` : it.icon}
           <div style="display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;text-align:left;line-height:1.2;">
             <span>${lbl}</span>
             <small class="riff-ctx-subtitle" style="font-size:10px;opacity:0.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;">${escapeHtml(it.origTitle || '')}</small>
@@ -18157,11 +18166,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const allTracksList = document.getElementById('artist-all-tracks-list');
 
     // 1. Check client-side persistent cache (instant 0ms display)
-    const artistCacheKey = 'artist_cache_' + cleanName.toLowerCase();
+    const artistCacheKey = 'artist_cache_v4_' + cleanName.toLowerCase();
     const cachedArtist = window.HomeCache && window.HomeCache.get(artistCacheKey, 6 * 3600 * 1000);
     let hasRenderedFromCache = false;
 
-    if (cachedArtist && (cachedArtist.tracks?.length || cachedArtist.albums?.length)) {
+    if (cachedArtist && (cachedArtist.tracks?.length || cachedArtist.albums?.length) && Array.isArray(cachedArtist.banners) && cachedArtist.banners.length > 0) {
       hasRenderedFromCache = true;
       applyArtistDataToUI(cachedArtist, cleanName, myArtistToken);
     } else {

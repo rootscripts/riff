@@ -4381,19 +4381,20 @@ async function fetchLastFmArtistPhotos(artistName) {
   const clean = (artistName || '').trim();
   if (!clean) return [];
   try {
-    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${encodeURIComponent(clean)}/+images`, 3, 5000);
+    const artistSlug = encodeURIComponent(clean).replace(/%20/g, '+');
+    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${artistSlug}/+images`, 4, 6000);
     const html = (fetched && fetched.body) ? fetched.body : '';
     if (!html) return [];
     const urls = [];
     const seenHashes = new Set();
-    const re = /(?:lastfm\.freetls\.fastly\.net\/i\/u\/(?:avatar170s|300x300|ar0|770x0)\/|\/\+images\/)([a-f0-9]{32})/gi;
+    const re = /(?:lastfm\.freetls\.fastly\.net\/i\/u\/(?:avatar170s|300x300|ar0|770x0|300x300)\/|\/\+images\/)([a-f0-9]{32})/gi;
     let m;
     while ((m = re.exec(html)) !== null) {
       const hash = m[1].toLowerCase();
       if (!hash || hash === '2a96cbd8b46e442fc41c2b86b821562f' || seenHashes.has(hash)) continue;
       seenHashes.add(hash);
-      urls.push(`https://lastfm.freetls.fastly.net/i/u/ar0/${hash}.jpg`);
-      if (urls.length >= 6) break;
+      urls.push(`https://lastfm.freetls.fastly.net/i/u/770x0/${hash}.jpg`);
+      if (urls.length >= 8) break;
     }
     return urls;
   } catch (_) {
@@ -4428,7 +4429,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     }
     return true;
   };
-  const cacheKey = (cleanName + '::' + (hintTrack || '')).toLowerCase();
+  const cacheKey = 'v4::' + (cleanName + '::' + (hintTrack || '')).toLowerCase();
   if (artistCache.has(cacheKey)) return artistCache.get(cacheKey);
 
   let bio = '';

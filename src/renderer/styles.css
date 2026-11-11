@@ -2291,13 +2291,14 @@ body.perf .artist-about-card {
     box-sizing: border-box !important;
   }
 }
-.artist-content-section {
+.artist-content-section,
+#artist-main-content {
   display: flex;
   flex-direction: column;
   gap: 20px;
   text-transform: none;
   padding: 0 0 32px 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--artist-accent-color, #1e1f22) 55%, #121214) 0%, color-mix(in srgb, var(--artist-accent-color, #1e1f22) 18%, transparent) 240px, transparent 480px) !important;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--artist-accent-color, #1e1f22) 42%, transparent) 0px, color-mix(in srgb, var(--artist-accent-color, #1e1f22) 12%, transparent) 42px, transparent 85px) !important;
 }
 .artist-tracks-header {
   display: flex;
