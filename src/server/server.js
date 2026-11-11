@@ -4599,6 +4599,83 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     }
   }
 
+  if (tracks.length < 5) {
+    const existingNormTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
+    // 1. Genius artist songs fallback
+    try {
+      const gSongsUrl = geniusArt?.id
+        ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=25`
+        : `https://genius.com/api/search/song?q=${encodeURIComponent(cleanName)}`;
+      const gData = await httpGetJson(gSongsUrl, 4500, {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      });
+      const rawGSongs = geniusArt?.id
+        ? (gData?.response?.songs || [])
+        : ((gData?.response?.sections?.[0]?.hits || gData?.response?.hits || []).map(h => h?.result).filter(Boolean));
+      for (const s of rawGSongs) {
+        if (!s || !s.title) continue;
+        const primaryArtist = s.primary_artist?.name || s.artist_names || '';
+        if (!matchesTargetArtist(primaryArtist, s.title)) continue;
+        const cTitle = cleanTitleForMatching(s.title);
+        if (!cTitle || existingNormTitles.has(cTitle)) continue;
+        existingNormTitles.add(cTitle);
+        const isDefImg = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
+        const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : avatar)) || '';
+        tracks.push({
+          id: `gn_${s.id}`,
+          title: s.title,
+          artist: s.primary_artist?.name || resolvedName,
+          duration: 180,
+          durationMs: 180000,
+          thumbnail: cover,
+          cover: cover,
+          url: '',
+          searchQuery: `${s.primary_artist?.name || resolvedName} - ${s.title}`,
+          platform: 'ytmusic',
+          isCached: false,
+          isExplicit: isTextExplicit(s.title)
+        });
+      }
+    } catch (_) {}
+
+    // 2. Last.fm artist top tracks fallback
+    if (tracks.length < 10) {
+      try {
+        const lfmTopUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=25`;
+        const lfmTopData = await httpGetJson(lfmTopUrl, 4000);
+        const lfmList = lfmTopData?.toptracks?.track;
+        const arr = Array.isArray(lfmList) ? lfmList : (lfmList ? [lfmList] : []);
+        for (const item of arr) {
+          if (!item || !item.name) continue;
+          const artName = item.artist?.name || resolvedName;
+          if (!matchesTargetArtist(artName, item.name)) continue;
+          const cTitle = cleanTitleForMatching(item.name);
+          if (!cTitle || existingNormTitles.has(cTitle)) continue;
+          existingNormTitles.add(cTitle);
+          const imgs = Array.isArray(item.image) ? item.image : [];
+          const rawImg = (imgs.find(x => x.size === 'extralarge') || imgs[imgs.length - 1])?.['#text'] || '';
+          const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (avatar || '');
+          const playcount = parseInt(item.playcount || '0', 10);
+          tracks.push({
+            id: `lfm_${crypto.createHash('md5').update(artName + '::' + item.name).digest('hex').slice(0, 10)}`,
+            title: item.name,
+            artist: artName,
+            duration: Number(item.duration) > 0 ? Number(item.duration) : 180,
+            durationMs: (Number(item.duration) > 0 ? Number(item.duration) : 180) * 1000,
+            thumbnail: validImg,
+            cover: validImg,
+            playCount: playcount > 0 ? playcount : undefined,
+            url: '',
+            searchQuery: `${artName} - ${item.name}`,
+            platform: 'ytmusic',
+            isCached: false,
+            isExplicit: isTextExplicit(item.name)
+          });
+        }
+      } catch (_) {}
+    }
+  }
+
   if (geniusArt && geniusArt.banner) {
     banner = geniusArt.banner;
   }
@@ -5802,20 +5879,24 @@ function isInstrumentalOrBreakcore(title, artist) {
 function normalizeLyricMeta(str) {
   return String(str || '')
     .toLowerCase()
-    .replace(/\s*[\(\[][^)\]]*(?:official|audio|video|lyrics?|prod|feat|ft|remaster|version|edit)[^)\]]*[\)\]]/gi, '')
+    .replace(/\s*-\s*topic$/i, '')
+    .replace(/\s*[\(\[][^)\]]*(?:official\s*(?:music\s*)?(?:audio|video)|lyric\s*video|lyrics?|visualizer|hd|hq|4k)[^)\]]*[\)\]]/gi, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function isStrictLyricMatch(reqTitle, reqArtist, candTitle, candArtist) {
+  if (isInstrumentalOrBreakcore(reqTitle, reqArtist) || isInstrumentalOrBreakcore(candTitle, candArtist)) {
+    return false;
+  }
   const t1 = normalizeLyricMeta(reqTitle);
   const t2 = normalizeLyricMeta(candTitle);
   if (!t1 || !t2 || t1 !== t2) return false;
   const a1 = normalizeLyricMeta(reqArtist);
   const a2 = normalizeLyricMeta(candArtist);
-  if (!a1 || !a2 || a1 !== a2) return false;
-  return true;
+  if (!a1 || !a2) return false;
+  return a1 === a2;
 }
 
 function fetchLyricsDirect(title, artist) {

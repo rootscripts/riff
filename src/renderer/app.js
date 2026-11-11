@@ -1186,7 +1186,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         font-family: var(--font-family) !important;
       }
 
-      /* Horizontal scroll shadow removal */
+      /* Horizontal scroll shadow & mask removal */
       .fade-left,
       .fade-right,
       .fade-left.fade-right,
@@ -1196,9 +1196,13 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       .sp-row,
       #home-vibe-grid,
       .search-albums-row,
+      .search-playlists-row,
+      .fav-artists-row,
+      .artist-albums-shelf,
       .carousel-track {
         -webkit-mask-image: none !important;
         mask-image: none !important;
+        box-shadow: none !important;
       }
 
       /* Toast redesign: smooth top-down slide, 12px button radius, no concave ears */
@@ -1366,7 +1370,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         left: 148px !important;
       }
 
-      /* Smooth bottom gradient mask for scrollable content views */
+      /* Smooth bottom gradient mask for scrollable content views (EXCLUDING #view-settings so backdrop-filter works!) */
       .content-view.active:not(#view-settings) {
         -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%) !important;
         mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%) !important;
@@ -1377,40 +1381,66 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         mask-image: none !important;
       }
 
-      /* Blurred cover background: full viewport size without scale(4) so floating panels backdrop-filter works */
+      /* Blurred cover background: TVK-style 4-blob orbiting ambient engine */
       #cover-bg {
         position: fixed !important;
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
         transform: none !important;
-        transform-origin: center center !important;
         z-index: 0 !important;
         pointer-events: none !important;
         overflow: hidden !important;
+        background: #0a0a0e !important;
       }
       .cover-bg-layer {
         position: absolute !important;
-        inset: -12% !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        filter: blur(54px) saturate(1.9) contrast(1.12) !important;
+        transform: none !important;
+        background: none !important;
+      }
+      .cover-bg-blob {
+        position: absolute !important;
         background-size: cover !important;
         background-position: center !important;
-        filter: blur(48px) saturate(1.4) !important;
-        transform: none !important;
+        background-repeat: no-repeat !important;
+        border-radius: 50% !important;
+        opacity: 0.72 !important;
+        will-change: transform;
       }
-      body.cover-bg-on :is(.np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card.connected-editor, .m3-dropdown-menu, .riff-ctx-menu, .right-panel:not(.hidden)) {
+      .cover-bg-blob.b1 {
+        width: 78%; height: 78%;
+        top: -22%; left: -18%;
+        animation: tvkOrbit1 calc(var(--cover-bg-speed, 24s) * 0.7) ease-in-out infinite alternate !important;
+      }
+      .cover-bg-blob.b2 {
+        width: 74%; height: 74%;
+        bottom: -24%; right: -16%;
+        animation: tvkOrbit2 calc(var(--cover-bg-speed, 24s) * 0.45) ease-in-out infinite alternate !important;
+      }
+      .cover-bg-blob.b3 {
+        width: 65%; height: 65%;
+        top: 12%; right: 8%;
+        opacity: 0.76 !important;
+        animation: tvkOrbit3 calc(var(--cover-bg-speed, 24s) * 0.55) ease-in-out infinite alternate !important;
+      }
+      .cover-bg-blob.b4 {
+        width: 68%; height: 68%;
+        bottom: 8%; left: 12%;
+        opacity: 0.7 !important;
+        animation: tvkOrbit4 calc(var(--cover-bg-speed, 24s) * 0.9) ease-in-out infinite alternate !important;
+      }
+      body:not(.cover-bg-drift) .cover-bg-blob,
+      body.perf .cover-bg-blob,
+      body.app-paused .cover-bg-blob {
+        animation-play-state: paused !important;
+      }
+      body.cover-bg-on :is(.np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card.connected-editor, .m3-dropdown-menu, .riff-ctx-menu, .right-panel:not(.hidden), #view-settings .settings-view) {
         backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-      }
-
-      /* Subtle floating drift animation for blurred cover background */
-      @keyframes riffCoverBgMotion {
-        0% { transform: scale(1.08) translate(0%, 0%) rotate(0deg); }
-        33% { transform: scale(1.13) translate(1.2%, -1%) rotate(0.5deg); }
-        66% { transform: scale(1.10) translate(-1%, 1.2%) rotate(-0.4deg); }
-        100% { transform: scale(1.08) translate(0%, 0%) rotate(0deg); }
-      }
-      body.cover-bg-drift #cover-bg {
-        animation: riffCoverBgMotion var(--cover-bg-speed, 24s) ease-in-out infinite alternate !important;
       }
     `;
     document.head.appendChild(s);
@@ -3336,7 +3366,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
 
-      nextLayer.style.backgroundImage = `url(${JSON.stringify(url)})`;
+      if (!nextLayer.querySelector('.cover-bg-blob')) {
+        nextLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
+      }
+      const cssUrl = `url(${JSON.stringify(url)})`;
+      nextLayer.style.backgroundImage = 'none';
+      nextLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
       coverBgIdx = nextIdx;
@@ -8097,17 +8132,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     void warnEl.offsetWidth;
     warnEl.classList.add('warn-animate');
   }
-  function isInstrumentalOrBreakcoreTrack(title, artist) {
-    return /\b(?:instrumental|breakcore|type\s+beat|backing\s+track|minus\s+one|minusovka|минусовка|karaoke\s+version|karaoke\s+mix)\b/i.test(`${title || ''} ${artist || ''}`);
-  }
-
   function normalizeLyricMetaClient(str) {
     return String(str || '')
       .toLowerCase()
-      .replace(/\s*[\(\[][^)\]]*(?:official|audio|video|lyrics?|prod|feat|ft|remaster|version|edit)[^)\]]*[\)\]]/gi, '')
+      .replace(/\s*-\s*topic$/i, '')
+      .replace(/\s*[\(\[][^)\]]*(?:official\s*(?:music\s*)?(?:audio|video)|lyric\s*video|lyrics?|visualizer|hd|hq|4k)[^)\]]*[\)\]]/gi, '')
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim()
-      .replace(/\s+/g, ' ');
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function isStrictLyricMatchClient(reqTitle, reqArtist, candTitle, candArtist) {
@@ -8116,23 +8148,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!t1 || !t2 || t1 !== t2) return false;
     const a1 = normalizeLyricMetaClient(reqArtist);
     const a2 = normalizeLyricMetaClient(candArtist);
-    if (!a1 || !a2 || a1 !== a2) return false;
-    return true;
+    if (!a1 || !a2) return false;
+    return a1 === a2;
+  }
+
+  function isInstrumentalOrBreakcoreTrack(title, artist) {
+    return /\b(?:instrumental|breakcore|type\s+beat|backing\s+track|minus\s+one|minusovka|минусовка|karaoke\s+version|karaoke\s+mix)\b/i.test(`${title || ''} ${artist || ''}`);
   }
 
   async function fallbackDirectLyricsSearch(title, artist) {
-    if (!title || !title.trim()) return null;
-    if (isInstrumentalOrBreakcoreTrack(title, artist)) return null;
-
-    const qTitle = (title || '').trim();
-    const qArtist = (artist || '').trim();
+    if (!title || !artist || isInstrumentalOrBreakcoreTrack(title, artist)) return null;
+    const qTitle = normalizeLyricMetaClient(title);
+    const qArtist = normalizeLyricMetaClient(artist);
+    if (!qTitle || !qArtist) return null;
 
     try {
-      const lrcUrl = `https://lrclib.net/api/get?track_name=${encodeURIComponent(qTitle)}&artist_name=${encodeURIComponent(qArtist)}`;
+      const lrcUrl = `https://lrclib.net/api/get?track_name=${encodeURIComponent(title.trim())}&artist_name=${encodeURIComponent(artist.trim())}`;
       const lrcRes = await fetch(lrcUrl, { signal: AbortSignal.timeout(4000) });
       if (lrcRes.ok) {
         const lrcJson = await lrcRes.json();
-        if (lrcJson && !lrcJson.instrumental && isStrictLyricMatchClient(title, artist, lrcJson.trackName || lrcJson.title || lrcJson.name, lrcJson.artistName || lrcJson.artist)) {
+        if (lrcJson?.instrumental) return null;
+        if (isStrictLyricMatchClient(title, artist, lrcJson?.trackName || lrcJson?.title || lrcJson?.name, lrcJson?.artistName || lrcJson?.artist)) {
           const txt = lrcJson?.syncedLyrics || lrcJson?.plainLyrics;
           if (txt && txt.trim()) return { success: true, lyrics: txt };
         }
@@ -8140,99 +8176,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (_) {}
 
     try {
-      const sUrl = `https://lrclib.net/api/search?q=${encodeURIComponent((qArtist + ' ' + qTitle).trim())}`;
+      const sUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(artist.trim() + ' ' + title.trim())}`;
       const sRes = await fetch(sUrl, { signal: AbortSignal.timeout(4000) });
       if (sRes.ok) {
         const sJson = await sRes.json();
         if (Array.isArray(sJson) && sJson.length) {
-          const matched = sJson.find(i => i && !i.instrumental && isStrictLyricMatchClient(title, artist, i.trackName || i.title || i.name, i.artistName || i.artist));
-          if (matched) {
-            const txt = matched?.syncedLyrics || matched?.plainLyrics;
-            if (txt && txt.trim()) return { success: true, lyrics: txt };
-          }
-        }
-      }
-    } catch (_) {}
-
-    try {
-      const parseGeniusHtml = (html) => {
-        try {
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          let containers = doc.querySelectorAll('[data-lyrics-container="true"]');
-          if (!containers || containers.length === 0) {
-            containers = doc.querySelectorAll('[class*="Lyrics__Container"]');
-          }
-          if (!containers || containers.length === 0) {
-            const root = doc.querySelector('#lyrics-root, .lyrics, div.lyrics');
-            containers = root ? [root] : [];
-          }
-          if (containers && containers.length > 0) {
-            const parts = [];
-            containers.forEach(container => {
-              container.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
-              container.querySelectorAll('script, style, button, [class*="InreadAd"], [class*="Sidebar"], [data-exclude-from-selection="true"]').forEach(el => el.remove());
-              const text = (container.textContent || '').trim();
-              if (text) parts.push(text);
-            });
-            let fullLyrics = parts.join('\n\n')
-              .split('\n')
-              .map(line => line.trim())
-              .filter(l => !/^\d*\s*Contributors/i.test(l) && !/(?:Lyrics|Текст песни)\s*$/i.test(l) && !/^You might also like$/i.test(l) && !/^\d*\s*Embed$/i.test(l))
-              .join('\n')
-              .replace(/\n{3,}/g, '\n\n')
-              .trim();
-            fullLyrics = fullLyrics.replace(/^(?:\[[^\]]*\]\s*)?.*?(?:Lyrics|Текст песни)\s*\n+/i, '').trim();
-            const lArr = fullLyrics.split('\n');
-            if (lArr.length >= 8) {
-              const h = Math.floor(lArr.length / 2);
-              if (lArr.slice(0, h).join('\n').trim() === lArr.slice(h).join('\n').trim()) {
-                fullLyrics = lArr.slice(0, h).join('\n').trim();
-              }
-            }
-            if (fullLyrics) return fullLyrics;
-          }
-        } catch (_) {}
-        return null;
-      };
-
-      const searchGeniusForUrl = async (queryStr) => {
-        try {
-          const gQuery = encodeURIComponent(queryStr.trim());
-          const gRes = await fetch(`https://genius.com/api/search/multi?q=${gQuery}`, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-            signal: AbortSignal.timeout(4500)
-          });
-          if (gRes.ok) {
-            const gData = await gRes.json();
-            const sections = gData?.response?.sections || [];
-            for (const sec of sections) {
-              if (Array.isArray(sec?.hits)) {
-                for (const h of sec.hits) {
-                  const u = h?.result?.url;
-                  if (typeof u === 'string' && u.endsWith('-lyrics') && !h?.result?.instrumental) {
-                    if (isStrictLyricMatchClient(title, artist, h.result.title, h.result.artist_names) || isStrictLyricMatchClient(title, artist, h.result.title, h.result.primary_artist?.name)) {
-                      return u;
-                    }
-                  }
-                }
-              }
-            }
-          }
-        } catch (_) {}
-        return null;
-      };
-
-      const songUrl = await searchGeniusForUrl((qArtist + ' ' + qTitle).trim());
-
-      if (songUrl) {
-        const pageRes = await fetch(songUrl, {
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-          signal: AbortSignal.timeout(6000)
-        });
-        if (pageRes.ok) {
-          const html = await pageRes.text();
-          const lyricsText = parseGeniusHtml(html);
-          if (lyricsText) return { success: true, lyrics: lyricsText };
+          const matched = sJson.filter(i =>
+            i && !i.instrumental &&
+            isStrictLyricMatchClient(title, artist, i.trackName || i.title || i.name, i.artistName || i.artist)
+          );
+          const best = matched.find(i => i.syncedLyrics) || matched[0];
+          const txt = best?.syncedLyrics || best?.plainLyrics;
+          if (txt && txt.trim()) return { success: true, lyrics: txt };
         }
       }
     } catch (_) {}
@@ -23898,7 +23853,12 @@ function bindCoverHoldZoom(wrapEl) {
         width: 44px !important;
         height: 44px !important;
         min-width: 44px !important;
-        border-radius: 6px !important;
+        min-height: 44px !important;
+        max-width: 44px !important;
+        max-height: 44px !important;
+        aspect-ratio: 1 / 1 !important;
+        object-fit: cover !important;
+        border-radius: 4px !important;
       }
       body.hide-track-numbers #view-artist .track-row-num,
       body.hide-track-numbers #artist-tracks-list .track-row-num,
@@ -26525,7 +26485,7 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
-  const savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') === 'true';
+  const savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
   document.body.classList.toggle('cover-bg-drift', savedCoverDrift);
   const savedCoverBgSpeed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
   document.documentElement.style.setProperty('--cover-bg-speed', `${savedCoverBgSpeed}s`);
@@ -26536,7 +26496,7 @@ function bindCoverHoldZoom(wrapEl) {
     const refItem = refInput ? refInput.closest('.setting-item') : null;
     if (!refItem || !refItem.parentNode) return;
 
-    const isDrift = localStorage.getItem('riff_cover_bg_drift') === 'true';
+    const isDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
     const speed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
 
     const driftItem = document.createElement('div');
@@ -40093,9 +40053,10 @@ function bindCoverHoldZoom(wrapEl) {
       }
     };
 
-    const makeRow = (track, onClick, playing) => {
+    const makeRow = (track, onClick, playing, idx = 0) => {
       const row = document.createElement('div');
       row.className = 'np-queue-row' + (playing ? ' playing' : '');
+      row.style.setProperty('--q-idx', String(idx));
       const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '';
       const art = document.createElement('div');
       art.className = 'np-queue-art';
@@ -40145,7 +40106,7 @@ function bindCoverHoldZoom(wrapEl) {
           body.appendChild(empty);
           return;
         }
-        recent.forEach(tr => body.appendChild(makeRow(tr, () => playTrack(tr, recent, recent.indexOf(tr)), false)));
+        recent.forEach((tr, i) => body.appendChild(makeRow(tr, () => playTrack(tr, recent, recent.indexOf(tr)), false, i)));
         return;
       }
       if (!current) {
@@ -40156,7 +40117,7 @@ function bindCoverHoldZoom(wrapEl) {
         return;
       }
       body.appendChild(heading('Now playing'));
-      body.appendChild(makeRow(current, null, true));
+      body.appendChild(makeRow(current, null, true, 0));
       const start = Math.max(0, state.queueIndex + 1);
       const upcoming = (state.queue || []).slice(start, start + 50);
       if (upcoming.length) {
@@ -40167,7 +40128,7 @@ function bindCoverHoldZoom(wrapEl) {
             state.queueIndex = idx;
             if (typeof recordPlayedIndex === 'function') recordPlayedIndex(idx);
             playTrack(state.queue[idx]);
-          }, false));
+          }, false, i + 1));
         });
       } else {
         const empty = document.createElement('div');
@@ -40547,6 +40508,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (typeof currentSidebarLibFilter === 'undefined' || !currentSidebarLibFilter) currentSidebarLibFilter = 'playlists';
     const feed = document.getElementById('sidebar-library-feed');
     if (!feed) return;
+    feed.dataset.tab = currentSidebarLibFilter;
 
     const sigParts = [
       currentSidebarLibFilter,
@@ -40591,7 +40553,7 @@ function bindCoverHoldZoom(wrapEl) {
       row.className = 'sb-lib-row sb-lib-track' + (isPlaying ? ' playing' : '');
       row.title = `${tr.title || 'Untitled'} • ${tr.artist || 'Unknown artist'}`;
       row.dataset.canonicalId = getTrackCanonicalId(tr);
-      if (!forceAnim) row.classList.add('no-sb-anim');
+      if (!forceAnim && currentSidebarLibFilter !== 'queue') row.classList.add('no-sb-anim');
       const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
       row.innerHTML = `
         <div class="sb-lib-cover">
