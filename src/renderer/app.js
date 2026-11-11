@@ -1293,7 +1293,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       body:not(.hide-sp-table-cols) .sp-tracks-table-head,
       body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
         display: grid !important;
-        grid-template-columns: 28px 44px minmax(180px, 1.8fr) minmax(120px, 1fr) minmax(70px, 0.55fr) minmax(105px, 0.7fr) 36px 52px !important;
+        grid-template-columns: 28px 44px minmax(180px, 1.8fr) minmax(120px, 1fr) minmax(70px, 0.55fr) minmax(105px, 0.7fr) 108px 52px !important;
         column-gap: 14px !important;
         align-items: center !important;
       }
@@ -1315,7 +1315,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
 
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
-        grid-template-columns: 44px minmax(180px, 1.8fr) minmax(120px, 1fr) minmax(70px, 0.55fr) minmax(105px, 0.7fr) 36px 52px !important;
+        grid-template-columns: 44px minmax(180px, 1.8fr) minmax(120px, 1fr) minmax(70px, 0.55fr) minmax(105px, 0.7fr) 108px 52px !important;
       }
       body.hide-track-numbers:not(.track-selection-mode) .sp-tracks-table-head .sp-th-title { grid-column: 2 !important; }
       body.hide-track-numbers:not(.track-selection-mode) .sp-tracks-table-head .sp-th-album { grid-column: 3 !important; }
@@ -7620,6 +7620,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const data = await res.json();
 
       if (currentToken !== state.loadToken) return;
+      if (data && data.sourceMeta) {
+        track._sourceMeta = data.sourceMeta;
+      }
       if (data && data.isLocal) {
         track.isCached = true;
         if (track.id) cachedTrackIds.add(cleanTrackId(track.id));
@@ -14647,8 +14650,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     let dragged = false;
 
     row.addEventListener('wheel', (e) => {
-      if (Math.abs(e.deltaX) > 0 || e.shiftKey) {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
         e.preventDefault();
+        row.scrollLeft += (e.deltaX || e.deltaY);
       }
     }, { passive: false });
 
@@ -14693,7 +14697,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.bindHorizontalWheel = bindHorizontalWheel;
 
   function attachAllHorizontalScroll(root = document) {
-    const selector = '.sp-row, .search-albums-row, .search-playlists-row, .fav-artists-row, #sp-made, #sp-quick, #sp-trend, #sp-artists, #saved-albums-grid, #artist-albums-grid, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
+    const selector = '.sp-row, .search-albums-row, .search-playlists-row, .fav-artists-row, #sp-made, #sp-quick, #sp-trend, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
     (root || document).querySelectorAll(selector).forEach(bindHorizontalWheel);
   }
   window.attachAllHorizontalScroll = attachAllHorizontalScroll;
@@ -15966,16 +15970,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function resetTrackAudioSource(track) {
     if (!track) return;
-    const oldSourceId = track.resolvedYtId || (track.id && !String(track.id).startsWith('riff-') ? track.id : null) || track.url;
-
-    try {
-      let blockedSources = JSON.parse(localStorage.getItem('riff_blocked_audio_sources') || '[]');
-      if (oldSourceId && !blockedSources.includes(oldSourceId)) {
-        blockedSources.push(oldSourceId);
-        localStorage.setItem('riff_blocked_audio_sources', JSON.stringify(blockedSources));
+    let blockedSources = [];
+    try { blockedSources = JSON.parse(localStorage.getItem('riff_blocked_audio_sources') || '[]'); } catch (_) {}
+    const addBlock = (val) => {
+      const s = String(val || '').trim();
+      if (s && !/^(sp_|dz_|it_|ym_|vk_|alb_|gn_|lfm_|cand_|riff-)/i.test(s) && !blockedSources.includes(s)) {
+        blockedSources.push(s);
       }
-    } catch (_) {}
+    };
+    addBlock(track.resolvedYtId);
+    addBlock(track._sourceMeta?.id);
+    addBlock(track._sourceMeta?.url);
+    addBlock(track.id);
+    addBlock(track.url);
+    try { localStorage.setItem('riff_blocked_audio_sources', JSON.stringify(blockedSources.slice(-300))); } catch (_) {}
 
+    const prevId = track.resolvedYtId || track._sourceMeta?.id || track.id || '';
     delete track._preloadedStreamUrl;
     delete track._preloadedStreamQuality;
     delete track._preloadedAt;
@@ -15984,44 +15994,67 @@ document.addEventListener('DOMContentLoaded', async () => {
     track.isCached = false;
     if (typeof cachedTrackIds !== 'undefined' && cachedTrackIds instanceof Set) {
       if (track.id) cachedTrackIds.delete(track.id);
-      if (oldSourceId) cachedTrackIds.delete(oldSourceId);
+      if (prevId) cachedTrackIds.delete(prevId);
     }
 
-    if (track.id) {
-      fetch(`http://127.0.0.1:${state.serverPort}/api/offline-delete?id=${encodeURIComponent(track.id)}`, { method: 'POST' }).catch(() => {});
-    }
-    if (oldSourceId && oldSourceId !== track.id) {
-      fetch(`http://127.0.0.1:${state.serverPort}/api/offline-delete?id=${encodeURIComponent(oldSourceId)}`, { method: 'POST' }).catch(() => {});
-    }
+    fetch(`http://127.0.0.1:${state.serverPort}/api/offline-delete?id=${encodeURIComponent(prevId || track.id || '')}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`, { method: 'POST' }).catch(() => {});
 
     showToast(typeof t === 'function' ? t('Searching new audio source...') : 'Searching new audio source...');
 
     try {
-      const q = `${track.artist ? track.artist + ' ' : ''}${track.title || ''}`.trim();
-      let searchRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(q)}&platform=ytmusic`);
-      let searchData = await searchRes.json().catch(() => ({}));
-      let results = (searchData && (searchData.tracks || searchData.results)) || [];
-      if (!results.length) {
-        searchRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(q)}&platform=youtube`);
-        searchData = await searchRes.json().catch(() => ({}));
-        results = (searchData && (searchData.tracks || searchData.results)) || [];
+      const q = `${track.artist ? track.artist + ' - ' : ''}${track.title || ''}`.trim();
+      const platforms = track.fromGenius
+        ? ['soundcloud', 'ytmusic', 'youtube']
+        : ['ytmusic', 'soundcloud', 'youtube'];
+
+      let chosen = null;
+      for (const plat of platforms) {
+        const sRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(q)}&platform=${plat}&limit=15`).catch(() => null);
+        if (!sRes || !sRes.ok) continue;
+        const sData = await sRes.json().catch(() => ({}));
+        const results = (sData && (sData.tracks || sData.results)) || [];
+        const cand = results.find(c => {
+          if (!c) return false;
+          const cid = String(c.id || c.videoId || '').trim();
+          const curl = String(c.url || '').trim();
+          if (!cid && !curl) return false;
+          if (cid && blockedSources.includes(cid)) return false;
+          if (curl && blockedSources.includes(curl)) return false;
+          return true;
+        });
+        if (cand) {
+          chosen = { ...cand, platform: cand.platform || plat };
+          break;
+        }
       }
 
-      let blockedList = [];
-      try { blockedList = JSON.parse(localStorage.getItem('riff_blocked_audio_sources') || '[]'); } catch (_) {}
+      if (chosen) {
+        const cid = String(chosen.id || chosen.videoId || '').trim();
+        addBlock(cid);
+        addBlock(chosen.url);
+        try { localStorage.setItem('riff_blocked_audio_sources', JSON.stringify(blockedSources.slice(-300))); } catch (_) {}
 
-      const candidate = results.find(c => {
-        const cid = c.id || c.videoId || c.url;
-        return cid && cid !== oldSourceId && !blockedList.includes(cid);
-      });
-
-      if (candidate) {
-        track.resolvedYtId = candidate.id || candidate.videoId;
-        if (candidate.url) track.url = candidate.url;
-        if (candidate.duration && (!track.duration || track._hadNoDurationOnImport)) {
-          track.duration = candidate.duration;
+        track._sourceMeta = {
+          id: cid,
+          title: chosen.title || track.title,
+          artist: chosen.artist || track.artist,
+          thumbnail: chosen.thumbnail || chosen.cover || '',
+          platform: chosen.platform,
+          url: chosen.url || ''
+        };
+        if (chosen.platform === 'soundcloud') {
+          track.platform = 'soundcloud';
+          track.url = chosen.url || '';
+          track.id = cid || track.id;
+        } else {
+          track.platform = chosen.platform || 'ytmusic';
+          track.resolvedYtId = cid;
+          track.url = chosen.url || (cid ? `https://www.youtube.com/watch?v=${cid}` : '');
         }
-        showToast(typeof t === 'function' ? t('Audio source updated!') : 'Audio source updated!');
+        if (chosen.duration && (!track.duration || track._hadNoDurationOnImport)) {
+          track.duration = chosen.duration;
+        }
+        showToast(`${typeof t === 'function' ? t('Audio source updated!') : 'Audio source updated!'} (${chosen.platform === 'soundcloud' ? 'SoundCloud' : 'YouTube'}: ${chosen.title || ''})`);
         if (state.currentTrack && isSameTrack(state.currentTrack, track)) {
           playTrack(track, state.queue, state.queueIndex, state.currentTrackContext);
         }
@@ -16288,14 +16321,24 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
         }
       },
-      ...(track && track.platform !== 'local' ? [{
-        id: 'reset-audio-source',
-        label: 'Reset audio source',
-        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>',
-        action: () => {
-          resetTrackAudioSource(track);
-        }
-      }] : []),
+      ...(track && track.platform !== 'local' ? [(() => {
+        const isNonSearchTrack = state.currentTrackContext !== 'search' || Boolean(track._sourceMeta) || /^(sp_|dz_|it_|ym_|vk_|alb_|gn_|lfm_|cand_)/i.test(String(track.id || ''));
+        const origTitle = track._sourceMeta?.title || track.title || '';
+        const origThumb = track._sourceMeta?.thumbnail || (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : (track.thumbnail || track.cover || ''));
+        const iconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>';
+        
+        return {
+          id: 'reset-audio-source',
+          label: 'Reset audio source',
+          icon: iconSvg,
+          isNonSearchTrack,
+          origTitle,
+          origThumb,
+          action: () => {
+            resetTrackAudioSource(track);
+          }
+        };
+      })()] : []),
       {
         id: 'top-moment',
         label: (track && getTopMoment(track) !== null)
@@ -16387,7 +16430,43 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.type = 'button';
       btn.className = 'riff-ctx-item' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '');
       const lbl = typeof t === 'function' ? t(it.label) : it.label;
-      btn.innerHTML = `${it.icon}<span>${lbl}</span>`;
+      if (it.id === 'reset-audio-source' && it.isNonSearchTrack) {
+        btn.innerHTML = `
+          ${it.origThumb ? `<img class="riff-ctx-thumb" src="${escapeHtml(it.origThumb)}" alt="" style="width:20px;height:20px;border-radius:4px;object-fit:cover;margin-right:6px;flex-shrink:0;" onerror="this.style.display='none'">` : it.icon}
+          <div style="display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;text-align:left;line-height:1.2;">
+            <span>${lbl}</span>
+            <small class="riff-ctx-subtitle" style="font-size:10px;opacity:0.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;">${escapeHtml(it.origTitle || '')}</small>
+          </div>
+        `;
+        if (!track._sourceMeta) {
+          fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent((track.artist || '') + ' - ' + (track.title || ''))}&platform=${track.platform || 'ytmusic'}&limit=1`)
+            .then(r => r.json())
+            .then(sData => {
+              const res = (sData && (sData.tracks || sData.results))?.[0];
+              if (res) {
+                track._sourceMeta = {
+                  id: res.id || res.videoId,
+                  title: res.title,
+                  artist: res.artist,
+                  thumbnail: res.thumbnail || res.cover || '',
+                  platform: res.platform || track.platform || 'ytmusic',
+                  url: res.url || ''
+                };
+                const thumbImg = btn.querySelector('.riff-ctx-thumb');
+                const subTxt = btn.querySelector('.riff-ctx-subtitle');
+                if (thumbImg && track._sourceMeta.thumbnail) {
+                  thumbImg.src = track._sourceMeta.thumbnail;
+                  thumbImg.style.display = 'block';
+                }
+                if (subTxt && track._sourceMeta.title) {
+                  subTxt.textContent = track._sourceMeta.title;
+                }
+              }
+            }).catch(() => {});
+        }
+      } else {
+        btn.innerHTML = `${it.icon}<span>${lbl}</span>`;
+      }
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         closeTrackContextMenu();
@@ -16799,13 +16878,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       let playsStr = track.listenersText || track.playsText || '';
       const cacheKey = ((track.artist || '') + ':::' + (track.title || '')).toLowerCase().trim();
       if (!playsStr && (context === 'artist' || context === 'favorites' || context === 'playlist')) {
-        if (globalPlayCountCache.has(cacheKey)) {
-          const count = globalPlayCountCache.get(cacheKey);
-          if (count > 0) playsStr = Number(count).toLocaleString('en-US');
-        } else if (track.playCount) {
-          playsStr = Number(track.playCount).toLocaleString('en-US');
-        } else if (track.plays) {
-          playsStr = Number(track.plays).toLocaleString('en-US');
+        const trackDirectPlays = Number(track.playCount || track.plays || 0);
+        const cachedPlays = Number(globalPlayCountCache.get(cacheKey) || 0);
+        const bestPlayCount = Math.max(trackDirectPlays, cachedPlays);
+        if (bestPlayCount > 0) {
+          playsStr = bestPlayCount.toLocaleString('en-US');
         } else if (track.listeners) {
           playsStr = Number(track.listeners).toLocaleString('en-US');
         } else {
@@ -17009,24 +17086,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (btnMore) {
           btnMore.addEventListener('click', (e) => {
             e.stopPropagation();
-            openDownloadModal(track);
+            const currentIndex = typeof row.dataset.trackIndex !== 'undefined' ? parseInt(row.dataset.trackIndex, 10) : idx;
+            openTrackContextMenu(e, track, { row, index: Number.isNaN(currentIndex) ? idx : currentIndex });
           });
         }
 
         const btnAddPl = row.querySelector('.btn-row-add-playlist');
         if (btnAddPl) {
-          const isFavNow = state.favorites.some(f => isSameTrack(f, track));
-          btnAddPl.title = isFavNow ? (typeof t === 'function' ? t('Remove from Liked Songs') : 'Remove from Liked Songs') : (typeof t === 'function' ? t('Add to Liked Songs') : 'Add to Liked Songs');
+          btnAddPl.title = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
           btnAddPl.addEventListener('click', (e) => {
             e.stopPropagation();
-            toggleFavoriteTrack(track);
-            const fav = state.favorites.some(f => isSameTrack(f, track));
-            btnAddPl.title = fav ? (typeof t === 'function' ? t('Remove from Liked Songs') : 'Remove from Liked Songs') : (typeof t === 'function' ? t('Add to Liked Songs') : 'Add to Liked Songs');
-            const rowFav = row.querySelector('.btn-row-fav');
-            if (rowFav) {
-              const svg = rowFav.querySelector('svg');
-              if (svg) svg.setAttribute('fill', fav ? 'currentColor' : 'none');
-            }
+            openAddToPlaylistModal(track);
           });
         }
 
@@ -17616,6 +17686,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         }
       });
     });
+    bindHorizontalWheel(container);
   }
 
   function closeArtistCategory() {
@@ -17798,39 +17869,20 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       }
     }
 
-    // Hero image & Banner
-    const banner = artistData.banner || artistData.avatar || '';
+    // Hero image & Banner Carousel
+    const banners = Array.isArray(artistData.banners) && artistData.banners.length > 0
+      ? artistData.banners
+      : [artistData.banner || artistData.avatar].filter(Boolean);
     const avatar = artistData.avatar || '';
-    if (el.artistHeroImg) {
-      if (banner) {
-        el.artistHeroImg.style.opacity = '0';
-        el.artistHeroImg.style.display = 'block';
-        el.artistHeroImg.onload = () => {
-          if (state.artistLoadToken === myArtistToken) el.artistHeroImg.style.opacity = '1';
-        };
-        el.artistHeroImg.onerror = () => {
-          if (state.artistLoadToken !== myArtistToken) return;
-          if (avatar && el.artistHeroImg.src !== avatar) {
-            el.artistHeroImg.src = avatar;
-          } else {
-            el.artistHeroImg.style.display = 'none';
-          }
-        };
-        el.artistHeroImg.src = banner;
-      } else {
-        el.artistHeroImg.onload = null;
-        el.artistHeroImg.onerror = null;
-        el.artistHeroImg.removeAttribute('src');
-        el.artistHeroImg.style.opacity = '0';
-        el.artistHeroImg.style.display = 'none';
-      }
+
+    if (hero) {
+      hero.querySelectorAll('.artist-banner-carousel, .artist-banner-dots, .artist-banner-nav').forEach(n => n.remove());
     }
 
-    // Color accents
-    const heroColorImg = banner || avatar;
-    if (heroColorImg) {
+    const updateAccentFromBanner = (bannerUrl) => {
+      if (!bannerUrl) return;
       if (typeof getCoverBaseColor === 'function') {
-        getCoverBaseColor(heroColorImg).then(info => {
+        getCoverBaseColor(bannerUrl).then(info => {
           const isLight = info && info.lum > 0.6;
           if (hero) {
             hero.style.setProperty('--artist-fg', isLight ? '#121214' : '#ffffff');
@@ -17839,21 +17891,109 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         }).catch(() => {});
       }
       if (typeof getCoverDominantColors === 'function') {
-        getCoverDominantColors(heroColorImg).then(([domColor]) => {
+        getCoverDominantColors(bannerUrl).then(([domColor]) => {
           if (state.currentView === 'artist' && hero) {
             const c = domColor || 'var(--md-sys-color-primary-container)';
             hero.style.setProperty('--artist-accent-color', c);
             document.documentElement.style.setProperty('--artist-accent-color', c);
           }
-        }).catch(() => {
-          if (hero) {
-            hero.style.setProperty('--artist-accent-color', 'var(--md-sys-color-primary-container)');
-            document.documentElement.style.setProperty('--artist-accent-color', 'var(--md-sys-color-primary-container)');
-          }
-        });
+        }).catch(() => {});
       }
+    };
+
+    if (banners.length > 1 && hero) {
+      if (el.artistHeroImg) el.artistHeroImg.style.display = 'none';
+
+      const carouselEl = document.createElement('div');
+      carouselEl.className = 'artist-banner-carousel';
+      carouselEl.innerHTML = `
+        <div class="artist-banner-track">${banners.map(u => `<img class="artist-banner-slide" src="${escapeHtml(u)}" alt="" loading="lazy" />`).join('')}</div>
+        <button type="button" class="artist-banner-nav prev" aria-label="Previous">&lsaquo;</button>
+        <button type="button" class="artist-banner-nav next" aria-label="Next">&rsaquo;</button>
+        <div class="artist-banner-dots">${banners.map((_, i) => `<span class="artist-banner-dot${i === 0 ? ' active' : ''}" data-index="${i}"></span>`).join('')}</div>
+      `;
+      hero.insertBefore(carouselEl, hero.firstChild);
+
+      const trackEl = carouselEl.querySelector('.artist-banner-track');
+      const dots = carouselEl.querySelectorAll('.artist-banner-dot');
+      let curIdx = 0;
+
+      const goToSlide = (idx) => {
+        curIdx = (idx + banners.length) % banners.length;
+        if (trackEl) trackEl.style.transform = `translate3d(-${curIdx * 100}%, 0, 0)`;
+        dots.forEach((d, i) => d.classList.toggle('active', i === curIdx));
+        updateAccentFromBanner(banners[curIdx]);
+      };
+
+      carouselEl.querySelector('.artist-banner-nav.prev')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(curIdx - 1);
+      });
+      carouselEl.querySelector('.artist-banner-nav.next')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(curIdx + 1);
+      });
+      dots.forEach((dot) => {
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const target = parseInt(dot.dataset.index, 10);
+          if (!Number.isNaN(target)) goToSlide(target);
+        });
+      });
+
+      let pStartX = 0;
+      let pStartY = 0;
+      let isPointerDown = false;
+      hero.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.btn-back-artist, .artist-action-buttons, .artist-banner-nav, .artist-banner-dots')) return;
+        isPointerDown = true;
+        pStartX = e.clientX;
+        pStartY = e.clientY;
+      });
+      hero.addEventListener('pointerup', (e) => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        const diffX = e.clientX - pStartX;
+        const diffY = e.clientY - pStartY;
+        if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+          if (diffX < 0) goToSlide(curIdx + 1);
+          else goToSlide(curIdx - 1);
+        }
+      });
+      hero.addEventListener('pointercancel', () => { isPointerDown = false; });
+
+      updateAccentFromBanner(banners[0]);
     } else {
-      if (hero) hero.style.setProperty('--artist-accent-color', 'var(--md-sys-color-primary-container)');
+      const banner = banners[0] || '';
+      if (el.artistHeroImg) {
+        if (banner) {
+          el.artistHeroImg.style.opacity = '0';
+          el.artistHeroImg.style.display = 'block';
+          el.artistHeroImg.onload = () => {
+            if (state.artistLoadToken === myArtistToken) el.artistHeroImg.style.opacity = '1';
+          };
+          el.artistHeroImg.onerror = () => {
+            if (state.artistLoadToken !== myArtistToken) return;
+            if (avatar && el.artistHeroImg.src !== avatar) {
+              el.artistHeroImg.src = avatar;
+            } else {
+              el.artistHeroImg.style.display = 'none';
+            }
+          };
+          el.artistHeroImg.src = banner;
+        } else {
+          el.artistHeroImg.onload = null;
+          el.artistHeroImg.onerror = null;
+          el.artistHeroImg.removeAttribute('src');
+          el.artistHeroImg.style.opacity = '0';
+          el.artistHeroImg.style.display = 'none';
+        }
+      }
+      if (banner || avatar) {
+        updateAccentFromBanner(banner || avatar);
+      } else if (hero) {
+        hero.style.setProperty('--artist-accent-color', 'var(--md-sys-color-primary-container)');
+      }
     }
 
     // Save meta cache for quick access elsewhere
@@ -36300,6 +36440,10 @@ function bindCoverHoldZoom(wrapEl) {
     if (dominantColorsCache.has(url)) {
       return Promise.resolve(dominantColorsCache.get(url));
     }
+    const loadUrl = (/^https?:\/\//i.test(url) && !/^(https?:\/\/)?(127\.0\.0\.1|localhost)/i.test(url) && state.serverPort)
+      ? `http://127.0.0.1:${state.serverPort}/api/image-proxy?url=${encodeURIComponent(url)}`
+      : url;
+
     return new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'Anonymous';
@@ -36317,14 +36461,19 @@ function bindCoverHoldZoom(wrapEl) {
             const r = data[i];
             const g = data[i + 1];
             const b = data[i + 2];
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            const delta = maxC - minC;
+            const saturation = maxC > 0 ? (delta / maxC) : 0;
             const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-            if (brightness < 30 || brightness > 230) continue;
+            if (brightness < 25 || brightness > 235) continue;
 
             const qr = Math.round(r / 32) * 32;
             const qg = Math.round(g / 32) * 32;
             const qb = Math.round(b / 32) * 32;
             const key = `${qr},${qg},${qb}`;
-            buckets.set(key, (buckets.get(key) || 0) + 1);
+            const weight = 1 + Math.round(saturation * 4);
+            buckets.set(key, (buckets.get(key) || 0) + weight);
           }
 
           const sorted = Array.from(buckets.entries()).sort((a, b) => b[1] - a[1]);
@@ -36352,7 +36501,7 @@ function bindCoverHoldZoom(wrapEl) {
       img.onerror = () => {
         if (img.crossOrigin) {
           img.crossOrigin = null;
-          img.src = url;
+          img.src = loadUrl;
           return;
         }
         const fallback = ['rgb(80, 100, 140)', 'rgb(140, 80, 100)'];
@@ -36362,7 +36511,7 @@ function bindCoverHoldZoom(wrapEl) {
         img.onerror = null;
         resolve(fallback);
       };
-      img.src = url;
+      img.src = loadUrl;
     });
   }
 

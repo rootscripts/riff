@@ -3647,6 +3647,8 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   artist = stripYoutubeTopic(artist);
   trackUrl = normalizeSoundCloudUrl(trackUrl);
   const parsedUrl = (req && req.url) ? require('url').parse(req.url, true) : { query: {} };
+  const bust = Boolean(parsedUrl.query && parsedUrl.query.bust);
+  const blockedIds = String(parsedUrl.query?.blocked || '').split(',').map(s => s.trim()).filter(Boolean);
   const forShare = Boolean(parsedUrl.query && parsedUrl.query.forShare === '1');
   const forceYtDlp = Boolean(parsedUrl.query && parsedUrl.query.forceYtDlp === '1');
   const quality = (parsedUrl.query && parsedUrl.query.quality) || 'medium';
@@ -3676,17 +3678,17 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     trackMetadataIndex = {};
   }
 
-  let cachedFile = cleanId ? await findCachedFile(cleanId) : null;
-  if (!cachedFile && (title || artist)) {
+  let cachedFile = (!bust && cleanId) ? await findCachedFile(cleanId) : null;
+  if (!bust && !cachedFile && (title || artist)) {
     cachedFile = findCachedFileByMeta(title, artist);
   }
   if (forceYtDlp && cachedFile) {
     try { await fs.promises.unlink(cachedFile); } catch (_) {}
     cachedFile = null;
   }
-  const downloadedName = (title || artist) ? await findDownloadedFile(title, artist) : null;
+  const downloadedName = (!bust && (title || artist)) ? await findDownloadedFile(title, artist) : null;
 
-  if (!forShare && cachedFile) {
+  if (!bust && !forShare && cachedFile) {
     const cachedId = path.basename(cachedFile, path.extname(cachedFile));
     const data = {
       success: true,
@@ -3697,7 +3699,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     return res.end(JSON.stringify(data));
   }
 
-  if (!forShare && downloadedName) {
+  if (!bust && !forShare && downloadedName) {
     const data = {
       success: true,
       isLocal: true,
@@ -3712,12 +3714,12 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   const cleanTitle = (title || '').toLowerCase().trim();
   const metaStreamKey = (cleanArtist && cleanTitle) ? `${cleanArtist}::${cleanTitle}_${quality}` : null;
   const cacheKey = (cleanId || trackUrl || queryQ || `${artist}_${title}`).toLowerCase() + '_' + quality;
-  if (forceYtDlp) {
+  if (forceYtDlp || bust) {
     if (cacheKey) streamUrlCache.delete(cacheKey);
     if (cleanId) streamUrlCache.delete(cleanId.toLowerCase() + '_' + quality);
     if (metaStreamKey) streamUrlCache.delete(metaStreamKey);
   }
-  if (!forShare && !forceYtDlp && (
+  if (!bust && !forShare && !forceYtDlp && (
     (cacheKey && streamUrlCache.has(cacheKey)) ||
     (cleanId && streamUrlCache.has(cleanId.toLowerCase() + '_' + quality)) ||
     (metaStreamKey && streamUrlCache.has(metaStreamKey))
@@ -3735,7 +3737,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     }
   }
 
-  if (!forceYtDlp && streamInfoInflight.has(cacheKey)) {
+  if (!bust && !forceYtDlp && streamInfoInflight.has(cacheKey)) {
     const inflightUrl = await streamInfoInflight.get(cacheKey).catch(() => null);
     if (inflightUrl) {
       const isHls = inflightUrl.includes('.m3u8');
@@ -3778,7 +3780,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const q = ((artist ? artist + ' - ' : '') + (title || '')).trim() || queryQ;
     const searchQ = makeCleanSearchQuery(artist, title) || q;
 
-    const sendStreamResponse = (resolvedStreamUrl, resolvedId = null) => {
+    const sendStreamResponse = (resolvedStreamUrl, resolvedId = null, sourceMetaObj = null) => {
       if (res.writableEnded) return;
       if (!resolvedStreamUrl) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -3801,7 +3803,8 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         streamUrl: isHls ? resolvedStreamUrl : proxied,
         rawStreamUrl: resolvedStreamUrl,
         proxyUrl: proxied,
-        isHls: isHls
+        isHls: isHls,
+        sourceMeta: sourceMetaObj || null
       };
       if (resolvedId) data.resolvedId = resolvedId;
       if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
@@ -3899,7 +3902,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       return s;
     };
 
-    const failedYtIds = new Set();
+    const failedYtIds = new Set(blockedIds);
 
     if (platform === 'soundcloud' || isSc) {
       streamUrl = await resolveScCandidateStream(trackUrl, cleanId);
@@ -3908,13 +3911,16 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         try {
           const ytHits = await ytmusicSearch(searchQ, { limit: 1, timeoutMs: 3000 }).catch(() => []);
           const hitId = ytHits && ytHits[0] && ytHits[0].id;
-          if (hitId) {
+          if (hitId && !failedYtIds.has(hitId)) {
             const fallbackStream = await fetchDirectYoutubeStreamServer(hitId, quality).catch(() => null);
-            if (fallbackStream) return sendStreamResponse(fallbackStream, hitId);
+            if (fallbackStream) {
+              const smObj = { id: hitId, title: ytHits[0].title || title, artist: ytHits[0].artist || artist, thumbnail: ytHits[0].thumbnail || thumbnail, url: ytHits[0].url || '', platform: 'ytmusic' };
+              return sendStreamResponse(fallbackStream, hitId, smObj);
+            }
           }
         } catch (_) {}
       }
-    } else if (isRealYtId && cleanId) {
+    } else if (isRealYtId && cleanId && !failedYtIds.has(cleanId)) {
       streamUrl = await resolveYtCandidateStream(cleanId);
       if (streamUrl) return sendStreamResponse(streamUrl, cleanId);
       failedYtIds.add(cleanId);
@@ -3947,12 +3953,19 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         for (const { cand } of rankedCandidates) {
           try {
             const fastUrl = await fetchDirectYoutubeStreamServer(cand.id, quality);
-            if (fastUrl) return { url: fastUrl, id: cand.id };
+            if (fastUrl) {
+              const sourceMetaObj = { id: cand.id, title: cand.title, artist: cand.artist, thumbnail: cand.thumbnail, url: cand.url, platform: cand.platform || 'ytmusic' };
+              return { url: fastUrl, id: cand.id, sourceMeta: sourceMetaObj };
+            }
           } catch (_) {}
         }
         try {
           const topResolvedUrl = await resolveYtCandidateStream(rankedCandidates[0].cand.id);
-          if (topResolvedUrl) return { url: topResolvedUrl, id: rankedCandidates[0].cand.id };
+          if (topResolvedUrl) {
+            const cand = rankedCandidates[0].cand;
+            const sourceMetaObj = { id: cand.id, title: cand.title, artist: cand.artist, thumbnail: cand.thumbnail, url: cand.url, platform: cand.platform || 'ytmusic' };
+            return { url: topResolvedUrl, id: cand.id, sourceMeta: sourceMetaObj };
+          }
         } catch (_) {}
         throw new Error('no yt match');
       })();
@@ -3968,7 +3981,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
           } catch (_) {}
         }
       }
-      if (bestMatch) return sendStreamResponse(bestMatch.url, bestMatch.id);
+      if (bestMatch) return sendStreamResponse(bestMatch.url, bestMatch.id, bestMatch.sourceMeta || null);
 
       if (!streamUrl) {
         try {
@@ -4364,6 +4377,30 @@ async function fetchArchivedAlbums(artistName) {
   return archived;
 }
 
+async function fetchLastFmArtistPhotos(artistName) {
+  const clean = (artistName || '').trim();
+  if (!clean) return [];
+  try {
+    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${encodeURIComponent(clean)}/+images`, 3, 4500);
+    const html = (fetched && fetched.body) ? fetched.body : '';
+    if (!html) return [];
+    const urls = [];
+    const seen = new Set();
+    const re = /https:\/\/lastfm\.freetls\.fastly\.net\/i\/u\/(?:avatar170s|300x300|ar0|770x0)\/([a-f0-9]{32})\.(?:jpg|png|webp)/gi;
+    let m;
+    while ((m = re.exec(html)) !== null) {
+      const hash = m[1];
+      if (!hash || hash === '2a96cbd8b46e442fc41c2b86b821562f' || seen.has(hash)) continue;
+      seen.add(hash);
+      urls.push(`https://lastfm.freetls.fastly.net/i/u/770x0/${hash}.jpg`);
+      if (urls.length >= 6) break;
+    }
+    return urls;
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchArtistInfo(artistName, hintTrack = '') {
   const cleanName = (artistName || '').replace(/ - Topic|VEVO/gi, '').trim();
   if (!cleanName) {
@@ -4601,10 +4638,32 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
 
   if (tracks.length < 5) {
     const existingNormTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
-    // 1. Genius artist songs fallback
+    const scTracks = await fetchSoundCloudSearch(cleanName, 35).catch(() => []);
+    let scRawCollection = [];
+    try {
+      const cid = await refreshSoundCloudClientId(false);
+      const sr = await fetch(`https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(cleanName)}&limit=35&client_id=${cid}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        signal: AbortSignal.timeout(4500)
+      });
+      if (sr.ok) {
+        const sj = await sr.json();
+        if (Array.isArray(sj?.collection)) scRawCollection = sj.collection;
+      }
+    } catch (_) {}
+
+    const findScMatch = (tTitle) => {
+      const normT = cleanTitleForMatching(tTitle);
+      if (!normT) return null;
+      const rawHit = scRawCollection.find(x => x && cleanTitleForMatching(x.title).includes(normT));
+      const cleanHit = (scTracks || []).find(x => x && cleanTitleForMatching(x.title).includes(normT));
+      return { rawHit, cleanHit };
+    };
+
+    // 1. Genius artist songs (with SoundCloud play_count & SoundCloud-first playback)
     try {
       const gSongsUrl = geniusArt?.id
-        ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=25`
+        ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=30`
         : `https://genius.com/api/search/song?q=${encodeURIComponent(cleanName)}`;
       const gData = await httpGetJson(gSongsUrl, 4500, {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
@@ -4620,25 +4679,66 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
         if (!cTitle || existingNormTitles.has(cTitle)) continue;
         existingNormTitles.add(cTitle);
         const isDefImg = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
-        const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : avatar)) || '';
+        const scMatch = findScMatch(s.title);
+        const scRaw = scMatch?.rawHit;
+        const scClean = scMatch?.cleanHit;
+        const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : (scClean?.thumbnail || '');
+        const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : (scCover || avatar))) || '';
+        const scPlays = Number(scRaw?.playback_count) || 0;
+        const gnViews = Number(s.stats?.pageviews) || 0;
+        const bestPlays = Math.max(scPlays, gnViews);
+        const dur = scClean?.duration || (scRaw?.duration ? Math.round(scRaw.duration / 1000) : 160);
         tracks.push({
-          id: `gn_${s.id}`,
+          id: scClean?.id ? String(scClean.id) : `gn_${s.id}`,
           title: s.title,
           artist: s.primary_artist?.name || resolvedName,
-          duration: 180,
-          durationMs: 180000,
+          duration: dur,
+          durationMs: dur * 1000,
           thumbnail: cover,
           cover: cover,
-          url: '',
+          playCount: bestPlays > 0 ? bestPlays : undefined,
+          playsText: bestPlays > 0 ? bestPlays.toLocaleString('en-US') : undefined,
+          url: scClean?.url || scRaw?.permalink_url || '',
           searchQuery: `${s.primary_artist?.name || resolvedName} - ${s.title}`,
-          platform: 'ytmusic',
+          platform: 'soundcloud',
+          fromGenius: true,
           isCached: false,
           isExplicit: isTextExplicit(s.title)
         });
       }
     } catch (_) {}
 
-    // 2. Last.fm artist top tracks fallback
+    // 2. Direct SoundCloud tracks for this artist not yet in list
+    for (const rawSc of scRawCollection) {
+      if (!rawSc || !rawSc.title) continue;
+      const scArtist = (rawSc.user && (rawSc.user.username || rawSc.user.name)) || '';
+      const parsed = parseSmartArtistAndTitle(rawSc.title, scArtist);
+      if (!matchesTargetArtist(parsed.artist, parsed.title) && !matchesTargetArtist(scArtist, rawSc.title)) continue;
+      const cTitle = cleanTitleForMatching(parsed.title);
+      if (!cTitle || existingNormTitles.has(cTitle)) continue;
+      existingNormTitles.add(cTitle);
+      const cover = rawSc.artwork_url ? rawSc.artwork_url.replace('-large', '-t500x500') : (avatar || '');
+      const plays = Number(rawSc.playback_count) || 0;
+      const dur = Math.round((rawSc.duration || 160000) / 1000);
+      tracks.push({
+        id: String(rawSc.id),
+        title: parsed.title,
+        artist: resolvedName,
+        duration: dur,
+        durationMs: dur * 1000,
+        thumbnail: cover,
+        cover: cover,
+        playCount: plays > 0 ? plays : undefined,
+        playsText: plays > 0 ? plays.toLocaleString('en-US') : undefined,
+        url: normalizeSoundCloudUrl(rawSc.permalink_url || ''),
+        searchQuery: `${resolvedName} - ${parsed.title}`,
+        platform: 'soundcloud',
+        isCached: false,
+        isExplicit: isTextExplicit(parsed.title)
+      });
+    }
+
+    // 3. Last.fm top tracks fallback
     if (tracks.length < 10) {
       try {
         const lfmTopUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=25`;
@@ -4652,22 +4752,28 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
           const cTitle = cleanTitleForMatching(item.name);
           if (!cTitle || existingNormTitles.has(cTitle)) continue;
           existingNormTitles.add(cTitle);
+          const scMatch = findScMatch(item.name);
+          const scRaw = scMatch?.rawHit;
+          const scClean = scMatch?.cleanHit;
           const imgs = Array.isArray(item.image) ? item.image : [];
           const rawImg = (imgs.find(x => x.size === 'extralarge') || imgs[imgs.length - 1])?.['#text'] || '';
-          const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (avatar || '');
-          const playcount = parseInt(item.playcount || '0', 10);
+          const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : '';
+          const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (scCover || avatar || '');
+          const playcount = Math.max(Number(scRaw?.playback_count) || 0, parseInt(item.playcount || '0', 10));
+          const dur = scClean?.duration || (Number(item.duration) > 0 ? Number(item.duration) : 180);
           tracks.push({
-            id: `lfm_${crypto.createHash('md5').update(artName + '::' + item.name).digest('hex').slice(0, 10)}`,
+            id: scClean?.id ? String(scClean.id) : `lfm_${crypto.createHash('md5').update(artName + '::' + item.name).digest('hex').slice(0, 10)}`,
             title: item.name,
             artist: artName,
-            duration: Number(item.duration) > 0 ? Number(item.duration) : 180,
-            durationMs: (Number(item.duration) > 0 ? Number(item.duration) : 180) * 1000,
+            duration: dur,
+            durationMs: dur * 1000,
             thumbnail: validImg,
             cover: validImg,
             playCount: playcount > 0 ? playcount : undefined,
-            url: '',
+            playsText: playcount > 0 ? playcount.toLocaleString('en-US') : undefined,
+            url: scClean?.url || scRaw?.permalink_url || '',
             searchQuery: `${artName} - ${item.name}`,
-            platform: 'ytmusic',
+            platform: 'soundcloud',
             isCached: false,
             isExplicit: isTextExplicit(item.name)
           });
@@ -4716,12 +4822,31 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     }
   } catch (_) {}
 
+  const lfmPhotos = await fetchLastFmArtistPhotos(resolvedName || cleanName).catch(() => []);
+  const bannerCandidates = [
+    ...lfmPhotos,
+    geniusArt?.banner,
+    banner,
+    avatar,
+    geniusArt?.avatar,
+    tracks[0]?.thumbnail
+  ].filter(Boolean);
+  const uniqueBanners = [];
+  const seenBan = new Set();
+  for (const bUrl of bannerCandidates) {
+    const cleanB = String(bUrl).trim();
+    if (!cleanB || seenBan.has(cleanB)) continue;
+    seenBan.add(cleanB);
+    uniqueBanners.push(cleanB);
+  }
+
   const ytmFallback = (tracks[0] && tracks[0].thumbnail) ? String(tracks[0].thumbnail).replace(/=w\d+-h\d+[^&?]*/i, '=w1400-h1400') : '';
   const result = {
     name: resolvedName,
     bio: (bio || '').trim(),
     avatar: avatar || ytmFallback,
-    banner: banner || geniusArt?.banner || avatar || (tracks[0] ? tracks[0].thumbnail : ''),
+    banner: uniqueBanners[0] || banner || geniusArt?.banner || avatar || (tracks[0] ? tracks[0].thumbnail : ''),
+    banners: uniqueBanners,
     albums: albums,
     isVerified: isVerified,
     isKnownArtist: isKnownArtist,
@@ -6565,12 +6690,6 @@ function tokenMatches(provided) {
 function legacyCustomLyricsPath(title, artist) {
   const safeName = `${(artist || 'unknown').replace(/[^\w\s-]/g, '_')}_${(title || 'untitled').replace(/[^\w\s-]/g, '_')}.lrc`.toLowerCase().replace(/\s+/g, '_');
   return path.join(CUSTOM_LYRICS_DIR, safeName);
-}
-
-function legacyFetchedLyricsPath(title, artist) {
-  const cleanTitle = (title || '').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-  const cleanArtist = (artist || '').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-  return path.join(LYRICS_DIR, `${cleanArtist}___${cleanTitle}.lrc`);
 }
 
 function lyricsKey(title, artist) {
@@ -10710,12 +10829,25 @@ async function requestHandler(req, res) {
 
   if (parsedUrl.pathname === '/api/offline-delete' && req.method === 'POST') {
     const trackId = parsedUrl.query.id || '';
+    const qTitle = parsedUrl.query.title || '';
+    const qArtist = parsedUrl.query.artist || '';
     const cleanId = cleanTrackId(trackId);
-    const audioPath = await findCachedFile(cleanId);
-    const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
+    let audioPath = cleanId ? await findCachedFile(cleanId) : null;
+    if (!audioPath && (qTitle || qArtist)) {
+      audioPath = findCachedFileByMeta(qTitle, qArtist);
+    }
+    const thumbPath = cleanId ? path.join(THUMBNAILS_DIR, `${cleanId}.jpg`) : null;
     try { if (audioPath && fs.existsSync(audioPath)) await fs.promises.unlink(audioPath); } catch (e) {}
-    try { if (fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
-    delete trackMetadataIndex[cleanId];
+    try { if (thumbPath && fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
+    if (cleanId) delete trackMetadataIndex[cleanId];
+    if (qTitle || qArtist) {
+      for (const [k, v] of Object.entries(trackMetadataIndex)) {
+        if (v && v.title === qTitle && v.artist === qArtist) {
+          delete trackMetadataIndex[k];
+        }
+      }
+    }
+    try { streamUrlCache.clear(); } catch (_) {}
     try { fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8'); } catch (e) {}
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true }));
