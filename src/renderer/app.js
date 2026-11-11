@@ -373,7 +373,9 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         height: 100% !important;
         max-height: 100% !important;
         border-radius: 10px !important;
-        background: var(--panel-bg, #121214) !important;
+        background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+        backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+        -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         box-shadow: none !important;
         border: none !important;
         outline: none !important;
@@ -1365,9 +1367,14 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       }
 
       /* Smooth bottom gradient mask for scrollable content views */
-      .content-view.active {
+      .content-view.active:not(#view-settings) {
         -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%) !important;
         mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%) !important;
+      }
+      #view-settings,
+      #view-settings.active {
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
       }
 
       /* Blurred cover background: full viewport size without scale(4) so floating panels backdrop-filter works */
@@ -8090,39 +8097,63 @@ document.addEventListener('DOMContentLoaded', async () => {
     void warnEl.offsetWidth;
     warnEl.classList.add('warn-animate');
   }
-  async function fallbackDirectLyricsSearch(title, artist) {
-    const cleanTitle = (title || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/official\s*(music)?\s*video|official\s*audio|lyrics|hd|4k|remastered|visualizer/gi, '').replace(/ft\.?|feat\.?.*$/i, '').trim();
-    const cleanArtist = (artist || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/- topic|vevo|records|official/gi, '').trim();
-    const qTitle = cleanTitle || title || '';
-    const qArtist = cleanArtist || artist || '';
-    if (!qTitle) return null;
+  function isInstrumentalOrBreakcoreTrack(title, artist) {
+    return /\b(?:instrumental|breakcore|type\s+beat|backing\s+track|minus\s+one|minusovka|минусовка|karaoke\s+version|karaoke\s+mix)\b/i.test(`${title || ''} ${artist || ''}`);
+  }
 
-    
+  function normalizeLyricMetaClient(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/\s*[\(\[][^)\]]*(?:official|audio|video|lyrics?|prod|feat|ft|remaster|version|edit)[^)\]]*[\)\]]/gi, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  function isStrictLyricMatchClient(reqTitle, reqArtist, candTitle, candArtist) {
+    const t1 = normalizeLyricMetaClient(reqTitle);
+    const t2 = normalizeLyricMetaClient(candTitle);
+    if (!t1 || !t2 || t1 !== t2) return false;
+    const a1 = normalizeLyricMetaClient(reqArtist);
+    const a2 = normalizeLyricMetaClient(candArtist);
+    if (!a1 || !a2 || a1 !== a2) return false;
+    return true;
+  }
+
+  async function fallbackDirectLyricsSearch(title, artist) {
+    if (!title || !title.trim()) return null;
+    if (isInstrumentalOrBreakcoreTrack(title, artist)) return null;
+
+    const qTitle = (title || '').trim();
+    const qArtist = (artist || '').trim();
+
     try {
       const lrcUrl = `https://lrclib.net/api/get?track_name=${encodeURIComponent(qTitle)}&artist_name=${encodeURIComponent(qArtist)}`;
       const lrcRes = await fetch(lrcUrl, { signal: AbortSignal.timeout(4000) });
       if (lrcRes.ok) {
         const lrcJson = await lrcRes.json();
-        const txt = lrcJson?.syncedLyrics || lrcJson?.plainLyrics;
-        if (txt && txt.trim()) return { success: true, lyrics: txt };
-      }
-    } catch (_) {}
-
-    
-    try {
-      const sUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(qArtist + ' ' + qTitle)}`;
-      const sRes = await fetch(sUrl, { signal: AbortSignal.timeout(4000) });
-      if (sRes.ok) {
-        const sJson = await sRes.json();
-        if (Array.isArray(sJson) && sJson.length) {
-          const best = sJson.find(i => i.syncedLyrics) || sJson[0];
-          const txt = best?.syncedLyrics || best?.plainLyrics;
+        if (lrcJson && !lrcJson.instrumental && isStrictLyricMatchClient(title, artist, lrcJson.trackName || lrcJson.title || lrcJson.name, lrcJson.artistName || lrcJson.artist)) {
+          const txt = lrcJson?.syncedLyrics || lrcJson?.plainLyrics;
           if (txt && txt.trim()) return { success: true, lyrics: txt };
         }
       }
     } catch (_) {}
 
-    
+    try {
+      const sUrl = `https://lrclib.net/api/search?q=${encodeURIComponent((qArtist + ' ' + qTitle).trim())}`;
+      const sRes = await fetch(sUrl, { signal: AbortSignal.timeout(4000) });
+      if (sRes.ok) {
+        const sJson = await sRes.json();
+        if (Array.isArray(sJson) && sJson.length) {
+          const matched = sJson.find(i => i && !i.instrumental && isStrictLyricMatchClient(title, artist, i.trackName || i.title || i.name, i.artistName || i.artist));
+          if (matched) {
+            const txt = matched?.syncedLyrics || matched?.plainLyrics;
+            if (txt && txt.trim()) return { success: true, lyrics: txt };
+          }
+        }
+      }
+    } catch (_) {}
+
     try {
       const parseGeniusHtml = (html) => {
         try {
@@ -8178,8 +8209,8 @@ document.addEventListener('DOMContentLoaded', async () => {
               if (Array.isArray(sec?.hits)) {
                 for (const h of sec.hits) {
                   const u = h?.result?.url;
-                  if (typeof u === 'string') {
-                    if (u.endsWith('-lyrics') || u.includes('-lyrics') || u.includes('-pesni') || h.type === 'song' || sec.type === 'song' || h?.result?._type === 'song') {
+                  if (typeof u === 'string' && u.endsWith('-lyrics') && !h?.result?.instrumental) {
+                    if (isStrictLyricMatchClient(title, artist, h.result.title, h.result.artist_names) || isStrictLyricMatchClient(title, artist, h.result.title, h.result.primary_artist?.name)) {
                       return u;
                     }
                   }
@@ -8191,13 +8222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return null;
       };
 
-      let songUrl = await searchGeniusForUrl(qArtist + ' ' + qTitle);
-      if (!songUrl && qTitle && qArtist) {
-        songUrl = await searchGeniusForUrl(qTitle);
-      }
-      if (!songUrl && title && title !== qTitle) {
-        songUrl = await searchGeniusForUrl(title);
-      }
+      const songUrl = await searchGeniusForUrl((qArtist + ' ' + qTitle).trim());
 
       if (songUrl) {
         const pageRes = await fetch(songUrl, {
@@ -8267,21 +8292,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           clearTimeout(timeoutId);
         }
 
-        
-        if ((!data || !data.success || !data.lyrics) && (!data || !data.isCustom) && onlineParam === '1') {
-          const cleanTitle = (title || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/official\s*(music)?\s*video|official\s*audio|lyrics|hd|4k|remastered|visualizer/gi, '').replace(/ft\.?|feat\.?.*$/i, '').trim();
-          const cleanArtist = (artist || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/- topic|vevo|records|official/gi, '').trim();
-          if (cleanTitle && (cleanTitle !== title || cleanArtist !== artist)) {
-            try {
-              const res2 = await fetch(`http://127.0.0.1:${port}/api/lyrics?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}&online=1&source=${encodeURIComponent(source)}${durationParam}`, { signal: AbortSignal.timeout(6000) });
-              const d2 = await res2.json();
-              if (d2 && d2.success && d2.lyrics) {
-                data = d2;
-                lyricsSessionCache.set(lyricsCacheKey, data);
-              }
-            } catch (_) {}
-          }
-        }
 
         
         if ((!data || !data.success || !data.lyrics) && (!data || !data.isCustom) && onlineParam === '1') {
@@ -14703,7 +14713,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
       isDown = false;
-      row.classList.remove('is-dragging');
       setTimeout(() => { dragged = false; }, 50);
     };
 
@@ -14713,7 +14722,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       dragged = false;
       startX = e.pageX;
       scrollStart = row.scrollLeft;
-      row.classList.add('is-dragging');
       row.style.scrollBehavior = 'auto';
       window.addEventListener('mousemove', onMouseMove);
       window.addEventListener('mouseup', onMouseUp);
@@ -17632,7 +17640,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       const sub = alb.year ? `${escapeHtml(alb.artist || cleanName)} · ${escapeHtml(alb.year)}` : escapeHtml(alb.artist || cleanName);
       return `
         <div class="search-album-card" role="button" tabindex="0" title="${escapeHtml(alb.title || '')}">
-          ${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
+          <div class="search-album-cover-box">${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}</div>
           <div class="search-album-info">
             <span class="search-album-title" title="${escapeHtml(alb.title || '')}">${escapeHtml(alb.title || '')}</span>
             <span class="search-album-sub" title="${sub}">${sub}</span>

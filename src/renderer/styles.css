@@ -2370,6 +2370,7 @@ body.perf .artist-about-card {
 }
 .artist-albums-shelf {
   display: flex;
+  align-items: flex-start !important;
   gap: 20px;
   padding: 10px 32px 20px 32px;
   overflow-x: auto;
@@ -2389,11 +2390,19 @@ body.perf .artist-about-card {
   flex-shrink: 0;
   scroll-snap-align: start;
 }
+.artist-albums-shelf .search-album-cover-box,
 .artist-albums-shelf .search-album-cover {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1 / 1;
+  width: 204px !important;
+  height: 204px !important;
+  min-width: 204px !important;
+  min-height: 204px !important;
+  max-width: 204px !important;
+  max-height: 204px !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
   border-radius: 16px !important;
+  flex: 0 0 204px !important;
+  display: block !important;
 }
 .artist-albums-shelf .search-album-title {
   font-size: 15.5px !important;
@@ -2466,11 +2475,14 @@ body.perf .artist-about-card {
   width: 100%;
   flex: none;
 }
+.artist-albums-grid .search-album-cover-box,
 .artist-albums-grid .search-album-cover {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1 / 1;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
   border-radius: 16px !important;
+  display: block !important;
 }
 .artist-albums-grid .search-album-title {
   font-size: 15.5px !important;
@@ -7068,7 +7080,7 @@ html {
   animation: none !important;
   will-change: transform;
   z-index: 10 !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: none !important;
   cursor: grabbing !important;
 }
 
@@ -8313,13 +8325,17 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   inset: 0 !important;
   z-index: 99985 !important;
   background: rgba(0, 0, 0, 0.52) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  transform: none !important;
+  will-change: auto !important;
   align-items: center !important;
   justify-content: center !important;
   padding: 28px !important;
   animation: none !important;
-  transform: none !important;
 }
 #view-settings:not(.active) {
   display: none !important;
@@ -8342,7 +8358,7 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   position: relative;
   width: min(1060px, 94vw);
   height: min(750px, 88vh);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   border-radius: 28px;
@@ -9509,17 +9525,27 @@ body.no-clip-fx .main-content { background: transparent !important; }
   backdrop-filter: blur(8px);
 }
 
-.fade-left {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px);
-  mask-image: linear-gradient(to right, transparent 0, #000 36px);
+.fade-left,
+.fade-right,
+.fade-left.fade-right,
+.sp-row.fade-left,
+.sp-row.fade-right,
+.sp-row.fade-left.fade-right {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
 }
-.fade-right {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
-}
-.fade-left.fade-right {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid),
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid)::before,
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid)::after,
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid):is(:active, .is-dragging, .is-scrolling),
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid):is(:active, .is-dragging, .is-scrolling)::before,
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid):is(:active, .is-dragging, .is-scrolling)::after {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background-image: none !important;
 }
 .search-album-card {
   width: 172px;
@@ -10547,9 +10573,9 @@ body:not(.home-spotify) #sp-home { display: none; }
   padding: 0 0 4px 0;
 }
 .sp-row::-webkit-scrollbar { display: none; }
-.sp-row.fade-left { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px); mask-image: linear-gradient(to right, transparent 0, #000 36px); }
-.sp-row.fade-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%); }
-.sp-row.fade-left.fade-right { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); }
+.sp-row.fade-left { -webkit-mask-image: none !important; mask-image: none !important; }
+.sp-row.fade-right { -webkit-mask-image: none !important; mask-image: none !important; }
+.sp-row.fade-left.fade-right { -webkit-mask-image: none !important; mask-image: none !important; }
 .sp-card,
 .sp-card.has-cover-tint {
   cursor: pointer;
@@ -12811,8 +12837,8 @@ body.perf .riff-orbit-item,
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
-body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view, .sp-pane, .tg-account-center) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
+body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
@@ -13675,19 +13701,19 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 #view-settings .settings-view {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
 #view-settings .settings-nav {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) calc(min(var(--ui-alpha, 75%), 75%) * 0.55), transparent) !important;
 }
 #view-settings .setting-item {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1E1F22) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1E1F22) calc(min(var(--ui-alpha, 75%), 75%) * 0.65), transparent) !important;
 }
 .audio-menu-card,
 .audio-menu-card.connected-editor {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
@@ -13703,9 +13729,17 @@ body.perf .account-avatar-overlay { transition: none !important; }
 :root {
   --panel-blur: 24px;
 }
-body.no-panel-blur :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view, .sp-pane, .tg-account-center) {
+body.no-panel-blur :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+.tg-account-center,
+.sp-pane {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
 }
 
 body.play-btn-nobg .playback-controls .btn-play-pause,
