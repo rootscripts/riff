@@ -3208,7 +3208,9 @@ async function handleVibeRecommendations(req, res, payload) {
   };
 
   try {
-    const result = await recommendVibeTracks(historyTracks, favoriteTracks, platform, limit, clientProfile, extra);
+    const vibePromise = recommendVibeTracks(historyTracks, favoriteTracks, platform, limit, clientProfile, extra);
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Vibe recommendation timeout')), 7000));
+    const result = await Promise.race([vibePromise, timeoutPromise]);
     if (result && Array.isArray(result.tracks)) {
       result.tracks.forEach(c => {
         if (c && (c.platform === 'youtube' || !c.platform)) {
@@ -3219,8 +3221,10 @@ async function handleVibeRecommendations(req, res, payload) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true, ...result }));
   } catch (error) {
-    res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ success: false, error: error.message }));
+    if (!res.writableEnded) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, tracks: [], error: error.message }));
+    }
   }
 }
 
@@ -4471,15 +4475,26 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     isVerified = fansCount > 30000;
 
     try {
-      const topData = await new Promise((resolve) => {
-        https.get(`https://api.deezer.com/artist/${artistMatch.id}/top?limit=100`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 5000 }, (res) => {
-          let d = '';
-          res.on('data', c => d += c);
-          res.on('end', () => {
-            try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-          });
-        }).on('error', () => resolve(null));
-      });
+      const [topData, albData] = await Promise.all([
+        new Promise((resolve) => {
+          https.get(`https://api.deezer.com/artist/${artistMatch.id}/top?limit=100`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (res) => {
+            let d = '';
+            res.on('data', c => d += c);
+            res.on('end', () => {
+              try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
+            });
+          }).on('error', () => resolve(null));
+        }),
+        new Promise((resolve) => {
+          https.get(`https://api.deezer.com/artist/${artistMatch.id}/albums?limit=40`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (res) => {
+            let d = '';
+            res.on('data', c => d += c);
+            res.on('end', () => {
+              try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
+            });
+          }).on('error', () => resolve(null));
+        })
+      ]);
 
       if (topData && Array.isArray(topData.data)) {
         const filtered = topData.data.filter(t => t && (t.artist?.id === artistMatch.id || (t.contributors || []).some(c => c && c.id === artistMatch.id)));
@@ -4502,15 +4517,6 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
         });
       }
 
-      const albData = await new Promise((resolve) => {
-        https.get(`https://api.deezer.com/artist/${artistMatch.id}/albums?limit=40`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (res) => {
-          let d = '';
-          res.on('data', c => d += c);
-          res.on('end', () => {
-            try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-          });
-        }).on('error', () => resolve(null));
-      });
       if (albData && Array.isArray(albData.data)) {
         const rawAlbums = albData.data.filter(a => a && a.title && (a.artist?.id === artistMatch.id || norm(a.artist?.name || artistMatch.name) === normClean));
         albums = [];
@@ -5822,12 +5828,17 @@ function fetchLyricsDirect(title, artist) {
             try {
               const list = JSON.parse(data2);
               if (Array.isArray(list) && list.length > 0) {
-                if (list[0].instrumental) {
+                const isReqInstrumental = /\b(?:instrumental|backing\s+track|type\s+beat|minus\s+one|minusovka|минусовка|karaoke\s+version|karaoke\s+mix)\b/i.test(`${title} ${artist}`);
+                if (isReqInstrumental) {
                   return resolve({ instrumental: true, syncedLyrics: '', plainLyrics: '' });
                 }
-                const withSynced = list.find(item => item.syncedLyrics);
-                if (withSynced) return resolve(withSynced.syncedLyrics);
-                return resolve(list[0].syncedLyrics || list[0].plainLyrics || null);
+                const matched = list.find(item => item && isStrictLyricMatch(title, artist, item.trackName || item.title || item.name, item.artistName || item.artist));
+                if (matched) {
+                  if (matched.instrumental) {
+                    return resolve({ instrumental: true, syncedLyrics: '', plainLyrics: '' });
+                  }
+                  return resolve(matched.syncedLyrics || matched.plainLyrics || null);
+                }
               }
             } catch (e) {}
             resolve(null);
@@ -5962,27 +5973,13 @@ async function fetchGeniusLyrics(title, artist) {
       } catch (_) {}
     }
 
-    if (hits.length > 0) {
-      const normSimple = s => (s || '').toLowerCase().replace(/[^a-z0-9]/gi, '');
-      const nTitle = normSimple(cleanTitle || title);
-      const nArtist = normSimple(cleanArtist || artist);
-      let bestHit = hits[0];
-      let bestScore = -1;
-      for (const h of hits) {
-        if (!h || !h.result || !h.result.url) continue;
-        const hTitle = normSimple(h.result.title);
-        const hArtist = normSimple(h.result.artist_names);
-        let score = 0;
-        if (hTitle && nTitle && (hTitle === nTitle || hTitle.includes(nTitle) || nTitle.includes(hTitle))) score += 2;
-        if (hArtist && nArtist && (hArtist === nArtist || hArtist.includes(nArtist) || nArtist.includes(hArtist))) score += 1;
-        if (score > bestScore) {
-          bestScore = score;
-          bestHit = h;
-        }
-      }
+    const isReqInstrumental = /\b(?:instrumental|backing\s+track|type\s+beat|minus\s+one|minusovka|минусовка|karaoke\s+version|karaoke\s+mix)\b/i.test(`${title} ${artist}`);
+    if (isReqInstrumental) return null;
 
-      const songUrl = bestHit && bestHit.result && bestHit.result.url;
-      if (songUrl) {
+    if (hits.length > 0) {
+      const matchingHits = hits.filter(h => h?.result?.url && isStrictLyricMatch(title, artist, h.result.title, h.result.artist_names));
+      if (matchingHits.length > 0) {
+        const songUrl = matchingHits[0].result.url;
         try {
           const fetched = await fetchHtmlWithRedirects(songUrl, 5, 7000);
           if (fetched && fetched.body) {

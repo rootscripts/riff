@@ -65,9 +65,18 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason) => {
   try {
     const err = reason instanceof Error ? reason : new Error(String(reason));
+    if (/object has been destroyed/i.test(err.message || '')) return;
     logger.error('Unhandled rejection in main', err);
   } catch (_) {}
 });
+
+function safeSend(win, channel, ...args) {
+  try {
+    if (win && !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed()) {
+      win.webContents.send(channel, ...args);
+    }
+  } catch (_) {}
+}
 
 const enabledFeatures = ['MemoryPurgeInBackground', 'V8MemoryReducer'];
 if (process.platform === 'linux') {
@@ -468,10 +477,8 @@ function runGUI() {
     });
 
     mainWindow.on('minimize', () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('window-visibility', false);
-        if (global.gc) global.gc();
-      }
+      safeSend(mainWindow, 'window-visibility', false);
+      if (global.gc) global.gc();
     });
 
     mainWindow.on('blur', () => {
@@ -479,21 +486,15 @@ function runGUI() {
     });
 
     mainWindow.on('restore', () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('window-visibility', true);
-      }
+      safeSend(mainWindow, 'window-visibility', true);
     });
 
     mainWindow.on('hide', () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('window-visibility', false);
-      }
+      safeSend(mainWindow, 'window-visibility', false);
     });
 
     mainWindow.on('show', () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('window-visibility', true);
-      }
+      safeSend(mainWindow, 'window-visibility', true);
     });
     mainWindow.on('resize', persistWindowState);
     mainWindow.on('move', persistWindowState);
@@ -1456,7 +1457,94 @@ function runGUI() {
 
       const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
       const YT_LOGOUT_FLAG = path.join(DATA_DIR, '.yt-logged-out');
+      const YT_PROFILE_FILE = path.join(DATA_DIR, 'yt_profile.json');
       let youtubeCookieImportPromise = null;
+
+      function readCachedYoutubeProfile() {
+        try {
+          if (fs.existsSync(YT_PROFILE_FILE)) {
+            const data = JSON.parse(fs.readFileSync(YT_PROFILE_FILE, 'utf8'));
+            if (data && (data.name || data.handle || data.avatar)) return data;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function saveCachedYoutubeProfile(profile) {
+        try {
+          if (profile) {
+            fs.mkdirSync(DATA_DIR, { recursive: true });
+            fs.writeFileSync(YT_PROFILE_FILE, JSON.stringify(profile), 'utf8');
+          }
+        } catch (_) {}
+      }
+
+      async function fetchYoutubeUserProfile() {
+        try {
+          const s = session.fromPartition('persist:riff-google');
+          const cookies = await s.cookies.get({});
+          const sapisidCookie = Array.isArray(cookies) ? (
+            cookies.find(c => c && c.name === 'SAPISID' && c.value) ||
+            cookies.find(c => c && c.name === '__Secure-3PAPISID' && c.value) ||
+            cookies.find(c => c && c.name === '__Secure-1PAPISID' && c.value)
+          ) : null;
+          if (!sapisidCookie) return null;
+          const sapisid = sapisidCookie.value;
+          const origin = 'https://www.youtube.com';
+          const ts = Math.floor(Date.now() / 1000);
+          const hash = crypto.createHash('sha1').update(`${ts} ${sapisid} ${origin}`).digest('hex');
+          const cookieHeader = cookies.map(c => `${c.name}=${c.value}`).join('; ');
+
+          const resp = await fetch('https://www.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false', {
+            method: 'POST',
+            headers: {
+              'Authorization': `SAPISIDHASH ${ts}_${hash}`,
+              'Content-Type': 'application/json',
+              'Origin': origin,
+              'Referer': `${origin}/`,
+              'X-Origin': origin,
+              'X-Goog-AuthUser': '0',
+              'Cookie': cookieHeader
+            },
+            body: JSON.stringify({
+              context: {
+                client: {
+                  clientName: 'WEB',
+                  clientVersion: '2.20240401.01.00',
+                  hl: 'en',
+                  gl: 'US'
+                }
+              }
+            }),
+            signal: AbortSignal.timeout(7000)
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          let header = null;
+          const walk = (node) => {
+            if (!node || typeof node !== 'object' || header) return;
+            if (node.activeAccountHeaderRenderer) {
+              header = node.activeAccountHeaderRenderer;
+              return;
+            }
+            for (const k of Object.keys(node)) {
+              walk(node[k]);
+            }
+          };
+          walk(data);
+          if (!header) return null;
+          const name = header.accountName?.simpleText || (header.accountName?.runs && header.accountName.runs[0]?.text) || '';
+          const handle = (header.channelHandle?.runs && header.channelHandle.runs[0]?.text) || header.email?.simpleText || '';
+          const thumbs = header.accountPhoto?.thumbnails;
+          const avatar = Array.isArray(thumbs) && thumbs.length > 0 ? thumbs[thumbs.length - 1].url : '';
+          const profile = { name, handle, avatar, avatarUrl: avatar };
+          if (name || handle || avatar) {
+            saveCachedYoutubeProfile(profile);
+            return profile;
+          }
+        } catch (_) {}
+        return readCachedYoutubeProfile();
+      }
 
       function hasValidYtCookiesFile(file = YT_COOKIES_FILE) {
         try {
@@ -1565,23 +1653,27 @@ function runGUI() {
         ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
         : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-      async function openYoutubeSignInWindow() {
-        if (!fs.existsSync(YT_LOGOUT_FLAG)) {
+      async function openYoutubeSignInWindow(force = false) {
+        if (!force && !fs.existsSync(YT_LOGOUT_FLAG)) {
           const imported = await exportYoutubeCookiesToDisk().catch(() => false);
           if (imported && hasValidYtCookiesFile()) {
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('youtube-playback-auth', { success: true, loggedIn: true });
-            }
-            return { success: true, loggedIn: true };
+            const user = await fetchYoutubeUserProfile().catch(() => null);
+            safeSend(mainWindow, 'youtube-playback-auth', { success: true, loggedIn: true, user });
+            return { success: true, loggedIn: true, user };
           }
         }
+        try {
+          if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG);
+        } catch (_) {}
 
         if (youtubePlaybackWindow && !youtubePlaybackWindow.isDestroyed()) {
           youtubePlaybackWindow.show();
           youtubePlaybackWindow.focus();
           return new Promise((resolve) => {
-            youtubePlaybackWindow.once('closed', () => {
-              resolve({ success: hasValidYtCookiesFile(), loggedIn: hasValidYtCookiesFile() });
+            youtubePlaybackWindow.once('closed', async () => {
+              const loggedIn = hasValidYtCookiesFile();
+              const user = loggedIn ? await fetchYoutubeUserProfile().catch(() => null) : null;
+              resolve({ success: loggedIn, loggedIn, user });
             });
           });
         }
@@ -1617,9 +1709,10 @@ function runGUI() {
               loggedIn: false,
               error: error && error.message ? error.message : 'Could not save the YouTube session.'
             }));
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('youtube-playback-auth', result);
+            if (result && result.loggedIn) {
+              result.user = await fetchYoutubeUserProfile().catch(() => null);
             }
+            safeSend(mainWindow, 'youtube-playback-auth', result);
             resolve(result);
           };
 
@@ -1667,7 +1760,7 @@ function runGUI() {
       }));
 
       ipcMain.handle('youtube-playback-login', async () => {
-        return await openYoutubeSignInWindow();
+        return await openYoutubeSignInWindow(true);
       });
 
       ipcMain.handle('youtube-playback-logout', async () => {
@@ -1937,9 +2030,21 @@ function runGUI() {
         const hasCookies = hasValidYtCookiesFile();
         if (hasCookies) {
           await importYoutubeCookiesToSession().catch(() => {});
-          return { loggedIn: true };
+          let profile = readCachedYoutubeProfile();
+          if (!profile) {
+            profile = await fetchYoutubeUserProfile().catch(() => null);
+          }
+          return { loggedIn: true, user: profile };
         }
         return { loggedIn: false };
+      });
+
+      ipcMain.handle('google-account-info', async () => {
+        let profile = readCachedYoutubeProfile();
+        if (!profile) {
+          profile = await fetchYoutubeUserProfile().catch(() => null);
+        }
+        return profile;
       });
 
       ipcMain.handle('google-logout', async () => {
@@ -1956,6 +2061,7 @@ function runGUI() {
           fs.writeFileSync(YT_LOGOUT_FLAG, '1', 'utf8');
           if (fs.existsSync(GOOGLE_OAUTH_FILE)) fs.unlinkSync(GOOGLE_OAUTH_FILE);
           if (fs.existsSync(YT_COOKIES_FILE)) fs.unlinkSync(YT_COOKIES_FILE);
+          if (fs.existsSync(YT_PROFILE_FILE)) fs.unlinkSync(YT_PROFILE_FILE);
           const s = session.fromPartition('persist:riff-google');
           await s.clearStorageData();
         } catch (e) {
@@ -1978,7 +2084,7 @@ function runGUI() {
       });
 
       ipcMain.handle('google-login', async () => {
-        return await openYoutubeSignInWindow();
+        return await openYoutubeSignInWindow(true);
       });
 
       ipcMain.handle('google-import-library', async (event, opts) => {
@@ -2329,9 +2435,7 @@ function runGUI() {
             {
               label: 'Play/Pause',
               click: () => {
-                if (mainWindow && !mainWindow.isDestroyed()) {
-                  mainWindow.webContents.send('media-command', 'toggle');
-                }
+                safeSend(mainWindow, 'media-command', 'toggle');
               }
             },
             { type: 'separator' },
