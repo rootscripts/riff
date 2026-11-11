@@ -4381,18 +4381,18 @@ async function fetchLastFmArtistPhotos(artistName) {
   const clean = (artistName || '').trim();
   if (!clean) return [];
   try {
-    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${encodeURIComponent(clean)}/+images`, 3, 4500);
+    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${encodeURIComponent(clean)}/+images`, 3, 5000);
     const html = (fetched && fetched.body) ? fetched.body : '';
     if (!html) return [];
     const urls = [];
-    const seen = new Set();
-    const re = /https:\/\/lastfm\.freetls\.fastly\.net\/i\/u\/(?:avatar170s|300x300|ar0|770x0)\/([a-f0-9]{32})\.(?:jpg|png|webp)/gi;
+    const seenHashes = new Set();
+    const re = /(?:lastfm\.freetls\.fastly\.net\/i\/u\/(?:avatar170s|300x300|ar0|770x0)\/|\/\+images\/)([a-f0-9]{32})/gi;
     let m;
     while ((m = re.exec(html)) !== null) {
-      const hash = m[1];
-      if (!hash || hash === '2a96cbd8b46e442fc41c2b86b821562f' || seen.has(hash)) continue;
-      seen.add(hash);
-      urls.push(`https://lastfm.freetls.fastly.net/i/u/770x0/${hash}.jpg`);
+      const hash = m[1].toLowerCase();
+      if (!hash || hash === '2a96cbd8b46e442fc41c2b86b821562f' || seenHashes.has(hash)) continue;
+      seenHashes.add(hash);
+      urls.push(`https://lastfm.freetls.fastly.net/i/u/ar0/${hash}.jpg`);
       if (urls.length >= 6) break;
     }
     return urls;
@@ -4823,29 +4823,19 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   } catch (_) {}
 
   const lfmPhotos = await fetchLastFmArtistPhotos(resolvedName || cleanName).catch(() => []);
-  const bannerCandidates = [
-    ...lfmPhotos,
-    geniusArt?.banner,
-    banner,
-    avatar,
-    geniusArt?.avatar,
-    tracks[0]?.thumbnail
-  ].filter(Boolean);
-  const uniqueBanners = [];
-  const seenBan = new Set();
-  for (const bUrl of bannerCandidates) {
-    const cleanB = String(bUrl).trim();
-    if (!cleanB || seenBan.has(cleanB)) continue;
-    seenBan.add(cleanB);
-    uniqueBanners.push(cleanB);
+  let uniqueBanners = [];
+  if (lfmPhotos.length > 0) {
+    uniqueBanners = lfmPhotos;
+  } else {
+    const singleFallback = geniusArt?.banner || banner || avatar || '';
+    if (singleFallback) uniqueBanners = [singleFallback];
   }
 
-  const ytmFallback = (tracks[0] && tracks[0].thumbnail) ? String(tracks[0].thumbnail).replace(/=w\d+-h\d+[^&?]*/i, '=w1400-h1400') : '';
   const result = {
     name: resolvedName,
     bio: (bio || '').trim(),
-    avatar: avatar || ytmFallback,
-    banner: uniqueBanners[0] || banner || geniusArt?.banner || avatar || (tracks[0] ? tracks[0].thumbnail : ''),
+    avatar: avatar || (lfmPhotos[0] || ''),
+    banner: uniqueBanners[0] || '',
     banners: uniqueBanners,
     albums: albums,
     isVerified: isVerified,

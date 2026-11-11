@@ -1293,9 +1293,13 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       body:not(.hide-sp-table-cols) .sp-tracks-table-head,
       body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
         display: grid !important;
-        grid-template-columns: 28px 44px minmax(180px, 1.8fr) minmax(120px, 1fr) minmax(70px, 0.55fr) minmax(105px, 0.7fr) 108px 52px !important;
+        grid-template-columns: 28px 44px minmax(180px, 1.8fr) minmax(110px, 1fr) minmax(70px, 0.55fr) minmax(90px, 0.6fr) 112px 52px !important;
         column-gap: 14px !important;
         align-items: center !important;
+      }
+      .track-row > * {
+        grid-row: 1 !important;
+        align-self: center !important;
       }
       .sp-tracks-table-head .sp-th-num { grid-column: 1 !important; text-align: center; }
       .sp-tracks-table-head .sp-th-title { grid-column: 3 !important; }
@@ -1315,7 +1319,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
 
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
-        grid-template-columns: 44px minmax(180px, 1.8fr) minmax(120px, 1fr) minmax(70px, 0.55fr) minmax(105px, 0.7fr) 108px 52px !important;
+        grid-template-columns: 44px minmax(180px, 1.8fr) minmax(110px, 1fr) minmax(70px, 0.55fr) minmax(90px, 0.6fr) 112px 52px !important;
       }
       body.hide-track-numbers:not(.track-selection-mode) .sp-tracks-table-head .sp-th-title { grid-column: 2 !important; }
       body.hide-track-numbers:not(.track-selection-mode) .sp-tracks-table-head .sp-th-album { grid-column: 3 !important; }
@@ -16920,37 +16924,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="track-row-artist-wrap">${explicitTag}${getTrackSourceBadgeHtml(track)}${showArtist ? `<span class="track-row-artist" title="view artist profile">${escapeHtml(track.artist || 'unknown artist')}</span>` : ''}</div>
       </div>
       ${tableColsHtml}
-      <span class="track-row-duration">${formatDuration(track.duration)}</span>
       <div class="track-row-actions">
-      <button class="btn-icon-pill riff-share-action-btn btn-row-share" title="Copy share link" aria-label="Copy share link">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"></polyline><path d="M4 20v-7a4 4 0 0 1 4-4h12"></path></svg>
-      </button>
-      <button class="btn-icon-pill btn-row-fav btn-fav btn-fav-track" title="favorite">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-      </button>
-      <button class="btn-icon-pill btn-row-art" title="Customize cover & banner">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-      </button>
-      <button class="btn-icon-pill btn-row-add-playlist" title="add to playlist">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-      </button>
-      ${(context === 'local' || track.platform === 'local') ? `
-      <button class="btn-icon-pill btn-row-remove-local btn-remove-local delete-btn" title="Remove from library">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-      </button>` : `
-      <button class="btn-icon-pill btn-row-more" title="download & options">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle><circle cx="5" cy="12" r="2"></circle></svg>
-      </button>`}
-      ${context === 'playlist' ? `
-        <button class="btn-icon-pill btn-row-remove-playlist delete-btn btn-delete btn-remove" title="remove from playlist">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <button class="btn-icon-pill btn-row-fav btn-fav btn-fav-track" title="Favorite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+        </button>
+        <button class="btn-icon-pill btn-row-add-playlist" title="Add to playlist">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        ${(context === 'local' || track.platform === 'local') ? `
+        <button class="btn-icon-pill btn-row-remove-local btn-remove-local delete-btn" title="Remove from library">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+        </button>` : `
+        <button class="btn-icon-pill btn-row-more" title="More options">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle><circle cx="5" cy="12" r="2"></circle></svg>
+        </button>`}
+        ${context === 'queue' ? `
+        <button class="btn-icon-pill btn-remove-from-queue delete-btn" title="Remove from queue">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>` : ''}
-      ${context === 'queue' ? `
-        <button class="btn-icon-pill btn-remove-from-queue delete-btn" title="Remove from queue" aria-label="Remove from queue">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>` : ''}
-        </div>
-        `;
+      </div>
+      <span class="track-row-duration">${formatDuration(track.duration)}</span>
+      `;
 
         const artistEl = row.querySelector('.track-row-artist');
         if (artistEl) renderClickableArtists(artistEl, track.artist, track);
@@ -17870,13 +17864,23 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
 
     // Hero image & Banner Carousel
-    const banners = Array.isArray(artistData.banners) && artistData.banners.length > 0
+    const rawBanners = Array.isArray(artistData.banners) && artistData.banners.length > 0
       ? artistData.banners
       : [artistData.banner || artistData.avatar].filter(Boolean);
+    const banners = [];
+    const seenNorm = new Set();
+    for (const u of rawBanners) {
+      const s = String(u || '').trim();
+      if (!s) continue;
+      const key = s.split('?')[0].toLowerCase();
+      if (seenNorm.has(key)) continue;
+      seenNorm.add(key);
+      banners.push(s);
+    }
     const avatar = artistData.avatar || '';
 
     if (hero) {
-      hero.querySelectorAll('.artist-banner-carousel, .artist-banner-dots, .artist-banner-nav').forEach(n => n.remove());
+      hero.querySelectorAll('.artist-banner-carousel, .artist-banner-controls, .artist-banner-dots, .artist-banner-nav').forEach(n => n.remove());
     }
 
     const updateAccentFromBanner = (bannerUrl) => {
@@ -17907,10 +17911,16 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       const carouselEl = document.createElement('div');
       carouselEl.className = 'artist-banner-carousel';
       carouselEl.innerHTML = `
-        <div class="artist-banner-track">${banners.map(u => `<img class="artist-banner-slide" src="${escapeHtml(u)}" alt="" loading="lazy" />`).join('')}</div>
-        <button type="button" class="artist-banner-nav prev" aria-label="Previous">&lsaquo;</button>
-        <button type="button" class="artist-banner-nav next" aria-label="Next">&rsaquo;</button>
-        <div class="artist-banner-dots">${banners.map((_, i) => `<span class="artist-banner-dot${i === 0 ? ' active' : ''}" data-index="${i}"></span>`).join('')}</div>
+        <div class="artist-banner-track">
+          ${banners.map(u => `<img class="artist-banner-slide" src="${escapeHtml(u)}" alt="" draggable="false" />`).join('')}
+        </div>
+        <div class="artist-banner-controls">
+          <button type="button" class="artist-banner-nav prev" aria-label="Previous photo">&lsaquo;</button>
+          <div class="artist-banner-dots">
+            ${banners.map((_, i) => `<span class="artist-banner-dot ${i === 0 ? 'active' : ''}" data-idx="${i}"></span>`).join('')}
+          </div>
+          <button type="button" class="artist-banner-nav next" aria-label="Next photo">&rsaquo;</button>
+        </div>
       `;
       hero.insertBefore(carouselEl, hero.firstChild);
 
@@ -17936,7 +17946,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       dots.forEach((dot) => {
         dot.addEventListener('click', (e) => {
           e.stopPropagation();
-          const target = parseInt(dot.dataset.index, 10);
+          const target = parseInt(dot.dataset.idx || dot.dataset.index, 10);
           if (!Number.isNaN(target)) goToSlide(target);
         });
       });
@@ -17945,7 +17955,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       let pStartY = 0;
       let isPointerDown = false;
       hero.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.btn-back-artist, .artist-action-buttons, .artist-banner-nav, .artist-banner-dots')) return;
+        if (e.target.closest('.btn-back-artist, .artist-action-buttons, .artist-banner-controls, .artist-banner-nav, .artist-banner-dots')) return;
         isPointerDown = true;
         pStartX = e.clientX;
         pStartY = e.clientY;
@@ -23635,9 +23645,13 @@ function bindCoverHoldZoom(wrapEl) {
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) #artist-tracks-list .track-row,
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) .artist-tracks-table-head {
         display: grid !important;
-        grid-template-columns: 28px 44px minmax(180px, 1.8fr) minmax(110px, 1fr) minmax(90px, 0.7fr) auto 52px !important;
+        grid-template-columns: 28px 44px minmax(180px, 1.8fr) minmax(110px, 1fr) minmax(70px, 0.55fr) minmax(90px, 0.6fr) 112px 52px !important;
         align-items: center !important;
         column-gap: 14px !important;
+      }
+      .track-row > * {
+        grid-row: 1 !important;
+        align-self: center !important;
       }
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) .artist-tracks-table-head .sp-th-num {
         grid-column: 1 !important;
@@ -23647,14 +23661,14 @@ function bindCoverHoldZoom(wrapEl) {
         grid-column: 3 !important;
       }
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) #artist-tracks-list .track-row .track-row-actions {
-        grid-column: 6 !important;
-        order: 6 !important;
+        grid-column: 7 !important;
+        order: 7 !important;
         justify-self: end !important;
       }
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) #artist-tracks-list .track-row .track-row-duration,
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) .artist-tracks-table-head .sp-th-dur {
-        grid-column: 7 !important;
-        order: 7 !important;
+        grid-column: 8 !important;
+        order: 8 !important;
         justify-self: end !important;
         text-align: right !important;
         padding-right: 6px !important;
@@ -23664,7 +23678,7 @@ function bindCoverHoldZoom(wrapEl) {
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) #artist-tracks-list .track-row,
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .artist-tracks-table-head {
         display: grid !important;
-        grid-template-columns: 44px minmax(180px, 1.8fr) minmax(110px, 1fr) minmax(90px, 0.7fr) auto 52px !important;
+        grid-template-columns: 44px minmax(180px, 1.8fr) minmax(110px, 1fr) minmax(70px, 0.55fr) minmax(90px, 0.6fr) 112px 52px !important;
         align-items: center !important;
         column-gap: 14px !important;
       }
@@ -23675,14 +23689,14 @@ function bindCoverHoldZoom(wrapEl) {
         grid-column: 2 !important;
       }
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) #artist-tracks-list .track-row .track-row-actions {
-        grid-column: 5 !important;
-        order: 5 !important;
+        grid-column: 6 !important;
+        order: 6 !important;
         justify-self: end !important;
       }
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) #artist-tracks-list .track-row .track-row-duration,
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .artist-tracks-table-head .sp-th-dur {
-        grid-column: 6 !important;
-        order: 6 !important;
+        grid-column: 7 !important;
+        order: 7 !important;
         justify-self: end !important;
         text-align: right !important;
         padding-right: 6px !important;
