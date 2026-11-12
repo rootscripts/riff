@@ -117,16 +117,7 @@ app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 
 function performAppMemoryTrim() {
   try {
-    if (session && session.defaultSession) {
-      session.defaultSession.clearCache().catch(() => {});
-    }
     if (global.gc) global.gc();
-    const allWins = BrowserWindow.getAllWindows();
-    for (const win of allWins) {
-      if (win && !win.isDestroyed() && win.webContents) {
-        win.webContents.executeJavaScript('if (typeof window.gc === "function") window.gc(); if (window.electronAPI && window.electronAPI.clearWebFrameCache) window.electronAPI.clearWebFrameCache();').catch(() => {});
-      }
-    }
   } catch (_) {}
 }
 
@@ -1784,25 +1775,16 @@ function runGUI() {
           if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG);
         } catch (_) {}
 
-        if (!force) {
-          const imported = await exportYoutubeCookiesToDisk(false).catch(() => false);
-          if (imported && hasValidYtCookiesFile()) {
-            const user = await fetchYoutubeUserProfile().catch(() => null);
-            safeSend(mainWindow, 'youtube-playback-auth', { success: true, loggedIn: true, user });
-            return { success: true, loggedIn: true, user };
-          }
-        }
-
-        const loginUrl = 'https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fmusic.youtube.com%2F';
-        await shell.openExternal(loginUrl);
-
-        const immediateImport = await exportYoutubeCookiesToDisk(true).catch(() => false);
-        if (immediateImport && hasValidYtCookiesFile()) {
+        const alreadyImported = await exportYoutubeCookiesToDisk(true).catch(() => false);
+        if (alreadyImported && hasValidYtCookiesFile()) {
           const user = await fetchYoutubeUserProfile().catch(() => null);
           const res = { success: true, loggedIn: true, user };
           safeSend(mainWindow, 'youtube-playback-auth', res);
           return res;
         }
+
+        const loginUrl = 'https://accounts.google.com/AccountChooser?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F';
+        await shell.openExternal(loginUrl);
 
         if (externalYtLoginPollTimer) {
           clearInterval(externalYtLoginPollTimer);
@@ -1825,7 +1807,7 @@ function runGUI() {
                 return;
               }
             } catch (_) {}
-            if (attempts >= 40) {
+            if (attempts >= 60) {
               clearInterval(externalYtLoginPollTimer);
               externalYtLoginPollTimer = null;
               const result = {
@@ -1836,7 +1818,7 @@ function runGUI() {
               safeSend(mainWindow, 'youtube-playback-auth', result);
               resolve(result);
             }
-          }, 3000);
+          }, 2000);
         });
       }
 
@@ -1917,6 +1899,90 @@ function runGUI() {
         return specs;
       }
 
+      function findFirefoxSqliteFiles() {
+        const home = os.homedir();
+        const roots = [
+          path.join(home, '.mozilla', 'firefox'),
+          path.join(home, '.var/app/org.mozilla.firefox/.mozilla/firefox'),
+          path.join(home, 'snap/firefox/common/.mozilla/firefox'),
+          path.join(home, '.zen'),
+          path.join(home, '.config', 'zen'),
+          path.join(home, '.var/app/app.zen_browser.zen/.zen'),
+          path.join(home, '.librewolf'),
+          path.join(home, '.floorp')
+        ];
+        if (process.platform === 'win32' && process.env.APPDATA) {
+          roots.push(path.join(process.env.APPDATA, 'Mozilla', 'Firefox', 'Profiles'));
+          roots.push(path.join(process.env.APPDATA, 'Zen', 'Profiles'));
+        } else if (process.platform === 'darwin') {
+          roots.push(path.join(home, 'Library', 'Application Support', 'Firefox', 'Profiles'));
+          roots.push(path.join(home, 'Library', 'Application Support', 'zen', 'Profiles'));
+        }
+        const dbFiles = [];
+        const walkDir = (dir, depth = 0) => {
+          if (depth > 3 || !fs.existsSync(dir)) return;
+          try {
+            const entries = fs.readdirSync(dir, { withFileTypes: true });
+            for (const ent of entries) {
+              const full = path.join(dir, ent.name);
+              if (ent.isFile() && ent.name === 'cookies.sqlite') {
+                try {
+                  const st = fs.statSync(full);
+                  dbFiles.push({ path: full, mtime: st.mtimeMs });
+                } catch (_) {}
+              } else if (ent.isDirectory()) {
+                walkDir(full, depth + 1);
+              }
+            }
+          } catch (_) {}
+        };
+        for (const r of roots) walkDir(r, 0);
+        dbFiles.sort((a, b) => b.mtime - a.mtime);
+        return dbFiles.map(d => d.path);
+      }
+
+      async function tryExtractFirefoxCookiesSqlite(destCookieFile) {
+        const dbs = findFirefoxSqliteFiles();
+        for (const dbPath of dbs) {
+          const tmpDir = path.join(DATA_DIR, `.ff-sql-${process.pid}-${Date.now()}`);
+          try {
+            fs.mkdirSync(tmpDir, { recursive: true });
+            const tmpDb = path.join(tmpDir, 'cookies.sqlite');
+            fs.copyFileSync(dbPath, tmpDb);
+            if (fs.existsSync(dbPath + '-wal')) fs.copyFileSync(dbPath + '-wal', tmpDb + '-wal');
+            if (fs.existsSync(dbPath + '-shm')) fs.copyFileSync(dbPath + '-shm', tmpDb + '-shm');
+
+            const pyScript = [
+              'import sqlite3, sys',
+              'conn = sqlite3.connect(sys.argv[1])',
+              'cur = conn.cursor()',
+              'cur.execute("SELECT host, path, isSecure, expiry, name, value, isHttpOnly FROM moz_cookies WHERE host LIKE \'%youtube.com\' OR host LIKE \'%.google.com\' OR host = \'google.com\'")',
+              'print("# Netscape HTTP Cookie File")',
+              'for h, p, sec, exp, n, v, ho in cur.fetchall():',
+              '    sub = "TRUE" if str(h).startswith(".") else "FALSE"',
+              '    dom = ("#HttpOnly_" + str(h)) if ho else str(h)',
+              '    s = "TRUE" if sec else "FALSE"',
+              '    print(f"{dom}\\t{sub}\\t{p or \'/\'}\\t{s}\\t{int(exp or 0)}\\t{n}\\t{v}")'
+            ].join('\n');
+
+            const out = await new Promise((resolve) => {
+              execFile('python3', ['-c', pyScript, tmpDb], { timeout: 5000, windowsHide: true }, (err, stdout) => {
+                resolve(!err && stdout ? stdout : '');
+              });
+            });
+
+            if (out && cookieJarHasYtLogin(out)) {
+              fs.writeFileSync(destCookieFile, out, { encoding: 'utf8', mode: 0o600 });
+              return true;
+            }
+          } catch (_) {
+          } finally {
+            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+          }
+        }
+        return false;
+      }
+
       let exportCookiesPromise = null;
       function exportYoutubeCookiesToDisk(forceRefresh = false) {
         if (exportCookiesPromise) return exportCookiesPromise;
@@ -1927,18 +1993,11 @@ function runGUI() {
             return true;
           }
 
-          const tmpTestCookie = '/tmp/test-yt-cookies.txt';
-          try {
-            if (fs.existsSync(tmpTestCookie)) {
-              const tmpTxt = fs.readFileSync(tmpTestCookie, 'utf8');
-              if (cookieJarHasYtLogin(tmpTxt)) {
-                fs.writeFileSync(YT_COOKIES_FILE, tmpTxt, 'utf8');
-                await importYoutubeCookiesToSession();
-                try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
-                return true;
-              }
-            }
-          } catch (_) {}
+          if (await tryExtractFirefoxCookiesSqlite(YT_COOKIES_FILE)) {
+            await importYoutubeCookiesToSession();
+            try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
+            return true;
+          }
 
           const ytdlpBin = resolveBinary('yt-dlp');
           if (!ytdlpBin) return false;
@@ -1953,10 +2012,11 @@ function runGUI() {
                   '--no-config',
                   '--cookies-from-browser', spec,
                   '--cookies', tmpJar,
-                  '--skip-download',
+                  '--flat-playlist',
+                  '--playlist-items', '1',
                   '--no-warnings',
-                  'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-                ], { timeout: 15000, windowsHide: true }, () => resolve());
+                  'https://www.youtube.com/feed/subscriptions'
+                ], { timeout: 8000, windowsHide: true }, () => resolve());
               });
               if (hasValidYtCookiesFile(tmpJar)) {
                 fs.copyFileSync(tmpJar, YT_COOKIES_FILE);

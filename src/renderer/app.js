@@ -3365,6 +3365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) return;
     activeCoverBgUrl = url;
     document.body.classList.add('cover-bg-on');
 
@@ -6058,9 +6059,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const triggerRendererMemoryTrim = () => {
     try {
-      if (window.electronAPI && typeof window.electronAPI.clearWebFrameCache === 'function') {
-        window.electronAPI.clearWebFrameCache();
-      }
       if (typeof window.gc === 'function') {
         window.gc();
       }
@@ -6292,17 +6290,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (thumb) {
       if (artWrap) artWrap.classList.add('has-artwork');
       if (el.playbarArtwork) {
-        el.playbarArtwork.onload = () => {
-          if (state.currentTrack && 'mediaSession' in navigator && navigator.mediaSession.metadata) {
-            const curThumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || '';
-            const art = getMediaArtwork(curThumb);
-            if (art.length > 0) {
-              navigator.mediaSession.metadata.artwork = art;
+        if (el.playbarArtwork.dataset.loadedThumb !== thumb) {
+          el.playbarArtwork.dataset.loadedThumb = thumb;
+          el.playbarArtwork.onload = () => {
+            if (state.currentTrack && 'mediaSession' in navigator && navigator.mediaSession.metadata) {
+              const curThumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || '';
+              const art = getMediaArtwork(curThumb);
+              if (art.length > 0) {
+                navigator.mediaSession.metadata.artwork = art;
+              }
             }
-          }
-        };
-        el.playbarArtwork.src = thumb;
-        if (typeof m3cSetImage === 'function') m3cSetImage(thumb);
+          };
+          el.playbarArtwork.src = thumb;
+          if (typeof m3cSetImage === 'function') m3cSetImage(thumb);
+        }
         el.playbarArtwork.style.display = 'block';
         el.playbarArtwork.onerror = () => {
           if (state.currentTrack && getTrackArt(state.currentTrack).cover) {
@@ -6323,7 +6324,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (el.artworkFallback) el.artworkFallback.style.display = 'none';
       if (el.rightPanelCover) {
-        el.rightPanelCover.src = thumb;
+        if (el.rightPanelCover.dataset.loadedThumb !== thumb) {
+          el.rightPanelCover.dataset.loadedThumb = thumb;
+          el.rightPanelCover.src = thumb;
+        }
         el.rightPanelCover.style.display = 'block';
         el.rightPanelCover.onerror = () => {
           if (state.currentTrack && getTrackArt(state.currentTrack).cover) {
@@ -6506,6 +6510,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const vid = banner.querySelector('video.banner-video');
     if (vid) vid.remove();
+
+    if (banner.dataset.currentBannerUrl === mediaToUse && banner.style.opacity === '1') {
+      return;
+    }
+    banner.dataset.currentBannerUrl = mediaToUse;
 
     const img = new Image();
     img.src = mediaToUse;
@@ -16885,8 +16894,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
           }
         });
-        if (updated && state.currentView === 'artist' && typeof refreshArtistTracksView === 'function') {
-          refreshArtistTracksView();
+        if (updated && state.currentView === 'artist') {
+          document.querySelectorAll('#view-artist .track-row').forEach(row => {
+            if (row._trackData) {
+              const cnt = getArtistTrackPlaysCount(row._trackData);
+              if (cnt > 0) {
+                const playsEl = row.querySelector('.track-row-col-plays');
+                if (playsEl) playsEl.textContent = cnt.toLocaleString('en-US');
+              }
+            }
+          });
         }
       })
       .catch(() => {});
