@@ -1385,16 +1385,19 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         mask-image: none !important;
       }
 
-      /* Blurred cover background: TVK-style 4-blob orbiting ambient engine */
+      /* Blurred cover background: hardware-accelerated 25% scale 4-blob orbiting ambient engine */
       #cover-bg {
         position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        transform: none !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 25% !important;
+        height: 25% !important;
+        transform: scale(4) translateZ(0) !important;
+        transform-origin: 0 0 !important;
         z-index: 0 !important;
         pointer-events: none !important;
         overflow: hidden !important;
+        contain: strict !important;
         background: #0a0a0e !important;
       }
       .cover-bg-layer {
@@ -1402,8 +1405,9 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
-        filter: blur(54px) saturate(1.9) contrast(1.12) !important;
-        transform: none !important;
+        filter: blur(14px) saturate(1.9) contrast(1.12) !important;
+        transform: translateZ(0) !important;
+        contain: layout paint !important;
         background: none !important;
       }
       .cover-bg-blob {
@@ -1414,6 +1418,8 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
         border-radius: 50% !important;
         opacity: 0.72 !important;
         will-change: transform;
+        backface-visibility: hidden !important;
+        contain: layout paint !important;
       }
       .cover-bg-blob.b1 {
         width: 78%; height: 78%;
@@ -1442,7 +1448,7 @@ document.body.classList.toggle('home-next-to-search', homeNextToSearch);
       body.app-paused .cover-bg-blob {
         animation-play-state: paused !important;
       }
-      body.cover-bg-on :is(.np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card.connected-editor, .m3-dropdown-menu, .riff-ctx-menu, .right-panel:not(.hidden), #view-settings .settings-view) {
+      body.cover-bg-on :is(.np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card.connected-editor, .m3-dropdown-menu, .riff-ctx-menu, #view-settings .settings-view) {
         backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
       }

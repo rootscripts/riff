@@ -285,6 +285,46 @@ try {
   trackMetadataIndex = {};
 }
 
+function getMetaCacheId(artist, title) {
+  const key = getTrackNormalizedKey(artist, title);
+  if (!key || key === '::') return '';
+  return 'trk_' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 12);
+}
+
+function saveTrackSource(artist, title, sourceData) {
+  const key = getTrackNormalizedKey(artist, title);
+  if (!key || key === '::' || !sourceData) return;
+  if (!trackMetadataIndex.__sources || typeof trackMetadataIndex.__sources !== 'object') {
+    trackMetadataIndex.__sources = {};
+  }
+  trackMetadataIndex.__sources[key] = {
+    ...(trackMetadataIndex.__sources[key] || {}),
+    ...sourceData,
+    updatedAt: Date.now()
+  };
+  try {
+    fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8');
+  } catch (_) {}
+}
+
+function getSavedTrackSource(artist, title) {
+  const key = getTrackNormalizedKey(artist, title);
+  if (!key || key === '::') return null;
+  if (!trackMetadataIndex.__sources || typeof trackMetadataIndex.__sources !== 'object') return null;
+  return trackMetadataIndex.__sources[key] || null;
+}
+
+function deleteSavedTrackSource(artist, title) {
+  const key = getTrackNormalizedKey(artist, title);
+  if (!key || key === '::') return;
+  if (trackMetadataIndex.__sources && trackMetadataIndex.__sources[key]) {
+    delete trackMetadataIndex.__sources[key];
+    try {
+      fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8');
+    } catch (_) {}
+  }
+}
+
 function saveTrackMetadata(cleanId, meta) {
   if (!cleanId) return;
   trackMetadataIndex[cleanId] = {
@@ -427,17 +467,36 @@ function findCachedFileByMeta(title, artist) {
     trackMetadataIndex = {};
   }
   if (!title) return null;
+  const extensions = ['.opus', '.webm', '.m4a', '.mp3'];
+  const metaCacheId = getMetaCacheId(artist, title);
+  if (metaCacheId) {
+    for (const ext of extensions) {
+      const fp = path.join(CACHE_DIR, `${metaCacheId}${ext}`);
+      try {
+        if (fs.existsSync(fp) && fs.statSync(fp).size > 60000) return fp;
+      } catch (_) {}
+    }
+  }
+  const savedSrc = getSavedTrackSource(artist, title);
+  if (savedSrc && savedSrc.resolvedId) {
+    const cleanSaved = cleanTrackId(savedSrc.resolvedId);
+    for (const ext of extensions) {
+      const fp = path.join(CACHE_DIR, `${cleanSaved}${ext}`);
+      try {
+        if (fs.existsSync(fp) && fs.statSync(fp).size > 60000) return fp;
+      } catch (_) {}
+    }
+  }
   const targetTitle = title.toLowerCase().trim();
   const targetArtist = (artist || '').toLowerCase().trim();
   const targetKey = getTrackNormalizedKey(artist, title);
   for (const [cid, meta] of Object.entries(trackMetadataIndex)) {
-    if (!meta) continue;
+    if (cid === '__sources' || !meta) continue;
     const metaTitle = (meta.title || '').toLowerCase().trim();
     const metaArtist = (meta.artist || '').toLowerCase().trim();
     const directMatch = metaTitle === targetTitle && (!artist || !meta.artist || metaArtist === targetArtist || metaArtist.includes(targetArtist));
     const keyMatch = Boolean(targetKey && getTrackNormalizedKey(meta.artist, meta.title) === targetKey);
     if (directMatch || keyMatch) {
-      const extensions = ['.opus', '.webm', '.m4a', '.mp3'];
       for (const ext of extensions) {
         const fp = path.join(CACHE_DIR, `${cid}${ext}`);
         if (fs.existsSync(fp)) return fp;
@@ -2419,7 +2478,8 @@ async function cacheThumbnailToDisk(cleanId, thumbnailUrl) {
 }
 
 async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondaryCleanId, platform, meta = {}) {
-  const ids = Array.from(new Set([cleanTrackId(primaryCleanId), cleanTrackId(secondaryCleanId)].filter(Boolean)));
+  const metaCacheId = getMetaCacheId(meta.artist, meta.title);
+  const ids = Array.from(new Set([cleanTrackId(primaryCleanId), cleanTrackId(secondaryCleanId), metaCacheId].filter(Boolean)));
   if (!ids.length || !rawStreamUrl || rawStreamUrl.includes('.m3u8')) return;
   const mainId = ids[0];
   if (downloadingSet.has(mainId) || await findCachedFile(mainId)) return;
@@ -2534,15 +2594,25 @@ async function downloadTrackToDisk(trackUrl, trackId, platform, meta = {}) {
               const ext = path.extname(tempFile);
               const outputPath = path.join(CACHE_DIR, `${cleanId}${ext}`);
               await fs.promises.rename(tempFile, outputPath);
-              saveTrackMetadata(cleanId, {
-                id: trackId,
-                title: meta.title || '',
-                artist: meta.artist || '',
-                duration: meta.duration || 0,
-                thumbnail: meta.thumbnail || '',
-                platform: platform || 'youtube',
-                fileSize: stat.size
-              });
+              const metaCacheId = getMetaCacheId(meta.artist, meta.title);
+              const allIds = Array.from(new Set([cleanId, metaCacheId].filter(Boolean)));
+              for (const aliasId of allIds) {
+                if (aliasId !== cleanId) {
+                  const aliasPath = path.join(CACHE_DIR, `${aliasId}${ext}`);
+                  if (!fs.existsSync(aliasPath)) {
+                    try { await fs.promises.copyFile(outputPath, aliasPath); } catch (_) {}
+                  }
+                }
+                saveTrackMetadata(aliasId, {
+                  id: trackId,
+                  title: meta.title || '',
+                  artist: meta.artist || '',
+                  duration: meta.duration || 0,
+                  thumbnail: meta.thumbnail || '',
+                  platform: platform || 'youtube',
+                  fileSize: stat.size
+                });
+              }
             } else {
               try { await fs.promises.unlink(tempFile); } catch (e) {}
             }
@@ -3807,18 +3877,30 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         sourceMeta: sourceMetaObj || null
       };
       if (resolvedId) data.resolvedId = resolvedId;
+      if (artist && title) {
+        saveTrackSource(artist, title, {
+          resolvedId: finalId || '',
+          url: sourceMetaObj?.url || (finalId && /^[a-zA-Z0-9_-]{11}$/.test(finalId) ? `https://www.youtube.com/watch?v=${finalId}` : (trackUrl || '')),
+          platform: sourceMetaObj?.platform || platform || 'ytmusic',
+          sourceMeta: sourceMetaObj || data.sourceMeta || null
+        });
+      }
       if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
       if (finalId) streamUrlCache.set(finalId.toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
       if (cleanId) streamUrlCache.set(cleanId.toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
       if (metaStreamKey) streamUrlCache.set(metaStreamKey, { timestamp: Date.now(), data });
       if (!forShare && resolvedStreamUrl) {
+        const dlTargetUrl = (resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(resolvedId))
+          ? ('https://www.youtube.com/watch?v=' + resolvedId)
+          : (sourceMetaObj?.url || trackUrl || '');
+        const metaId = getMetaCacheId(artist, title);
         setTimeout(() => {
           if (!resolvedStreamUrl.includes('.m3u8')) {
-            cacheResolvedStreamToDisk(resolvedStreamUrl, cleanId, resolvedId || cleanId, platform, meta).catch(() => {});
-          } else {
-            downloadTrackToDisk(resolvedId ? ('https://www.youtube.com/watch?v=' + resolvedId) : trackUrl, resolvedId || cleanId, platform, meta).catch(() => {});
+            cacheResolvedStreamToDisk(resolvedStreamUrl, cleanId || metaId, resolvedId || metaId || cleanId, platform, meta).catch(() => {});
+          } else if (dlTargetUrl && dlTargetUrl.startsWith('http')) {
+            downloadTrackToDisk(dlTargetUrl, resolvedId || metaId || cleanId, sourceMetaObj?.platform || platform, meta).catch(() => {});
           }
-        }, 2000);
+        }, 1200);
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(data));
@@ -3903,6 +3985,22 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     };
 
     const failedYtIds = new Set(blockedIds);
+
+    if (!bust && !forceYtDlp && artist && title) {
+      const savedSrc = getSavedTrackSource(artist, title);
+      if (savedSrc) {
+        const savedId = String(savedSrc.resolvedId || '').trim();
+        const savedUrl = String(savedSrc.url || '').trim();
+        if (savedSrc.platform === 'soundcloud' && savedUrl && !failedYtIds.has(savedId) && !failedYtIds.has(savedUrl)) {
+          const scStream = await resolveScCandidateStream(savedUrl, savedId);
+          if (scStream) return sendStreamResponse(scStream, savedId || cleanId, savedSrc.sourceMeta || null);
+        } else if (extractYtIdFromAny(savedId) && !failedYtIds.has(savedId)) {
+          const ytStream = await resolveYtCandidateStream(savedId);
+          if (ytStream) return sendStreamResponse(ytStream, savedId, savedSrc.sourceMeta || null);
+          failedYtIds.add(savedId);
+        }
+      }
+    }
 
     if (platform === 'soundcloud' || isSc) {
       streamUrl = await resolveScCandidateStream(trackUrl, cleanId);
@@ -4267,6 +4365,69 @@ async function fetchMusicBio(artistName, geniusArtistId = null) {
   }
 
   return '';
+}
+
+async function fetchGeniusArtistAlbums(artistName, geniusArtistId = null) {
+  if (!artistName) return [];
+  const clean = (artistName || '').replace(/ - Topic|VEVO|Official|Records/gi, '').trim();
+  if (!clean) return [];
+  const targetNorm = normalizeArtistName(clean);
+  const out = [];
+  const seenTitles = new Set();
+
+  let gId = geniusArtistId;
+  if (!gId) {
+    try {
+      const gArt = await fetchGeniusArtistArt(clean);
+      if (gArt && gArt.id) gId = gArt.id;
+    } catch (_) {}
+  }
+
+  const addGeniusAlbum = (alb) => {
+    if (!alb || !alb.name || !alb.id) return;
+    const albArtist = alb.artist?.name || clean;
+    if (alb.artist?.name && normalizeArtistName(alb.artist.name) !== targetNorm && !normalizeArtistName(alb.artist.name).includes(targetNorm)) {
+      return;
+    }
+    const normTitle = cleanTitleForMatching(alb.name);
+    if (!normTitle || seenTitles.has(normTitle)) return;
+    seenTitles.add(normTitle);
+    const isDef = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
+    const cover = !isDef(alb.cover_art_url) ? alb.cover_art_url : (!isDef(alb.cover_art_thumbnail_url) ? alb.cover_art_thumbnail_url : '');
+    const year = alb.release_date_components?.year ? String(alb.release_date_components.year) : (alb.release_date_for_display ? String(alb.release_date_for_display).slice(-4) : '');
+    out.push({
+      id: `gn_alb_${alb.id}`,
+      title: alb.name,
+      artist: albArtist,
+      cover,
+      year: /^\d{4}$/.test(year) ? year : '',
+      trackCount: 0,
+      recordType: 'album',
+      source: 'genius'
+    });
+  };
+
+  if (gId) {
+    try {
+      const gAlbData = await httpGetJson(`https://genius.com/api/artists/${gId}/albums?per_page=50`, 5000, {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      });
+      const list = gAlbData?.response?.albums || [];
+      for (const a of list) addGeniusAlbum(a);
+    } catch (_) {}
+  }
+
+  try {
+    const searchData = await httpGetJson(`https://genius.com/api/search/album?q=${encodeURIComponent(clean)}`, 5000, {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    });
+    const hits = searchData?.response?.sections?.[0]?.hits || searchData?.response?.hits || [];
+    for (const h of hits) {
+      if (h?.result) addGeniusAlbum(h.result);
+    }
+  } catch (_) {}
+
+  return out;
 }
 
 async function fetchArchivedAlbums(artistName) {
@@ -4810,17 +4971,51 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   }
 
   try {
-    const archivedAlbums = await fetchArchivedAlbums(resolvedName || cleanName);
-    if (archivedAlbums && archivedAlbums.length > 0) {
-      const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
-      for (const arch of archivedAlbums) {
-        const normT = (arch.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
-        if (normT && !existingTitles.has(normT)) {
-          existingTitles.add(normT);
-          albums.push(arch);
-        }
+    const [geniusAlbums, archivedAlbums, lfmTopData] = await Promise.all([
+      fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id).catch(() => []),
+      fetchArchivedAlbums(resolvedName || cleanName).catch(() => []),
+      httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=50`, 4000).catch(() => null)
+    ]);
+
+    const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
+    for (const galb of [...(geniusAlbums || []), ...(archivedAlbums || [])]) {
+      const normT = (galb.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
+      if (normT && !existingTitles.has(normT)) {
+        existingTitles.add(normT);
+        albums.push(galb);
       }
     }
+
+    const lfmPlaysMap = new Map();
+    const lfmTrackList = lfmTopData?.toptracks?.track;
+    const lfmArr = Array.isArray(lfmTrackList) ? lfmTrackList : (lfmTrackList ? [lfmTrackList] : []);
+    for (const lt of lfmArr) {
+      if (lt && lt.name && lt.playcount) {
+        const ct = cleanTitleForMatching(lt.name);
+        const cnt = parseInt(lt.playcount, 10) || 0;
+        if (ct && cnt > 0) lfmPlaysMap.set(ct, Math.max(lfmPlaysMap.get(ct) || 0, cnt));
+      }
+    }
+
+    tracks.forEach((t, idx) => {
+      const ct = cleanTitleForMatching(t.title);
+      const lfmCnt = ct ? (lfmPlaysMap.get(ct) || 0) : 0;
+      const curCnt = Number(t.playCount || t.plays || t.listeners || 0);
+      const best = Math.max(curCnt, lfmCnt);
+      if (best > 0) {
+        t.playCount = best;
+        t.playsText = best.toLocaleString('en-US');
+      } else if (!t.playCount) {
+        t._origOrder = idx;
+      }
+    });
+
+    tracks.sort((a, b) => {
+      const pa = Number(a.playCount || a.plays || a.listeners || 0);
+      const pb = Number(b.playCount || b.plays || b.listeners || 0);
+      if (pb !== pa) return pb - pa;
+      return (a._origOrder ?? 0) - (b._origOrder ?? 0);
+    });
   } catch (_) {}
 
   const lfmPhotos = await fetchLastFmArtistPhotos(resolvedName || cleanName).catch(() => []);
@@ -6625,6 +6820,7 @@ function fetchNetEaseWords(title, artist, targetDuration) {
 const SERVER_TOKEN = crypto.randomBytes(24).toString('hex');
 
 const TOKEN_PROTECTED_ROUTES = new Set([
+  '/api/save-track-source',
   '/api/save-default-settings',
   '/api/state',
   '/api/translate',
@@ -9370,7 +9566,55 @@ async function handleAlbumTracks(req, res, parsedUrl) {
     let album = null;
     let tracks = [];
 
-    if (id && id.startsWith('mb_')) {
+    if (id && id.startsWith('gn_alb_')) {
+      try {
+        const gnAlbumId = id.slice(7);
+        const [albMetaRes, albTracksRes] = await Promise.all([
+          httpGetJson(`https://genius.com/api/albums/${encodeURIComponent(gnAlbumId)}`, 5000, {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          }).catch(() => null),
+          httpGetJson(`https://genius.com/api/albums/${encodeURIComponent(gnAlbumId)}/tracks?per_page=50`, 5000, {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          }).catch(() => null)
+        ]);
+        const gAlb = albMetaRes?.response?.album;
+        const gTracks = albTracksRes?.response?.tracks || [];
+        if (gTracks.length > 0) {
+          const albCover = gAlb?.cover_art_url || gAlb?.cover_art_thumbnail_url || '';
+          const albArtist = gAlb?.artist?.name || artist || '';
+          tracks = gTracks.map((item, idx) => {
+            const s = item?.song || {};
+            const sTitle = s.title || `Track ${idx + 1}`;
+            const sArtist = s.primary_artist?.name || albArtist;
+            const sCover = s.song_art_image_thumbnail_url || albCover || '';
+            return {
+              id: `gn_${s.id || idx}`,
+              no: item.number || (idx + 1),
+              disc: 1,
+              title: sTitle,
+              artist: sArtist,
+              duration: 180,
+              durationMs: 180000,
+              thumbnail: sCover,
+              cover: sCover,
+              platform: 'soundcloud',
+              fromGenius: true,
+              isExplicit: isTextExplicit(sTitle)
+            };
+          });
+          album = {
+            id,
+            title: gAlb?.name || title || '',
+            artist: albArtist,
+            year: gAlb?.release_date_components?.year ? String(gAlb.release_date_components.year) : '',
+            trackCount: tracks.length,
+            cover: albCover
+          };
+        }
+      } catch (_) {}
+    }
+
+    if (id && id.startsWith('mb_') && tracks.length === 0) {
       try {
         const rgId = id.slice(3);
         const rgUrl = `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(rgId)}?inc=releases&fmt=json`;
@@ -10818,26 +11062,50 @@ async function requestHandler(req, res) {
     return res.end(JSON.stringify({ success: true, analysis: meta.analysis || null }));
   }
 
+  if (parsedUrl.pathname === '/api/save-track-source' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { if (body.length < MAX_BODY_BYTES) body += chunk; });
+    req.on('end', () => {
+      const payload = safeJsonParse(body, {});
+      if (payload.artist || payload.title) {
+        saveTrackSource(payload.artist || '', payload.title || '', {
+          resolvedId: payload.resolvedId || '',
+          url: payload.url || '',
+          platform: payload.platform || 'ytmusic',
+          sourceMeta: payload.sourceMeta || null
+        });
+      }
+      try { streamUrlCache.clear(); } catch (_) {}
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true }));
+    });
+    return;
+  }
+
   if (parsedUrl.pathname === '/api/offline-delete' && req.method === 'POST') {
     const trackId = parsedUrl.query.id || '';
     const qTitle = parsedUrl.query.title || '';
     const qArtist = parsedUrl.query.artist || '';
     const cleanId = cleanTrackId(trackId);
-    let audioPath = cleanId ? await findCachedFile(cleanId) : null;
-    if (!audioPath && (qTitle || qArtist)) {
-      audioPath = findCachedFileByMeta(qTitle, qArtist);
+    const metaCacheId = getMetaCacheId(qArtist, qTitle);
+    const idsToDelete = Array.from(new Set([cleanId, metaCacheId].filter(Boolean)));
+    for (const cid of idsToDelete) {
+      const p = await findCachedFile(cid);
+      try { if (p && fs.existsSync(p)) await fs.promises.unlink(p); } catch (_) {}
+      delete trackMetadataIndex[cid];
     }
-    const thumbPath = cleanId ? path.join(THUMBNAILS_DIR, `${cleanId}.jpg`) : null;
-    try { if (audioPath && fs.existsSync(audioPath)) await fs.promises.unlink(audioPath); } catch (e) {}
-    try { if (thumbPath && fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
-    if (cleanId) delete trackMetadataIndex[cleanId];
+    const byMetaPath = (qTitle || qArtist) ? findCachedFileByMeta(qTitle, qArtist) : null;
+    try { if (byMetaPath && fs.existsSync(byMetaPath)) await fs.promises.unlink(byMetaPath); } catch (_) {}
     if (qTitle || qArtist) {
+      deleteSavedTrackSource(qArtist, qTitle);
       for (const [k, v] of Object.entries(trackMetadataIndex)) {
-        if (v && v.title === qTitle && v.artist === qArtist) {
+        if (k !== '__sources' && v && v.title === qTitle && v.artist === qArtist) {
           delete trackMetadataIndex[k];
         }
       }
     }
+    const thumbPath = cleanId ? path.join(THUMBNAILS_DIR, `${cleanId}.jpg`) : null;
+    try { if (thumbPath && fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (_) {}
     try { streamUrlCache.clear(); } catch (_) {}
     try { fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8'); } catch (e) {}
     res.writeHead(200, { 'Content-Type': 'application/json' });

@@ -495,6 +495,10 @@ function runGUI() {
 
     mainWindow.on('show', () => {
       safeSend(mainWindow, 'window-visibility', true);
+      updateWindowsThumbar(!!lastThumbarPlaying);
+    });
+    mainWindow.once('ready-to-show', () => {
+      updateWindowsThumbar(false);
     });
     mainWindow.on('resize', persistWindowState);
     mainWindow.on('move', persistWindowState);
@@ -541,10 +545,129 @@ function runGUI() {
     });
 
     ipcMain.on('open-external', (e, u) => {
-      if (/^https:\/\/(?:accounts\.spotify\.com|(?:www\.)?last\.fm|github\.com)\//i.test(String(u))) {
+      if (/^https:\/\/(?:accounts\.spotify\.com|accounts\.google\.com|music\.youtube\.com|(?:www\.)?youtube\.com|ko-fi\.com|(?:www\.)?last\.fm|github\.com)\//i.test(String(u))) {
         shell.openExternal(String(u));
       }
     });
+
+    const thumbarIconCache = new Map();
+    function createThumbarIcon(type) {
+      if (thumbarIconCache.has(type)) return thumbarIconCache.get(type);
+      const W = 32, H = 32;
+      const raw = Buffer.alloc((W * 4 + 1) * H, 0);
+      const setPx = (x, y, a = 255) => {
+        const ix = Math.round(x), iy = Math.round(y);
+        if (ix < 0 || ix >= W || iy < 0 || iy >= H) return;
+        const off = iy * (W * 4 + 1) + 1 + ix * 4;
+        raw[off] = 255; raw[off + 1] = 255; raw[off + 2] = 255;
+        raw[off + 3] = Math.max(raw[off + 3], Math.min(255, Math.round(a)));
+      };
+      const fillRect = (x0, y0, w, h) => {
+        for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) setPx(x, y, 255);
+      };
+      const fillTri = (x1, y1, x2, y2, x3, y3) => {
+        const minX = Math.floor(Math.min(x1, x2, x3)), maxX = Math.ceil(Math.max(x1, x2, x3));
+        const minY = Math.floor(Math.min(y1, y2, y3)), maxY = Math.ceil(Math.max(y1, y2, y3));
+        const edge = (ax, ay, bx, by, px, py) => (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+        const area = edge(x1, y1, x2, y2, x3, y3);
+        const sign = area < 0 ? -1 : 1;
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            const w0 = edge(x2, y2, x3, y3, x + 0.5, y + 0.5) * sign;
+            const w1 = edge(x3, y3, x1, y1, x + 0.5, y + 0.5) * sign;
+            const w2 = edge(x1, y1, x2, y2, x + 0.5, y + 0.5) * sign;
+            if (w0 >= 0 && w1 >= 0 && w2 >= 0) setPx(x, y, 255);
+          }
+        }
+      };
+
+      if (type === 'play') {
+        fillTri(9, 6, 25, 16, 9, 26);
+      } else if (type === 'pause') {
+        fillRect(8, 6, 5, 20);
+        fillRect(19, 6, 5, 20);
+      } else if (type === 'prev') {
+        fillRect(6, 7, 3, 18);
+        fillTri(24, 7, 10, 16, 24, 25);
+      } else if (type === 'next') {
+        fillTri(8, 7, 22, 16, 8, 25);
+        fillRect(23, 7, 3, 18);
+      } else if (type === 'seek-back') {
+        fillTri(16, 8, 5, 16, 16, 24);
+        fillTri(27, 8, 16, 16, 27, 24);
+      } else if (type === 'seek-forward') {
+        fillTri(5, 8, 16, 16, 5, 24);
+        fillTri(16, 8, 27, 16, 16, 24);
+      }
+
+      const crcTable = (() => {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+      const crc32 = (buf) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+      const chunk = (typeStr, dataBuf) => {
+        const len = Buffer.alloc(4); len.writeUInt32BE(dataBuf.length, 0);
+        const tp = Buffer.from(typeStr, 'ascii');
+        const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(Buffer.concat([tp, dataBuf])), 0);
+        return Buffer.concat([len, tp, dataBuf, crc]);
+      };
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4);
+      ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+      const png = Buffer.concat([
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+        chunk('IHDR', ihdr),
+        chunk('IDAT', zlib.deflateSync(raw)),
+        chunk('IEND', Buffer.alloc(0))
+      ]);
+      const img = nativeImage.createFromBuffer(png);
+      thumbarIconCache.set(type, img);
+      return img;
+    }
+
+    let lastThumbarPlaying = null;
+    function updateWindowsThumbar(isPlaying = false) {
+      if (process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) return;
+      lastThumbarPlaying = !!isPlaying;
+      try {
+        mainWindow.setThumbarButtons([
+          {
+            tooltip: 'Previous',
+            icon: createThumbarIcon('prev'),
+            click: () => safeSend(mainWindow, 'media-control', 'prev')
+          },
+          {
+            tooltip: '-5s',
+            icon: createThumbarIcon('seek-back'),
+            click: () => safeSend(mainWindow, 'media-control', 'seek-back')
+          },
+          {
+            tooltip: isPlaying ? 'Pause' : 'Play',
+            icon: createThumbarIcon(isPlaying ? 'pause' : 'play'),
+            click: () => safeSend(mainWindow, 'media-control', 'play-pause')
+          },
+          {
+            tooltip: '+5s',
+            icon: createThumbarIcon('seek-forward'),
+            click: () => safeSend(mainWindow, 'media-control', 'seek-forward')
+          },
+          {
+            tooltip: 'Next',
+            icon: createThumbarIcon('next'),
+            click: () => safeSend(mainWindow, 'media-control', 'next')
+          }
+        ]);
+      } catch (_) {}
+    }
 
     let mainLogCount = 0;
     let mainLogReset = Date.now();
@@ -603,10 +726,12 @@ function runGUI() {
 
       ipcMain.on('discord-rpc-update', (event, trackInfo) => {
         discordRPC.updatePresence(trackInfo);
+        updateWindowsThumbar(true);
       });
 
       ipcMain.on('discord-rpc-clear', () => {
         discordRPC.clearPresence();
+        updateWindowsThumbar(false);
       });
 
       ipcMain.on('discord-rpc-set-enabled', (event, enabled) => {
@@ -1653,105 +1778,65 @@ function runGUI() {
         ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
         : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+      let externalYtLoginPollTimer = null;
       async function openYoutubeSignInWindow(force = false) {
-        if (!force && !fs.existsSync(YT_LOGOUT_FLAG)) {
-          const imported = await exportYoutubeCookiesToDisk().catch(() => false);
+        try {
+          if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG);
+        } catch (_) {}
+
+        if (!force) {
+          const imported = await exportYoutubeCookiesToDisk(false).catch(() => false);
           if (imported && hasValidYtCookiesFile()) {
             const user = await fetchYoutubeUserProfile().catch(() => null);
             safeSend(mainWindow, 'youtube-playback-auth', { success: true, loggedIn: true, user });
             return { success: true, loggedIn: true, user };
           }
         }
-        try {
-          if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG);
-        } catch (_) {}
 
-        if (youtubePlaybackWindow && !youtubePlaybackWindow.isDestroyed()) {
-          youtubePlaybackWindow.show();
-          youtubePlaybackWindow.focus();
-          return new Promise((resolve) => {
-            youtubePlaybackWindow.once('closed', async () => {
-              const loggedIn = hasValidYtCookiesFile();
-              const user = loggedIn ? await fetchYoutubeUserProfile().catch(() => null) : null;
-              resolve({ success: loggedIn, loggedIn, user });
-            });
-          });
+        const loginUrl = 'https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fmusic.youtube.com%2F';
+        await shell.openExternal(loginUrl);
+
+        const immediateImport = await exportYoutubeCookiesToDisk(true).catch(() => false);
+        if (immediateImport && hasValidYtCookiesFile()) {
+          const user = await fetchYoutubeUserProfile().catch(() => null);
+          const res = { success: true, loggedIn: true, user };
+          safeSend(mainWindow, 'youtube-playback-auth', res);
+          return res;
         }
 
-        const googleSession = session.fromPartition('persist:riff-google');
-        googleSession.setUserAgent(CLEAN_LOGIN_UA);
+        if (externalYtLoginPollTimer) {
+          clearInterval(externalYtLoginPollTimer);
+          externalYtLoginPollTimer = null;
+        }
 
         return new Promise((resolve) => {
-          const loginWindow = new BrowserWindow({
-            width: 960,
-            height: 720,
-            title: 'Sign in to YouTube Music',
-            autoHideMenuBar: true,
-            parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
-            webPreferences: {
-              session: googleSession,
-              nodeIntegration: false,
-              contextIsolation: true,
-              sandbox: true
-            }
-          });
-          youtubePlaybackWindow = loginWindow;
-          loginWindow.webContents.setUserAgent(CLEAN_LOGIN_UA);
-
-          let pollTimer = null;
-          let settled = false;
-          const finishAuth = async () => {
-            if (settled) return;
-            settled = true;
-            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-            const result = await saveYoutubePlaybackCookies().catch(error => ({
-              success: false,
-              loggedIn: false,
-              error: error && error.message ? error.message : 'Could not save the YouTube session.'
-            }));
-            if (result && result.loggedIn) {
-              result.user = await fetchYoutubeUserProfile().catch(() => null);
-            }
-            safeSend(mainWindow, 'youtube-playback-auth', result);
-            resolve(result);
-          };
-
-          pollTimer = setInterval(async () => {
-            if (!loginWindow || loginWindow.isDestroyed()) {
-              clearInterval(pollTimer);
-              return;
-            }
+          let attempts = 0;
+          externalYtLoginPollTimer = setInterval(async () => {
+            attempts++;
             try {
-              const cookies = await googleSession.cookies.get({});
-              const hasAuth = cookies.some(c =>
-                ['SAPISID', '__Secure-3PAPISID', '__Secure-1PAPISID', 'LOGIN_INFO'].includes(c.name) &&
-                String(c.domain || '').includes('youtube.com')
-              );
-              if (hasAuth) {
-                clearInterval(pollTimer);
-                pollTimer = null;
-                await finishAuth();
-                if (!loginWindow.isDestroyed()) loginWindow.close();
+              const ok = await exportYoutubeCookiesToDisk(true).catch(() => false);
+              if (ok && hasValidYtCookiesFile()) {
+                clearInterval(externalYtLoginPollTimer);
+                externalYtLoginPollTimer = null;
+                const user = await fetchYoutubeUserProfile().catch(() => null);
+                const result = { success: true, loggedIn: true, user };
+                safeSend(mainWindow, 'youtube-playback-auth', result);
+                resolve(result);
+                return;
               }
             } catch (_) {}
-          }, 1200);
-
-          loginWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
-            if (isYoutubeAuthUrl(targetUrl)) return { action: 'allow' };
-            shell.openExternal(targetUrl);
-            return { action: 'deny' };
-          });
-
-          loginWindow.once('closed', async () => {
-            if (youtubePlaybackWindow === loginWindow) youtubePlaybackWindow = null;
-            await finishAuth();
-          });
-
-          loginWindow.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fmusic.youtube.com%2F').then(() => {
-            if (!loginWindow.isDestroyed()) loginWindow.show();
-          }).catch(() => {
-            if (!loginWindow.isDestroyed()) loginWindow.loadURL('https://music.youtube.com/').catch(() => {});
-          });
+            if (attempts >= 40) {
+              clearInterval(externalYtLoginPollTimer);
+              externalYtLoginPollTimer = null;
+              const result = {
+                success: false,
+                loggedIn: false,
+                error: 'Sign in to YouTube in your browser, then click Sign in again.'
+              };
+              safeSend(mainWindow, 'youtube-playback-auth', result);
+              resolve(result);
+            }
+          }, 3000);
         });
       }
 
@@ -1833,11 +1918,11 @@ function runGUI() {
       }
 
       let exportCookiesPromise = null;
-      function exportYoutubeCookiesToDisk() {
+      function exportYoutubeCookiesToDisk(forceRefresh = false) {
         if (exportCookiesPromise) return exportCookiesPromise;
         exportCookiesPromise = (async () => {
           fs.mkdirSync(DATA_DIR, { recursive: true });
-          if (hasValidYtCookiesFile()) {
+          if (!forceRefresh && hasValidYtCookiesFile()) {
             await importYoutubeCookiesToSession();
             return true;
           }
