@@ -16576,9 +16576,9 @@ body:not(.perf) #sidebar-library-feed .sb-lib-row:not(.no-sb-anim) {
   animation: riffCascadeSlideIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
   animation-delay: calc(min(var(--i, 0), 18) * 20ms) !important;
 }
-body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list) .track-row {
+body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list) .track-row {
   animation: riffCascadeSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
-  animation-delay: calc(min(var(--row-idx, 0), 18) * 22ms) !important;
+  animation-delay: calc(min(var(--row-idx, 0), 18) * 20ms) !important;
 }
 
 /* 5. Cover-bg GPU optimization: avoid double backdrop-filter over already-blurred #cover-bg on static chrome */

@@ -1764,61 +1764,149 @@ function runGUI() {
       }
 
       const CLEAN_LOGIN_UA = process.platform === 'darwin'
-        ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:135.0) Gecko/20100101 Firefox/135.0'
         : process.platform === 'win32'
-        ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-        : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0'
+        : 'Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0';
 
-      let externalYtLoginPollTimer = null;
+      let googleSessionHeadersHooked = false;
+      function ensureCleanGoogleSession(googleSession) {
+        googleSession.setUserAgent(CLEAN_LOGIN_UA);
+        if (googleSessionHeadersHooked) return;
+        googleSessionHeadersHooked = true;
+        try {
+          googleSession.webRequest.onBeforeSendHeaders((details, callback) => {
+            const headers = details.requestHeaders || {};
+            headers['User-Agent'] = CLEAN_LOGIN_UA;
+            for (const k of Object.keys(headers)) {
+              if (/^sec-ch-ua/i.test(k)) {
+                delete headers[k];
+              }
+            }
+            callback({ requestHeaders: headers });
+          });
+        } catch (_) {}
+      }
+
       async function openYoutubeSignInWindow(force = false) {
+        if (!force && !fs.existsSync(YT_LOGOUT_FLAG)) {
+          const imported = await exportYoutubeCookiesToDisk().catch(() => false);
+          if (imported && hasValidYtCookiesFile()) {
+            const user = await fetchYoutubeUserProfile().catch(() => null);
+            safeSend(mainWindow, 'youtube-playback-auth', { success: true, loggedIn: true, user });
+            return { success: true, loggedIn: true, user };
+          }
+        }
         try {
           if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG);
         } catch (_) {}
 
-        const alreadyImported = await exportYoutubeCookiesToDisk(true).catch(() => false);
-        if (alreadyImported && hasValidYtCookiesFile()) {
-          const user = await fetchYoutubeUserProfile().catch(() => null);
-          const res = { success: true, loggedIn: true, user };
-          safeSend(mainWindow, 'youtube-playback-auth', res);
-          return res;
+        if (youtubePlaybackWindow && !youtubePlaybackWindow.isDestroyed()) {
+          youtubePlaybackWindow.show();
+          youtubePlaybackWindow.focus();
+          return new Promise((resolve) => {
+            youtubePlaybackWindow.once('closed', async () => {
+              const loggedIn = hasValidYtCookiesFile();
+              const user = loggedIn ? await fetchYoutubeUserProfile().catch(() => null) : null;
+              resolve({ success: loggedIn, loggedIn, user });
+            });
+          });
         }
 
-        const loginUrl = 'https://accounts.google.com/AccountChooser?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F';
-        await shell.openExternal(loginUrl);
-
-        if (externalYtLoginPollTimer) {
-          clearInterval(externalYtLoginPollTimer);
-          externalYtLoginPollTimer = null;
-        }
+        const googleSession = session.fromPartition('persist:riff-google');
+        ensureCleanGoogleSession(googleSession);
 
         return new Promise((resolve) => {
-          let attempts = 0;
-          externalYtLoginPollTimer = setInterval(async () => {
-            attempts++;
+          const loginWindow = new BrowserWindow({
+            width: 520,
+            height: 680,
+            title: 'Sign in to YouTube Music',
+            autoHideMenuBar: true,
+            parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+            webPreferences: {
+              session: googleSession,
+              nodeIntegration: false,
+              contextIsolation: true,
+              sandbox: true,
+               preload: undefined
+            }
+          });
+          youtubePlaybackWindow = loginWindow;
+          loginWindow.webContents.setUserAgent(CLEAN_LOGIN_UA);
+
+          const spoofPageEnv = () => {
+            if (!loginWindow || loginWindow.isDestroyed()) return;
+            loginWindow.webContents.executeJavaScript(`
+              try {
+                Object.defineProperty(navigator, 'webdriver', { get: () => false });
+                if ('chrome' in window) { try { delete window.chrome; } catch (_) {} }
+              } catch (_) {}
+            `).catch(() => {});
+          };
+          loginWindow.webContents.on('dom-ready', spoofPageEnv);
+          loginWindow.webContents.on('did-navigate', spoofPageEnv);
+
+          let pollTimer = null;
+          let settled = false;
+          const finishAuth = async () => {
+            if (settled) return;
+            settled = true;
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            const result = await saveYoutubePlaybackCookies().catch(error => ({
+              success: false,
+              loggedIn: false,
+              error: error && error.message ? error.message : 'Could not save the YouTube session.'
+            }));
+            if (result && result.loggedIn) {
+              result.user = await fetchYoutubeUserProfile().catch(() => null);
+            }
+            safeSend(mainWindow, 'youtube-playback-auth', result);
+            resolve(result);
+          };
+
+          pollTimer = setInterval(async () => {
+            if (!loginWindow || loginWindow.isDestroyed()) {
+              clearInterval(pollTimer);
+              return;
+            }
             try {
-              const ok = await exportYoutubeCookiesToDisk(true).catch(() => false);
-              if (ok && hasValidYtCookiesFile()) {
-                clearInterval(externalYtLoginPollTimer);
-                externalYtLoginPollTimer = null;
-                const user = await fetchYoutubeUserProfile().catch(() => null);
-                const result = { success: true, loggedIn: true, user };
-                safeSend(mainWindow, 'youtube-playback-auth', result);
-                resolve(result);
-                return;
+              const curUrl = loginWindow.webContents.getURL() || '';
+              const onYoutube = /^https:\/\/(?:music\.|www\.)?youtube\.com\//i.test(curUrl);
+              const cookies = await googleSession.cookies.get({});
+              const hasAuth = cookies.some(c =>
+                ['SAPISID', '__Secure-3PAPISID', '__Secure-1PAPISID', 'LOGIN_INFO'].includes(c.name) &&
+                String(c.domain || '').includes('youtube.com')
+              );
+              if (hasAuth && onYoutube) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                await finishAuth();
+                if (!loginWindow.isDestroyed()) loginWindow.close();
               }
             } catch (_) {}
-            if (attempts >= 60) {
-              clearInterval(externalYtLoginPollTimer);
-              externalYtLoginPollTimer = null;
-              const result = {
-                success: false,
-                loggedIn: false,
-                error: 'Sign in to YouTube in your browser, then click Sign in again.'
-              };
-              safeSend(mainWindow, 'youtube-playback-auth', result);
-              resolve(result);
+          }, 1000);
+
+          loginWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
+            if (isYoutubeAuthUrl(targetUrl)) {
+              loginWindow.loadURL(targetUrl, { userAgent: CLEAN_LOGIN_UA }).catch(() => {});
+              return { action: 'deny' };
             }
-          }, 2000);
+            shell.openExternal(targetUrl);
+            return { action: 'deny' };
+          });
+
+          loginWindow.once('closed', async () => {
+            if (youtubePlaybackWindow === loginWindow) youtubePlaybackWindow = null;
+            await finishAuth();
+          });
+
+          loginWindow.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fmusic.youtube.com%2F', {
+            userAgent: CLEAN_LOGIN_UA
+          }).then(() => {
+            if (!loginWindow.isDestroyed()) loginWindow.show();
+          }).catch(() => {
+            if (!loginWindow.isDestroyed()) loginWindow.loadURL('https://music.youtube.com/', { userAgent: CLEAN_LOGIN_UA }).catch(() => {});
+          });
         });
       }
 
@@ -1842,192 +1930,14 @@ function runGUI() {
         }
       });
 
-      function getSystemDefaultBrowserSpec() {
-        try {
-          if (process.platform === 'linux') {
-            const raw = execSync('xdg-settings get default-web-browser 2>/dev/null || true', { encoding: 'utf8' }).trim().toLowerCase();
-            if (raw.includes('firefox')) return 'firefox';
-            if (raw.includes('zen')) return 'firefox:' + path.join(os.homedir(), '.zen');
-            if (raw.includes('brave')) return 'brave';
-            if (raw.includes('google-chrome') || raw.includes('chrome')) return 'chrome';
-            if (raw.includes('chromium')) return 'chromium';
-            if (raw.includes('vivaldi')) return 'vivaldi';
-            if (raw.includes('edge')) return 'edge';
-          }
-        } catch (_) {}
-        return 'firefox';
-      }
-
-      function getCandidateBrowserSpecs() {
-        const home = os.homedir();
-        const specs = [getSystemDefaultBrowserSpec()];
-        const addIfDir = (dirPath, spec) => {
-          try {
-            if (fs.existsSync(dirPath) && !specs.includes(spec)) specs.push(spec);
-          } catch (_) {}
-        };
-        if (process.platform === 'linux') {
-          addIfDir(path.join(home, '.config', 'BraveSoftware', 'Brave-Browser'), 'brave');
-          addIfDir(path.join(home, '.mozilla', 'firefox'), 'firefox');
-          addIfDir(path.join(home, '.config', 'google-chrome'), 'chrome');
-          addIfDir(path.join(home, '.config', 'chromium'), 'chromium');
-          addIfDir(path.join(home, '.zen'), 'firefox:' + path.join(home, '.zen'));
-          addIfDir(path.join(home, '.config', 'zen'), 'firefox:' + path.join(home, '.config', 'zen'));
-          addIfDir(path.join(home, '.var/app/app.zen_browser.zen/.zen'), 'firefox:' + path.join(home, '.var/app/app.zen_browser.zen/.zen'));
-          addIfDir(path.join(home, '.librewolf'), 'firefox:' + path.join(home, '.librewolf'));
-          addIfDir(path.join(home, '.floorp'), 'firefox:' + path.join(home, '.floorp'));
-          addIfDir(path.join(home, '.config', 'vivaldi'), 'vivaldi');
-          addIfDir(path.join(home, '.config', 'microsoft-edge'), 'edge');
-        } else if (process.platform === 'win32') {
-          const local = process.env.LOCALAPPDATA || '';
-          const roaming = process.env.APPDATA || '';
-          addIfDir(path.join(roaming, 'Mozilla', 'Firefox'), 'firefox');
-          addIfDir(path.join(local, 'Google', 'Chrome'), 'chrome');
-          addIfDir(path.join(local, 'BraveSoftware', 'Brave-Browser'), 'brave');
-          addIfDir(path.join(local, 'Microsoft', 'Edge'), 'edge');
-          addIfDir(path.join(roaming, 'Zen'), 'firefox:' + path.join(roaming, 'Zen'));
-          addIfDir(path.join(local, 'Vivaldi'), 'vivaldi');
-        } else if (process.platform === 'darwin') {
-          const appSup = path.join(home, 'Library', 'Application Support');
-          addIfDir(path.join(appSup, 'Firefox'), 'firefox');
-          addIfDir(path.join(appSup, 'Google', 'Chrome'), 'chrome');
-          addIfDir(path.join(appSup, 'BraveSoftware', 'Brave-Browser'), 'brave');
-          addIfDir(path.join(appSup, 'zen'), 'firefox:' + path.join(appSup, 'zen'));
-        }
-        if (!specs.includes('firefox')) specs.push('firefox');
-        if (!specs.includes('chrome')) specs.push('chrome');
-        return specs;
-      }
-
-      function findFirefoxSqliteFiles() {
-        const home = os.homedir();
-        const roots = [
-          path.join(home, '.mozilla', 'firefox'),
-          path.join(home, '.var/app/org.mozilla.firefox/.mozilla/firefox'),
-          path.join(home, 'snap/firefox/common/.mozilla/firefox'),
-          path.join(home, '.zen'),
-          path.join(home, '.config', 'zen'),
-          path.join(home, '.var/app/app.zen_browser.zen/.zen'),
-          path.join(home, '.librewolf'),
-          path.join(home, '.floorp')
-        ];
-        if (process.platform === 'win32' && process.env.APPDATA) {
-          roots.push(path.join(process.env.APPDATA, 'Mozilla', 'Firefox', 'Profiles'));
-          roots.push(path.join(process.env.APPDATA, 'Zen', 'Profiles'));
-        } else if (process.platform === 'darwin') {
-          roots.push(path.join(home, 'Library', 'Application Support', 'Firefox', 'Profiles'));
-          roots.push(path.join(home, 'Library', 'Application Support', 'zen', 'Profiles'));
-        }
-        const dbFiles = [];
-        const walkDir = (dir, depth = 0) => {
-          if (depth > 3 || !fs.existsSync(dir)) return;
-          try {
-            const entries = fs.readdirSync(dir, { withFileTypes: true });
-            for (const ent of entries) {
-              const full = path.join(dir, ent.name);
-              if (ent.isFile() && ent.name === 'cookies.sqlite') {
-                try {
-                  const st = fs.statSync(full);
-                  dbFiles.push({ path: full, mtime: st.mtimeMs });
-                } catch (_) {}
-              } else if (ent.isDirectory()) {
-                walkDir(full, depth + 1);
-              }
-            }
-          } catch (_) {}
-        };
-        for (const r of roots) walkDir(r, 0);
-        dbFiles.sort((a, b) => b.mtime - a.mtime);
-        return dbFiles.map(d => d.path);
-      }
-
-      async function tryExtractFirefoxCookiesSqlite(destCookieFile) {
-        const dbs = findFirefoxSqliteFiles();
-        for (const dbPath of dbs) {
-          const tmpDir = path.join(DATA_DIR, `.ff-sql-${process.pid}-${Date.now()}`);
-          try {
-            fs.mkdirSync(tmpDir, { recursive: true });
-            const tmpDb = path.join(tmpDir, 'cookies.sqlite');
-            fs.copyFileSync(dbPath, tmpDb);
-            if (fs.existsSync(dbPath + '-wal')) fs.copyFileSync(dbPath + '-wal', tmpDb + '-wal');
-            if (fs.existsSync(dbPath + '-shm')) fs.copyFileSync(dbPath + '-shm', tmpDb + '-shm');
-
-            const pyScript = [
-              'import sqlite3, sys',
-              'conn = sqlite3.connect(sys.argv[1])',
-              'cur = conn.cursor()',
-              'cur.execute("SELECT host, path, isSecure, expiry, name, value, isHttpOnly FROM moz_cookies WHERE host LIKE \'%youtube.com\' OR host LIKE \'%.google.com\' OR host = \'google.com\'")',
-              'print("# Netscape HTTP Cookie File")',
-              'for h, p, sec, exp, n, v, ho in cur.fetchall():',
-              '    sub = "TRUE" if str(h).startswith(".") else "FALSE"',
-              '    dom = ("#HttpOnly_" + str(h)) if ho else str(h)',
-              '    s = "TRUE" if sec else "FALSE"',
-              '    print(f"{dom}\\t{sub}\\t{p or \'/\'}\\t{s}\\t{int(exp or 0)}\\t{n}\\t{v}")'
-            ].join('\n');
-
-            const out = await new Promise((resolve) => {
-              execFile('python3', ['-c', pyScript, tmpDb], { timeout: 5000, windowsHide: true }, (err, stdout) => {
-                resolve(!err && stdout ? stdout : '');
-              });
-            });
-
-            if (out && cookieJarHasYtLogin(out)) {
-              fs.writeFileSync(destCookieFile, out, { encoding: 'utf8', mode: 0o600 });
-              return true;
-            }
-          } catch (_) {
-          } finally {
-            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
-          }
-        }
-        return false;
-      }
-
       let exportCookiesPromise = null;
-      function exportYoutubeCookiesToDisk(forceRefresh = false) {
+      function exportYoutubeCookiesToDisk() {
         if (exportCookiesPromise) return exportCookiesPromise;
         exportCookiesPromise = (async () => {
           fs.mkdirSync(DATA_DIR, { recursive: true });
-          if (!forceRefresh && hasValidYtCookiesFile()) {
+          if (hasValidYtCookiesFile()) {
             await importYoutubeCookiesToSession();
             return true;
-          }
-
-          if (await tryExtractFirefoxCookiesSqlite(YT_COOKIES_FILE)) {
-            await importYoutubeCookiesToSession();
-            try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
-            return true;
-          }
-
-          const ytdlpBin = resolveBinary('yt-dlp');
-          if (!ytdlpBin) return false;
-
-          const specs = getCandidateBrowserSpecs();
-          for (const spec of specs) {
-            const tmpJar = path.join(DATA_DIR, `.yt-cookies-${process.pid}.tmp`);
-            try { fs.rmSync(tmpJar, { force: true }); } catch (_) {}
-            try {
-              await new Promise((resolve) => {
-                execFile(ytdlpBin, [
-                  '--no-config',
-                  '--cookies-from-browser', spec,
-                  '--cookies', tmpJar,
-                  '--flat-playlist',
-                  '--playlist-items', '1',
-                  '--no-warnings',
-                  'https://www.youtube.com/feed/subscriptions'
-                ], { timeout: 8000, windowsHide: true }, () => resolve());
-              });
-              if (hasValidYtCookiesFile(tmpJar)) {
-                fs.copyFileSync(tmpJar, YT_COOKIES_FILE);
-                await importYoutubeCookiesToSession();
-                try { if (fs.existsSync(YT_LOGOUT_FLAG)) fs.unlinkSync(YT_LOGOUT_FLAG); } catch (_) {}
-                return true;
-              }
-            } catch (_) {
-            } finally {
-              try { fs.rmSync(tmpJar, { force: true }); } catch (_) {}
-            }
           }
           return false;
         })().finally(() => { exportCookiesPromise = null; });
