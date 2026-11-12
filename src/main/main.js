@@ -495,7 +495,7 @@ function runGUI() {
 
     mainWindow.on('show', () => {
       safeSend(mainWindow, 'window-visibility', true);
-      updateWindowsThumbar(!!lastThumbarPlaying);
+      updateWindowsThumbar(lastThumbarPlaying);
     });
     mainWindow.once('ready-to-show', () => {
       updateWindowsThumbar(false);

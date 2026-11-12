@@ -16400,3 +16400,158 @@ body.theme-light, body.light, body[data-theme="light"] {
 #view-settings .settings-nav .settings-account-nav-btn {
   border-radius: 12px !important;
 }
+
+/* === PACK FIXES: ARTIST PAGE, YOUR LIBRARY RADIUS, STAGGER ANIMATIONS, PLAYBAR NO-RIPPLE === */
+
+/* 1. Remove ripple effect on all playbar buttons */
+#playbar .ripple-host,
+.playbar .ripple-host,
+#playbar .ripple,
+.playbar .ripple {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* 2. Artist page: compact section spacing & clean 6-column track row alignment without right-shift or clipped duration */
+.artist-content-section,
+#artist-main-content {
+  gap: 6px !important;
+  padding: 0 0 28px 0 !important;
+}
+.artist-section {
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+.artist-section-header {
+  padding: 8px 28px 4px 28px !important;
+}
+#view-artist .tracks-list {
+  padding: 0 20px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#artist-category-detail .tracks-list {
+  padding: 0 !important;
+}
+#view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-album,
+#view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-date {
+  display: none !important;
+}
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row {
+  display: grid !important;
+  grid-template-columns: 28px 44px minmax(140px, 1fr) minmax(70px, auto) 96px 48px !important;
+  column-gap: 12px !important;
+  align-items: center !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-num { grid-column: 1 !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-thumb-wrap { grid-column: 2 !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-info { grid-column: 3 !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-plays { grid-column: 4 !important; text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-actions { grid-column: 5 !important; justify-self: end !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-duration { grid-column: 6 !important; justify-self: end !important; text-align: right !important; padding-right: 4px !important; }
+
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row {
+  display: grid !important;
+  grid-template-columns: 44px minmax(140px, 1fr) minmax(70px, auto) 96px 48px !important;
+  column-gap: 12px !important;
+  align-items: center !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-thumb-wrap { grid-column: 1 !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-info { grid-column: 2 !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-plays { grid-column: 3 !important; text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-actions { grid-column: 4 !important; justify-self: end !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-duration { grid-column: 5 !important; justify-self: end !important; text-align: right !important; padding-right: 4px !important; }
+
+#artist-search-box {
+  width: 0;
+  max-width: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  margin: 0;
+  box-sizing: border-box;
+  transition: max-width 220ms cubic-bezier(0.2, 0, 0, 1), width 220ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease, padding 220ms ease;
+}
+#artist-search-box.open {
+  width: 220px;
+  max-width: 220px;
+  padding: 8px 14px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 3. Smaller border-radius for playlist covers, elements, and containers in Your Library (left sidebar) */
+body.sidebar-expanded .sidebar-nav #nav-discover {
+  border-radius: 8px !important;
+}
+body.sidebar-expanded .sidebar-nav #nav-discover .nav-home-app-icon {
+  border-radius: 6px !important;
+}
+.sb-import-promo-card {
+  border-radius: 8px !important;
+}
+.sb-lib-autoplay-bar {
+  border-radius: 6px !important;
+}
+.sb-lib-tabs-icons {
+  border-radius: 8px !important;
+}
+.sb-lib-icon-tab {
+  border-radius: 6px !important;
+}
+.sb-create-pill-btn,
+#btn-sb-create-pill,
+.sb-lib-search-wrap.sb-search-open,
+#sb-create-popover {
+  border-radius: 8px !important;
+}
+.sb-bottom-icon-btn,
+.sb-bottom-icon-btn:active,
+.sb-bottom-icon-btn.pressed,
+.sb-bottom-icon-btn.active {
+  border-radius: 8px !important;
+}
+.sb-lib-row,
+.playlist-item {
+  border-radius: 6px !important;
+}
+.sb-lib-cover,
+.sb-lib-cover img,
+.sb-lib-cover .cover-single-img,
+.sb-lib-row .playlist-cover-art,
+.sb-lib-row .playlist-cover-art img,
+.sb-lib-row[data-canonical-id] .sb-lib-cover,
+.sb-lib-row[data-canonical-id] .sb-lib-cover img,
+.sb-lib-row.sb-lib-track .sb-lib-cover,
+.sb-lib-row.sb-lib-track .sb-lib-cover img,
+.playlist-item-thumb,
+.playlist-item .playlist-cover-art,
+.playlist-item-thumb img,
+.playlist-item .playlist-cover-art img {
+  border-radius: 4px !important;
+}
+
+/* 4. Staggered left-to-right slide-in animation for ALL Your Library tabs (playlists, albums, queue) + Liked Songs + Playlist Detail */
+body:not(.perf) #sidebar-library-feed .sb-lib-row:not(.no-sb-anim) {
+  animation: sbQueueSlideFromLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  animation-delay: calc(min(var(--i, 0), 18) * 20ms) !important;
+}
+body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list) .track-row {
+  animation: sbQueueSlideFromLeft 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
+  animation-delay: calc(min(var(--row-idx, 0), 18) * 20ms) !important;
+}
+
+/* 5. Cover-bg GPU optimization: avoid double backdrop-filter over already-blurred #cover-bg on static chrome */
+body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
