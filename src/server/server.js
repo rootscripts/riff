@@ -3498,24 +3498,224 @@ async function fetchYoutubeAccountProfileFromCookies() {
 
 const serverCountryChartCache = new Map();
 
-const COUNTRY_CHART_FALLBACK_QUERIES = {
-  ua: ['Top Hits Ukraine', 'Українські хіти', 'Dorofeeva', 'Klavdia Petrivna', 'Monatik', 'Yaktak', 'Parfeniuk', 'Jerry Heil'],
-  ru: ['Топ хиты', 'Платина', 'Toxi$', 'kizaru', 'OG Buda', 'MAYOT', 'SALUKI', 'Три дня дождя'],
-  kz: ['Top Hits Kazakhstan', 'Ирина Кайратовна', 'Скриптонит', 'Jah Khalib', 'VXV PRiNCE', 'Dose'],
-  by: ['Top Hits Belarus', 'ЛСП', 'Макс Корж', 'Intelligency', 'NKEEEI'],
-  us: ['Billboard Hot 100', 'Kendrick Lamar', 'The Weeknd', 'Billie Eilish', 'Travis Scott', 'Sabrina Carpenter'],
-  gb: ['UK Top 40', 'Central Cee', 'Charli xcx', 'Dua Lipa', 'Fred again..', 'Dave'],
-  de: ['Top Hits Germany', 'Apache 207', 'Bonez MC', 'Ski Aggu', 'Luciano', 'Pashanim'],
-  fr: ['Top Hits France', 'Gazo', 'Ninho', 'Aya Nakamura', 'Jul', 'Stromae'],
-  pl: ['Top Hits Poland', 'Taco Hemingway', 'Sanah', 'Bambi', 'Dawid Podsiadło', 'OKI'],
-  jp: ['J-Pop Top Hits', 'YOASOBI', 'Ado', 'Kenshi Yonezu', 'Mrs. GREEN APPLE', 'Creepy Nuts'],
-  kr: ['K-Pop Top Hits', 'NewJeans', 'aespa', 'LE SSERAFIM', 'Jungkook', 'Stray Kids'],
-  br: ['Top Brasil', 'Anitta', 'Matuê', 'Veigh', 'WIU', 'Ludmilla'],
-  es: ['Top España', 'Quevedo', 'Rosalía', 'Saiko', 'Bad Gyal', 'Rels B'],
-  it: ['Top Italia', 'Geolier', 'Sfera Ebbasta', 'Lazza', 'Mahmood', 'Annalisa'],
-  tr: ['Top Turkey', 'Lvbel C5', 'Semicenk', 'Motive', 'UZI', 'Mabel Matiz'],
-  global: ['Global Top 50', 'The Weeknd', 'Billie Eilish', 'Bruno Mars', 'Lady Gaga', 'Travis Scott']
-};
+async function ytmBrowseRequest(reqBody, timeoutMs = 8000) {
+  const body = JSON.stringify(reqBody);
+  const headers = {
+    'Content-Type': 'application/json',
+    'Origin': 'https://music.youtube.com',
+    'Referer': 'https://music.youtube.com/',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  };
+  if (typeof global.riffSessionFetch === 'function') {
+    try {
+      const r = await global.riffSessionFetch('https://music.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+        method: 'POST',
+        headers,
+        body,
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (r && r.ok) return await r.json();
+    } catch (_) {}
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = https.request({
+        hostname: 'music.youtube.com',
+        path: '/youtubei/v1/browse?prettyPrint=false',
+        method: 'POST',
+        family: 4,
+        agent: keepAliveHttpsAgent,
+        timeout: timeoutMs,
+        headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }
+      }, (res) => {
+        if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); return resolve(null); }
+        let raw = '';
+        res.setEncoding('utf8');
+        res.on('data', c => { raw += c; });
+        res.on('end', () => { try { resolve(JSON.parse(raw)); } catch (_) { resolve(null); } });
+      });
+      req.on('timeout', () => { req.destroy(); resolve(null); });
+      req.on('error', () => resolve(null));
+      req.write(body);
+      req.end();
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+function parseYtmChartItems(json) {
+  const tracks = [];
+  const chartPlaylists = [];
+  const seenVid = new Set();
+  const seenPl = new Set();
+
+  const textOf = (node) => {
+    if (!node) return '';
+    if (typeof node === 'string') return node;
+    if (node.simpleText) return node.simpleText;
+    if (Array.isArray(node.runs)) return node.runs.map(r => (r && r.text) || '').join('');
+    return '';
+  };
+
+  const walk = (node, depth = 0) => {
+    if (!node || typeof node !== 'object' || depth > 25) return;
+    if (node.musicResponsiveListItemRenderer) {
+      const r = node.musicResponsiveListItemRenderer;
+      const cols = r.flexColumns || [];
+      const runsOf = (i) => (cols[i]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs) || [];
+      const overlay = r.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer;
+      const vid = r.playlistItemData?.videoId || overlay?.playNavigationEndpoint?.watchEndpoint?.videoId;
+      if (vid && /^[\w-]{11}$/.test(vid) && !seenVid.has(vid)) {
+        seenVid.add(vid);
+        const title = runsOf(0).map(x => x.text).join('').trim();
+        const segs = [];
+        let cur = [];
+        for (const run of runsOf(1)) {
+          if (run.text === ' • ') { segs.push(cur.join('').trim()); cur = []; }
+          else cur.push(run.text);
+        }
+        segs.push(cur.join('').trim());
+        const clean = segs.filter(s => s && !/^(song|video)$/i.test(s));
+        let duration = 0;
+        let viewsText = '';
+        for (const s of [...clean]) {
+          const d = parseYtmDuration(s);
+          if (d > 0) duration = d;
+          else if (/views|plays|просмотр|перегляд/i.test(s)) {
+            viewsText = s.replace(/\s*(views|plays|просмотров|переглядів).*/i, '').trim();
+          }
+        }
+        const artist = (clean[0] || '').replace(/\s*-\s*Topic$/i, '').trim();
+        const thumbs = r.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
+        let thumb = thumbs.length ? thumbs[thumbs.length - 1].url : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+        thumb = thumb.replace(/=w\d+-h\d+[^&]*$/, '=w544-h544');
+        const isExplicit = Boolean(
+          r.badges && r.badges.some(b => b.musicInlineBadgeRenderer?.icon?.iconType === 'MUSIC_EXPLICIT_BADGE')
+        );
+        if (title) {
+          tracks.push({
+            id: vid,
+            title,
+            artist: artist || 'Unknown Artist',
+            duration: duration || 180,
+            thumbnail: thumb,
+            cover: thumb,
+            url: `https://www.youtube.com/watch?v=${vid}`,
+            platform: 'ytmusic',
+            listenersText: viewsText || '',
+            isExplicit
+          });
+        }
+      }
+    }
+    if (node.musicTwoRowItemRenderer) {
+      const t = node.musicTwoRowItemRenderer;
+      const bId = t.navigationEndpoint?.browseEndpoint?.browseId;
+      const pTitle = textOf(t.title).trim();
+      if (bId && /^(VL|PL|RDCLAK)/.test(bId) && !seenPl.has(bId)) {
+        seenPl.add(bId);
+        chartPlaylists.push({ browseId: bId.startsWith('VL') ? bId : `VL${bId}`, title: pTitle });
+      }
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, depth + 1);
+    } else {
+      for (const k of Object.keys(node)) walk(node[k], depth + 1);
+    }
+  };
+  walk(json, 0);
+  return { tracks, chartPlaylists };
+}
+
+async function fetchYtmCountryChart(country) {
+  const cc = String(country || 'us').toLowerCase();
+  const gl = cc === 'global' ? 'ZZ' : cc.toUpperCase();
+  const body = {
+    context: {
+      client: {
+        clientName: 'WEB_REMIX',
+        clientVersion: YTM_CLIENT_VERSION,
+        hl: 'en',
+        gl: gl === 'ZZ' ? 'US' : gl
+      }
+    },
+    browseId: 'FEmusic_charts',
+    formData: { selectedValues: [gl] }
+  };
+
+  const json = await ytmBrowseRequest(body, 8000);
+  if (!json) return [];
+
+  const parsed = parseYtmChartItems(json);
+  let tracks = parsed.tracks || [];
+
+  if (parsed.chartPlaylists.length > 0) {
+    const preferred = parsed.chartPlaylists.find(p => /top\s*(?:100\s*)?songs|top\s*songs/i.test(p.title))
+      || parsed.chartPlaylists.find(p => /trending/i.test(p.title))
+      || parsed.chartPlaylists[0];
+    if (preferred && preferred.browseId) {
+      const plJson = await ytmBrowseRequest({
+        context: body.context,
+        browseId: preferred.browseId
+      }, 8000);
+      if (plJson) {
+        const plParsed = parseYtmChartItems(plJson);
+        if (plParsed.tracks && plParsed.tracks.length > 0) {
+          tracks = [...plParsed.tracks, ...tracks];
+        }
+      }
+    }
+  }
+
+  return dedupeTrendingTracks(tracks);
+}
+
+async function fetchYandexRussiaChart() {
+  try {
+    let resp = await yandexRequest('/landing3/chart/russia').catch(() => null);
+    if (!resp || !resp.ok) {
+      resp = await yandexRequest('/landing3/chart').catch(() => null);
+    }
+    if (!resp || !resp.ok) return [];
+    const data = await resp.json().catch(() => null);
+    const result = data?.result || {};
+    let items = [];
+    if (Array.isArray(result.chart?.tracks)) {
+      items = result.chart.tracks;
+    } else if (Array.isArray(result.blocks)) {
+      for (const b of result.blocks) {
+        if (Array.isArray(b?.entities)) {
+          items.push(...b.entities);
+        }
+      }
+    }
+    const tracks = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const rawT = it?.track || it?.data?.track || (it?.title ? it : null);
+      if (!rawT) continue;
+      const norm = normalizeYandexTrack(rawT);
+      if (!norm || !norm.title) continue;
+      tracks.push({
+        id: 'ym_' + (rawT.id || i),
+        title: norm.title,
+        artist: norm.artist || 'Unknown artist',
+        album: norm.album || '',
+        duration: norm.duration || 180,
+        thumbnail: norm.cover || norm.thumbnail || '',
+        cover: norm.cover || norm.thumbnail || '',
+        searchQuery: `${norm.artist || ''} - ${norm.title}`.trim(),
+        platform: 'ytmusic',
+        listeners: Math.max(200000, 3400000 - i * 45000),
+        listenersText: formatListeners(Math.max(200000, 3400000 - i * 45000))
+      });
+    }
+    return dedupeTrendingTracks(tracks);
+  } catch (_) {
+    return [];
+  }
+}
 
 async function handleTopChart(req, res) {
   const parsedUrl = url.parse(req.url, true);
@@ -3527,27 +3727,31 @@ async function handleTopChart(req, res) {
   }
 
   let tracks = [];
-  if (country !== 'global') {
-    tracks = await fetchItunesTopSongs(30, country).catch(() => []);
-  }
-  if (!tracks || tracks.length < 6) {
-    const queries = COUNTRY_CHART_FALLBACK_QUERIES[country] || COUNTRY_CHART_FALLBACK_QUERIES.global;
-    const batch = await Promise.all(queries.slice(0, 6).map(q => ytmusicSearch(q, 5).catch(() => [])));
-    const raw = [];
-    for (let i = 0; i < 5; i++) {
-      for (const list of batch) {
-        if (list && list[i]) raw.push(list[i]);
+  if (country === 'ru') {
+    tracks = await fetchYandexRussiaChart().catch(() => []);
+  } else {
+    tracks = await fetchYtmCountryChart(country).catch(() => []);
+    if ((!tracks || tracks.length < 10) && country !== 'global') {
+      const itTracks = await fetchItunesTopSongs(40, country).catch(() => []);
+      if (itTracks && itTracks.length > 0) {
+        tracks = dedupeTrendingTracks([...(tracks || []), ...itTracks]);
       }
     }
-    tracks = dedupeTrendingTracks([...(tracks || []), ...raw]).slice(0, 30);
-  } else {
-    tracks = dedupeTrendingTracks(tracks).slice(0, 30);
+    if (!tracks || tracks.length < 10) {
+      const dzTracks = await fetchDeezerChart(40).catch(() => []);
+      if (dzTracks && dzTracks.length > 0) {
+        tracks = dedupeTrendingTracks([...(tracks || []), ...dzTracks]);
+      }
+    }
   }
 
+  tracks = (tracks || []).slice(0, 50);
   tracks.forEach((track, idx) => {
-    const listeners = getDeterministicListeners(track, idx, tracks.length);
-    track.listeners = listeners;
-    track.listenersText = formatListeners(listeners);
+    if (!track.listenersText) {
+      const listeners = getDeterministicListeners(track, idx, tracks.length);
+      track.listeners = listeners;
+      track.listenersText = formatListeners(listeners);
+    }
     if (!track.cover && track.thumbnail) track.cover = track.thumbnail;
     if (!track.thumbnail && track.cover) track.thumbnail = track.cover;
     if (!track.platform) track.platform = 'ytmusic';

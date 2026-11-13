@@ -22098,6 +22098,7 @@ function updateNavIndicator(animate) {
   }
 
   function goHome() {
+    if (typeof window.closeSpHomeCategory === 'function') window.closeSpHomeCategory();
     restoreDiscoverHomeState(true);
     switchView('discover');
   }
@@ -23462,11 +23463,6 @@ function bindCoverHoldZoom(wrapEl) {
       syncSettingsSlidersToState();
       applyAudioSettings();
       renderPresets();
-      return;
-    }
-    const pill = e.target.closest('#speed-preset-pills .speed-pill-btn, .speed-pill-btn');
-    if (pill && pill.dataset.speedVal) {
-      setUnifiedSpeed(pill.dataset.speedVal);
       return;
     }
     const speedDec = e.target.closest('#btn-speed-dec');
@@ -43196,7 +43192,7 @@ function bindCoverHoldZoom(wrapEl) {
         transition: opacity 150ms ease !important;
       }
 
-      /* Fast, smooth ease-in-out sliding indicator for Settings tabs and Audio Editor speed pills */
+      /* Smooth ease-in-out sliding indicator for Settings tabs, Audio Editor speed pills, and Audio Editor top tabs */
       #settings-nav {
         position: relative !important;
       }
@@ -43209,10 +43205,12 @@ function bindCoverHoldZoom(wrapEl) {
         pointer-events: none !important;
         z-index: 1 !important;
         opacity: 0;
-        transition: transform 170ms cubic-bezier(0.4, 0, 0.2, 1), width 170ms cubic-bezier(0.4, 0, 0.2, 1), height 170ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms ease-in-out !important;
+        will-change: transform, width, height;
+        transition: transform 230ms ease-in-out, width 230ms ease-in-out, height 230ms ease-in-out, opacity 140ms ease-in-out !important;
       }
       .settings-nav-active-pill.no-anim,
-      .speed-pill-sliding-indicator.no-anim {
+      .speed-pill-sliding-indicator.no-anim,
+      .audio-tab-sliding-indicator.no-anim {
         transition: none !important;
       }
       #settings-nav .settings-nav-btn {
@@ -43233,11 +43231,12 @@ function bindCoverHoldZoom(wrapEl) {
         top: 0 !important;
         left: 0 !important;
         border-radius: 10px !important;
-        background: color-mix(in srgb, var(--md-sys-color-on-surface) 20%, transparent) !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent) !important;
         pointer-events: none !important;
         z-index: 0 !important;
         opacity: 0;
-        transition: transform 170ms cubic-bezier(0.4, 0, 0.2, 1), width 170ms cubic-bezier(0.4, 0, 0.2, 1), height 170ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms ease-in-out !important;
+        will-change: transform, width, height;
+        transition: transform 240ms ease-in-out, width 240ms ease-in-out, height 240ms ease-in-out, opacity 140ms ease-in-out !important;
       }
       .hq-presets-chips .speed-pill-sliding-indicator {
         background: var(--md-sys-color-primary) !important;
@@ -43246,15 +43245,79 @@ function bindCoverHoldZoom(wrapEl) {
       .hq-preset-chip {
         position: relative !important;
         z-index: 1 !important;
+        transition: color 180ms ease-in-out !important;
+        transform: none !important;
+      }
+      .speed-pill-btn:active,
+      .speed-pill-btn.pressed,
+      .hq-preset-chip:active,
+      .hq-preset-chip.pressed {
+        transform: none !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+      }
+      #speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn,
+      .speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn {
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+        background-image: none !important;
       }
       #speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn.active,
       .speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn.active {
         background: transparent !important;
+        background-image: none !important;
         color: #ffffff !important;
       }
       .hq-presets-chips:has(.speed-pill-sliding-indicator.ready) .hq-preset-chip.active {
         background: transparent !important;
+        background-image: none !important;
         color: var(--md-sys-color-on-primary, #ffffff) !important;
+      }
+      .audio-menu-card .audio-tabs {
+        position: relative !important;
+      }
+      .audio-tab-sliding-indicator {
+        position: absolute !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        height: 2.5px !important;
+        border-radius: 2px 2px 0 0 !important;
+        background: var(--accent, var(--md-sys-color-primary, #fa2d48)) !important;
+        pointer-events: none !important;
+        opacity: 0;
+        will-change: transform, width;
+        transition: transform 240ms ease-in-out, width 240ms ease-in-out, opacity 140ms ease-in-out !important;
+      }
+      /* Home section clickable headers and full-page category drilldown */
+      .sp-sec-head.sp-sec-clickable {
+        cursor: pointer !important;
+        user-select: none !important;
+      }
+      .sp-sec-head.sp-sec-clickable:hover .artist-section-arrow-btn {
+        color: var(--md-sys-color-on-surface) !important;
+        transform: translateX(4px) !important;
+        opacity: 1 !important;
+      }
+      .sp-sec-head .sp-chart-country-wrap {
+        cursor: default !important;
+      }
+      .sp-category-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 8px 4px 48px 4px;
+        animation: artistPaneSlideIn 220ms ease-in-out both;
+      }
+      .sp-category-detail.hidden {
+        display: none !important;
+      }
+      .sp-cat-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+        gap: 20px;
+        padding: 8px 0;
+      }
+      .sp-cat-cards-grid.hidden,
+      #sp-cat-tracks-list.hidden {
+        display: none !important;
       }
     `;
 
@@ -43368,8 +43431,11 @@ function bindCoverHoldZoom(wrapEl) {
     refreshLikedCoverTint();
     new MutationObserver(refreshLikedCoverTint).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
-    // 3. Sliding indicators for Settings tabs (#settings-nav) and Audio Editor speed pills (#speed-preset-pills)
+    // 3. Sliding indicators for Settings tabs, Audio Editor speed pills, and Audio Editor top tabs
     const positionPillIndicator = (container, ind, activeBtn) => {
+      if (!container || container.offsetParent === null) {
+        return;
+      }
       if (!activeBtn || activeBtn.offsetWidth === 0 || activeBtn.offsetHeight === 0) {
         ind.style.opacity = '0';
         ind.classList.remove('ready');
@@ -43431,32 +43497,60 @@ function bindCoverHoldZoom(wrapEl) {
         const activeBtn = group.querySelector('.speed-pill-btn.active, .hq-preset-chip.active');
         positionPillIndicator(group, ind, activeBtn);
       });
+
+      document.querySelectorAll('.audio-menu-card .audio-tabs').forEach(tabsBar => {
+        let ind = tabsBar.querySelector('.audio-tab-sliding-indicator');
+        if (!ind) {
+          ind = document.createElement('div');
+          ind.className = 'audio-tab-sliding-indicator';
+          tabsBar.appendChild(ind);
+        }
+        const activeTab = tabsBar.querySelector('.audio-tab.active:not(#btn-reset-audio)');
+        if (!activeTab || tabsBar.offsetParent === null) return;
+        const x = activeTab.offsetLeft;
+        const w = activeTab.offsetWidth;
+        if (!ind._wasVisible) {
+          ind.classList.add('no-anim');
+          ind.style.width = `${w}px`;
+          ind.style.transform = `translate3d(${x}px, 0, 0)`;
+          ind.style.opacity = '1';
+          void ind.offsetWidth;
+          ind.classList.remove('no-anim');
+          ind._wasVisible = true;
+        } else {
+          ind.style.width = `${w}px`;
+          ind.style.transform = `translate3d(${x}px, 0, 0)`;
+          ind.style.opacity = '1';
+        }
+      });
     };
 
-    // Capture-phase listeners so stopPropagation() on #btn-open-settings / #btn-sb-settings never blocks indicator sync
+    window.syncSpeedPillsIndicator = syncSlidingIndicators;
+    window.syncSettingsNavIndicator = syncSlidingIndicators;
+
     document.addEventListener('click', () => {
-      syncSlidingIndicators();
       requestAnimationFrame(syncSlidingIndicators);
-      setTimeout(syncSlidingIndicators, 40);
-    }, true);
+    }, false);
     document.addEventListener('input', () => {
       requestAnimationFrame(syncSlidingIndicators);
-    }, true);
+    }, false);
     window.addEventListener('resize', () => requestAnimationFrame(syncSlidingIndicators));
 
     const viewSettingsEl = document.getElementById('view-settings');
     if (viewSettingsEl) {
       new MutationObserver(() => {
-        syncSlidingIndicators();
         requestAnimationFrame(syncSlidingIndicators);
       }).observe(viewSettingsEl, { attributes: true, attributeFilter: ['class'] });
     }
     const audioMenuCardEl = document.querySelector('.audio-menu-card');
     if (audioMenuCardEl) {
       new MutationObserver(() => {
-        syncSlidingIndicators();
-        requestAnimationFrame(syncSlidingIndicators);
-      }).observe(audioMenuCardEl, { attributes: true, attributeFilter: ['class', 'style'] });
+        if (!audioMenuCardEl.classList.contains('connected-editor') && (!el.audioSettingsModal || el.audioSettingsModal.classList.contains('hidden'))) {
+          audioMenuCardEl.querySelectorAll('.speed-pill-sliding-indicator, .audio-tab-sliding-indicator').forEach(i => { i._wasVisible = false; });
+        } else {
+          requestAnimationFrame(syncSlidingIndicators);
+        }
+      }).observe(audioMenuCardEl, { attributes: true, attributeFilter: ['class'] });
     }
 
     // 4. Auto-compact sidebar when window width shrinks <= 980px
@@ -43513,26 +43607,142 @@ function bindCoverHoldZoom(wrapEl) {
     };
     setTimeout(syncYtAccountBadge, 600);
 
-    // 7. Spotify Home: Section < > arrows, Country Top Chart with dropdown, Trending bottom views count, clean Favorite Artists
+    // 7. Spotify Home: Full-page section drill-down (single `>` arrow like Artist page), real YTM/Yandex Country Top Chart, Trending bottom views count, clean Favorite Artists
     const CHART_COUNTRIES = [
       { code: 'ua', name: 'Ukraine', ru: 'Украина', uk: 'Україна' },
+      { code: 'ru', name: 'Russia', ru: 'Россия', uk: 'Росія' },
       { code: 'us', name: 'United States', ru: 'США', uk: 'США' },
       { code: 'gb', name: 'United Kingdom', ru: 'Великобритания', uk: 'Велика Британія' },
       { code: 'de', name: 'Germany', ru: 'Германия', uk: 'Німеччина' },
       { code: 'fr', name: 'France', ru: 'Франция', uk: 'Франція' },
       { code: 'pl', name: 'Poland', ru: 'Польша', uk: 'Польща' },
       { code: 'kz', name: 'Kazakhstan', ru: 'Казахстан', uk: 'Казахстан' },
-      { code: 'ru', name: 'Russia', ru: 'Россия', uk: 'Росія' },
-      { code: 'by', name: 'Belarus', ru: 'Беларусь', uk: 'Білорусь' },
       { code: 'jp', name: 'Japan', ru: 'Япония', uk: 'Японія' },
       { code: 'kr', name: 'South Korea', ru: 'Южная Корея', uk: 'Південна Корея' },
       { code: 'br', name: 'Brazil', ru: 'Бразилия', uk: 'Бразилія' },
+      { code: 'es', name: 'Spain', ru: 'Испания', uk: 'Іспанія' },
+      { code: 'it', name: 'Italy', ru: 'Италия', uk: 'Італія' },
+      { code: 'tr', name: 'Turkey', ru: 'Турция', uk: 'Туреччина' },
       { code: 'global', name: 'Global', ru: 'Мир', uk: 'Світ' }
     ];
     const getCountryLabel = (code) => {
       const lang = (localStorage.getItem('riff_ui_lang') || 'en').toLowerCase();
       const c = CHART_COUNTRIES.find(x => x.code === code) || CHART_COUNTRIES[0];
       return (lang === 'ru' && c.ru) ? c.ru : ((lang === 'uk' && c.uk) ? c.uk : c.name);
+    };
+
+    let currentTopChartTracks = [];
+    let currentHomeCategoryType = null;
+
+    const closeSpHomeCategory = () => {
+      currentHomeCategoryType = null;
+      const catEl = document.getElementById('sp-category-detail');
+      const spHome = document.getElementById('sp-home');
+      if (catEl) catEl.classList.add('hidden');
+      if (spHome) spHome.classList.remove('hidden');
+    };
+    window.closeSpHomeCategory = closeSpHomeCategory;
+
+    const openSpHomeCategory = (secId) => {
+      const spHome = document.getElementById('sp-home');
+      const discoverHome = document.getElementById('discover-home') || spHome?.parentElement;
+      if (!spHome || !discoverHome) return;
+
+      let catEl = document.getElementById('sp-category-detail');
+      if (!catEl) {
+        catEl = document.createElement('div');
+        catEl.id = 'sp-category-detail';
+        catEl.className = 'sp-category-detail hidden';
+        catEl.innerHTML = `
+          <div class="artist-category-header">
+            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" aria-label="Back">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="artist-category-info">
+              <h2 class="artist-category-title" id="sp-category-title"></h2>
+              <span class="artist-category-sub" id="sp-category-sub"></span>
+            </div>
+          </div>
+          <div class="artist-category-body">
+            <div class="tracks-list" id="sp-cat-tracks-list"></div>
+            <div class="sp-cat-cards-grid hidden" id="sp-cat-cards-grid"></div>
+          </div>
+        `;
+        discoverHome.appendChild(catEl);
+        catEl.querySelector('#btn-back-sp-cat')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeSpHomeCategory();
+        });
+      }
+
+      currentHomeCategoryType = secId;
+      spHome.classList.add('hidden');
+      catEl.classList.remove('hidden');
+
+      const titleEl = catEl.querySelector('#sp-category-title');
+      const subEl = catEl.querySelector('#sp-category-sub');
+      const tracksEl = catEl.querySelector('#sp-cat-tracks-list');
+      const gridEl = catEl.querySelector('#sp-cat-cards-grid');
+
+      if (secId === 'sp-quick-sec') {
+        if (titleEl) titleEl.textContent = t('Jump back in') || 'Recently played';
+        const recent = (state.history || []).filter(Boolean).slice(0, 50);
+        if (subEl) subEl.textContent = `${recent.length} tracks`;
+        if (gridEl) gridEl.classList.add('hidden');
+        if (tracksEl) {
+          tracksEl.classList.remove('hidden');
+          renderTracks(tracksEl, recent, 'history');
+        }
+      } else if (secId === 'sp-trend-sec') {
+        if (titleEl) titleEl.textContent = t('Trending now') || 'Trending now';
+        const region = detectUserMusicRegion();
+        const cached = (window.HomeCache && window.HomeCache.get('home_trending')) || safeJson('riff_trending_cache', null)?.tracks || [];
+        if (subEl) subEl.textContent = `${cached.length} tracks`;
+        if (gridEl) gridEl.classList.add('hidden');
+        if (tracksEl) {
+          tracksEl.classList.remove('hidden');
+          renderTracks(tracksEl, cached, 'search');
+        }
+      } else if (secId === 'sp-chart-sec') {
+        const country = localStorage.getItem('riff_chart_country') || 'ua';
+        if (titleEl) titleEl.textContent = `${t('Top chart') || 'Top chart'} — ${getCountryLabel(country)}`;
+        if (subEl) subEl.textContent = `${currentTopChartTracks.length} tracks`;
+        if (gridEl) gridEl.classList.add('hidden');
+        if (tracksEl) {
+          tracksEl.classList.remove('hidden');
+          renderTracks(tracksEl, currentTopChartTracks, 'search');
+        }
+      } else if (secId === 'sp-made-sec') {
+        if (titleEl) titleEl.textContent = t('For you') || 'For you';
+        if (subEl) subEl.textContent = 'For you & Daily Mixes';
+        if (tracksEl) tracksEl.classList.add('hidden');
+        if (gridEl) {
+          gridEl.classList.remove('hidden');
+          gridEl.innerHTML = '';
+          const srcRow = document.getElementById('sp-made');
+          if (srcRow) {
+            Array.from(srcRow.children).forEach(card => {
+              const clone = card.cloneNode(true);
+              clone.addEventListener('click', () => card.click());
+              gridEl.appendChild(clone);
+            });
+          }
+        }
+      } else if (secId === 'sp-artists-sec') {
+        if (titleEl) titleEl.textContent = t('Favorite artists') || 'Favorite artists';
+        const artists = getFavoriteArtistsList();
+        if (subEl) subEl.textContent = `${artists.length} artists`;
+        if (tracksEl) tracksEl.classList.add('hidden');
+        if (gridEl) {
+          gridEl.classList.remove('hidden');
+          gridEl.innerHTML = '';
+          artists.forEach(a => gridEl.appendChild(buildFavArtistCircleCard(a, false, 0, true)));
+        }
+      }
+
+      const scrollParent = document.querySelector('.main-content');
+      if (scrollParent) scrollParent.scrollTop = 0;
     };
 
     const upgradeSpRowCards = (row) => {
@@ -43561,12 +43771,28 @@ function bindCoverHoldZoom(wrapEl) {
       const country = localStorage.getItem('riff_chart_country') || 'ua';
       const lbl = document.getElementById('sp-chart-country-label');
       if (lbl) lbl.textContent = getCountryLabel(country);
+      const cacheKey = 'home_ytm_chart_' + country;
+      const cached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        currentTopChartTracks = cached;
+        row._lastHomeSig = '';
+        renderTrendingCards(row, cached);
+        upgradeSpRowCards(row);
+        return;
+      }
+      row._lastHomeSig = '';
+      row.innerHTML = '<div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;"><svg class="m3-circular-progress" viewBox="0 0 48 48"><circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle><circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle></svg></div>';
       try {
         const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/top-chart?country=${encodeURIComponent(country)}`).then(r => r.json());
         if (res && res.success && Array.isArray(res.tracks)) {
+          currentTopChartTracks = res.tracks;
+          if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
           row._lastHomeSig = '';
           renderTrendingCards(row, res.tracks);
           upgradeSpRowCards(row);
+          if (currentHomeCategoryType === 'sp-chart-sec') {
+            openSpHomeCategory('sp-chart-sec');
+          }
         }
       } catch (_) {}
     };
@@ -43582,7 +43808,7 @@ function bindCoverHoldZoom(wrapEl) {
         chartSec.id = 'sp-chart-sec';
         const curCode = localStorage.getItem('riff_chart_country') || 'ua';
         chartSec.innerHTML = `
-          <div class="sp-sec-head">
+          <div class="sp-sec-head sp-sec-clickable">
             <h2>
               <svg class="sp-ico" viewBox="0 0 24 24"><path d="M3 17h3v4H3v-4zm6-7h3v11H9V10zm6-6h3v17h-3V4zm6 9h3v8h-3v-8z"/></svg>
               <span data-i18n>${escapeHtml(t('Top chart'))}</span>
@@ -43595,10 +43821,9 @@ function bindCoverHoldZoom(wrapEl) {
                 <div class="m3-dropdown-menu sp-chart-country-menu" id="sp-chart-country-menu"></div>
               </span>
             </h2>
-            <div class="sp-sec-nav-arrows">
-              <button type="button" class="artist-section-arrow-btn sp-row-prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-              <button type="button" class="artist-section-arrow-btn sp-row-next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
-            </div>
+            <button type="button" class="artist-section-arrow-btn sp-sec-open-btn" aria-label="Show all">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
           <div class="sp-row" id="sp-chart"></div>
         `;
@@ -43638,9 +43863,9 @@ function bindCoverHoldZoom(wrapEl) {
       }
 
       spHome.querySelectorAll('.sp-section').forEach(sec => {
-        if (sec.id === 'sp-quick-sec') return;
-        const row = sec.querySelector('.sp-row');
-        if (!row) return;
+        const oldArrows = sec.querySelector('.sp-sec-nav-arrows');
+        if (oldArrows) oldArrows.remove();
+
         let head = sec.querySelector('.sp-sec-head');
         const h2 = sec.querySelector(':scope > h2');
         if (!head && h2) {
@@ -43649,31 +43874,27 @@ function bindCoverHoldZoom(wrapEl) {
           sec.insertBefore(head, h2);
           head.appendChild(h2);
         }
-        if (head && !head.querySelector('.sp-sec-nav-arrows')) {
-          const arrows = document.createElement('div');
-          arrows.className = 'sp-sec-nav-arrows';
-          arrows.innerHTML = `
-            <button type="button" class="artist-section-arrow-btn sp-row-prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <button type="button" class="artist-section-arrow-btn sp-row-next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
-          `;
-          head.appendChild(arrows);
+        if (head && !head.querySelector('.sp-sec-open-btn')) {
+          head.classList.add('sp-sec-clickable');
+          const openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'artist-section-arrow-btn sp-sec-open-btn';
+          openBtn.setAttribute('aria-label', 'Show all');
+          openBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+          head.appendChild(openBtn);
         }
-        const prev = sec.querySelector('.sp-row-prev');
-        const next = sec.querySelector('.sp-row-next');
-        if (prev && !prev._bound) {
-          prev._bound = true;
-          prev.addEventListener('click', () => row.scrollBy({ left: -560, behavior: 'smooth' }));
-        }
-        if (next && !next._bound) {
-          next._bound = true;
-          next.addEventListener('click', () => row.scrollBy({ left: 560, behavior: 'smooth' }));
+        if (head && !head._boundOpenCat) {
+          head._boundOpenCat = true;
+          head.addEventListener('click', (e) => {
+            if (e.target.closest('#sp-chart-country-dropdown') || e.target.closest('#btn-regen-mixes')) return;
+            openSpHomeCategory(sec.id);
+          });
         }
       });
 
       upgradeSpRowCards(document.getElementById('sp-trend'));
       upgradeSpRowCards(document.getElementById('sp-chart'));
 
-      // Clean Favorite Artists cards and ensure real artist photos
       const spArtists = document.getElementById('sp-artists');
       if (spArtists) {
         spArtists.querySelectorAll('.fav-artist-card').forEach(card => {
