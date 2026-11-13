@@ -10239,11 +10239,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const CASCADE_CONFIG = {
     anchorY: 35,
-    delayStep: 28,
-    maxDelay: 200,
-    activeLag: 95,
-    duration: 1.45,
-    bezier: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    delayStep: 35,
+    maxDelay: 180,
+    duration: 1.15,
+    bezier: 'cubic-bezier(0.22, 1, 0.36, 1)',
     blurStep: 1.3,
     maxBlur: 6,
     pastOpacity: 0.12
@@ -10405,24 +10404,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       container.classList.add('no-transition');
     }
 
-    const tvkViscMs = (typeof getTvk === 'function' && getTvk().viscosity) ? Number(getTvk().viscosity) : 1450;
-    const durSec = Math.max(0.5, Math.min(3.0, tvkViscMs / 1000));
-    CASCADE_CONFIG.duration = durSec;
-    const activeLagMs = Math.round(Math.min(160, Math.max(45, tvkViscMs * 0.075)));
-
     for (let i = 0; i < n; i++) {
       const line = lines[i];
       const t = targets[i];
       line._baseY = t.y;
       const finalY = Math.round(t.y + manualLyricsOffset);
-      let delay = 0;
-      if (!isPerf) {
-        if (t.dist === 0) {
-          delay = activeLagMs;
-        } else {
-          delay = Math.min(Math.max(0, (t.dist - 1) * CASCADE_CONFIG.delayStep), CASCADE_CONFIG.maxDelay);
-        }
-      }
+      const delay = isPerf ? 0 : Math.min(t.dist * CASCADE_CONFIG.delayStep, CASCADE_CONFIG.maxDelay);
       const blur = (isPerf || t.dist === 0) ? 0 : Math.min(t.dist * CASCADE_CONFIG.blurStep, CASCADE_CONFIG.maxBlur);
       const opacity = t.dist === 0 ? 1 : (t.past ? CASCADE_CONFIG.pastOpacity : Math.max(0.45 - t.dist * 0.1, 0.08));
 
@@ -10443,11 +10430,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         line._lastDelay = delay;
         line.style.setProperty('--delay', `${delay}ms`);
       }
-      const durStr = `${durSec.toFixed(2)}s`;
-      if (line._lastDur !== durStr) {
-        line._lastDur = durStr;
-        line.style.setProperty('--duration', durStr);
+      if (!line._hasDur) {
+        line.style.setProperty('--duration', `${CASCADE_CONFIG.duration}s`);
         line.style.setProperty('--bezier', CASCADE_CONFIG.bezier);
+        line._hasDur = true;
       }
     }
 
@@ -42997,25 +42983,23 @@ function bindCoverHoldZoom(wrapEl) {
         border-radius: 10px !important;
       }
 
-      /* Subtle opening & cascading animations for Home, Daily Mix / Album, and page elements */
+      /* Fast, smooth ease-in-out opening & cascading animations */
       @keyframes riffViewSubtleIn {
-        from { opacity: 0; translate: 0 6px; }
+        from { opacity: 0; translate: 0 4px; }
         to { opacity: 1; translate: 0 0; }
       }
       @keyframes riffElemCascadeIn {
-        from { opacity: 0; translate: -16px 0; }
+        from { opacity: 0; translate: 0 5px; }
         to { opacity: 1; translate: 0 0; }
       }
       body:not(.perf) .content-view.active,
       body:not(.perf) #view-album.view-cascade-anim {
-        animation: riffViewSubtleIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+        animation: riffViewSubtleIn 150ms ease-in-out both !important;
       }
-      body:not(.perf) #view-discover.active :is(.sp-section, .sp-tile, .sp-card, .fav-artist-card, #spotify-promo, .home-pane-header, .my-wave-carousel-wrapper),
-      body:not(.perf) #view-album.active :is(.album-side, #album-detail-cover, #album-detail-title, #album-detail-artist, #album-detail-count, .album-actions, #album-tracks-list .track-row),
-      body:not(.perf) #view-playlist-detail.active :is(.playlist-cover-wrapper, .playlist-meta, .playlist-actions, .playlist-table-toolbar),
-      body:not(.perf) #view-favorites.active :is(.playlist-cover-wrapper, .playlist-meta, .playlist-actions, .playlist-table-toolbar) {
-        animation: riffElemCascadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-        animation-delay: calc(min(var(--elem-idx, var(--row-idx, 0)), 14) * 18ms) !important;
+      body:not(.perf) #view-discover.active :is(.sp-section, .sp-tile, .sp-card, .fav-artist-card, #spotify-promo),
+      body:not(.perf) #view-album.active :is(.album-side, #album-tracks-list .track-row) {
+        animation: riffElemCascadeIn 160ms ease-in-out both !important;
+        animation-delay: calc(min(var(--elem-idx, var(--row-idx, 0)), 8) * 10ms) !important;
       }
 
       /* Spotify Home Layout: section arrows, Country Top Chart dropdown, bottom views count, clean Favorite Artists */
@@ -43212,7 +43196,7 @@ function bindCoverHoldZoom(wrapEl) {
         transition: opacity 150ms ease !important;
       }
 
-      /* Smooth ease-in-out sliding indicator for Settings tabs and Audio Editor speed pills */
+      /* Fast, smooth ease-in-out sliding indicator for Settings tabs and Audio Editor speed pills */
       #settings-nav {
         position: relative !important;
       }
@@ -43224,13 +43208,18 @@ function bindCoverHoldZoom(wrapEl) {
         background: var(--md-sys-color-primary) !important;
         pointer-events: none !important;
         z-index: 1 !important;
-        transition: transform 260ms ease-in-out, width 260ms ease-in-out, height 260ms ease-in-out, opacity 180ms ease !important;
+        opacity: 0;
+        transition: transform 170ms cubic-bezier(0.4, 0, 0.2, 1), width 170ms cubic-bezier(0.4, 0, 0.2, 1), height 170ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms ease-in-out !important;
+      }
+      .settings-nav-active-pill.no-anim,
+      .speed-pill-sliding-indicator.no-anim {
+        transition: none !important;
       }
       #settings-nav .settings-nav-btn {
         position: relative !important;
         z-index: 2 !important;
       }
-      #settings-nav .settings-nav-btn.active {
+      #settings-nav:has(.settings-nav-active-pill.ready) .settings-nav-btn.active {
         background: transparent !important;
       }
       #speed-preset-pills,
@@ -43244,18 +43233,26 @@ function bindCoverHoldZoom(wrapEl) {
         top: 0 !important;
         left: 0 !important;
         border-radius: 10px !important;
-        background: var(--md-sys-color-primary) !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 20%, transparent) !important;
         pointer-events: none !important;
         z-index: 0 !important;
-        transition: transform 240ms ease-in-out, width 240ms ease-in-out, height 240ms ease-in-out, opacity 160ms ease !important;
+        opacity: 0;
+        transition: transform 170ms cubic-bezier(0.4, 0, 0.2, 1), width 170ms cubic-bezier(0.4, 0, 0.2, 1), height 170ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms ease-in-out !important;
+      }
+      .hq-presets-chips .speed-pill-sliding-indicator {
+        background: var(--md-sys-color-primary) !important;
       }
       .speed-pill-btn,
       .hq-preset-chip {
         position: relative !important;
         z-index: 1 !important;
       }
-      .speed-pill-btn.active,
-      .hq-preset-chip.active {
+      #speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn.active,
+      .speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn.active {
+        background: transparent !important;
+        color: #ffffff !important;
+      }
+      .hq-presets-chips:has(.speed-pill-sliding-indicator.ready) .hq-preset-chip.active {
         background: transparent !important;
         color: var(--md-sys-color-on-primary, #ffffff) !important;
       }
@@ -43372,7 +43369,39 @@ function bindCoverHoldZoom(wrapEl) {
     new MutationObserver(refreshLikedCoverTint).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
     // 3. Sliding indicators for Settings tabs (#settings-nav) and Audio Editor speed pills (#speed-preset-pills)
+    const positionPillIndicator = (container, ind, activeBtn) => {
+      if (!activeBtn || activeBtn.offsetWidth === 0 || activeBtn.offsetHeight === 0) {
+        ind.style.opacity = '0';
+        ind.classList.remove('ready');
+        ind._wasVisible = false;
+        return;
+      }
+      const x = activeBtn.offsetLeft;
+      const y = activeBtn.offsetTop;
+      const w = activeBtn.offsetWidth;
+      const h = activeBtn.offsetHeight;
+      if (!ind._wasVisible) {
+        ind.classList.add('no-anim');
+        ind.style.width = `${w}px`;
+        ind.style.height = `${h}px`;
+        ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        ind.style.opacity = '1';
+        ind.classList.add('ready');
+        void ind.offsetWidth;
+        ind.classList.remove('no-anim');
+        ind._wasVisible = true;
+      } else {
+        ind.style.width = `${w}px`;
+        ind.style.height = `${h}px`;
+        ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        ind.style.opacity = '1';
+        ind.classList.add('ready');
+      }
+    };
+
     const syncSlidingIndicators = () => {
+      const viewSettings = document.getElementById('view-settings');
+      const settingsOpen = viewSettings && viewSettings.classList.contains('active') && viewSettings.classList.contains('modal-open');
       const nav = document.getElementById('settings-nav');
       if (nav) {
         let ind = nav.querySelector('#settings-nav-active-pill');
@@ -43382,16 +43411,16 @@ function bindCoverHoldZoom(wrapEl) {
           ind.className = 'settings-nav-active-pill';
           nav.prepend(ind);
         }
-        const activeBtn = nav.querySelector('.settings-nav-btn.active');
-        if (activeBtn && activeBtn.offsetHeight > 0) {
-          ind.style.opacity = '1';
-          ind.style.width = `${activeBtn.offsetWidth}px`;
-          ind.style.height = `${activeBtn.offsetHeight}px`;
-          ind.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
-        } else {
+        if (!settingsOpen) {
+          ind._wasVisible = false;
           ind.style.opacity = '0';
+          ind.classList.remove('ready');
+        } else {
+          const activeBtn = nav.querySelector('.settings-nav-btn.active');
+          positionPillIndicator(nav, ind, activeBtn);
         }
       }
+
       document.querySelectorAll('#speed-preset-pills, .speed-preset-pills, .hq-presets-chips').forEach(group => {
         let ind = group.querySelector('.speed-pill-sliding-indicator');
         if (!ind) {
@@ -43400,19 +43429,35 @@ function bindCoverHoldZoom(wrapEl) {
           group.prepend(ind);
         }
         const activeBtn = group.querySelector('.speed-pill-btn.active, .hq-preset-chip.active');
-        if (activeBtn && activeBtn.offsetWidth > 0) {
-          ind.style.opacity = '1';
-          ind.style.width = `${activeBtn.offsetWidth}px`;
-          ind.style.height = `${activeBtn.offsetHeight}px`;
-          ind.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
-        } else {
-          ind.style.opacity = '0';
-        }
+        positionPillIndicator(group, ind, activeBtn);
       });
     };
-    document.addEventListener('click', () => requestAnimationFrame(syncSlidingIndicators));
+
+    // Capture-phase listeners so stopPropagation() on #btn-open-settings / #btn-sb-settings never blocks indicator sync
+    document.addEventListener('click', () => {
+      syncSlidingIndicators();
+      requestAnimationFrame(syncSlidingIndicators);
+      setTimeout(syncSlidingIndicators, 40);
+    }, true);
+    document.addEventListener('input', () => {
+      requestAnimationFrame(syncSlidingIndicators);
+    }, true);
     window.addEventListener('resize', () => requestAnimationFrame(syncSlidingIndicators));
-    setTimeout(syncSlidingIndicators, 150);
+
+    const viewSettingsEl = document.getElementById('view-settings');
+    if (viewSettingsEl) {
+      new MutationObserver(() => {
+        syncSlidingIndicators();
+        requestAnimationFrame(syncSlidingIndicators);
+      }).observe(viewSettingsEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    const audioMenuCardEl = document.querySelector('.audio-menu-card');
+    if (audioMenuCardEl) {
+      new MutationObserver(() => {
+        syncSlidingIndicators();
+        requestAnimationFrame(syncSlidingIndicators);
+      }).observe(audioMenuCardEl, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
 
     // 4. Auto-compact sidebar when window width shrinks <= 980px
     let autoCollapsed = false;
@@ -43432,33 +43477,12 @@ function bindCoverHoldZoom(wrapEl) {
     window.addEventListener('resize', checkAutoCompactSidebar);
     checkAutoCompactSidebar();
 
-    // 5. TVK Viscosity Slider in #tvk-panel
-    const tvkPanel = document.getElementById('tvk-panel');
-    if (tvkPanel && !document.getElementById('tvk-viscosity')) {
-      const inner = tvkPanel.querySelector('.tvk-panel-inner') || tvkPanel;
-      const initVisc = Number(localStorage.getItem('riff_tvk_viscosity') || 1450) || 1450;
-      const viscRow = document.createElement('div');
-      viscRow.className = 'tvk-row';
-      viscRow.innerHTML = `
-        <div class="tvk-row-header">
-          <span class="tvk-label" data-i18n>${escapeHtml(t('Viscosity time'))}</span>
-          <span class="tvk-val" id="val-tvk-viscosity">${(initVisc / 1000).toFixed(2)}s</span>
-        </div>
-        <input type="range" class="pill-range" id="tvk-viscosity" min="600" max="2400" step="50" value="${initVisc}">
-      `;
-      inner.appendChild(viscRow);
-      if (typeof enhanceSliders === 'function') enhanceSliders(viscRow);
-      const slVisc = viscRow.querySelector('#tvk-viscosity');
-      const vlVisc = viscRow.querySelector('#val-tvk-viscosity');
-      if (slVisc) {
-        slVisc.addEventListener('input', () => {
-          const v = Number(slVisc.value) || 1450;
-          localStorage.setItem('riff_tvk_viscosity', String(v));
-          if (vlVisc) vlVisc.textContent = `${(v / 1000).toFixed(2)}s`;
-          if (typeof updateRangeProg === 'function') updateRangeProg(slVisc);
-          if (typeof layoutLyricsCascade === 'function') layoutLyricsCascade(state.lastActiveLyricIdx, false);
-        });
-      }
+    // 5. Remove TVK Viscosity Slider if present and clean up storage
+    localStorage.removeItem('riff_tvk_viscosity');
+    const oldViscSlider = document.getElementById('tvk-viscosity');
+    if (oldViscSlider) {
+      const row = oldViscSlider.closest('.tvk-row');
+      if (row) row.remove();
     }
 
     // 6. YouTube / Google Account Avatar & Nickname in Settings
