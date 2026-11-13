@@ -3498,26 +3498,26 @@ async function fetchYoutubeAccountProfileFromCookies() {
 
 const serverCountryChartCache = new Map();
 
-async function ytmBrowseRequest(reqBody, timeoutMs = 8000) {
+function ytmBrowseRequest(reqBody, timeoutMs = 4500) {
   const body = JSON.stringify(reqBody);
   const headers = {
     'Content-Type': 'application/json',
+    'Content-Length': Buffer.byteLength(body),
     'Origin': 'https://music.youtube.com',
     'Referer': 'https://music.youtube.com/',
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
   };
-  if (typeof global.riffSessionFetch === 'function') {
-    try {
-      const r = await global.riffSessionFetch('https://music.youtube.com/youtubei/v1/browse?prettyPrint=false', {
-        method: 'POST',
-        headers,
-        body,
-        signal: AbortSignal.timeout(timeoutMs)
-      });
-      if (r && r.ok) return await r.json();
-    } catch (_) {}
+  if (serverActiveProxy && typeof global.riffSessionFetch === 'function') {
+    return global.riffSessionFetch('https://music.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+      method: 'POST',
+      headers,
+      body,
+      signal: AbortSignal.timeout(timeoutMs)
+    }).then(r => (r && r.ok ? r.json() : null)).catch(() => null);
   }
   return new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => { if (!settled) { settled = true; resolve(v); } };
     try {
       const req = https.request({
         hostname: 'music.youtube.com',
@@ -3526,20 +3526,20 @@ async function ytmBrowseRequest(reqBody, timeoutMs = 8000) {
         family: 4,
         agent: keepAliveHttpsAgent,
         timeout: timeoutMs,
-        headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }
+        headers
       }, (res) => {
-        if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); return resolve(null); }
+        if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); return done(null); }
         let raw = '';
         res.setEncoding('utf8');
         res.on('data', c => { raw += c; });
-        res.on('end', () => { try { resolve(JSON.parse(raw)); } catch (_) { resolve(null); } });
+        res.on('end', () => { try { done(JSON.parse(raw)); } catch (_) { done(null); } });
       });
-      req.on('timeout', () => { req.destroy(); resolve(null); });
-      req.on('error', () => resolve(null));
+      req.setTimeout(timeoutMs, () => { req.destroy(); done(null); });
+      req.on('error', () => done(null));
       req.write(body);
       req.end();
     } catch (_) {
-      resolve(null);
+      done(null);
     }
   });
 }
@@ -3672,22 +3672,19 @@ async function fetchYtmCountryChart(country) {
 }
 
 async function fetchYandexRussiaChart() {
+  const tryEndpoint = (ep) => httpGetJson(YANDEX_API + ep, 4000, YANDEX_HEADERS).catch(() => null);
   try {
-    let resp = await yandexRequest('/landing3/chart/russia').catch(() => null);
-    if (!resp || !resp.ok) {
-      resp = await yandexRequest('/landing3/chart').catch(() => null);
+    let data = await tryEndpoint('/landing3/chart/russia');
+    if (!data || !data.result) {
+      data = await tryEndpoint('/landing3/chart');
     }
-    if (!resp || !resp.ok) return [];
-    const data = await resp.json().catch(() => null);
     const result = data?.result || {};
     let items = [];
     if (Array.isArray(result.chart?.tracks)) {
       items = result.chart.tracks;
     } else if (Array.isArray(result.blocks)) {
       for (const b of result.blocks) {
-        if (Array.isArray(b?.entities)) {
-          items.push(...b.entities);
-        }
+        if (Array.isArray(b?.entities)) items.push(...b.entities);
       }
     }
     const tracks = [];
@@ -3697,6 +3694,7 @@ async function fetchYandexRussiaChart() {
       if (!rawT) continue;
       const norm = normalizeYandexTrack(rawT);
       if (!norm || !norm.title) continue;
+      const est = Math.max(200000, 3400000 - i * 45000);
       tracks.push({
         id: 'ym_' + (rawT.id || i),
         title: norm.title,
@@ -3707,8 +3705,8 @@ async function fetchYandexRussiaChart() {
         cover: norm.cover || norm.thumbnail || '',
         searchQuery: `${norm.artist || ''} - ${norm.title}`.trim(),
         platform: 'ytmusic',
-        listeners: Math.max(200000, 3400000 - i * 45000),
-        listenersText: formatListeners(Math.max(200000, 3400000 - i * 45000))
+        listeners: est,
+        listenersText: formatListeners(est)
       });
     }
     return dedupeTrendingTracks(tracks);
@@ -3726,23 +3724,43 @@ async function handleTopChart(req, res) {
     return res.end(JSON.stringify({ success: true, country, tracks: cached.tracks }));
   }
 
-  let tracks = [];
-  if (country === 'ru') {
-    tracks = await fetchYandexRussiaChart().catch(() => []);
-  } else {
-    tracks = await fetchYtmCountryChart(country).catch(() => []);
-    if ((!tracks || tracks.length < 10) && country !== 'global') {
-      const itTracks = await fetchItunesTopSongs(40, country).catch(() => []);
-      if (itTracks && itTracks.length > 0) {
-        tracks = dedupeTrendingTracks([...(tracks || []), ...itTracks]);
+  const loadJob = async () => {
+    let tracks = [];
+    if (country === 'ru') {
+      tracks = await fetchYandexRussiaChart().catch(() => []);
+      if (!tracks || tracks.length < 6) {
+        const ytmRu = await fetchYtmCountryChart('ru').catch(() => []);
+        if (ytmRu && ytmRu.length > 0) tracks = dedupeTrendingTracks([...(tracks || []), ...ytmRu]);
+      }
+      if (!tracks || tracks.length < 6) {
+        const cisItunes = await fetchItunesTopSongs(40, 'kz').catch(() => []);
+        if (cisItunes && cisItunes.length > 0) tracks = dedupeTrendingTracks([...(tracks || []), ...cisItunes]);
+      }
+    } else {
+      const [ytmTracks, itTracks] = await Promise.all([
+        fetchYtmCountryChart(country).catch(() => []),
+        country !== 'global' ? fetchItunesTopSongs(40, country).catch(() => []) : Promise.resolve([])
+      ]);
+      tracks = (ytmTracks && ytmTracks.length >= 8)
+        ? ytmTracks
+        : dedupeTrendingTracks([...(ytmTracks || []), ...(itTracks || [])]);
+      if (!tracks || tracks.length < 6) {
+        const dzTracks = await fetchDeezerChart(40).catch(() => []);
+        if (dzTracks && dzTracks.length > 0) {
+          tracks = dedupeTrendingTracks([...(tracks || []), ...dzTracks]);
+        }
       }
     }
-    if (!tracks || tracks.length < 10) {
-      const dzTracks = await fetchDeezerChart(40).catch(() => []);
-      if (dzTracks && dzTracks.length > 0) {
-        tracks = dedupeTrendingTracks([...(tracks || []), ...dzTracks]);
-      }
-    }
+    return tracks || [];
+  };
+
+  let tracks = await Promise.race([
+    loadJob(),
+    new Promise((resolve) => setTimeout(() => resolve([]), 9500))
+  ]);
+
+  if (!tracks || tracks.length === 0) {
+    tracks = await fetchDeezerChart(40).catch(() => []);
   }
 
   tracks = (tracks || []).slice(0, 50);

@@ -39425,6 +39425,7 @@ function bindCoverHoldZoom(wrapEl) {
       }
     });
     container.appendChild(frag);
+    if (typeof bindHorizontalWheel === 'function') bindHorizontalWheel(container);
 
     if (toFetch.length > 0) {
       const gen = ++favArtistsFetchGen;
@@ -43221,7 +43222,15 @@ function bindCoverHoldZoom(wrapEl) {
         background: transparent !important;
       }
       #speed-preset-pills,
-      .speed-preset-pills,
+      .speed-preset-pills {
+        position: relative !important;
+        isolation: isolate !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+        border-radius: 12px !important;
+        padding: 3px !important;
+        gap: 4px !important;
+        box-sizing: border-box !important;
+      }
       .hq-presets-chips {
         position: relative !important;
         isolation: isolate !important;
@@ -43230,46 +43239,79 @@ function bindCoverHoldZoom(wrapEl) {
         position: absolute !important;
         top: 0 !important;
         left: 0 !important;
-        border-radius: 10px !important;
-        background: color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent) !important;
+        border-radius: 9px !important;
+        background: var(--md-sys-color-primary) !important;
         pointer-events: none !important;
-        z-index: 0 !important;
+        z-index: 1 !important;
         opacity: 0;
         will-change: transform, width, height;
-        transition: transform 240ms ease-in-out, width 240ms ease-in-out, height 240ms ease-in-out, opacity 140ms ease-in-out !important;
-      }
-      .hq-presets-chips .speed-pill-sliding-indicator {
-        background: var(--md-sys-color-primary) !important;
+        transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1), width 240ms cubic-bezier(0.4, 0, 0.2, 1), height 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 140ms ease-in-out !important;
       }
       .speed-pill-btn,
       .hq-preset-chip {
         position: relative !important;
-        z-index: 1 !important;
+        z-index: 2 !important;
         transition: color 180ms ease-in-out !important;
         transform: none !important;
       }
-      .speed-pill-btn:active,
-      .speed-pill-btn.pressed,
-      .hq-preset-chip:active,
-      .hq-preset-chip.pressed {
-        transform: none !important;
-        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
-      }
-      #speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn,
-      .speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn {
-        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
-        background-image: none !important;
-      }
-      #speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn.active,
-      .speed-preset-pills:has(.speed-pill-sliding-indicator.ready) .speed-pill-btn.active {
+      #speed-preset-pills .speed-pill-btn,
+      .speed-preset-pills .speed-pill-btn,
+      #speed-preset-pills .speed-pill-btn:hover,
+      .speed-preset-pills .speed-pill-btn:hover,
+      #speed-preset-pills .speed-pill-btn:active,
+      .speed-preset-pills .speed-pill-btn:active,
+      #speed-preset-pills .speed-pill-btn.pressed,
+      .speed-preset-pills .speed-pill-btn.pressed {
         background: transparent !important;
+        background-color: transparent !important;
         background-image: none !important;
-        color: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 9px !important;
+        transform: none !important;
+      }
+      #speed-preset-pills .speed-pill-btn:hover:not(.active),
+      .speed-preset-pills .speed-pill-btn:hover:not(.active) {
+        color: var(--md-sys-color-on-surface) !important;
+      }
+      #speed-preset-pills .speed-pill-btn.active,
+      .speed-preset-pills .speed-pill-btn.active {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: var(--md-sys-color-on-primary, #ffffff) !important;
       }
       .hq-presets-chips:has(.speed-pill-sliding-indicator.ready) .hq-preset-chip.active {
         background: transparent !important;
         background-image: none !important;
         color: var(--md-sys-color-on-primary, #ffffff) !important;
+      }
+      /* Fix Favorite Artists name mask & horizontal scrolling */
+      .fav-artist-name,
+      .fav-artist-card .fav-artist-name,
+      #sp-artists .fav-artist-name {
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+        text-overflow: ellipsis !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 4px !important;
+        box-sizing: border-box !important;
+      }
+      .fav-artist-name.is-overflowing {
+        text-overflow: clip !important;
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%) !important;
+        mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%) !important;
+      }
+      #sp-artists,
+      .fav-artists-row {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        cursor: grab !important;
+        touch-action: pan-x !important;
+      }
+      #sp-artists:active,
+      .fav-artists-row:active {
+        cursor: grabbing !important;
       }
       .audio-menu-card .audio-tabs {
         position: relative !important;
@@ -43528,11 +43570,19 @@ function bindCoverHoldZoom(wrapEl) {
     window.syncSpeedPillsIndicator = syncSlidingIndicators;
     window.syncSettingsNavIndicator = syncSlidingIndicators;
 
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+      const spBtn = e.target.closest('#speed-preset-pills .speed-pill-btn, .speed-pill-btn');
+      if (spBtn && spBtn.dataset.speedVal) {
+        const targetVal = parseFloat(spBtn.dataset.speedVal);
+        if (Math.abs(getEffectiveSpeed() - targetVal) >= 0.005) {
+          setUnifiedSpeed(targetVal);
+        }
+      }
+      syncSlidingIndicators();
       requestAnimationFrame(syncSlidingIndicators);
     }, false);
     document.addEventListener('input', () => {
-      requestAnimationFrame(syncSlidingIndicators);
+      syncSlidingIndicators();
     }, false);
     window.addEventListener('resize', () => requestAnimationFrame(syncSlidingIndicators));
 
@@ -43765,9 +43815,11 @@ function bindCoverHoldZoom(wrapEl) {
       });
     };
 
+    let chartLoadToken = 0;
     const loadCountryChart = async (force = false) => {
       const row = document.getElementById('sp-chart');
-      if (!row || !state.serverPort) return;
+      if (!row) return;
+      const port = state.serverPort || 38472;
       const country = localStorage.getItem('riff_chart_country') || 'ua';
       const lbl = document.getElementById('sp-chart-country-label');
       if (lbl) lbl.textContent = getCountryLabel(country);
@@ -43780,11 +43832,15 @@ function bindCoverHoldZoom(wrapEl) {
         upgradeSpRowCards(row);
         return;
       }
+      const myToken = ++chartLoadToken;
       row._lastHomeSig = '';
       row.innerHTML = '<div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;"><svg class="m3-circular-progress" viewBox="0 0 48 48"><circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle><circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle></svg></div>';
       try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/top-chart?country=${encodeURIComponent(country)}`).then(r => r.json());
-        if (res && res.success && Array.isArray(res.tracks)) {
+        const res = await fetch(`http://127.0.0.1:${port}/api/top-chart?country=${encodeURIComponent(country)}`, {
+          signal: AbortSignal.timeout(12000)
+        }).then(r => r.json());
+        if (myToken !== chartLoadToken) return;
+        if (res && res.success && Array.isArray(res.tracks) && res.tracks.length > 0) {
           currentTopChartTracks = res.tracks;
           if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
           row._lastHomeSig = '';
@@ -43793,8 +43849,14 @@ function bindCoverHoldZoom(wrapEl) {
           if (currentHomeCategoryType === 'sp-chart-sec') {
             openSpHomeCategory('sp-chart-sec');
           }
+          return;
         }
-      } catch (_) {}
+        throw new Error('Empty chart');
+      } catch (_) {
+        if (myToken !== chartLoadToken) return;
+        row.innerHTML = '<div class="my-wave-retry-container" style="display:flex;align-items:center;gap:10px;padding:16px 4px;color:var(--md-sys-color-on-surface-variant);font-size:13px;"><span>Could not load chart</span><button type="button" class="btn-outline-pill" id="btn-retry-top-chart" style="height:30px;padding:0 12px;font-size:12px;">Retry</button></div>';
+        row.querySelector('#btn-retry-top-chart')?.addEventListener('click', () => loadCountryChart(true));
+      }
     };
 
     const setupSpHomeEnhancements = () => {
@@ -43897,6 +43959,7 @@ function bindCoverHoldZoom(wrapEl) {
 
       const spArtists = document.getElementById('sp-artists');
       if (spArtists) {
+        if (typeof bindHorizontalWheel === 'function') bindHorizontalWheel(spArtists);
         spArtists.querySelectorAll('.fav-artist-card').forEach(card => {
           const img = card.querySelector('.fav-artist-img');
           const nameEl = card.querySelector('.fav-artist-name');
