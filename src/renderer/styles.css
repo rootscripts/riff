@@ -82,13 +82,13 @@
   --md-shape-corner-full: 9999px;
 
   --font-family: 'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif;
-  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
-  --transition-normal: 200ms cubic-bezier(0.2, 0, 0, 1);
-  --transition-m3: 350ms cubic-bezier(0.2, 0.0, 0, 1.0);
-  --transition-emphasized: 400ms cubic-bezier(0.2, 0, 0, 1);
-  --transition-jelly: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  --transition-hover: 70ms cubic-bezier(0.1, 0.9, 0.2, 1);
-  --transition-hover-out: 100ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-fast: 60ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-normal: 90ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-m3: 100ms cubic-bezier(0.2, 0.0, 0, 1.0);
+  --transition-emphasized: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-jelly: 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-hover: 40ms cubic-bezier(0.1, 0.9, 0.2, 1);
+  --transition-hover-out: 50ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 *, *::before, *::after {
@@ -1143,11 +1143,9 @@ body.perf .app-icon-option-box {
   display: block;
   opacity: 1;
   transform: none;
-  animation: m3ContainerOpen 400ms cubic-bezier(0.2, 0.0, 0, 1.0) both;
 }
 .content-view.leaving {
-  display: block;
-  animation: m3ContainerClose 280ms cubic-bezier(0.3, 0, 1, 1) both;
+  display: none !important;
 }
 
 main section[id^="view-"]:not(.active),
@@ -1576,12 +1574,6 @@ body.perf .my-wave-ambient-light {
   gap: 16px;
 }
 .mix-card {
-  animation: m3FadeUp 400ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-.mix-card:nth-child(1) { animation-delay: 0ms; }
-.mix-card:nth-child(2) { animation-delay: 80ms; }
-.mix-card:nth-child(3) { animation-delay: 160ms; }
-.mix-card {
   background: var(--md-sys-color-surface-container);
   border: none;
   border-radius: var(--md-shape-corner-l);
@@ -1666,7 +1658,6 @@ body.perf .my-wave-ambient-light {
   cursor: pointer;
   transition: background 200ms ease;
   user-select: none;
-  animation: m3FadeUp 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 .search-artist-card:hover {
   background: var(--md-sys-color-surface-container-high);
@@ -1765,12 +1756,11 @@ body.perf .my-wave-ambient-light {
   position: relative;
   cursor: pointer;
   transform: none !important;
-  transition: background-color 140ms ease !important;
-  animation: m3FadeUp 350ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  transition: background-color 80ms ease !important;
 }
 body.classic-track-rows .track-row {
   border-radius: 20px !important;
-  transition: background-color 140ms ease, transform 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: background-color 80ms ease, transform 90ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 .track-row:not(.is-dragging):active,
 .track-row:not(.is-dragging).pressed {
@@ -1779,16 +1769,8 @@ body.classic-track-rows .track-row {
 body.classic-track-rows .track-row:not(.is-dragging):active,
 body.classic-track-rows .track-row:not(.is-dragging).pressed {
   transform: scale(0.982) !important;
-  transition: background-color 100ms ease, transform 110ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: background-color 60ms ease, transform 70ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
-.track-row:nth-child(1) { animation-delay: 0ms; }
-.track-row:nth-child(2) { animation-delay: 30ms; }
-.track-row:nth-child(3) { animation-delay: 60ms; }
-.track-row:nth-child(4) { animation-delay: 90ms; }
-.track-row:nth-child(5) { animation-delay: 120ms; }
-.track-row:nth-child(6) { animation-delay: 150ms; }
-.track-row:nth-child(7) { animation-delay: 180ms; }
-.track-row:nth-child(8) { animation-delay: 210ms; }
 .track-row:hover {
   background-image: none !important;
   background-color: var(--md-sys-color-surface-container) !important;
@@ -2006,7 +1988,8 @@ body.perf .artist-link-part { transition: none !important; }
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.22) 45%, transparent 100%) !important;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, transparent 35%),
+              linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.22) 45%, transparent 100%) !important;
   opacity: 1 !important;
   pointer-events: none !important;
   z-index: 1 !important;
@@ -5904,43 +5887,72 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   color: var(--md-sys-color-on-surface);
 }
 
-#view-playlist-detail,
-#view-album {
-  position: relative;
-  overflow: hidden;
-  border-radius: 24px;
-  padding: 20px 24px 32px !important;
-  margin: -22px -14px 0 -22px;
-}
-#view-playlist-detail > :not(#playlist-hero-fx) {
-  position: relative;
-  z-index: 1;
+/* ─── Playlist / Liked Songs hero layout ─────────────────────────────────── */
+
+/* Reset main-content padding when playlist-detail or favorites is active so the hero
+   fills edge-to-edge (same as artist page).  */
+.main-content:has(#view-playlist-detail.active),
+.main-content:has(#view-favorites.active) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 0 !important;
 }
 
+#view-playlist-detail,
+#view-favorites {
+  position: relative;
+  overflow: visible !important;
+  border-radius: 0 !important;
+}
+
+/* back-button: fixed at top-left of the playlist detail view */
+#btn-back-playlists,
+#view-playlist-detail #btn-back-playlists {
+  position: absolute !important;
+  top: 20px !important;
+  left: 28px !important;
+  z-index: 10 !important;
+  margin: 0 !important;
+}
+
+/* header area: edge-to-edge, clean padding, items at bottom */
+#view-playlist-detail .playlist-detail-header,
+#view-favorites .playlist-detail-header,
 .playlist-detail-header {
   position: relative;
-  overflow: hidden;
+  overflow: visible !important;
   border-radius: 0 !important;
-  margin-bottom: 24px;
+  margin-bottom: 0 !important;
   display: flex !important;
   flex-direction: row !important;
   align-items: flex-end !important;
   gap: 24px !important;
-  padding: 24px 24px 20px !important;
+  padding: 76px 28px 24px 28px !important;
   width: 100% !important;
   box-sizing: border-box !important;
   background: transparent !important;
+  z-index: 0 !important;
 }
+
+/* Spotify-style seamless top-to-bottom gradient wash */
 #playlist-hero-fx,
-#album-hero-fx,
+#favorites-hero-fx,
+#local-hero-fx,
+.playlist-detail-header .hero-fx,
 .hero-fx {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
   right: 0 !important;
-  height: 340px !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 58%, transparent) 0%, transparent 100%) !important;
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 58%, transparent) 0%, transparent 100%) !important;
+  width: 100% !important;
+  height: 480px !important;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 75%, transparent) 0%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 45%, transparent) 40%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 18%, transparent) 70%,
+    transparent 100%) !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
   filter: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -5948,10 +5960,28 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   opacity: 1 !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
-  border-radius: inherit;
   pointer-events: none !important;
   z-index: 0 !important;
   transition: background 300ms ease, opacity 500ms ease;
+}
+
+/* Content inside header sits above the hero-fx gradient */
+.playlist-detail-header > :not(.hero-fx):not(#btn-back-playlists) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Below header: tracklist & toolbar area is transparent so the hero gradient flows seamlessly behind it */
+.playlist-content-section,
+#playlist-main-content,
+#favorites-main-content {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 28px 32px !important;
+  background: transparent !important;
+  z-index: 1;
 }
 
 .playlist-header-banner {
@@ -5983,15 +6013,18 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
 #playlist-detail-cover,
 .playlist-cover-wrapper,
 .playlist-detail-header .playlist-cover-art {
-  width: 204px !important;
-  height: 204px !important;
-  min-width: 204px !important;
-  min-height: 204px !important;
-  max-width: 204px !important;
-  max-height: 204px !important;
+  width: 220px !important;
+  height: 220px !important;
+  min-width: 220px !important;
+  min-height: 220px !important;
+  max-width: 220px !important;
+  max-height: 220px !important;
   aspect-ratio: 1 / 1 !important;
   object-fit: cover !important;
-  border-radius: 12px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -6003,15 +6036,18 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
 
 .playlist-detail-header .cover-single-img,
 .playlist-detail-header img {
-  width: 204px !important;
-  height: 204px !important;
-  min-width: 204px !important;
-  min-height: 204px !important;
-  max-width: 204px !important;
-  max-height: 204px !important;
+  width: 220px !important;
+  height: 220px !important;
+  min-width: 220px !important;
+  min-height: 220px !important;
+  max-width: 220px !important;
+  max-height: 220px !important;
   aspect-ratio: 1 / 1 !important;
   object-fit: cover !important;
-  border-radius: 12px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
   display: block !important;
   position: static !important;
   inset: auto !important;
@@ -6048,29 +6084,69 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   gap: 8px;
   max-width: 100%;
   min-width: 0;
+  position: relative;
 }
 
-.playlist-edit-pencil-btn {
+:is(#btn-edit-playlist-title, .playlist-edit-pencil-btn) {
   width: 32px !important;
   height: 32px !important;
   min-width: 32px !important;
-  opacity: 0.55;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
   flex-shrink: 0;
+  transform: none !important;
+  transition: opacity 280ms cubic-bezier(0.2, 0, 0, 1), visibility 280ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
-.playlist-edit-pencil-btn:hover {
-  opacity: 1;
+:is(.playlist-title-edit-row:hover, #playlist-detail-header:hover, .playlist-meta:hover) :is(#btn-edit-playlist-title, .playlist-edit-pencil-btn),
+:is(#btn-edit-playlist-title, .playlist-edit-pencil-btn):focus-visible {
+  opacity: 0.75 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+
+:is(#btn-edit-playlist-title, .playlist-edit-pencil-btn):hover {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
 }
 
 #playlist-detail-title {
   margin: 0;
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--md-sys-color-on-surface);
+  font-size: clamp(2.4rem, 5vw, 4.2rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.03em !important;
+  color: #ffffff !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 100%;
+  transition: font-size 180ms ease;
+}
+
+#playlist-detail-title.title-size-md {
+  font-size: clamp(2rem, 4.2vw, 3.2rem) !important;
+}
+
+#playlist-detail-title.title-size-lg {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem) !important;
+}
+
+#playlist-detail-title.title-overflow-mask {
+  text-overflow: clip !important;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 54px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 54px), transparent 100%) !important;
+}
+
+#playlist-detail-title.is-editing {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  text-overflow: clip !important;
 }
 
 #playlist-detail-count {
@@ -9540,7 +9616,7 @@ body.perf #album-hero-fx {
 .fx-free[data-fx="hero"] { position: fixed; left: 0; right: 0; top: 0; height: 70vh; }
 body.no-clip-fx .main-content { background: transparent !important; }
 .app-layout { position: relative; z-index: auto !important; }
-.hero-fx { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; }
+.hero-fx { position: absolute; inset: 0; border-radius: 0 !important; pointer-events: none; z-index: 0; }
 .playlist-detail-header > :not(.hero-fx) { position: relative; z-index: 1; }
 
 .search-albums-section {
@@ -9721,6 +9797,12 @@ body.no-clip-fx .main-content { background: transparent !important; }
   z-index: 1;
 }
 #view-album > #album-hero-fx {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 380px !important;
   pointer-events: none;
   z-index: 0;
 }
@@ -10914,13 +10996,23 @@ body[data-theme="light"] .tv-karaoke {
   box-sizing: border-box !important;
 }
 .playbar-left {
-  padding-left: 14px !important;
+  padding-left: 8px !important;
 }
 .artwork-wrapper {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
-  margin-left: 4px !important;
+  margin-left: 0 !important;
   align-self: center !important;
+}
+.playbar .artwork-wrapper,
+.playbar .track-artwork,
+.playbar .artwork-fallback,
+.playbar .m3c-wrap,
+.playbar .m3c-wrap > img,
+body:not(.m3-cover-on) .playbar .artwork-wrapper,
+body:not(.m3-cover-on) .playbar .m3c-wrap,
+body:not(.m3-cover-on) .playbar .m3c-wrap > img {
+  border-radius: 8px !important;
 }
 .playbar-center {
   gap: 4px !important;
@@ -11297,6 +11389,25 @@ body.hide-albums-tab #nav-albums {
 
 #btn-dm-like.active, #btn-dm-dislike.active { color: var(--md-sys-color-on-surface) !important; opacity: 1 !important; background: transparent !important; }
 #btn-dm-like.active svg, #btn-dm-like.active svg path, #btn-dm-dislike.active svg, #btn-dm-dislike.active svg path { fill: currentColor !important; }
+
+:is(#btn-edit-playlist-title, .playlist-edit-pencil-btn):not(:hover) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: none !important;
+}
+:is(.playlist-title-edit-row:hover, #playlist-detail-header:hover, .playlist-meta:hover) :is(#btn-edit-playlist-title, .playlist-edit-pencil-btn) {
+  opacity: 0.75 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+:is(#btn-edit-playlist-title, .playlist-edit-pencil-btn):hover {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
 .playlist-table-toolbar {
   position: relative;
   z-index: 500 !important;
@@ -14690,14 +14801,12 @@ body.track-rows-compact :is(.track-row-thumb-wrap, .track-row-thumb) {
   pointer-events: none;
 }
 
-#right-panel:has(#right-panel-cover[src]:not([src=""])) #right-panel-fallback,
 .right-panel-artwork-box.has-cover #right-panel-fallback {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
 }
 
-.right-panel:not(:has(#right-panel-cover[src]:not([src=""]))) #right-panel-fallback,
 .right-panel-artwork-box:not(.has-cover) #right-panel-fallback {
   display: flex !important;
 }
@@ -15405,26 +15514,19 @@ body.theme-light #right-panel::before, body.light #right-panel::before {
 
 #local-playlist-header,
 .local-hero-header,
-.playlist-detail-header {
-  border-radius: 12px !important;
-  overflow: hidden !important;
+.playlist-detail-header,
+#favorites-playlist-header,
+.favorites-hero-header {
+  border-radius: 0 !important;
+  overflow: visible !important;
 }
 #local-hero-fx,
 #playlist-hero-fx,
-.playlist-detail-header .hero-fx,
-.local-hero-header .hero-fx {
-  border-radius: inherit !important;
-  overflow: hidden !important;
-}
-
-#favorites-playlist-header,
-.favorites-hero-header {
-  border-radius: 12px !important;
-  overflow: visible !important;
-}
 #favorites-hero-fx,
+.playlist-detail-header .hero-fx,
+.local-hero-header .hero-fx,
 .favorites-hero-header .hero-fx {
-  border-radius: 12px 12px 0 0 !important;
+  border-radius: 0 !important;
   overflow: visible !important;
 }
 
@@ -16572,13 +16674,80 @@ body.sidebar-expanded .sidebar-nav #nav-discover .nav-home-app-icon {
     translate: 0 0;
   }
 }
+@keyframes riffTrackRowSlideOut {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+    max-height: 64px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 0px;
+    overflow: hidden;
+  }
+  40% {
+    opacity: 0;
+    translate: -36px 0;
+    max-height: 64px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  100% {
+    opacity: 0;
+    translate: -36px 0;
+    max-height: 0px;
+    padding-top: 0px;
+    padding-bottom: 0px;
+    margin-bottom: 0px;
+    overflow: hidden;
+  }
+}
 body:not(.perf) #sidebar-library-feed .sb-lib-row:not(.no-sb-anim) {
   animation: riffCascadeSlideIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
   animation-delay: calc(min(var(--i, 0), 18) * 20ms) !important;
 }
-body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list) .track-row {
+body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list) .track-row:not(.track-row-removing):not(.track-row-adding) {
   animation: riffCascadeSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
   animation-delay: calc(min(var(--row-idx, 0), 18) * 20ms) !important;
+}
+@keyframes riffTrackRowSlideIn {
+  0% {
+    opacity: 0;
+    translate: -36px 0;
+    max-height: 0px;
+    padding-top: 0px;
+    padding-bottom: 0px;
+    margin-bottom: 0px;
+    overflow: hidden;
+  }
+  50% {
+    max-height: 64px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 0px;
+    opacity: 0;
+    translate: -36px 0;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    max-height: 64px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 0px;
+    overflow: hidden;
+  }
+}
+.track-row.track-row-adding {
+  animation: riffTrackRowSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  pointer-events: none !important;
+}
+.track-row.track-row-removing {
+  animation: riffTrackRowSlideOut 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  pointer-events: none !important;
+}
+.track-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 
 /* 5. Cover-bg GPU optimization: avoid double backdrop-filter over already-blurred #cover-bg on static chrome */

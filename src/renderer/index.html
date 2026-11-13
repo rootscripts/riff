@@ -750,10 +750,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
         <div class="search-results-container hidden view-hidden" id="search-results-container">
           <div class="search-filter-chips" id="search-filter-chips">
-            <button type="button" class="search-chip active" data-filter="all">All</button>
-            <button type="button" class="search-chip" data-filter="songs">Songs</button>
-            <button type="button" class="search-chip" data-filter="artists">Artists</button>
-            <button type="button" class="search-chip" data-filter="albums">Albums</button>
+            <button type="button" class="search-chip active" data-filter="all" data-i18n>All</button>
+            <button type="button" class="search-chip" data-filter="songs" data-i18n>Songs</button>
+            <button type="button" class="search-chip" data-filter="artists" data-i18n>Artists</button>
+            <button type="button" class="search-chip" data-filter="albums" data-i18n>Albums</button>
             <button type="button" class="search-chip" data-filter="playlists" data-i18n>Playlists</button>
           </div>
           <div id="search-artist-card-container"></div>
@@ -779,33 +779,35 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
           </div>
         </div>
-        <div class="playlist-table-toolbar">
-          <select class="pill-select" id="favorites-sort" title="Sort favorites" aria-label="Sort favorites" style="display:none">
-            <option value="manual">Manual order</option>
-            <option value="added-desc">Date added (newest)</option>
-            <option value="added-asc">Date added (oldest)</option>
-          </select>
-          <button type="button" class="sp-quiet-icon-btn" id="btn-toggle-favorites-search" title="Search favorites"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg></button>
-          <div class="view-search-box" id="favorites-search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
-            <input type="text" class="view-search-input" id="favorites-search-input" placeholder="Search favorites..." autocomplete="off">
-          </div>
-          <div class="m3-dropdown" id="favorites-sort-dropdown">
-            <button class="sp-quiet-icon-btn m3-dropdown-trigger" id="favorites-sort-trigger" type="button" title="Sort favorites">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span id="favorites-sort-label" style="display:none">Manual order</span>
-            </button>
-            <div class="m3-dropdown-menu" id="favorites-sort-menu">
-              <button class="m3-dropdown-option selected" data-value="manual" type="button">Manual order</button>
-              <button class="m3-dropdown-option" data-value="added-desc" type="button">Date added (newest)</button>
-              <button class="m3-dropdown-option" data-value="added-asc" type="button">Date added (oldest)</button>
+        <div class="playlist-content-section" id="favorites-main-content">
+          <div class="playlist-table-toolbar">
+            <select class="pill-select" id="favorites-sort" title="Sort favorites" aria-label="Sort favorites" style="display:none">
+              <option value="manual">Manual order</option>
+              <option value="added-desc">Date added (newest)</option>
+              <option value="added-asc">Date added (oldest)</option>
+            </select>
+            <button type="button" class="sp-quiet-icon-btn" id="btn-toggle-favorites-search" title="Search favorites"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg></button>
+            <div class="view-search-box" id="favorites-search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+              <input type="text" class="view-search-input" id="favorites-search-input" placeholder="Search favorites..." autocomplete="off">
+            </div>
+            <div class="m3-dropdown" id="favorites-sort-dropdown">
+              <button class="sp-quiet-icon-btn m3-dropdown-trigger" id="favorites-sort-trigger" type="button" title="Sort favorites">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span id="favorites-sort-label" style="display:none">Manual order</span>
+              </button>
+              <div class="m3-dropdown-menu" id="favorites-sort-menu">
+                <button class="m3-dropdown-option selected" data-value="manual" type="button">Manual order</button>
+                <button class="m3-dropdown-option" data-value="added-desc" type="button">Date added (newest)</button>
+                <button class="m3-dropdown-option" data-value="added-asc" type="button">Date added (oldest)</button>
+              </div>
             </div>
           </div>
+          <div class="sp-tracks-table-head"><span class="sp-th-num">#</span><span class="sp-th-title" data-i18n>Title</span><span class="sp-th-album" data-i18n>Album</span><span class="sp-th-plays" data-i18n>Plays</span><span class="sp-th-date" data-i18n>Date added</span><span class="sp-th-dur"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></span></div>
+          <div class="tracks-list" id="favorites-tracks-list">
+            <div class="empty-hint">No favorite tracks yet. Click the heart icon on any song to save it.</div>
+          </div>
+          <div class="playlist-recs-section hidden" id="favorites-recs-section"><div class="playlist-recs-header"><div><h3 class="playlist-recs-title" data-i18n>Recommended for you</h3><span class="playlist-recs-sub" data-i18n>Tracks we picked to add to your Liked Songs</span></div><button type="button" class="sp-quiet-icon-btn" id="btn-refresh-favorites-recs" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button></div><div class="tracks-list" id="favorites-recs-list"></div></div>
         </div>
-        <div class="sp-tracks-table-head"><span class="sp-th-num">#</span><span class="sp-th-title" data-i18n>Title</span><span class="sp-th-album" data-i18n>Album</span><span class="sp-th-plays" data-i18n>Plays</span><span class="sp-th-date" data-i18n>Date added</span><span class="sp-th-dur"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></span></div>
-        <div class="tracks-list" id="favorites-tracks-list">
-          <div class="empty-hint">No favorite tracks yet. Click the heart icon on any song to save it.</div>
-        </div>
-        <div class="playlist-recs-section hidden" id="favorites-recs-section"><div class="playlist-recs-header"><div><h3 class="playlist-recs-title" data-i18n>Recommended for you</h3><span class="playlist-recs-sub" data-i18n>Tracks we picked to add to your Liked Songs</span></div><button type="button" class="sp-quiet-icon-btn" id="btn-refresh-favorites-recs" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button></div><div class="tracks-list" id="favorites-recs-list"></div></div>
       </section>
 
       <section class="content-view" id="view-albums"><div class="search-albums-row" id="saved-albums-grid" style="flex-wrap: wrap;"></div></section>
@@ -873,11 +875,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </section>
 
       <section class="content-view" id="view-playlist-detail">
-        <div class="hero-fx" id="playlist-hero-fx"></div>
-        <button class="btn-icon-pill" id="btn-back-playlists" title="Back" style="margin-bottom: 12px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        </button>
-        <div class="playlist-detail-header">
+        <div class="playlist-detail-header" id="playlist-detail-header">
+          <div class="hero-fx" id="playlist-hero-fx"></div>
+          <button class="btn-icon-pill" id="btn-back-playlists" title="Back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          </button>
           <div class="playlist-cover-wrapper" id="playlist-detail-cover"></div>
           <div class="playlist-meta">
             <span class="playlist-type-badge">Playlist</span>
@@ -907,26 +909,28 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
           </div>
         </div>
-        <div class="playlist-table-toolbar">
-          <button type="button" class="sp-quiet-icon-btn" id="btn-toggle-playlist-search" title="Search in playlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg></button>
-          <div class="view-search-box" id="playlist-search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
-            <input type="text" class="view-search-input" id="playlist-search-input" placeholder="Search in playlist..." autocomplete="off">
-          </div>
-          <div class="m3-dropdown" id="playlist-sort-dropdown">
-            <button class="m3-dropdown-trigger" id="playlist-sort-trigger" type="button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span id="playlist-sort-label" style="display:none">Manual order</span>
-            </button>
-            <div class="m3-dropdown-menu" id="playlist-sort-menu">
-              <button class="m3-dropdown-option selected" data-value="manual" type="button">Manual order</button>
-              <button class="m3-dropdown-option" data-value="added-desc" type="button">Date added (newest)</button>
-              <button class="m3-dropdown-option" data-value="added-asc" type="button">Date added (oldest)</button>
+        <div class="playlist-content-section" id="playlist-main-content">
+          <div class="playlist-table-toolbar">
+            <button type="button" class="sp-quiet-icon-btn" id="btn-toggle-playlist-search" title="Search in playlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg></button>
+            <div class="view-search-box" id="playlist-search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+              <input type="text" class="view-search-input" id="playlist-search-input" placeholder="Search in playlist..." autocomplete="off">
+            </div>
+            <div class="m3-dropdown" id="playlist-sort-dropdown">
+              <button class="m3-dropdown-trigger" id="playlist-sort-trigger" type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span id="playlist-sort-label" style="display:none">Manual order</span>
+              </button>
+              <div class="m3-dropdown-menu" id="playlist-sort-menu">
+                <button class="m3-dropdown-option selected" data-value="manual" type="button">Manual order</button>
+                <button class="m3-dropdown-option" data-value="added-desc" type="button">Date added (newest)</button>
+                <button class="m3-dropdown-option" data-value="added-asc" type="button">Date added (oldest)</button>
+              </div>
             </div>
           </div>
+          <div class="sp-tracks-table-head"><span class="sp-th-num">#</span><span class="sp-th-title" data-i18n>Title</span><span class="sp-th-album" data-i18n>Album</span><span class="sp-th-plays" data-i18n>Plays</span><span class="sp-th-date" data-i18n>Date added</span><span class="sp-th-dur"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></span></div>
+          <div class="tracks-list" id="playlist-tracks-list"></div>
+          <div class="playlist-recs-section hidden" id="playlist-recs-section"><div class="playlist-recs-header"><div><h3 class="playlist-recs-title" data-i18n>Recommended</h3><span class="playlist-recs-sub" data-i18n>Based on what's in this playlist</span></div><button type="button" class="sp-quiet-icon-btn" id="btn-refresh-playlist-recs" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button></div><div class="tracks-list" id="playlist-recs-list"></div></div>
         </div>
-        <div class="sp-tracks-table-head"><span class="sp-th-num">#</span><span class="sp-th-title" data-i18n>Title</span><span class="sp-th-album" data-i18n>Album</span><span class="sp-th-plays" data-i18n>Plays</span><span class="sp-th-date" data-i18n>Date added</span><span class="sp-th-dur"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></span></div>
-        <div class="tracks-list" id="playlist-tracks-list"></div>
-        <div class="playlist-recs-section hidden" id="playlist-recs-section"><div class="playlist-recs-header"><div><h3 class="playlist-recs-title" data-i18n>Recommended</h3><span class="playlist-recs-sub" data-i18n>Based on what's in this playlist</span></div><button type="button" class="sp-quiet-icon-btn" id="btn-refresh-playlist-recs" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button></div><div class="tracks-list" id="playlist-recs-list"></div></div>
       </section>
 
       <section class="content-view" id="view-album">
@@ -1557,18 +1561,18 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   <span class="setting-hint" data-i18n>Choose between standard equalizer bars, connected liquid wave, or Swift</span>
                 </div>
                 <select class="pill-select" id="viz-style-dropdown" style="display:none">
-                  <option value="bars">Bars (Default)</option>
-                  <option value="wave">Wave</option>
+                  <option value="bars" data-i18n>Bars (Default)</option>
+                  <option value="wave" data-i18n>Wave</option>
                   <option value="swift">Swift</option>
                 </select>
                 <div class="m3-dropdown" id="viz-style-m3-dropdown" style="width: 190px; flex-shrink: 0;">
                   <button class="m3-dropdown-trigger" id="viz-style-m3-trigger" type="button">
-                    <span class="m3-dropdown-label" id="viz-style-m3-label">Bars (Default)</span>
+                    <span class="m3-dropdown-label" id="viz-style-m3-label" data-i18n>Bars (Default)</span>
                     <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                   </button>
                   <div class="m3-dropdown-menu" id="viz-style-m3-menu">
-                    <button class="m3-dropdown-option selected" data-value="bars" type="button">Bars (Default)</button>
-                    <button class="m3-dropdown-option" data-value="wave" type="button">Wave</button>
+                    <button class="m3-dropdown-option selected" data-value="bars" type="button" data-i18n>Bars (Default)</button>
+                    <button class="m3-dropdown-option" data-value="wave" type="button" data-i18n>Wave</button>
                     <button class="m3-dropdown-option" data-value="swift" type="button">Swift</button>
                   </div>
                 </div>
@@ -3205,7 +3209,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
       <div class="right-panel-artwork-box" id="right-panel-artwork-box">
         <div class="cover-container" id="cover-container">
-          <img alt="" class="right-panel-cover" id="right-panel-cover">
+          <img alt="" class="right-panel-cover" id="right-panel-cover" decoding="async">
           <div class="right-panel-cover-fallback" id="right-panel-fallback">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
           </div>
@@ -3247,7 +3251,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
     <div class="playbar-left">
       <div class="artwork-wrapper" id="playbar-artwork-wrapper">
         <div class="m3c-wrap" id="m3c-wrap">
-          <img alt="" class="track-artwork" id="playbar-artwork" style="display: none;">
+          <img alt="" class="track-artwork" id="playbar-artwork" decoding="async" style="display: none;">
           <canvas class="m3c-canvas" id="m3c-canvas"></canvas>
         </div>
         <div class="artwork-fallback" id="artwork-fallback">
@@ -4705,18 +4709,18 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <div class="tvk-row">
           <span class="tvk-label" data-i18n>Visualizer style</span>
           <select class="pill-select" id="tvk-viz-style-dropdown" style="display:none">
-            <option value="bars">Bars (Default)</option>
-            <option value="wave">Wave</option>
+            <option value="bars" data-i18n>Bars (Default)</option>
+            <option value="wave" data-i18n>Wave</option>
             <option value="swift">Swift</option>
           </select>
           <div class="m3-dropdown" id="tvk-viz-style-m3-dropdown">
             <button class="m3-dropdown-trigger" id="tvk-viz-style-m3-trigger" type="button">
-              <span class="m3-dropdown-label" id="tvk-viz-style-m3-label">Bars (Default)</span>
+              <span class="m3-dropdown-label" id="tvk-viz-style-m3-label" data-i18n>Bars (Default)</span>
               <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <div class="m3-dropdown-menu" id="tvk-viz-style-m3-menu">
-              <button class="m3-dropdown-option selected" data-value="bars" type="button">Bars (Default)</button>
-              <button class="m3-dropdown-option" data-value="wave" type="button">Wave</button>
+              <button class="m3-dropdown-option selected" data-value="bars" type="button" data-i18n>Bars (Default)</button>
+              <button class="m3-dropdown-option" data-value="wave" type="button" data-i18n>Wave</button>
               <button class="m3-dropdown-option" data-value="swift" type="button">Swift</button>
             </div>
           </div>

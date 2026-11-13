@@ -78,7 +78,7 @@ function safeSend(win, channel, ...args) {
   } catch (_) {}
 }
 
-const enabledFeatures = ['MemoryPurgeInBackground', 'V8MemoryReducer'];
+const enabledFeatures = ['MemoryPurgeInBackground'];
 if (process.platform === 'linux') {
   enabledFeatures.push('WaylandWindowDecorations', 'UseOzonePlatform', 'WaylandFractionalScaleV1', 'MediaSessionService', 'HardwareMediaKeyHandling');
   app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
@@ -86,7 +86,6 @@ if (process.platform === 'linux') {
 
   if (process.env.RIFF_SKIP_GPU_BUFFER_FLAGS !== '1') {
     app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
-    app.commandLine.appendSwitch('disable-gpu-memory-buffer-compositor-resources');
   }
 }
 
@@ -109,11 +108,8 @@ app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-speech-api');
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=96 --optimize-for-size --expose-gc');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512 --expose-gc');
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
-app.commandLine.appendSwitch('disk-cache-size', '8388608');
-app.commandLine.appendSwitch('media-cache-size', '8388608');
-app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 
 function performAppMemoryTrim() {
   try {
@@ -121,7 +117,7 @@ function performAppMemoryTrim() {
   } catch (_) {}
 }
 
-setInterval(performAppMemoryTrim, 30000);
+setInterval(performAppMemoryTrim, 180000);
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;
