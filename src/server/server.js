@@ -3435,6 +3435,133 @@ async function checkNetConnectivity() {
   return await tryReq('https://api.deezer.com/chart/0/tracks?limit=1');
 }
 
+const YT_PROFILE_CACHE_FILE = path.join(DATA_DIR, 'yt_profile.json');
+
+async function fetchYoutubeAccountProfileFromCookies() {
+  try {
+    if (!hasYtLoginCookies()) return null;
+    const origins = ['https://www.youtube.com', 'https://music.youtube.com'];
+    for (const origin of origins) {
+      const authHeaders = getYtAuthHeaders(origin);
+      if (!authHeaders) continue;
+      const clientName = origin.includes('music.') ? 'WEB_REMIX' : 'WEB';
+      const clientVersion = origin.includes('music.') ? '1.20250101.01.00' : '2.20250101.00.00';
+      const resp = await fetch(`${origin}/youtubei/v1/account/account_menu?prettyPrint=false`, {
+        method: 'POST',
+        headers: Object.assign({
+          'Content-Type': 'application/json',
+          'Referer': `${origin}/`,
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        }, authHeaders),
+        body: JSON.stringify({
+          context: {
+            client: { clientName, clientVersion, hl: 'en', gl: 'US' }
+          }
+        }),
+        signal: AbortSignal.timeout(6000)
+      });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      let header = null;
+      const walk = (node) => {
+        if (!node || typeof node !== 'object' || header) return;
+        if (node.activeAccountHeaderRenderer) {
+          header = node.activeAccountHeaderRenderer;
+          return;
+        }
+        for (const k of Object.keys(node)) walk(node[k]);
+      };
+      walk(data);
+      if (header) {
+        const name = header.accountName?.simpleText || (header.accountName?.runs && header.accountName.runs[0]?.text) || '';
+        const handle = (header.channelHandle?.runs && header.channelHandle.runs[0]?.text) || header.email?.simpleText || '';
+        const thumbs = header.accountPhoto?.thumbnails;
+        const avatar = Array.isArray(thumbs) && thumbs.length > 0 ? thumbs[thumbs.length - 1].url : '';
+        if (name || handle || avatar) {
+          const profile = { name, handle, avatar, avatarUrl: avatar };
+          try {
+            fs.writeFileSync(YT_PROFILE_CACHE_FILE, JSON.stringify(profile), 'utf8');
+          } catch (_) {}
+          return profile;
+        }
+      }
+    }
+  } catch (_) {}
+  try {
+    if (fs.existsSync(YT_PROFILE_CACHE_FILE)) {
+      const cached = JSON.parse(fs.readFileSync(YT_PROFILE_CACHE_FILE, 'utf8'));
+      if (cached && (cached.name || cached.handle || cached.avatar)) return cached;
+    }
+  } catch (_) {}
+  return null;
+}
+
+const serverCountryChartCache = new Map();
+
+const COUNTRY_CHART_FALLBACK_QUERIES = {
+  ua: ['Top Hits Ukraine', 'Українські хіти', 'Dorofeeva', 'Klavdia Petrivna', 'Monatik', 'Yaktak', 'Parfeniuk', 'Jerry Heil'],
+  ru: ['Топ хиты', 'Платина', 'Toxi$', 'kizaru', 'OG Buda', 'MAYOT', 'SALUKI', 'Три дня дождя'],
+  kz: ['Top Hits Kazakhstan', 'Ирина Кайратовна', 'Скриптонит', 'Jah Khalib', 'VXV PRiNCE', 'Dose'],
+  by: ['Top Hits Belarus', 'ЛСП', 'Макс Корж', 'Intelligency', 'NKEEEI'],
+  us: ['Billboard Hot 100', 'Kendrick Lamar', 'The Weeknd', 'Billie Eilish', 'Travis Scott', 'Sabrina Carpenter'],
+  gb: ['UK Top 40', 'Central Cee', 'Charli xcx', 'Dua Lipa', 'Fred again..', 'Dave'],
+  de: ['Top Hits Germany', 'Apache 207', 'Bonez MC', 'Ski Aggu', 'Luciano', 'Pashanim'],
+  fr: ['Top Hits France', 'Gazo', 'Ninho', 'Aya Nakamura', 'Jul', 'Stromae'],
+  pl: ['Top Hits Poland', 'Taco Hemingway', 'Sanah', 'Bambi', 'Dawid Podsiadło', 'OKI'],
+  jp: ['J-Pop Top Hits', 'YOASOBI', 'Ado', 'Kenshi Yonezu', 'Mrs. GREEN APPLE', 'Creepy Nuts'],
+  kr: ['K-Pop Top Hits', 'NewJeans', 'aespa', 'LE SSERAFIM', 'Jungkook', 'Stray Kids'],
+  br: ['Top Brasil', 'Anitta', 'Matuê', 'Veigh', 'WIU', 'Ludmilla'],
+  es: ['Top España', 'Quevedo', 'Rosalía', 'Saiko', 'Bad Gyal', 'Rels B'],
+  it: ['Top Italia', 'Geolier', 'Sfera Ebbasta', 'Lazza', 'Mahmood', 'Annalisa'],
+  tr: ['Top Turkey', 'Lvbel C5', 'Semicenk', 'Motive', 'UZI', 'Mabel Matiz'],
+  global: ['Global Top 50', 'The Weeknd', 'Billie Eilish', 'Bruno Mars', 'Lady Gaga', 'Travis Scott']
+};
+
+async function handleTopChart(req, res) {
+  const parsedUrl = url.parse(req.url, true);
+  const country = String(parsedUrl.query.country || 'ua').toLowerCase().replace(/[^a-z]/g, '') || 'ua';
+  const cached = serverCountryChartCache.get(country);
+  if (cached && Array.isArray(cached.tracks) && cached.tracks.length > 0 && Date.now() - cached.ts < 30 * 60 * 1000) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, country, tracks: cached.tracks }));
+  }
+
+  let tracks = [];
+  if (country !== 'global') {
+    tracks = await fetchItunesTopSongs(30, country).catch(() => []);
+  }
+  if (!tracks || tracks.length < 6) {
+    const queries = COUNTRY_CHART_FALLBACK_QUERIES[country] || COUNTRY_CHART_FALLBACK_QUERIES.global;
+    const batch = await Promise.all(queries.slice(0, 6).map(q => ytmusicSearch(q, 5).catch(() => [])));
+    const raw = [];
+    for (let i = 0; i < 5; i++) {
+      for (const list of batch) {
+        if (list && list[i]) raw.push(list[i]);
+      }
+    }
+    tracks = dedupeTrendingTracks([...(tracks || []), ...raw]).slice(0, 30);
+  } else {
+    tracks = dedupeTrendingTracks(tracks).slice(0, 30);
+  }
+
+  tracks.forEach((track, idx) => {
+    const listeners = getDeterministicListeners(track, idx, tracks.length);
+    track.listeners = listeners;
+    track.listenersText = formatListeners(listeners);
+    if (!track.cover && track.thumbnail) track.cover = track.thumbnail;
+    if (!track.thumbnail && track.cover) track.thumbnail = track.cover;
+    if (!track.platform) track.platform = 'ytmusic';
+  });
+
+  if (tracks.length > 0) {
+    serverCountryChartCache.set(country, { ts: Date.now(), tracks });
+    boundMap(serverCountryChartCache, 25);
+  }
+
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ success: true, country, tracks }));
+}
+
 async function handleTrending(req, res) {
   const parsedUrl = url.parse(req.url, true);
   const region = String(parsedUrl.query.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
@@ -5025,6 +5152,19 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   } else {
     const singleFallback = geniusArt?.banner || banner || avatar || '';
     if (singleFallback) uniqueBanners = [singleFallback];
+  }
+
+  if (!avatar && lfmPhotos.length > 0) {
+    avatar = lfmPhotos[0];
+  }
+  if (!avatar) {
+    try {
+      const dzFallback = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=5`, 3500);
+      const dzCand = Array.isArray(dzFallback?.data)
+        ? dzFallback.data.find(a => a && (a.picture_xl || a.picture_big) && !/\/images\/artist\/\/|default/i.test(a.picture_xl || a.picture_big || ''))
+        : null;
+      if (dzCand) avatar = upgradeArtworkUrl(dzCand.picture_xl || dzCand.picture_big || dzCand.picture_medium || '');
+    } catch (_) {}
   }
 
   const result = {
@@ -10736,6 +10876,17 @@ async function requestHandler(req, res) {
 
   if (parsedUrl.pathname === '/api/trending') {
     return handleTrending(req, res);
+  }
+
+  if (parsedUrl.pathname === '/api/top-chart') {
+    return handleTopChart(req, res);
+  }
+
+  if (parsedUrl.pathname === '/api/youtube-account-info') {
+    const loggedIn = hasYtLoginCookies();
+    const user = loggedIn ? await fetchYoutubeAccountProfileFromCookies() : null;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, loggedIn, user }));
   }
 
   if (parsedUrl.pathname === '/api/artist') {

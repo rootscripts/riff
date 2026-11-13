@@ -2932,32 +2932,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     const br = (typeof brightness === 'number' ? brightness : 20) / 100;
 
     if (mode === 'light') {
-      const LB = (v) => Math.max(0, Math.min(100, Math.round(v + (br - 0.5) * 24)));
+      const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
+      const LB = (v) => Math.max(0, Math.min(100, Math.round(v + (br - 0.5) * 18 + (monoBr - 0.5) * 14)));
       if (isMonochrome) {
-        const monoPriL = Math.round(11 + br * 45);
+        const ML = (v) => Math.max(68, Math.min(100, Math.round(v - 18 + monoBr * 20 + (br - 0.2) * 10)));
+        const monoPriL = Math.max(0, Math.min(68, Math.round(56 - monoBr * 46)));
         const monoPriHex = hslToHex(0, 0, monoPriL);
         setToken('--md-sys-color-primary', monoPriHex);
         setToken('--md-sys-color-on-primary', '#FFFFFF');
-        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, LB(90)));
+        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, ML(90)));
         setToken('--md-sys-color-on-primary-container', '#111111');
-        setToken('--md-sys-color-secondary', '#444444');
-        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, LB(90)));
+        setToken('--md-sys-color-secondary', hslToHex(0, 0, Math.min(72, monoPriL + 16)));
+        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, ML(90)));
         setToken('--md-sys-color-on-secondary-container', '#111111');
-        setToken('--md-sys-color-tertiary', '#444444');
-        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, LB(90)));
-        setToken('--md-sys-color-background', hslToHex(0, 0, LB(99)));
-        setToken('--md-sys-color-surface', hslToHex(0, 0, LB(98)));
-        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, LB(87)));
-        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, LB(98)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, LB(100)));
-        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, LB(96)));
-        setToken('--md-sys-color-surface-container', hslToHex(0, 0, LB(94)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, LB(92)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, LB(90)));
+        setToken('--md-sys-color-tertiary', hslToHex(0, 0, Math.min(72, monoPriL + 16)));
+        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, ML(90)));
+        setToken('--md-sys-color-background', hslToHex(0, 0, ML(100)));
+        setToken('--md-sys-color-surface', hslToHex(0, 0, ML(99)));
+        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, ML(89)));
+        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, ML(100)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, Math.min(100, ML(100) + 1)));
+        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, ML(97)));
+        setToken('--md-sys-color-surface-container', hslToHex(0, 0, ML(95)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, ML(92)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, ML(89)));
         setToken('--md-sys-color-on-surface', '#111111');
         setToken('--md-sys-color-on-surface-variant', '#444444');
         setToken('--md-sys-color-outline', '#777777');
-        setSurfaceToken('--md-sys-color-outline-variant', '#CFCFCF');
+        setSurfaceToken('--md-sys-color-outline-variant', hslToHex(0, 0, ML(84)));
         setToken('--md-sys-color-error', '#777777');
         setToken('--md-sys-color-on-error', '#FFFFFF');
       } else {
@@ -3665,6 +3667,128 @@ document.addEventListener('DOMContentLoaded', async () => {
     const mono = intensity < 8;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
     refreshCachedThemeColors();
+    updateLikedCoverTint(hexColor, mode, intensity, brightness);
+  }
+
+  let _likedBaseImg = null;
+  let _likedBaseCanvas = null;
+  let _likedBaseData = null;
+  let _lastLikedTintKey = '';
+
+  function hslToRgbTuple(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const hp = ((h % 360) + 360) % 360 / 60;
+    const x = c * (1 - Math.abs((hp % 2) - 1));
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (hp < 1) { r1 = c; g1 = x; }
+    else if (hp < 2) { r1 = x; g1 = c; }
+    else if (hp < 3) { g1 = c; b1 = x; }
+    else if (hp < 4) { g1 = x; b1 = c; }
+    else if (hp < 5) { r1 = x; b1 = c; }
+    else { r1 = c; b1 = x; }
+    const m = l - c / 2;
+    return [
+      Math.round(Math.max(0, Math.min(1, r1 + m)) * 255),
+      Math.round(Math.max(0, Math.min(1, g1 + m)) * 255),
+      Math.round(Math.max(0, Math.min(1, b1 + m)) * 255)
+    ];
+  }
+
+  function updateLikedCoverTint(hexColor, mode, intensity, brightness) {
+    const styleKey = state.paletteStyle || 'classic';
+    const monoBr = typeof state.monoBrightness === 'number' ? state.monoBrightness : 100;
+    const key = `${hexColor}_${mode}_${intensity}_${brightness}_${styleKey}_${monoBr}`;
+    if (key === _lastLikedTintKey) return;
+
+    const runTransform = () => {
+      if (!_likedBaseData || !_likedBaseCanvas) return;
+      _lastLikedTintKey = key;
+      const rgb = hexToRgb(hexColor || '#5247d1');
+      const targetHsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
+      const intensityFactor = Math.max(0, Math.min(1, (typeof intensity === 'number' ? intensity : 85) / 100));
+      const isMono = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
+      const brFactor = (typeof brightness === 'number' ? brightness : 20) / 100;
+      const monoFactor = monoBr / 100;
+
+      const w = _likedBaseCanvas.width;
+      const h = _likedBaseCanvas.height;
+      const ctx = _likedBaseCanvas.getContext('2d');
+      const outImg = ctx.createImageData(w, h);
+      const src = _likedBaseData;
+      const dst = outImg.data;
+      const baseRefHue = 252;
+      const hueSpread = style.secHueShift ? 0.55 : 0.35;
+      const satBoost = (style.priSatScale || 1.0) * intensityFactor * (0.65 + (targetHsl.s / 100) * 0.65);
+
+      for (let i = 0; i < src.length; i += 4) {
+        const r = src[i] / 255;
+        const g = src[i + 1] / 255;
+        const b = src[i + 2] / 255;
+        const a = src[i + 3];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const d = max - min;
+        const l = (max + min) / 2;
+        const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+        let hDeg = 0;
+        if (d > 0) {
+          if (max === r) hDeg = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) hDeg = ((b - r) / d + 2) * 60;
+          else hDeg = ((r - g) / d + 4) * 60;
+        }
+
+        const heartPreserve = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
+
+        let newH, newS, newL;
+        if (isMono) {
+          newH = 0;
+          newS = 0;
+          const mScale = mode === 'light' ? (0.45 + monoFactor * 0.45) : (0.35 + monoFactor * 0.55);
+          newL = Math.max(0.05, Math.min(0.96, l * mScale));
+        } else {
+          let deltaH = ((hDeg - baseRefHue + 540) % 360) - 180;
+          newH = (targetHsl.h + deltaH * hueSpread + (style.secHueShift || 0) * (l * 0.25) + 360) % 360;
+          newS = Math.max(0, Math.min(1, s * satBoost * 1.15));
+          const lOffset = (brFactor - 0.3) * 0.14;
+          newL = Math.max(0.04, Math.min(0.95, l + lOffset * (1 - Math.abs(2 * l - 1))));
+        }
+
+        const [tr, tg, tb] = hslToRgbTuple(newH, newS, newL);
+        dst[i]     = Math.round(tr * (1 - heartPreserve) + src[i] * heartPreserve);
+        dst[i + 1] = Math.round(tg * (1 - heartPreserve) + src[i + 1] * heartPreserve);
+        dst[i + 2] = Math.round(tb * (1 - heartPreserve) + src[i + 2] * heartPreserve);
+        dst[i + 3] = a;
+      }
+
+      ctx.putImageData(outImg, 0, 0);
+      const dataUrl = _likedBaseCanvas.toDataURL('image/png');
+      document.documentElement.style.setProperty('--liked-cover-img', `url("${dataUrl}")`);
+      const heroHex = isMono
+        ? hslToHex(0, 0, Math.round(25 + monoFactor * 35))
+        : hslToHex(targetHsl.h, Math.min(100, Math.round(65 * intensityFactor * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
+      document.documentElement.style.setProperty('--liked-hero-accent', heroHex);
+    };
+
+    if (_likedBaseData) {
+      runTransform();
+    } else if (!_likedBaseImg) {
+      _likedBaseImg = new Image();
+      _likedBaseImg.crossOrigin = 'Anonymous';
+      _likedBaseImg.onload = () => {
+        try {
+          const size = 200;
+          _likedBaseCanvas = document.createElement('canvas');
+          _likedBaseCanvas.width = size;
+          _likedBaseCanvas.height = size;
+          const ctx = _likedBaseCanvas.getContext('2d');
+          ctx.drawImage(_likedBaseImg, 0, 0, size, size);
+          _likedBaseData = new Uint8ClampedArray(ctx.getImageData(0, 0, size, size).data);
+          runTransform();
+        } catch (_) {}
+      };
+      _likedBaseImg.src = '../../assets/liked.png';
+    }
   }
 
   function updateThemeFromState() {
@@ -4496,11 +4620,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('pointercancel', release, true);
   }, true);
 
-  const RIPPLE_SEL = '.btn-pill-primary, .btn-outline-pill, .btn-icon-pill, .chip-btn, .rail-icon-btn, .preset-chip, .theme-mode-btn, .nav-item, .audio-tab, .titlebar-btn';
+  const RIPPLE_SEL = '.btn-pill-primary, .btn-outline-pill, .btn-icon-pill, .chip-btn, .preset-chip, .theme-mode-btn, .titlebar-btn';
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || document.body.classList.contains('perf')) return;
     const el = e.target.closest(RIPPLE_SEL);
-    if (!el || el.disabled || el.closest('#playbar, .playbar, .settings-nav-btn, .playback-controls, .tvk-controls, .control-btn, .btn-play-pause, #btn-shuffle, #btn-repeat, #btn-prev, #btn-next, #btn-tvk-shuffle, #btn-tvk-prev, #btn-tvk-play, #btn-tvk-next, #btn-tvk-repeat, .track-row, .mix-card, .track-card, .sp-card, .sp-tile, .song-card')) return;
+    if (!el || el.disabled || el.closest('#sidebar, .sidebar, #playbar, .playbar, #btn-back-album, .btn-back-artist, #btn-back-playlists, #btn-back-artist-cat, .settings-nav-btn, .audio-tab, .playback-controls, .tvk-controls, .control-btn, .btn-play-pause, #btn-shuffle, #btn-repeat, #btn-prev, #btn-next, #btn-tvk-shuffle, #btn-tvk-prev, #btn-tvk-play, #btn-tvk-next, #btn-tvk-repeat, .track-row, .mix-card, .track-card, .sp-card, .sp-tile, .song-card')) return;
     const clientX = e.clientX;
     const clientY = e.clientY;
     requestAnimationFrame(() => {
@@ -7532,6 +7656,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       recordPlayedIndex(state.queueIndex);
     }
+    if (isFreshQueue || !state._shufflePlayedIndices || !state._shufflePlayedIds) {
+      state._shufflePlayedIndices = new Set();
+      state._shufflePlayedIds = new Set();
+    }
+    if (state.queueIndex >= 0) state._shufflePlayedIndices.add(state.queueIndex);
+    const curCanIdForShuffle = getTrackCanonicalId(track);
+    if (curCanIdForShuffle) state._shufflePlayedIds.add(curCanIdForShuffle);
 
     if (track && !track._isAutoplay) {
       if (isFreshQueue || isAutoplayContext) {
@@ -9145,7 +9276,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function isI18nFixed(element) {
     if (!element || element.hasAttribute('data-i18n-fixed')) return true;
     if (element.closest(DYNAMIC_EXCLUDE_SEL)) return true;
-    const raw = (element.dataset.i18nEn || element.textContent || '').trim();
+    const raw = (element.dataset.i18nEn || element.dataset.i18nEnPlaceholder || element.getAttribute('placeholder') || element.textContent || '').trim();
     if (!raw) return true;
     if (PROTECTED_BRAND_TEXTS.has(raw.toLowerCase())) return true;
     if (/^v?\d+\.\d+(\.\d+)?$/i.test(raw)) return true;
@@ -9155,6 +9286,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const BUILTIN_UI_DICT = {
     ru: {
       'Search tracks, artists, or albums...': 'Поиск треков, артистов или альбомов...',
+      'Search songs, artists, albums...': 'Поиск треков, артистов или альбомов...',
+      'Search songs, artists, or albums...': 'Поиск треков, артистов или альбомов...',
+      'Search tracks, artists, albums...': 'Поиск треков, артистов или альбомов...',
+      'Top chart': 'Топ чарт',
+      'Artist': 'Артист',
+      'Viscosity time': 'Время тягучести',
       'Search settings...': 'Поиск настроек...',
       'Search favorites...': 'Поиск в избранном...',
       'Search my files...': 'Поиск в моих файлах...',
@@ -9399,6 +9536,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     uk: {
       'Search tracks, artists, or albums...': 'Пошук треків, артистів або альбомів...',
+      'Search songs, artists, albums...': 'Пошук треків, артистів або альбомів...',
+      'Search songs, artists, or albums...': 'Пошук треків, артистів або альбомів...',
+      'Search tracks, artists, albums...': 'Пошук треків, артистів або альбомів...',
+      'Top chart': 'Топ чарт',
+      'Artist': 'Артист',
+      'Viscosity time': 'Час тягучості',
       'Search settings...': 'Пошук налаштувань...',
       'Search favorites...': 'Пошук в обраному...',
       'Search my files...': 'Пошук у моїх файлах...',
@@ -10095,11 +10238,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   function startGradientLoop() {}
 
   const CASCADE_CONFIG = {
-    anchorY: 35,                            
-    delayStep: 35,         
-    maxDelay: 180,
-    duration: 1.15,        
-    bezier: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    anchorY: 35,
+    delayStep: 28,
+    maxDelay: 200,
+    activeLag: 95,
+    duration: 1.45,
+    bezier: 'cubic-bezier(0.16, 1, 0.3, 1)',
     blurStep: 1.3,
     maxBlur: 6,
     pastOpacity: 0.12
@@ -10261,12 +10405,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       container.classList.add('no-transition');
     }
 
+    const tvkViscMs = (typeof getTvk === 'function' && getTvk().viscosity) ? Number(getTvk().viscosity) : 1450;
+    const durSec = Math.max(0.5, Math.min(3.0, tvkViscMs / 1000));
+    CASCADE_CONFIG.duration = durSec;
+    const activeLagMs = Math.round(Math.min(160, Math.max(45, tvkViscMs * 0.075)));
+
     for (let i = 0; i < n; i++) {
       const line = lines[i];
       const t = targets[i];
       line._baseY = t.y;
       const finalY = Math.round(t.y + manualLyricsOffset);
-      const delay = isPerf ? 0 : Math.min(t.dist * CASCADE_CONFIG.delayStep, CASCADE_CONFIG.maxDelay);
+      let delay = 0;
+      if (!isPerf) {
+        if (t.dist === 0) {
+          delay = activeLagMs;
+        } else {
+          delay = Math.min(Math.max(0, (t.dist - 1) * CASCADE_CONFIG.delayStep), CASCADE_CONFIG.maxDelay);
+        }
+      }
       const blur = (isPerf || t.dist === 0) ? 0 : Math.min(t.dist * CASCADE_CONFIG.blurStep, CASCADE_CONFIG.maxBlur);
       const opacity = t.dist === 0 ? 1 : (t.past ? CASCADE_CONFIG.pastOpacity : Math.max(0.45 - t.dist * 0.1, 0.08));
 
@@ -10287,10 +10443,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         line._lastDelay = delay;
         line.style.setProperty('--delay', `${delay}ms`);
       }
-      if (!line._hasDur) {
-        line.style.setProperty('--duration', `${CASCADE_CONFIG.duration}s`);
+      const durStr = `${durSec.toFixed(2)}s`;
+      if (line._lastDur !== durStr) {
+        line._lastDur = durStr;
+        line.style.setProperty('--duration', durStr);
         line.style.setProperty('--bezier', CASCADE_CONFIG.bezier);
-        line._hasDur = true;
       }
     }
 
@@ -11493,7 +11650,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     weight: 500,
     gap: 16,
     anim: 'slide',
-    speed: 900
+    speed: 900,
+    viscosity: 1450
   };
 
   const TVK_FONTS = {
@@ -11526,7 +11684,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           weight: (parsed.weight !== undefined && !isNaN(Number(parsed.weight))) ? Number(parsed.weight) : TVK_DEFAULTS.weight,
           gap: (parsed.gap !== undefined && !isNaN(Number(parsed.gap))) ? Number(parsed.gap) : TVK_DEFAULTS.gap,
           anim: parsed.anim || TVK_DEFAULTS.anim,
-          speed: Number(parsed.speed) || TVK_DEFAULTS.speed
+          speed: Number(parsed.speed) || TVK_DEFAULTS.speed,
+          viscosity: (parsed.viscosity !== undefined && !isNaN(Number(parsed.viscosity))) ? Number(parsed.viscosity) : TVK_DEFAULTS.viscosity
         };
       }
     } catch (_) {}
@@ -11703,6 +11862,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (valWeight) valWeight.textContent = `${s.weight}`;
     if (valGap) valGap.textContent = `${s.gap}px`;
     if (valSpeed) valSpeed.textContent = `${s.speed}ms`;
+    const sliderViscosity = document.getElementById('tvk-viscosity');
+    const valViscosity = document.getElementById('val-tvk-viscosity');
+    const viscVal = s.viscosity || 1450;
+    if (sliderViscosity) { sliderViscosity.value = viscVal; updateRangeProg(sliderViscosity); }
+    if (valViscosity) valViscosity.textContent = `${(viscVal / 1000).toFixed(2)}s`;
 
     const tvkVisOn = localStorage.getItem('riff_tvk_visualizer') !== 'false';
     const btnTvkVis = document.getElementById('btn-tvk-visualizer');
@@ -11794,6 +11958,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (sliderSpeed) {
       const r = sliderSpeed.closest('.tvk-row');
       if (r) r.style.display = 'none';
+    }
+    if (panel && !document.getElementById('tvk-viscosity')) {
+      const inner = panel.querySelector('.tvk-panel-inner') || panel;
+      const gapRow = sliderGap ? sliderGap.closest('.tvk-row') : null;
+      const viscRow = document.createElement('div');
+      viscRow.className = 'tvk-row';
+      const initVisc = getTvk().viscosity || 1450;
+      viscRow.innerHTML = `
+        <div class="tvk-row-header">
+          <span class="tvk-label" data-i18n>${escapeHtml(t('Viscosity time'))}</span>
+          <span class="tvk-val" id="val-tvk-viscosity">${(initVisc / 1000).toFixed(2)}s</span>
+        </div>
+        <input type="range" class="pill-range" id="tvk-viscosity" min="600" max="2400" step="50" value="${initVisc}">
+      `;
+      if (gapRow && gapRow.nextSibling) inner.insertBefore(viscRow, gapRow.nextSibling);
+      else inner.appendChild(viscRow);
+      if (typeof enhanceSliders === 'function') enhanceSliders(viscRow);
+      const slVisc = viscRow.querySelector('#tvk-viscosity');
+      const vlVisc = viscRow.querySelector('#val-tvk-viscosity');
+      if (slVisc) {
+        const onViscInput = () => {
+          const cur = getTvk();
+          cur.viscosity = Number(slVisc.value) || 1450;
+          saveTvk(cur);
+          if (vlVisc) vlVisc.textContent = `${(cur.viscosity / 1000).toFixed(2)}s`;
+          updateRangeProg(slVisc);
+          applyTvk();
+        };
+        slVisc.addEventListener('input', onViscInput);
+        slVisc.addEventListener('change', onViscInput);
+      }
     }
 
     applyTvk();
@@ -13060,10 +13255,28 @@ document.addEventListener('DOMContentLoaded', async () => {
           const eligible = state.queue.map((track, index) => index)
             .filter(index => !isTrackBlocked(state.queue[index]) && !isArtistBlocked(state.queue[index]?.artist));
           if (eligible.length === 0) return;
-          const recent = new Set(state.queueHistory.slice(-Math.max(1, Math.floor(eligible.length / 2))));
-          const pool = eligible.filter(index => !recent.has(index));
-          const candidates = pool.length ? pool : eligible;
-          nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+          if (!state._shufflePlayedIndices) state._shufflePlayedIndices = new Set();
+          if (!state._shufflePlayedIds) state._shufflePlayedIds = new Set();
+          if (state.queueIndex >= 0) state._shufflePlayedIndices.add(state.queueIndex);
+          if (state.currentTrack) {
+            const curCid = getTrackCanonicalId(state.currentTrack);
+            if (curCid) state._shufflePlayedIds.add(curCid);
+          }
+          let pool = eligible.filter(index => {
+            if (state._shufflePlayedIndices.has(index)) return false;
+            const cid = getTrackCanonicalId(state.queue[index]);
+            if (cid && state._shufflePlayedIds.has(cid)) return false;
+            return true;
+          });
+          if (pool.length === 0) {
+            state._shufflePlayedIndices.clear();
+            state._shufflePlayedIds.clear();
+            pool = eligible.length > 1 ? eligible.filter(index => index !== state.queueIndex) : eligible;
+          }
+          nextIdx = pool[Math.floor(Math.random() * pool.length)];
+          state._shufflePlayedIndices.add(nextIdx);
+          const nextCid = getTrackCanonicalId(state.queue[nextIdx]);
+          if (nextCid) state._shufflePlayedIds.add(nextCid);
         }
         state.queueIndex = nextIdx;
         recordPlayedIndex(nextIdx);
@@ -25137,21 +25350,27 @@ function bindCoverHoldZoom(wrapEl) {
         display: inline-block !important;
       }
 
-      /* Liked Songs cover & header gradient */
+      /* Liked Songs cover & header gradient with dynamic theme tint */
       .favorites-heart-cover {
-        background: url("../../assets/liked.png") center / cover no-repeat !important;
+        background-image: var(--liked-cover-img, url("../../assets/liked.png")) !important;
+        background-position: center !important;
+        background-size: cover !important;
+        background-repeat: no-repeat !important;
       }
       .favorites-heart-cover svg {
         display: none !important;
       }
       .sb-lib-cover.liked-grad {
-        background: url("../../assets/liked.png") center / cover no-repeat !important;
+        background-image: var(--liked-cover-img, url("../../assets/liked.png")) !important;
+        background-position: center !important;
+        background-size: cover !important;
+        background-repeat: no-repeat !important;
       }
       .sb-lib-cover.liked-grad svg {
         display: none !important;
       }
       #favorites-hero-fx {
-        --playlist-accent-color: #5038a0 !important;
+        --playlist-accent-color: var(--liked-hero-accent, #5038a0) !important;
         background: linear-gradient(180deg,
           color-mix(in srgb, var(--playlist-accent-color, #5038a0) 75%, transparent) 0%,
           color-mix(in srgb, var(--playlist-accent-color, #5038a0) 45%, transparent) 40%,
