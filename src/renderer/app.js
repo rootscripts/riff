@@ -43020,17 +43020,33 @@ function bindCoverHoldZoom(wrapEl) {
       body[data-icon-pack^="material"] #sidebar #nav-favorites.active .nav-indicator > .ms-injected-icon {
         font-variation-settings: 'FILL' 1, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
       }
-      body:not([data-icon-pack^="material"]) #sidebar .nav-indicator > svg:first-of-type {
+      body:not([data-icon-pack^="material"]) #sidebar .nav-indicator > svg:first-of-type,
+      #sidebar #nav-favorites .nav-indicator > svg:first-of-type {
         display: block !important;
         visibility: visible !important;
         opacity: 1 !important;
       }
-      body:not([data-icon-pack^="material"]) #sidebar #nav-favorites .nav-indicator svg path {
-        fill: transparent;
+      body[data-icon-pack^="material"] #sidebar #nav-favorites .nav-indicator > svg {
+        display: none !important;
+      }
+      body[data-icon-pack^="material"] #sidebar #nav-favorites .nav-indicator:not(:has(.ms-injected-icon)) > svg {
+        display: block !important;
+      }
+      #sidebar #nav-favorites .nav-indicator svg {
+        stroke: currentColor !important;
+        stroke-width: 2px !important;
+        stroke-linecap: round !important;
+        stroke-linejoin: round !important;
+      }
+      #sidebar #nav-favorites .nav-indicator svg path {
+        fill: transparent !important;
+        stroke: currentColor !important;
+        stroke-width: 2px !important;
         transition: fill 180ms ease-in-out !important;
       }
-      body:not([data-icon-pack^="material"]) #sidebar #nav-favorites.active .nav-indicator svg path {
+      #sidebar #nav-favorites.active .nav-indicator svg path {
         fill: currentColor !important;
+        stroke: currentColor !important;
       }
       body:not(.sidebar-expanded):not(.mini) #sidebar :is(#btn-toggle-presets-drawer, #btn-toggle-playlists-drawer, #btn-rail-expand-lib, #nav-settings) {
         background: transparent !important;
@@ -43384,20 +43400,33 @@ function bindCoverHoldZoom(wrapEl) {
       .fav-artists-row:active {
         cursor: grabbing !important;
       }
-      .audio-menu-card .audio-tabs {
-        position: relative !important;
+      /* Hide "Art font for titles" setting row */
+      #setting-art-font-row,
+      .setting-item:has(#btn-art-font) {
+        display: none !important;
       }
-      .audio-tab-sliding-indicator {
-        position: absolute !important;
-        bottom: 0 !important;
-        left: 0 !important;
-        height: 2.5px !important;
-        border-radius: 2px 2px 0 0 !important;
-        background: var(--accent, var(--md-sys-color-primary, #fa2d48)) !important;
-        pointer-events: none !important;
-        opacity: 0;
-        will-change: transform, width;
-        transition: transform 240ms ease-in-out, width 240ms ease-in-out, opacity 140ms ease-in-out !important;
+
+      /* Dropdowns: symmetric center scale animation on both open & close (no position jump, no premature fade) */
+      .m3-dropdown-menu,
+      .sp-chart-country-menu {
+        transform-origin: center center !important;
+        transform: scale(0.82) !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        will-change: transform, opacity;
+        backface-visibility: hidden !important;
+        transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 200ms !important;
+      }
+      .m3-dropdown.open .m3-dropdown-menu,
+      .sp-chart-country-wrap.open .sp-chart-country-menu {
+        transform: scale(1) !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
+      }
+      .m3-dropdown-menu *,
+      .sp-chart-country-menu * {
+        white-space: nowrap !important;
       }
       /* Home section clickable headers and full-page category drilldown */
       .sp-sec-head.sp-sec-clickable {
@@ -43611,32 +43640,47 @@ function bindCoverHoldZoom(wrapEl) {
         positionPillIndicator(group, ind, activeBtn);
       });
 
-      document.querySelectorAll('.audio-menu-card .audio-tabs').forEach(tabsBar => {
-        let ind = tabsBar.querySelector('.audio-tab-sliding-indicator');
-        if (!ind) {
-          ind = document.createElement('div');
-          ind.className = 'audio-tab-sliding-indicator';
-          tabsBar.appendChild(ind);
-        }
-        const activeTab = tabsBar.querySelector('.audio-tab.active:not(#btn-reset-audio)');
-        if (!activeTab || tabsBar.offsetParent === null) return;
-        const x = activeTab.offsetLeft;
-        const w = activeTab.offsetWidth;
-        if (!ind._wasVisible) {
-          ind.classList.add('no-anim');
-          ind.style.width = `${w}px`;
-          ind.style.transform = `translate3d(${x}px, 0, 0)`;
-          ind.style.opacity = '1';
-          void ind.offsetWidth;
-          ind.classList.remove('no-anim');
-          ind._wasVisible = true;
-        } else {
-          ind.style.width = `${w}px`;
-          ind.style.transform = `translate3d(${x}px, 0, 0)`;
-          ind.style.opacity = '1';
-        }
-      });
+      document.querySelectorAll('.audio-tab-sliding-indicator').forEach(n => n.remove());
     };
+
+    // Remove Art Font setting & ensure #nav-favorites icon is guaranteed in DOM
+    document.getElementById('setting-art-font-row')?.remove();
+    document.getElementById('btn-art-font')?.closest('.setting-item')?.remove();
+    document.body.classList.remove('art-font-on');
+
+    const ensureCompactFavIcon = () => {
+      const favBtn = document.getElementById('nav-favorites');
+      if (!favBtn) return;
+      favBtn.classList.remove('nav-collapsed');
+      favBtn.style.removeProperty('display');
+      const ind = favBtn.querySelector('.nav-indicator');
+      if (ind) {
+        let svg = ind.querySelector('svg');
+        if (!svg) {
+          svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('width', '24');
+          svg.setAttribute('height', '24');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.setAttribute('stroke-linejoin', 'round');
+          svg.innerHTML = '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>';
+          ind.prepend(svg);
+        }
+        if (document.body.getAttribute('data-icon-pack')?.startsWith('material')) {
+          let ms = ind.querySelector('.ms-injected-icon');
+          if (!ms) {
+            ms = document.createElement('span');
+            ms.className = 'ms-injected-icon material-symbols-outlined';
+            ms.textContent = 'favorite';
+            ind.appendChild(ms);
+          }
+        }
+      }
+    };
+    ensureCompactFavIcon();
 
     window.syncSpeedPillsIndicator = syncSlidingIndicators;
     window.syncSettingsNavIndicator = syncSlidingIndicators;
