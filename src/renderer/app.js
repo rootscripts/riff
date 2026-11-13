@@ -41533,6 +41533,7 @@ function bindCoverHoldZoom(wrapEl) {
   var currentSidebarLibFilter = currentSidebarLibFilter || 'playlists';
 
   function renderSidebarLibraryFeed(forceAnim = false) {
+    if (!document.body.classList.contains('sidebar-expanded')) return;
     if (typeof currentSidebarLibFilter === 'undefined' || !currentSidebarLibFilter) currentSidebarLibFilter = 'playlists';
     const feed = document.getElementById('sidebar-library-feed');
     if (!feed) return;
@@ -42981,23 +42982,92 @@ function bindCoverHoldZoom(wrapEl) {
         border-radius: 10px !important;
       }
 
+      /* Fix compact sidebar icons visibility (resolve svg vs ms-injected-icon conflict) & Liked Songs heart fill */
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-favorites,
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-history,
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-queue,
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-discover {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .nav-active-indicator {
+        display: none !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover) .nav-indicator {
+        background: transparent !important;
+        color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+        transition: transform 160ms ease-in-out, color 160ms ease-in-out !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover):hover .nav-indicator {
+        background: transparent !important;
+        color: color-mix(in srgb, var(--md-sys-color-on-surface) 82%, transparent) !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover).active .nav-indicator {
+        background: transparent !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        transform: scale(1.16) !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover).active .nav-indicator svg,
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover).active .nav-indicator .ms-injected-icon {
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+      }
+      body[data-icon-pack^="material"] #sidebar .nav-indicator > .ms-injected-icon {
+        display: inline-flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+      body[data-icon-pack^="material"] #sidebar #nav-favorites.active .nav-indicator > .ms-injected-icon {
+        font-variation-settings: 'FILL' 1, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
+      }
+      body:not([data-icon-pack^="material"]) #sidebar .nav-indicator > svg:first-of-type {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+      body:not([data-icon-pack^="material"]) #sidebar #nav-favorites .nav-indicator svg path {
+        fill: transparent;
+        transition: fill 180ms ease-in-out !important;
+      }
+      body:not([data-icon-pack^="material"]) #sidebar #nav-favorites.active .nav-indicator svg path {
+        fill: currentColor !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar :is(#btn-toggle-presets-drawer, #btn-toggle-playlists-drawer, #btn-rail-expand-lib, #nav-settings) {
+        background: transparent !important;
+        background-image: none !important;
+        color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+        transition: transform 160ms ease-in-out, color 160ms ease-in-out !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar :is(#btn-toggle-presets-drawer, #btn-toggle-playlists-drawer, #btn-rail-expand-lib, #nav-settings):hover {
+        background: transparent !important;
+        color: color-mix(in srgb, var(--md-sys-color-on-surface) 82%, transparent) !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar :is(#btn-toggle-presets-drawer, #btn-toggle-playlists-drawer, #nav-settings).active {
+        background: transparent !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        transform: scale(1.16) !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar :is(#btn-toggle-presets-drawer, #btn-toggle-playlists-drawer, #btn-rail-expand-lib, #nav-settings) .ripple-host {
+        display: none !important;
+      }
+
       /* Fast, smooth ease-in-out opening & cascading animations */
       @keyframes riffViewSubtleIn {
-        from { opacity: 0; translate: 0 4px; }
+        from { opacity: 0; translate: 0 3px; }
         to { opacity: 1; translate: 0 0; }
       }
       @keyframes riffElemCascadeIn {
-        from { opacity: 0; translate: 0 5px; }
+        from { opacity: 0; translate: 0 4px; }
         to { opacity: 1; translate: 0 0; }
       }
       body:not(.perf) .content-view.active,
       body:not(.perf) #view-album.view-cascade-anim {
-        animation: riffViewSubtleIn 150ms ease-in-out both !important;
+        animation: riffViewSubtleIn 110ms ease-in-out both !important;
       }
       body:not(.perf) #view-discover.active :is(.sp-section, .sp-tile, .sp-card, .fav-artist-card, #spotify-promo),
       body:not(.perf) #view-album.active :is(.album-side, #album-tracks-list .track-row) {
-        animation: riffElemCascadeIn 160ms ease-in-out both !important;
-        animation-delay: calc(min(var(--elem-idx, var(--row-idx, 0)), 8) * 10ms) !important;
+        animation: riffElemCascadeIn 130ms ease-in-out both !important;
+        animation-delay: calc(min(var(--elem-idx, var(--row-idx, 0)), 6) * 8ms) !important;
       }
 
       /* Spotify Home Layout: section arrows, Country Top Chart dropdown, bottom views count, clean Favorite Artists */
@@ -43830,7 +43900,7 @@ function bindCoverHoldZoom(wrapEl) {
       const country = localStorage.getItem('riff_chart_country') || 'ua';
       const lbl = document.getElementById('sp-chart-country-label');
       if (lbl) lbl.textContent = getCountryLabel(country);
-      const cacheKey = 'home_chart_v2_' + country;
+      const cacheKey = 'home_chart_v3_' + country;
       const cached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
       if (cached && Array.isArray(cached) && cached.length > 0) {
         currentTopChartTracks = cached;

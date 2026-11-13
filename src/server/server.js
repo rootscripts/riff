@@ -3671,6 +3671,92 @@ async function fetchYtmCountryChart(country) {
   return dedupeTrendingTracks(tracks);
 }
 
+const LASTFM_COUNTRY_NAMES = {
+  ua: 'Ukraine',
+  ru: 'Russian Federation',
+  us: 'United States',
+  gb: 'United Kingdom',
+  de: 'Germany',
+  fr: 'France',
+  pl: 'Poland',
+  kz: 'Kazakhstan',
+  jp: 'Japan',
+  kr: 'Korea, Republic of',
+  br: 'Brazil',
+  es: 'Spain',
+  it: 'Italy',
+  tr: 'Turkey'
+};
+
+async function resolveChartTrackPairs(pairs) {
+  const cleanPairs = (Array.isArray(pairs) ? pairs : []).slice(0, 28);
+  const resolved = await Promise.all(cleanPairs.map(async (p, i) => {
+    const q = `${p.artist} - ${p.title}`.trim();
+    const hits = await ytmusicSearch(q, { limit: 1, timeoutMs: 3200, maxRetries: 0, fallback: false }).catch(() => []);
+    const hit = hits && hits[0];
+    if (!hit || !hit.thumbnail) return null;
+    const est = Math.max(200000, 3400000 - i * 45000);
+    return {
+      id: hit.id,
+      title: p.title || hit.title,
+      artist: p.artist || hit.artist,
+      duration: hit.duration || 180,
+      thumbnail: hit.thumbnail,
+      cover: hit.thumbnail,
+      searchQuery: q,
+      url: hit.url || `https://www.youtube.com/watch?v=${hit.id}`,
+      platform: 'ytmusic',
+      listeners: est,
+      listenersText: formatListeners(est),
+      isExplicit: !!hit.isExplicit
+    };
+  }));
+  return dedupeTrendingTracks(resolved.filter(Boolean));
+}
+
+async function fetchKworbChart(chartPath) {
+  try {
+    const fetched = await fetchHtmlWithRedirects(`https://kworb.net${chartPath}`, 3, 4500).catch(() => null);
+    const html = fetched?.body || '';
+    if (!html) return [];
+    const matches = [
+      ...html.matchAll(/<td class="text mp"><div>([\s\S]*?)<\/div><\/td>/gi),
+      ...html.matchAll(/<td class="mp text"><div>([\s\S]*?)<\/div><\/td>/gi)
+    ];
+    const pairs = [];
+    for (const m of matches) {
+      const raw = decodeHtmlEntities(String(m[1] || '').replace(/<[^>]+>/g, '')).trim();
+      const idx = raw.indexOf(' - ');
+      if (idx <= 0) continue;
+      const artist = raw.slice(0, idx).trim();
+      const title = raw.slice(idx + 3).trim();
+      if (artist && title) pairs.push({ artist, title });
+      if (pairs.length >= 28) break;
+    }
+    if (!pairs.length) return [];
+    return await resolveChartTrackPairs(pairs);
+  } catch (_) {
+    return [];
+  }
+}
+
+async function fetchLastFmCountryChart(country) {
+  const lfmCountry = LASTFM_COUNTRY_NAMES[country];
+  if (!lfmCountry) return [];
+  try {
+    const urlStr = `https://ws.audioscrobbler.com/2.0/?method=geo.gettoptracks&country=${encodeURIComponent(lfmCountry)}&api_key=${DEFAULT_LFM_KEY}&format=json&limit=28`;
+    const data = await httpGetJson(urlStr, 4000).catch(() => null);
+    const list = Array.isArray(data?.tracks?.track) ? data.tracks.track : [];
+    const pairs = list
+      .filter(t => t && t.name && t.artist?.name)
+      .map(t => ({ artist: String(t.artist.name).trim(), title: String(t.name).trim() }));
+    if (!pairs.length) return [];
+    return await resolveChartTrackPairs(pairs);
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchYandexRussiaChart() {
   const tracks = [];
   const pushYandexList = (items) => {
@@ -3698,67 +3784,27 @@ async function fetchYandexRussiaChart() {
   };
 
   try {
-    const landingData = await httpGetJson(`${YANDEX_API}/landing3?blocks=chart`, 4000, YANDEX_HEADERS).catch(() => null);
-    const blocks = landingData?.result?.blocks || [];
-    for (const b of blocks) {
-      if (Array.isArray(b?.entities) && b.entities.length > 0) {
-        pushYandexList(b.entities);
-      }
+    const [plData, chartData] = await Promise.all([
+      httpGetJson(`${YANDEX_API}/users/yamusic-top/playlists/1076`, 4000, YANDEX_HEADERS).catch(() => null),
+      httpGetJson(`${YANDEX_API}/landing3/chart`, 4000, YANDEX_HEADERS).catch(() => null)
+    ]);
+    if (Array.isArray(plData?.result?.tracks) && plData.result.tracks.length > 0) {
+      pushYandexList(plData.result.tracks);
+    } else if (Array.isArray(chartData?.result?.chart?.tracks) && chartData.result.chart.tracks.length > 0) {
+      pushYandexList(chartData.result.chart.tracks);
     }
     if (tracks.length >= 10) return dedupeTrendingTracks(tracks);
   } catch (_) {}
 
-  try {
-    const webData = await httpGetJson(
-      `https://music.yandex.ru/handlers/main.jsx?what=chart&lang=ru&external-domain=music.yandex.ru&overembed=false&ncrnd=${Math.random()}`,
-      4500,
-      {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Referer': 'https://music.yandex.ru/chart',
-        'X-Requested-With': 'XMLHttpRequest',
-        'Accept': 'application/json, text/javascript, */*; q=0.01'
-      }
-    ).catch(() => null);
-    const positions = webData?.chartPositions || webData?.chart?.tracks || [];
-    if (Array.isArray(positions) && positions.length > 0) {
-      pushYandexList(positions);
-      if (tracks.length >= 10) return dedupeTrendingTracks(tracks);
-    }
-  } catch (_) {}
+  const kwTracks = await fetchKworbChart('/charts/apple_s/ru.html').catch(() => []);
+  if (kwTracks && kwTracks.length >= 8) {
+    return kwTracks;
+  }
 
-  try {
-    const fetched = await fetchHtmlWithRedirects('https://kworb.net/charts/apple_s/ru.html', 3, 4500).catch(() => null);
-    const html = fetched?.body || '';
-    const rows = [...html.matchAll(/<td class="text mp"><div>([^<]+)<\/div><\/td>/gi)].slice(0, 30);
-    if (rows.length > 0) {
-      const pairs = rows.map(m => {
-        const raw = decodeHtmlEntities(m[1]);
-        const idx = raw.indexOf(' - ');
-        if (idx === -1) return null;
-        return { artist: raw.slice(0, idx).trim(), title: raw.slice(idx + 3).trim() };
-      }).filter(Boolean);
-      const resolved = await Promise.all(pairs.slice(0, 20).map(async (p, i) => {
-        const q = `${p.artist} - ${p.title}`;
-        const hits = await ytmusicSearch(q, { limit: 1, timeoutMs: 3500, maxRetries: 0, fallback: false }).catch(() => []);
-        const hit = hits && hits[0];
-        const est = Math.max(200000, 3400000 - i * 45000);
-        return {
-          id: hit?.id || ('kw_ru_' + i),
-          title: p.title,
-          artist: p.artist,
-          duration: hit?.duration || 180,
-          thumbnail: hit?.thumbnail || '',
-          cover: hit?.thumbnail || '',
-          searchQuery: q,
-          url: hit?.url || '',
-          platform: 'ytmusic',
-          listeners: est,
-          listenersText: formatListeners(est)
-        };
-      }));
-      return dedupeTrendingTracks(resolved.filter(t => t.thumbnail));
-    }
-  } catch (_) {}
+  const lfmRu = await fetchLastFmCountryChart('ru').catch(() => []);
+  if (lfmRu && lfmRu.length > 0) {
+    return lfmRu;
+  }
 
   return dedupeTrendingTracks(tracks);
 }
@@ -3776,22 +3822,24 @@ async function handleTopChart(req, res) {
     let tracks = [];
     if (country === 'ru') {
       tracks = await fetchYandexRussiaChart().catch(() => []);
-      if (!tracks || tracks.length < 6) {
+    } else if (country === 'global') {
+      tracks = await fetchYtmCountryChart('global').catch(() => []);
+      if (!tracks || tracks.length < 8) {
         const dzTracks = await fetchDeezerChart(40).catch(() => []);
         if (dzTracks && dzTracks.length > 0) tracks = dedupeTrendingTracks([...(tracks || []), ...dzTracks]);
       }
     } else {
       const [ytmTracks, itTracks] = await Promise.all([
         fetchYtmCountryChart(country).catch(() => []),
-        country !== 'global' ? fetchItunesTopSongs(40, country).catch(() => []) : Promise.resolve([])
+        fetchItunesTopSongs(40, country).catch(() => [])
       ]);
       tracks = (ytmTracks && ytmTracks.length >= 8)
         ? ytmTracks
         : dedupeTrendingTracks([...(ytmTracks || []), ...(itTracks || [])]);
       if (!tracks || tracks.length < 6) {
-        const dzTracks = await fetchDeezerChart(40).catch(() => []);
-        if (dzTracks && dzTracks.length > 0) {
-          tracks = dedupeTrendingTracks([...(tracks || []), ...dzTracks]);
+        const lfmTracks = await fetchLastFmCountryChart(country).catch(() => []);
+        if (lfmTracks && lfmTracks.length > 0) {
+          tracks = dedupeTrendingTracks([...(tracks || []), ...lfmTracks]);
         }
       }
     }
@@ -3803,7 +3851,7 @@ async function handleTopChart(req, res) {
     new Promise((resolve) => setTimeout(() => resolve([]), 9500))
   ]);
 
-  if (!tracks || tracks.length === 0) {
+  if ((!tracks || tracks.length === 0) && country === 'global') {
     tracks = await fetchDeezerChart(40).catch(() => []);
   }
 
