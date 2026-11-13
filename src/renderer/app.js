@@ -6333,6 +6333,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (vlSpeed) vlSpeed.textContent = 'x' + Number(effSpeed).toFixed(2);
 
     document.querySelectorAll('#speed-preset-pills .speed-pill-btn, .speed-pill-btn').forEach(b => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.speedVal) - effSpeed) < 0.015));
+    if (typeof window.syncSpeedPillsIndicator === 'function') window.syncSpeedPillsIndicator();
 
     const btnLink = document.getElementById('btn-link-speed-pitch');
     if (btnLink) btnLink.classList.toggle('active', isSpeedLinkedToPitch());
@@ -43570,7 +43571,7 @@ function bindCoverHoldZoom(wrapEl) {
     window.syncSpeedPillsIndicator = syncSlidingIndicators;
     window.syncSettingsNavIndicator = syncSlidingIndicators;
 
-    document.addEventListener('click', (e) => {
+    const handleIndicatorClick = (e) => {
       const spBtn = e.target.closest('#speed-preset-pills .speed-pill-btn, .speed-pill-btn');
       if (spBtn && spBtn.dataset.speedVal) {
         const targetVal = parseFloat(spBtn.dataset.speedVal);
@@ -43580,7 +43581,13 @@ function bindCoverHoldZoom(wrapEl) {
       }
       syncSlidingIndicators();
       requestAnimationFrame(syncSlidingIndicators);
-    }, false);
+    };
+    document.addEventListener('click', handleIndicatorClick, false);
+    const audioCardForInd = document.querySelector('.audio-menu-card');
+    if (audioCardForInd) {
+      audioCardForInd.addEventListener('click', handleIndicatorClick, false);
+      audioCardForInd.addEventListener('input', () => syncSlidingIndicators(), false);
+    }
     document.addEventListener('input', () => {
       syncSlidingIndicators();
     }, false);
@@ -43823,7 +43830,7 @@ function bindCoverHoldZoom(wrapEl) {
       const country = localStorage.getItem('riff_chart_country') || 'ua';
       const lbl = document.getElementById('sp-chart-country-label');
       if (lbl) lbl.textContent = getCountryLabel(country);
-      const cacheKey = 'home_ytm_chart_' + country;
+      const cacheKey = 'home_chart_v2_' + country;
       const cached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
       if (cached && Array.isArray(cached) && cached.length > 0) {
         currentTopChartTracks = cached;
