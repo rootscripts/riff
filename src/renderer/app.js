@@ -43012,39 +43012,74 @@ function bindCoverHoldZoom(wrapEl) {
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover).active .nav-indicator .ms-injected-icon {
         color: var(--md-sys-color-on-surface, #ffffff) !important;
       }
-      body[data-icon-pack^="material"] #sidebar .nav-indicator > .ms-injected-icon {
+      html body #sidebar .sidebar-nav #nav-favorites {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: 48px !important;
+        height: 48px !important;
+      }
+      html body #sidebar .sidebar-nav #nav-favorites .nav-indicator {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: 48px !important;
+        height: 48px !important;
+        background: transparent !important;
+        color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+      }
+      html body #sidebar .sidebar-nav #nav-favorites:hover .nav-indicator {
+        color: color-mix(in srgb, var(--md-sys-color-on-surface) 82%, transparent) !important;
+      }
+      html body #sidebar .sidebar-nav #nav-favorites.active .nav-indicator {
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        transform: scale(1.16) !important;
+      }
+      html body[data-icon-pack^="material"] #sidebar .sidebar-nav #nav-favorites .nav-indicator > .ms-injected-icon {
         display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         visibility: visible !important;
         opacity: 1 !important;
+        transform: none !important;
+        width: 24px !important;
+        height: 24px !important;
+        font-size: 22px !important;
+        line-height: 1 !important;
+        color: inherit !important;
+        font-family: var(--ms-icon-font, 'Material Symbols Outlined') !important;
+        font-variation-settings: 'FILL' 0, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
+        transition: font-variation-settings 180ms ease-in-out, color 160ms ease-in-out !important;
       }
-      body[data-icon-pack^="material"] #sidebar #nav-favorites.active .nav-indicator > .ms-injected-icon {
+      html body[data-icon-pack^="material"] #sidebar .sidebar-nav #nav-favorites.active .nav-indicator > .ms-injected-icon {
         font-variation-settings: 'FILL' 1, 'wght' var(--ms-icon-wght, 400), 'GRAD' 0, 'opsz' 24 !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
       }
-      body:not([data-icon-pack^="material"]) #sidebar .nav-indicator > svg:first-of-type,
-      #sidebar #nav-favorites .nav-indicator > svg:first-of-type {
-        display: block !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-      }
-      body[data-icon-pack^="material"] #sidebar #nav-favorites .nav-indicator > svg {
+      html body[data-icon-pack^="material"] #sidebar .sidebar-nav #nav-favorites .nav-indicator > svg {
         display: none !important;
       }
-      body[data-icon-pack^="material"] #sidebar #nav-favorites .nav-indicator:not(:has(.ms-injected-icon)) > svg {
+      html body:not([data-icon-pack^="material"]) #sidebar .sidebar-nav #nav-favorites .nav-indicator > svg {
         display: block !important;
-      }
-      #sidebar #nav-favorites .nav-indicator svg {
+        visibility: visible !important;
+        opacity: 1 !important;
+        transform: none !important;
+        width: 22px !important;
+        height: 22px !important;
+        color: inherit !important;
         stroke: currentColor !important;
         stroke-width: 2px !important;
         stroke-linecap: round !important;
         stroke-linejoin: round !important;
       }
-      #sidebar #nav-favorites .nav-indicator svg path {
+      html body:not([data-icon-pack^="material"]) #sidebar .sidebar-nav #nav-favorites .nav-indicator > svg path {
         fill: transparent !important;
         stroke: currentColor !important;
         stroke-width: 2px !important;
         transition: fill 180ms ease-in-out !important;
       }
-      #sidebar #nav-favorites.active .nav-indicator svg path {
+      html body:not([data-icon-pack^="material"]) #sidebar .sidebar-nav #nav-favorites.active .nav-indicator > svg path {
         fill: currentColor !important;
         stroke: currentColor !important;
       }
@@ -43652,35 +43687,45 @@ function bindCoverHoldZoom(wrapEl) {
       const favBtn = document.getElementById('nav-favorites');
       if (!favBtn) return;
       favBtn.classList.remove('nav-collapsed');
-      favBtn.style.removeProperty('display');
-      const ind = favBtn.querySelector('.nav-indicator');
-      if (ind) {
-        let svg = ind.querySelector('svg');
-        if (!svg) {
-          svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          svg.setAttribute('width', '24');
-          svg.setAttribute('height', '24');
-          svg.setAttribute('viewBox', '0 0 24 24');
-          svg.setAttribute('fill', 'none');
-          svg.setAttribute('stroke', 'currentColor');
-          svg.setAttribute('stroke-width', '2');
-          svg.setAttribute('stroke-linecap', 'round');
-          svg.setAttribute('stroke-linejoin', 'round');
-          svg.innerHTML = '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>';
-          ind.prepend(svg);
+      ['display', 'opacity', 'visibility', 'transform'].forEach(p => favBtn.style.removeProperty(p));
+      let ind = favBtn.querySelector('.nav-indicator');
+      if (!ind) {
+        ind = document.createElement('div');
+        ind.className = 'nav-indicator';
+        favBtn.prepend(ind);
+      }
+      ['display', 'opacity', 'visibility', 'transform', 'color'].forEach(p => ind.style.removeProperty(p));
+      let svg = ind.querySelector('svg');
+      if (!svg) {
+        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '24');
+        svg.setAttribute('height', '24');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.innerHTML = '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>';
+        ind.prepend(svg);
+      } else {
+        ['opacity', 'visibility', 'transform', 'color'].forEach(p => svg.style.removeProperty(p));
+      }
+      const pack = document.body.getAttribute('data-icon-pack') || localStorage.getItem('riff_icon_pack') || 'material';
+      if (pack.startsWith('material')) {
+        let ms = ind.querySelector('.ms-injected-icon');
+        if (!ms) {
+          ms = document.createElement('span');
+          ind.appendChild(ms);
         }
-        if (document.body.getAttribute('data-icon-pack')?.startsWith('material')) {
-          let ms = ind.querySelector('.ms-injected-icon');
-          if (!ms) {
-            ms = document.createElement('span');
-            ms.className = 'ms-injected-icon material-symbols-outlined';
-            ms.textContent = 'favorite';
-            ind.appendChild(ms);
-          }
-        }
+        const msClass = pack === 'material-sharp' ? 'material-symbols-sharp' : (pack === 'material' ? 'material-symbols-outlined' : 'material-symbols-rounded');
+        ms.className = `ms-injected-icon ${msClass}`;
+        ms.textContent = 'favorite';
+        ['display', 'opacity', 'visibility', 'transform', 'color', 'font-size', 'font-variation-settings'].forEach(p => ms.style.removeProperty(p));
       }
     };
     ensureCompactFavIcon();
+    setTimeout(ensureCompactFavIcon, 250);
 
     window.syncSpeedPillsIndicator = syncSlidingIndicators;
     window.syncSettingsNavIndicator = syncSlidingIndicators;
