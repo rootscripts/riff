@@ -43012,7 +43012,10 @@ function bindCoverHoldZoom(wrapEl) {
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav .nav-item:not(#nav-discover).active .nav-indicator .ms-injected-icon {
         color: var(--md-sys-color-on-surface, #ffffff) !important;
       }
-      html body #sidebar .sidebar-nav #nav-favorites {
+      html body.sidebar-expanded #sidebar .sidebar-nav #nav-favorites {
+        display: none !important;
+      }
+      html body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-favorites {
         display: flex !important;
         visibility: visible !important;
         opacity: 1 !important;
