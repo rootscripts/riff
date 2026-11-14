@@ -1,6 +1,20 @@
 // Riff - modules/library.js
 'use strict';
 
+var backfillAddedAt = window.backfillAddedAt || function(tracks) { return tracks; };
+window.backfillAddedAt = backfillAddedAt;
+var sortTracks = window.sortTracks || function(tracks) { return tracks; };
+window.sortTracks = sortTracks;
+var enableTrackSort = window.enableTrackSort || function() {};
+window.enableTrackSort = enableTrackSort;
+
+function renderPlaylistDetailView(pl) {
+  if (typeof openPlaylistDetail === 'function') {
+    openPlaylistDetail(pl && pl.id ? pl.id : pl);
+  }
+}
+window.renderPlaylistDetailView = renderPlaylistDetailView;
+
 var HomeCache = {
   store: {},
   async init() {

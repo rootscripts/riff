@@ -9570,12 +9570,12 @@ function bindCoverHoldZoom(wrapEl) {
       });
     };
 
-    const saveAndApply = () => {
+    function saveAndApply() {
       const newOrder = Array.from(container.children).map(c => c.getAttribute('data-id')).filter(Boolean);
       localStorage.setItem(saveKey, JSON.stringify(newOrder));
       applyFn(newOrder);
       render();
-    };
+    }
 
     render();
     return render;

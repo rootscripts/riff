@@ -14,6 +14,195 @@ var isPauseFading = window.isPauseFading || false;
 var frozenCurTime = window.frozenCurTime || 0;
 var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
 
+var activeStreamRecovery = window.activeStreamRecovery || null;
+window.activeStreamRecovery = activeStreamRecovery;
+function recoverCurrentStream(resumePos = 0) {
+      if (syncState && syncState.active) return Promise.resolve();
+      const token = state.loadToken;
+      if (activeStreamRecovery && activeStreamRecovery.token === token) return activeStreamRecovery.promise;
+      const promise = recoverCurrentStreamOnce(resumePos, token).finally(() => {
+        if (activeStreamRecovery && activeStreamRecovery.promise === promise) activeStreamRecovery = null;
+      });
+      activeStreamRecovery = { token, promise };
+      return promise;
+    }
+
+var lastStreamErrorToastTime = 0;
+
+async function recoverCurrentStreamOnce(resumePos, myToken) {
+      if (syncState && syncState.active) return;
+      if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
+      const cur = state.currentTrack;
+      if (!cur || cur._gaveUp) {
+        updatePlayPauseButton(false, false);
+        setPlayPauseState(false, false);
+        return;
+      }
+      if (cur.platform === 'local') {
+        updatePlayPauseButton(false, false);
+        showToast('File missing from library', 'error');
+        return;
+      }
+
+  var d = null;
+      cur._retryCount = (cur._retryCount || 0) + 1;
+      if (cur._retryCount > 2) {
+        cur._gaveUp = true;
+        cur._unavailNotice = true;
+        recordFailedTrack(cur);
+        state.isLoadingTrack = false;
+        state.isPlaying = false;
+        document.body.classList.remove('is-playing');
+        updatePlayPauseButton(false, false);
+        setPlayPauseState(false, false);
+        window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
+        try {
+          if (el.nativeAudio) {
+            el.nativeAudio.pause();
+            el.nativeAudio.removeAttribute('src');
+          }
+        } catch (_) {}
+        const now = Date.now();
+        if (now - lastStreamErrorToastTime > 5000) {
+          lastStreamErrorToastTime = now;
+          showToast('Could not load audio stream', 'error');
+        }
+        return;
+      }
+
+      delete cur._preloadedStreamUrl;
+      state.isLoadingTrack = true;
+
+      try {
+        const qQuality = encodeURIComponent(localStorage.getItem('riff_audio_quality') || 'medium');
+        const qSearch = encodeURIComponent(cur.searchQuery || ((cur.artist ? cur.artist + ' - ' : '') + (cur.title || '')));
+        const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
+        const forceYtDlpParam = (cur._retryCount >= 2) ? '&forceYtDlp=1' : '';
+        const retryTimeoutMs = (cur._retryCount >= 2) ? 25000 : 12000;
+        const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(cur.id || '')}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${isRiffStream}&bust=${Date.now()}`;
+        const r = await fetch(retryUrl, { signal: AbortSignal.timeout(retryTimeoutMs) });
+        d = await r.json();
+        if (myToken !== state.loadToken) return;
+        if (d && d.success && d.streamUrl) {
+          cur._preloadedStreamUrl = d.streamUrl;
+          if (hlsInstance) {
+            try { hlsInstance.destroy(); } catch (_) {}
+            hlsInstance = null;
+          }
+          try { el.nativeAudio.pause(); } catch (_) {}
+          const restoreSeek = () => {
+            if (resumePos > 1 && Number.isFinite(resumePos) && el.nativeAudio) {
+              try { el.nativeAudio.currentTime = resumePos; } catch (_) {}
+            }
+          };
+          if (d.isHls && window.Hls && Hls.isSupported()) {
+            hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 10, maxMaxBufferLength: 20, maxBufferSize: 4 * 1024 * 1024 });
+            hlsInstance.on(Hls.Events.ERROR, (_, errData) => {
+              if (errData && errData.fatal) {
+                if (errData.type === Hls.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
+                else if (errData.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+              }
+            });
+            hlsInstance.loadSource(d.streamUrl);
+            hlsInstance.attachMedia(el.nativeAudio);
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+              if (myToken === state.loadToken) {
+                restoreSeek();
+                playSmooth();
+              }
+            });
+          } else {
+            el.nativeAudio.src = d.streamUrl;
+            restoreSeek();
+            playSmooth();
+          }
+          return;
+        }
+      } catch (_) {}
+
+      cur._gaveUp = true;
+      cur._unavailNotice = true;
+      recordFailedTrack(cur);
+      state.isLoadingTrack = false;
+      state.isPlaying = false;
+      document.body.classList.remove('is-playing');
+      updatePlayPauseButton(false, false);
+      setPlayPauseState(false, false);
+      window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
+      try {
+        if (el.nativeAudio) {
+          el.nativeAudio.pause();
+          el.nativeAudio.removeAttribute('src');
+        }
+      } catch (_) {}
+      const now = Date.now();
+      if (now - lastStreamErrorToastTime > 5000) {
+        lastStreamErrorToastTime = now;
+        showToast('Could not load audio stream', 'error');
+      }
+    }
+
+var playbackStallTimer = null;
+function clearPlaybackStallTimer() {
+      if (playbackStallTimer) clearTimeout(playbackStallTimer);
+      playbackStallTimer = null;
+    }
+function watchPlaybackStall() {
+      if (syncState && syncState.active) return;
+      clearPlaybackStallTimer();
+      const token = state.loadToken;
+      const stallPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+      playbackStallTimer = setTimeout(() => {
+        playbackStallTimer = null;
+        if (syncState && syncState.active) return;
+        if (token !== state.loadToken) return;
+        if (state.isLoadingTrack) {
+          recoverCurrentStream((el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0);
+          return;
+        }
+        if (!el.nativeAudio || el.nativeAudio.paused || el.nativeAudio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+        if (Math.abs((el.nativeAudio.currentTime || 0) - stallPos) > 0.5) return;
+        recoverCurrentStream(el.nativeAudio.currentTime || 0);
+      }, 12000);
+    }
+
+
+function prefetchNextQueueTrack() {
+      prefetchUpcomingQueueStreams();
+    }
+
+
+    window.getReliableTrackDuration = getReliableTrackDuration;
+function getReliableTrackDuration() {
+      const audio = el.nativeAudio;
+      if (!state.audioDurationStale && audio && Number.isFinite(audio.duration) && audio.duration > 1) {
+        return audio.duration;
+      }
+      const ct = state.currentTrack;
+      const metaDur = (ct && Number.isFinite(ct.duration) && ct.duration > 0)
+        ? ct.duration
+        : ((ct && Number.isFinite(ct.durationMs) && ct.durationMs > 0)
+            ? ct.durationMs / 1000
+            : ((ct && Number.isFinite(ct.duration_ms) && ct.duration_ms > 0)
+                ? ct.duration_ms / 1000
+                : 0));
+      return metaDur > 0 ? metaDur : 0;
+    }
+
+function isTrackDurationCompatible() {
+      return true;
+    }
+
+
+window.clearPlaybackStallTimer = clearPlaybackStallTimer;
+window.watchPlaybackStall = watchPlaybackStall;
+window.prefetchNextQueueTrack = prefetchNextQueueTrack;
+window.recoverCurrentStream = recoverCurrentStream;
+window.recoverCurrentStreamOnce = recoverCurrentStreamOnce;
+window.getReliableTrackDuration = getReliableTrackDuration;
+window.isTrackDurationCompatible = isTrackDurationCompatible;
+window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
+
   function sendDiscordRpcUpdate(track, isPlaying) {
     if (!window.electronAPI || !window.electronAPI.discordRpcUpdate) return;
     if (!track || !isPlaying) {
@@ -1809,157 +1998,6 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
       }
     });
 
-    var activeStreamRecovery = null;
-    function recoverCurrentStream(resumePos = 0) {
-      if (syncState && syncState.active) return Promise.resolve();
-      const token = state.loadToken;
-      if (activeStreamRecovery && activeStreamRecovery.token === token) return activeStreamRecovery.promise;
-      const promise = recoverCurrentStreamOnce(resumePos, token).finally(() => {
-        if (activeStreamRecovery && activeStreamRecovery.promise === promise) activeStreamRecovery = null;
-      });
-      activeStreamRecovery = { token, promise };
-      return promise;
-    }
-
-    let lastStreamErrorToastTime = 0;
-
-    async function recoverCurrentStreamOnce(resumePos, myToken) {
-      if (syncState && syncState.active) return;
-      if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
-      const cur = state.currentTrack;
-      if (!cur || cur._gaveUp) {
-        updatePlayPauseButton(false, false);
-        setPlayPauseState(false, false);
-        return;
-      }
-      if (cur.platform === 'local') {
-        updatePlayPauseButton(false, false);
-        showToast('File missing from library', 'error');
-        return;
-      }
-
-      let d = null;
-      cur._retryCount = (cur._retryCount || 0) + 1;
-      if (cur._retryCount > 2) {
-        cur._gaveUp = true;
-        cur._unavailNotice = true;
-        recordFailedTrack(cur);
-        state.isLoadingTrack = false;
-        state.isPlaying = false;
-        document.body.classList.remove('is-playing');
-        updatePlayPauseButton(false, false);
-        setPlayPauseState(false, false);
-        window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
-        try {
-          if (el.nativeAudio) {
-            el.nativeAudio.pause();
-            el.nativeAudio.removeAttribute('src');
-          }
-        } catch (_) {}
-        const now = Date.now();
-        if (now - lastStreamErrorToastTime > 5000) {
-          lastStreamErrorToastTime = now;
-          showToast('Could not load audio stream', 'error');
-        }
-        return;
-      }
-
-      delete cur._preloadedStreamUrl;
-      state.isLoadingTrack = true;
-
-      try {
-        const qQuality = encodeURIComponent(localStorage.getItem('riff_audio_quality') || 'medium');
-        const qSearch = encodeURIComponent(cur.searchQuery || ((cur.artist ? cur.artist + ' - ' : '') + (cur.title || '')));
-        const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
-        const forceYtDlpParam = (cur._retryCount >= 2) ? '&forceYtDlp=1' : '';
-        const retryTimeoutMs = (cur._retryCount >= 2) ? 25000 : 12000;
-        const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(cur.id || '')}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${isRiffStream}&bust=${Date.now()}`;
-        const r = await fetch(retryUrl, { signal: AbortSignal.timeout(retryTimeoutMs) });
-        d = await r.json();
-        if (myToken !== state.loadToken) return;
-        if (d && d.success && d.streamUrl) {
-          cur._preloadedStreamUrl = d.streamUrl;
-          if (hlsInstance) {
-            try { hlsInstance.destroy(); } catch (_) {}
-            hlsInstance = null;
-          }
-          try { el.nativeAudio.pause(); } catch (_) {}
-          const restoreSeek = () => {
-            if (resumePos > 1 && Number.isFinite(resumePos) && el.nativeAudio) {
-              try { el.nativeAudio.currentTime = resumePos; } catch (_) {}
-            }
-          };
-          if (d.isHls && window.Hls && Hls.isSupported()) {
-            hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 10, maxMaxBufferLength: 20, maxBufferSize: 4 * 1024 * 1024 });
-            hlsInstance.on(Hls.Events.ERROR, (_, errData) => {
-              if (errData && errData.fatal) {
-                if (errData.type === Hls.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
-                else if (errData.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
-              }
-            });
-            hlsInstance.loadSource(d.streamUrl);
-            hlsInstance.attachMedia(el.nativeAudio);
-            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-              if (myToken === state.loadToken) {
-                restoreSeek();
-                playSmooth();
-              }
-            });
-          } else {
-            el.nativeAudio.src = d.streamUrl;
-            restoreSeek();
-            playSmooth();
-          }
-          return;
-        }
-      } catch (_) {}
-
-      cur._gaveUp = true;
-      cur._unavailNotice = true;
-      recordFailedTrack(cur);
-      state.isLoadingTrack = false;
-      state.isPlaying = false;
-      document.body.classList.remove('is-playing');
-      updatePlayPauseButton(false, false);
-      setPlayPauseState(false, false);
-      window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
-      try {
-        if (el.nativeAudio) {
-          el.nativeAudio.pause();
-          el.nativeAudio.removeAttribute('src');
-        }
-      } catch (_) {}
-      const now = Date.now();
-      if (now - lastStreamErrorToastTime > 5000) {
-        lastStreamErrorToastTime = now;
-        showToast('Could not load audio stream', 'error');
-      }
-    }
-
-    let playbackStallTimer = null;
-    function clearPlaybackStallTimer() {
-      if (playbackStallTimer) clearTimeout(playbackStallTimer);
-      playbackStallTimer = null;
-    }
-    function watchPlaybackStall() {
-      if (syncState && syncState.active) return;
-      clearPlaybackStallTimer();
-      const token = state.loadToken;
-      const stallPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
-      playbackStallTimer = setTimeout(() => {
-        playbackStallTimer = null;
-        if (syncState && syncState.active) return;
-        if (token !== state.loadToken) return;
-        if (state.isLoadingTrack) {
-          recoverCurrentStream((el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0);
-          return;
-        }
-        if (!el.nativeAudio || el.nativeAudio.paused || el.nativeAudio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
-        if (Math.abs((el.nativeAudio.currentTime || 0) - stallPos) > 0.5) return;
-        recoverCurrentStream(el.nativeAudio.currentTime || 0);
-      }, 12000);
-    }
-
     el.nativeAudio.addEventListener('error', () => {
       if (!el.nativeAudio.getAttribute('src') || !state.currentTrack || state.currentTrack._gaveUp) return;
       clearPlaybackStallTimer();
@@ -1975,10 +2013,6 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
     el.nativeAudio.addEventListener('stalled', () => {
       if (!el.nativeAudio.paused) watchPlaybackStall();
     });
-
-    function prefetchNextQueueTrack() {
-      prefetchUpcomingQueueStreams();
-    }
 
     el.nativeAudio.addEventListener('playing', () => {
       state.isLoadingTrack = false;
@@ -2108,27 +2142,6 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
       }
       if (typeof applyM3Cover === 'function') applyM3Cover();
     });
-
-    window.getReliableTrackDuration = getReliableTrackDuration;
-    function getReliableTrackDuration() {
-      const audio = el.nativeAudio;
-      if (!state.audioDurationStale && audio && Number.isFinite(audio.duration) && audio.duration > 1) {
-        return audio.duration;
-      }
-      const ct = state.currentTrack;
-      const metaDur = (ct && Number.isFinite(ct.duration) && ct.duration > 0)
-        ? ct.duration
-        : ((ct && Number.isFinite(ct.durationMs) && ct.durationMs > 0)
-            ? ct.durationMs / 1000
-            : ((ct && Number.isFinite(ct.duration_ms) && ct.duration_ms > 0)
-                ? ct.duration_ms / 1000
-                : 0));
-      return metaDur > 0 ? metaDur : 0;
-    }
-
-    function isTrackDurationCompatible() {
-      return true;
-    }
 
     el.nativeAudio.addEventListener('ended', () => {
       if (state.isLoadingTrack) return;

@@ -1,6 +1,130 @@
 // Riff - modules/state.js
 'use strict';
 
+(function initRiffDiskStorageDaemon() {
+if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
+const origGet = Storage.prototype.getItem;
+const origSet = Storage.prototype.setItem;
+const origRemove = Storage.prototype.removeItem;
+const origClear = Storage.prototype.clear;
+const origKey = Storage.prototype.key;
+
+let diskMap = window.electronAPI.storageInitSync();
+let migrated = false;
+
+if (!diskMap || typeof diskMap !== 'object' || Object.keys(diskMap).length === 0) {
+diskMap = {};
+try {
+const len = window.localStorage.length;
+for (let i = 0; i < len; i++) {
+const k = origKey.call(window.localStorage, i);
+if (k) diskMap[k] = origGet.call(window.localStorage, k);
+}
+if (Object.keys(diskMap).length > 0) migrated = true;
+} catch (_) {}
+} else {
+try {
+const len = window.localStorage.length;
+for (let i = 0; i < len; i++) {
+const k = origKey.call(window.localStorage, i);
+if (k && !Object.prototype.hasOwnProperty.call(diskMap, k)) {
+diskMap[k] = origGet.call(window.localStorage, k);
+migrated = true;
+}
+}
+} catch (_) {}
+}
+
+try { origClear.call(window.localStorage); } catch (_) {}
+window.__RIFF_STORAGE_MAP__ = diskMap;
+
+if (migrated) {
+window.electronAPI.storageSaveSync(diskMap);
+}
+
+let flushTimer = null;
+function flushAsync() {
+  if (flushTimer) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    window.electronAPI.storageSaveBatch(diskMap);
+  }, 200);
+}
+window.flushAsync = flushAsync;
+window.flushSync = flushAsync;
+window.addEventListener('beforeunload', () => {
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+    try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
+  }
+});
+
+Storage.prototype.getItem = function(key) {
+if (this === window.localStorage) {
+const k = String(key);
+return Object.prototype.hasOwnProperty.call(diskMap, k) ? diskMap[k] : null;
+}
+return origGet.call(this, key);
+};
+
+Storage.prototype.setItem = function(key, val) {
+if (this === window.localStorage) {
+const k = String(key);
+const v = String(val);
+if (diskMap[k] === v) return;
+diskMap[k] = v;
+flushAsync();
+return;
+}
+origSet.call(this, key, val);
+};
+
+Storage.prototype.removeItem = function(key) {
+if (this === window.localStorage) {
+const k = String(key);
+if (Object.prototype.hasOwnProperty.call(diskMap, k)) {
+delete diskMap[k];
+flushAsync();
+}
+return;
+}
+origRemove.call(this, key);
+};
+
+Storage.prototype.clear = function() {
+if (this === window.localStorage) {
+diskMap = {};
+window.__RIFF_STORAGE_MAP__ = diskMap;
+flushAsync();
+return;
+}
+origClear.call(this);
+};
+
+Storage.prototype.key = function(index) {
+if (this === window.localStorage) {
+const keys = Object.keys(diskMap);
+return keys[index] !== undefined ? keys[index] : null;
+}
+return origKey.call(this, index);
+};
+
+try {
+Object.defineProperty(Storage.prototype, 'length', {
+configurable: true,
+get: function() {
+if (this === window.localStorage) return Object.keys(diskMap).length;
+return 0;
+}
+});
+} catch (_) {}
+
+window.addEventListener('beforeunload', () => {
+try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
+});
+})();
+
   var currentSidebarLibFilter = 'playlists';
   var SIDEBAR_PINNED_TRACKS_KEY = 'riff_sidebar_pinned_tracks';
   var SIDEBAR_LIBRARY_TRACKS_KEY = 'riff_sidebar_library_tracks';
@@ -29,6 +153,8 @@
   var myWaveCurrentTracks = [];
   var maybeShowYtAuthSheet = async function() {};
   window.maybeShowYtAuthSheet = maybeShowYtAuthSheet;
+  window.beginBusy = window.beginBusy || function() {};
+  window.endBusy = window.endBusy || function() {};
   try { localStorage.removeItem('riff_stats'); } catch (e) {}
 
 
@@ -124,6 +250,9 @@
 
   var rawCustomPresets = safeArray('devsize_custom_presets');
   var normalizedCustomPresets = rawCustomPresets.map(normalizePreset).filter(Boolean);
+window.normalizePreset = normalizePreset;
+window.safeJson = safeJson;
+window.safeArray = safeArray;
 
   var savedVolumeRaw = parseFloat(localStorage.getItem('riff_volume'));
   var savedVolume = Number.isFinite(savedVolumeRaw) ? Math.max(0, Math.min(1, savedVolumeRaw)) : 0.85;

@@ -1,6 +1,9 @@
 // Riff - modules/lyrics.js
 'use strict';
 
+function updateLyricsBadge(type) {}
+window.updateLyricsBadge = updateLyricsBadge;
+
   function setRightPanelLyricsEmptySmooth(isEmpty) {
     const panel = el.rightPanel || document.getElementById('right-panel');
     const card = document.getElementById('rp-credits-card');

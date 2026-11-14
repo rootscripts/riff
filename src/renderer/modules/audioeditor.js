@@ -207,7 +207,23 @@
   }
 
 
+  function loadCustomPresets() {
+    const raw = (typeof safeArray === 'function') ? safeArray('devsize_custom_presets') : (typeof window.safeArray === 'function' ? window.safeArray('devsize_custom_presets') : []);
+    const normFn = (typeof normalizePreset === 'function') ? normalizePreset : (window.normalizePreset || (p => p));
+    const normalized = Array.isArray(raw) ? raw.map(normFn).filter(Boolean) : [];
+    if (normalized.length > 0) {
+      state.customPresets = normalized;
+    } else if (!Array.isArray(state.customPresets)) {
+      state.customPresets = [];
+    }
+    return state.customPresets;
+  }
+  window.loadCustomPresets = loadCustomPresets;
+
   function getAllPresets() {
+    if (!state.customPresets || state.customPresets.length === 0) {
+      loadCustomPresets();
+    }
     const def = Array.isArray(defaultPresets) ? defaultPresets : [];
     const cust = (state && Array.isArray(state.customPresets)) ? state.customPresets : [];
     return [...def, ...cust];
