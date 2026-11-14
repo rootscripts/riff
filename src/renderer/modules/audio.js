@@ -666,23 +666,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       return;
     }
     try {
-      let resolvedId = nextTrack.resolvedYtId || nextTrack.id;
-      const rawId = String(resolvedId || '').trim();
-      const isRealYtId = /^[a-zA-Z0-9_-]{11}$/.test(rawId) && !/^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|tt_)/i.test(rawId);
-      if (!isRealYtId && nextTrack.platform !== 'soundcloud' && !isStaticTikTokTrack(nextTrack) && (nextTrack.title || nextTrack.artist)) {
-        const q = ((nextTrack.artist ? nextTrack.artist + ' - ' : '') + (nextTrack.title || '')).trim();
-        if (q) {
-          const sRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(q)}&platform=ytmusic&limit=1`);
-          const sData = await sRes.json();
-          const hit = sData && Array.isArray(sData.tracks) && sData.tracks[0];
-          if (hit && hit.id && /^[a-zA-Z0-9_-]{11}$/.test(hit.id) && !isStaticTikTokTrack(nextTrack)) {
-            nextTrack.id = hit.id;
-            nextTrack.url = hit.url || `https://www.youtube.com/watch?v=${hit.id}`;
-            if (!nextTrack.thumbnail && hit.thumbnail) nextTrack.thumbnail = hit.thumbnail;
-          }
-        }
-      }
-      resolvedId = nextTrack.resolvedYtId || nextTrack.id;
+      const resolvedId = nextTrack.resolvedYtId || nextTrack.id;
       const qQuality = encodeURIComponent(curQuality);
       const qFallback = encodeURIComponent(nextTrack.searchQuery || ((nextTrack.artist ? nextTrack.artist + ' - ' : '') + (nextTrack.title || '')));
       const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
@@ -692,7 +676,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (data && data.success && data.streamUrl) {
         if (data.isLocal) {
           nextTrack.isCached = true;
+          if (data.cachedId) nextTrack._cachedId = data.cachedId;
           if (nextTrack.id) cachedTrackIds.add(cleanTrackId(nextTrack.id));
+        }
+        if (data.sourceMeta) {
+          nextTrack._preloadedSourceMeta = data.sourceMeta;
         }
         nextTrack._preloadedStreamUrl = data.streamUrl;
         nextTrack._preloadedAt = Date.now();
@@ -1042,11 +1030,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     loadSyncedLyrics(track.title, track.artist, currentToken);
 
     try {
-      if ((track.isCached && track.id) || isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id)))) {
+      if ((track.isCached && (track.id || track.title)) || isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id)))) {
         track.isCached = true;
         repairTikTokTrack(track);
-        const clean = cleanTrackId(track.id);
-        const localStreamUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(clean)}`;
+        const clean = cleanTrackId(track._cachedId || track.resolvedYtId || track.id || '');
+        const localStreamUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(clean)}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`;
         if (currentToken !== state.loadToken) return;
         if (hlsInstance) {
           try { hlsInstance.destroy(); } catch (_) {}
@@ -1070,6 +1058,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
       if (track._preloadedStreamUrl && !(track._errorRetryStage > 0)) {
         const preloadedUrl = track._preloadedStreamUrl;
+        if (track._preloadedSourceMeta) {
+          track._sourceMeta = track._preloadedSourceMeta;
+          delete track._preloadedSourceMeta;
+        }
         delete track._preloadedStreamUrl;
         delete track._preloadedAt;
         if (currentToken !== state.loadToken) return;
@@ -1141,9 +1133,43 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (data && data.sourceMeta) {
         track._sourceMeta = data.sourceMeta;
       }
+      if (data && data.cachedId) {
+        track._cachedId = data.cachedId;
+      }
       if (data && data.isLocal) {
         track.isCached = true;
         if (track.id) cachedTrackIds.add(cleanTrackId(track.id));
+        if (data.cachedId) cachedTrackIds.add(cleanTrackId(data.cachedId));
+      }
+      if (track.title && typeof getTrackNormalizedKey === 'function') {
+        const normKey = getTrackNormalizedKey(track.artist, track.title);
+        const syncTrackMetaInList = (list) => {
+          if (!Array.isArray(list)) return false;
+          let changed = false;
+          for (const item of list) {
+            if (!item || !item.title) continue;
+            if (isSameTrack(item, track) || getTrackNormalizedKey(item.artist, item.title) === normKey) {
+              if (track._sourceMeta) item._sourceMeta = track._sourceMeta;
+              if (track._cachedId) item._cachedId = track._cachedId;
+              if (track.isCached) item.isCached = true;
+              if (data?.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) item.resolvedYtId = data.resolvedId;
+              changed = true;
+            }
+          }
+          return changed;
+        };
+        if (syncTrackMetaInList(state.favorites)) {
+          try { localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites)); } catch (_) {}
+        }
+        if (Array.isArray(state.playlists)) {
+          let plUpdated = false;
+          for (const pl of state.playlists) {
+            if (pl && syncTrackMetaInList(pl.tracks)) plUpdated = true;
+          }
+          if (plUpdated) {
+            try { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); } catch (_) {}
+          }
+        }
       }
 
       if (!data || !data.success || !data.streamUrl) {
@@ -2453,6 +2479,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (prevId) cachedTrackIds.delete(prevId);
     }
 
+    delete track._cachedId;
+    delete track._preloadedSourceMeta;
     await fetch(`http://127.0.0.1:${state.serverPort}/api/offline-delete?id=${encodeURIComponent(prevId || track.id || '')}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`, { method: 'POST' }).catch(() => {});
 
     showToast(typeof t === 'function' ? t('Searching new audio source...') : 'Searching new audio source...');
@@ -3619,10 +3647,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         spinner.className = 'my-wave-carousel-spinner';
         spinner.innerHTML = `
           <div class="m3-spinner-container">
-            <svg class="m3-circular-progress" viewBox="0 0 48 48">
-              <circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-              <circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-            </svg>
+            <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
         `;
         wrapper.appendChild(spinner);

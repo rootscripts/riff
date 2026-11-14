@@ -742,6 +742,9 @@
       albumSide.oncontextmenu = handleAlbumMore;
     }
 
+    const resolvedAlbumCover = Array.isArray(album.cover)
+      ? (album.cover.find(u => typeof u === 'string' && u.trim()) || '')
+      : (typeof album.cover === 'string' ? album.cover.trim() : '');
     const coverEl = document.getElementById('album-detail-cover');
     if (coverEl) {
       if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
@@ -751,8 +754,8 @@
           </div>
         `;
       } else {
-        coverEl.innerHTML = album.cover
-          ? `<img src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`
+        coverEl.innerHTML = resolvedAlbumCover
+          ? `<img src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`
           : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;background:var(--md-sys-color-surface-container);"></div>';
       }
       if (typeof bindCoverHoldZoom === 'function') bindCoverHoldZoom(coverEl);
@@ -781,7 +784,10 @@
     if (countEl) countEl.textContent = initialMeta || 'Album';
 
     const albumHeroFx = document.getElementById('album-hero-fx');
-    const colorCover = album.cover || (album.gridCovers && album.gridCovers[0]) || '';
+    const firstTrackThumb = (Array.isArray(album.tracks) && album.tracks[0])
+      ? ((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(album.tracks[0]) : '') || album.tracks[0].thumbnail || album.tracks[0].cover || '')
+      : '';
+    const colorCover = (album.gridCovers && album.gridCovers[0]) || resolvedAlbumCover || firstTrackThumb || '';
     if (colorCover) {
       getCoverDominantColors(colorCover).then(([domColor]) => {
         if (state.currentView === 'album' && currentAlbumRunId === runId) {
@@ -818,18 +824,19 @@
 
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
       const albumTrackItems = tracksToRender.map((t, idx) => {
-        const cleanTitleNoFeat = String(t.title || '').replace(/\s*[\(\[]\s*(?:feat\.?|ft\.?|prod\.?|featuring)[^)]*[\)\]]/gi, '').trim();
+        const strippedTitle = typeof stripBracketTranslation === 'function' ? stripBracketTranslation(t.title || '') : (t.title || '');
+        const cleanTitleNoFeat = String(strippedTitle).replace(/\s*[\(\[]\s*(?:feat\.?|ft\.?|prod\.?|featuring)[^)]*[\)\]]/gi, '').trim();
         const cleanArtistMain = String(t.artist || albumArtistToUse || album.artist || '').split(/[,;&\/]|feat\.?|ft\.?/i)[0].trim();
         return {
           id: (t.url || t.platform === 'local') ? t.id : ('alb_' + album.id + '_' + idx),
-          title: t.title,
+          title: strippedTitle,
           artist: t.artist || albumArtistToUse || album.artist || 'Unknown artist',
           albumArtist: albumArtistToUse || album.artist || '',
           album: album.title || '',
           duration: t.duration || Math.round((t.durationMs || 0) / 1000),
           durationMs: t.durationMs || (t.duration ? t.duration * 1000 : 0),
-          cover: t.cover || t.thumbnail || album.cover || '',
-          thumbnail: t.thumbnail || t.cover || album.cover || '',
+          cover: t.cover || t.thumbnail || resolvedAlbumCover || '',
+          thumbnail: t.thumbnail || t.cover || resolvedAlbumCover || '',
           url: t.url || '',
           searchQuery: `${cleanArtistMain} ${cleanTitleNoFeat}`.trim(),
           platform: t.platform || 'ytmusic',
@@ -892,7 +899,7 @@
       renderAlbumTracks(initialTracks, albumArtist, albumYear, true);
     } else if (listEl) {
       listEl.innerHTML = `<div class="m3-loader-container" style="display: flex; justify-content: center; align-items: center; padding: 64px 0; width: 100%;">
-        <svg class="g-spinner" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg>
+        <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>`;
     }
 
@@ -1394,44 +1401,13 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     return card;
   }
 
-  function renderM3Loader(container, size = 52) {
+  function renderM3Loader(container) {
     if (!container) return;
-    const dpr = window.devicePixelRatio || 1;
     container.innerHTML = `
       <div class="m3-loader-container" style="display:flex;justify-content:center;align-items:center;padding:48px 0;width:100%;">
-        <canvas class="m3-spinner-canvas" width="${size * dpr}" height="${size * dpr}" style="width:${size}px;height:${size}px;"></canvas>
+        <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
     `;
-    const canvas = container.querySelector('.m3-spinner-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const shapes = window.RiffSpinnerShapes;
-    if (!shapes || !shapes.list || shapes.list.length === 0) {
-      container.innerHTML = `<div class="m3-loader-container" style="display:flex;justify-content:center;align-items:center;padding:48px 0;width:100%;"><svg class="g-spinner" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg></div>`;
-      return;
-    }
-
-    let shapeIdx = 0;
-    let stepStart = performance.now();
-    const STEP_MS = 1200;
-
-    function frame(now) {
-      if (!canvas.isConnected) return;
-      if (now - stepStart >= STEP_MS) {
-        shapeIdx = (shapeIdx + 1) % shapes.list.length;
-        stepStart = now;
-      }
-      const rot = ((now % 4000) / 4000) * Math.PI * 2;
-      const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim() || '#a8c7fa';
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      shapes.drawShapeCentered(ctx, shapes.list[shapeIdx], cx, cy, size * dpr * 0.72, rot, primaryColor);
-
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
   }
 
   var currentArtistCatType = null;
@@ -1967,7 +1943,23 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     };
     localStorage.setItem('riff_artist_meta_cache', JSON.stringify(metaCache));
 
-    const allTracks = artistData.tracks || [];
+    const allTracks = (artistData.tracks || []).map(tr => {
+      if (tr && tr.title && typeof stripBracketTranslation === 'function') {
+        const cleanT = stripBracketTranslation(tr.title);
+        if (cleanT && cleanT !== tr.title) {
+          tr.title = cleanT;
+          if (tr.searchQuery) tr.searchQuery = `${tr.artist || cleanName} - ${cleanT}`.trim();
+        }
+      }
+      return tr;
+    });
+    if (Array.isArray(artistData.albums)) {
+      artistData.albums.forEach(alb => {
+        if (alb && alb.title && typeof stripBracketTranslation === 'function') {
+          alb.title = stripBracketTranslation(alb.title) || alb.title;
+        }
+      });
+    }
     state.artistTracks = allTracks;
 
     const validAlbums = (Array.isArray(artistData.albums) ? artistData.albums : [])

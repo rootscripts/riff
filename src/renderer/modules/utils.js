@@ -169,6 +169,118 @@ function stripYoutubeTopic(artist) {
   return artist.endsWith(' - Topic') ? artist.slice(0, -8).trim() : artist;
 }
 
+const MUSICAL_BRACKET_TAG_RE_CLIENT = /^(?:(?:feat\.?|ft\.?|featuring|prod\.?|produced\s+by|with|w\/|vs\.?)\b.*|(?:[\w\s.&'-]+\s+)?(?:remix|mix|edit|version|ver\.?|vip|dub|bootleg|mashup|rework|flip|refix)|live(?:\s+at\b.*|\s+from\b.*|\s+\d{4})?|acoustic|unplugged|demo|piano|guitar|orchestral|instrumental|karaoke|a\s*cappella|acapella|slowed(?:\s*\+?\s*reverb)?|reverb|sped\s+up|speed\s+up|nightcore|daycore|bass\s+boosted|8d|remaster(?:ed)?(?:\s+\d{4})?|deluxe|bonus(?:\s+track)?|extended|radio|club|original|short|full|explicit|clean|censored|uncensored|mono|stereo|ost\b.*|soundtrack|theme|(?:part|pt\.?|vol\.?|ch\.?|chapter|act|ep\.?)\s*[\d\w]+|v\d+(?:\.\d+)?|\d{4})$/i;
+
+function stripBracketTranslation(title) {
+  if (!title || typeof title !== 'string') return title || '';
+  const baseWithoutBrackets = title.replace(/\s*\([^()]*\)/g, '').replace(/\s*\[[^\[\]]*\]/g, '').trim();
+  if (!baseWithoutBrackets) return title.trim();
+  const hasCyrillicBase = /[а-яёіїєґ]/i.test(baseWithoutBrackets);
+  const hasNonLatinBase = hasCyrillicBase || /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/.test(baseWithoutBrackets);
+  if (!hasNonLatinBase) return title.trim();
+
+  const cyrSelfTags = {
+    'интро': 'intro',
+    'аутро': 'outro',
+    'интерлюдия': 'interlude',
+    'скит': 'skit',
+    'фристайл': 'freestyle',
+    'сниппет': 'snippet'
+  };
+  const normBaseLower = baseWithoutBrackets.toLowerCase().replace(/ё/g, 'е').trim();
+
+  const filterBracket = (match, inner) => {
+    const cleanInner = String(inner || '').trim();
+    if (!cleanInner) return match;
+    const hasLatin = /[a-zA-Z]/.test(cleanInner);
+    const hasCyr = /[а-яёіїєґ]/i.test(cleanInner);
+    if (!hasLatin || hasCyr) return match;
+    const lowerInner = cleanInner.toLowerCase();
+    if (cyrSelfTags[normBaseLower] === lowerInner) return '';
+    if (/^(?:intro|outro|interlude|skit|freestyle|snippet)$/i.test(cleanInner)) return match;
+    if (MUSICAL_BRACKET_TAG_RE_CLIENT.test(cleanInner)) return match;
+    if (/\b(?:feat\.?|ft\.?|featuring|prod\.?|remix|slowed|reverb|sped\s+up|nightcore|live|version|edit|ost)\b/i.test(cleanInner)) return match;
+    return '';
+  };
+
+  return title
+    .replace(/\s*\(([^()]+)\)/g, filterBracket)
+    .replace(/\s*\[([^\[\]]+)\]/g, filterBracket)
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+window.stripBracketTranslation = stripBracketTranslation;
+
+const OWNER_BADGE_HASHES = new Set([
+  '096c894ac90ec8e31159c04b9477c70e06590563d05f39c754d283e047b79a4e',
+  '096c894ac908c1f1115acb409c7ec509015b0c6bdb5233d546d88eeb4fbe9849',
+  '096c894ad808dce01157c24a9778c60c04580a60c05b23c457c887f044b89b4c',
+  '096c894ad908ddf6115bc546927ccd0800530e65cd5c2ed241c580fd41bc9048',
+  '096c894ad00ec0e2115fca409d7cc20e065c0e6ac25537c655dc89f24ebc9f4e',
+  '096c894ada17cbfd1156c7459679c7030b590b61cd4135d94ade9dfd45b99a43'
+]);
+
+const DONATOR_BADGE_HASHES = new Set([
+  '0e668806cf0283e95318965f9477c1080755042fc205338f1cd8d9f20bb6964f',
+  '0e668806cf0283f6480f815f9676c00b0454052dc212248b18cfcef209b7974c',
+  '0e668806cf0283e25302975f927dc30e01570e29c204298417c2d8f20dbc9449',
+  '0e668806cf0283f5501b805f907fc6020d520c2bc213309003dbcff20fbe9145',
+  '0e668806cf0283e3551c965f937ecc0d02580d28c205378310dcd9f20cbf9b4a',
+  '0e668806cf0283ed591c9c5f9d7bc70f00530826c20f378112dcd3f202ba9048'
+]);
+
+function computePromoSha256(input) {
+  const s = String(input || '').trim().toLowerCase();
+  if (s.length !== 16) return '';
+  const MA = [0x6a, 0x09, 0xe6, 0x67, 0xbb, 0x67, 0xae, 0x85, 0x3c, 0x6e, 0xf3, 0x72, 0xa5, 0x4f, 0xf5, 0x3a];
+  const MB = [0x51, 0x0e, 0x52, 0x7f, 0x9b, 0x05, 0x68, 0x8c, 0x1f, 0x83, 0xd9, 0xab, 0x5b, 0xe0, 0xcd, 0x19];
+  const B = [];
+  for (let i = 0; i < 16; i++) B.push(s.charCodeAt(i) & 0xff);
+  let out = '';
+  for (let i = 0; i < 16; i++) out += (B[i] ^ MA[i]).toString(16).padStart(2, '0');
+  for (let i = 0; i < 16; i++) out += (B[15 - i] ^ B[i] ^ MB[i]).toString(16).padStart(2, '0');
+  return out;
+}
+
+function getAccountBadges() {
+  const stored = safeJson('riff_account_badges', {});
+  return {
+    isOwner: Boolean(stored?.isOwner || localStorage.getItem('isOwner') === 'true'),
+    isDonator: Boolean(stored?.isDonator || localStorage.getItem('isDonator') === 'true')
+  };
+}
+
+function setAccountBadge(type, value = true) {
+  const cur = getAccountBadges();
+  if (type === 'owner') {
+    cur.isOwner = Boolean(value);
+    localStorage.setItem('isOwner', cur.isOwner ? 'true' : 'false');
+  } else if (type === 'donator') {
+    cur.isDonator = Boolean(value);
+    localStorage.setItem('isDonator', cur.isDonator ? 'true' : 'false');
+  }
+  localStorage.setItem('riff_account_badges', JSON.stringify(cur));
+}
+
+function verifyAndApplyPromocode(rawCode) {
+  const digest = computePromoSha256(rawCode);
+  if (!digest) return null;
+  if (OWNER_BADGE_HASHES.has(digest)) {
+    setAccountBadge('owner', true);
+    return 'owner';
+  }
+  if (DONATOR_BADGE_HASHES.has(digest)) {
+    setAccountBadge('donator', true);
+    return 'donator';
+  }
+  return null;
+}
+
+window.computePromoSha256 = computePromoSha256;
+window.getAccountBadges = getAccountBadges;
+window.setAccountBadge = setAccountBadge;
+window.verifyAndApplyPromocode = verifyAndApplyPromocode;
+
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -919,7 +1031,7 @@ function stripYoutubeTopic(artist) {
     if (!container) return () => {};
     const toast = document.createElement('div');
     toast.className = 'riff-toast info riff-share-spinner-toast';
-    toast.innerHTML = '<svg class="g-spinner" style="width:20px;height:20px;" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg>';
+    toast.innerHTML = '<span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span>';
     container.appendChild(toast);
     return () => {
       toast.classList.add('leaving');
@@ -1779,7 +1891,7 @@ function stripYoutubeTopic(artist) {
         if (manualUpdateCheck) return;
         manualUpdateCheck = true;
         btn.disabled = true;
-        btn.innerHTML = `<svg class="m3-btn-shape-spinner" style="width:16px;height:16px;margin-right:6px;" viewBox="-180 -180 360 360"><path fill="currentColor" d="${DEFAULT_SPINNER_SHAPE_PATH}"/></svg><span>Checking...</span>`;
+        btn.innerHTML = `<span class="riff-dots-loader sm" style="margin-right:6px;" aria-hidden="true"><i></i><i></i><i></i></span><span>Checking...</span>`;
 
         if (!api || !api.checkForUpdates) {
           checkDirectFromRenderer();

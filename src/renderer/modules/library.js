@@ -1703,9 +1703,9 @@ window.HomeCache = HomeCache;
       state.localFiles = state.localTracks;
     }
 
-    if (!localRescanDone && window.electronAPI && window.electronAPI.rescanLocalMetadata && state.localFiles.length > 0) {
+    if (!localRescanDone && window.electronAPI && window.electronAPI.rescanLocalMetadata && state.localFiles.length > 0 && state.localFiles.length <= 150) {
       localRescanDone = true;
-      const needRescan = state.localFiles.filter(t => t.path && (!t.thumbnail || t.artist === 'Unknown Artist'));
+      const needRescan = state.localFiles.filter(t => t.path && (!t.thumbnail || t.artist === 'Unknown Artist')).slice(0, 60);
       if (needRescan.length > 0) {
         const paths = needRescan.map(t => t.path);
         window.electronAPI.rescanLocalMetadata(paths).then(rescannedTracks => {
@@ -1764,7 +1764,7 @@ window.HomeCache = HomeCache;
 
       if (albumMap.size > 0) {
         localAlbumsRow.style.display = 'flex';
-        localAlbumsRow.innerHTML = Array.from(albumMap.values()).map(alb => {
+        localAlbumsRow.innerHTML = Array.from(albumMap.values()).slice(0, 30).map(alb => {
           const count = alb.tracks.length;
           const sub = alb.artist ? `${escapeHtml(alb.artist)} · ${count} track${count === 1 ? '' : 's'}` : `${count} track${count === 1 ? '' : 's'}`;
           return `
@@ -2784,15 +2784,11 @@ window.HomeCache = HomeCache;
         addBtn.className = 'btn-add-rec-to-pl';
         addBtn.title = 'Add to playlist';
         addBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-        addBtn.addEventListener('click', (e) => {
+        addBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           e.preventDefault();
-          const stamped = typeof stampAddedAt === 'function' ? stampAddedAt(track) : { ...track, addedAt: Date.now() };
-          if (!Array.isArray(pl.tracks)) pl.tracks = [];
-          pl.tracks.push(stamped);
-          try {
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-          } catch (_) {}
+          const added = await addTracksToPlaylistWithDuplicateCheck(pl, [track]);
+          if (!added) return;
 
           const cached = playlistRecsCache.get(pl.id);
           if (Array.isArray(cached)) {
@@ -2803,13 +2799,6 @@ window.HomeCache = HomeCache;
           row.remove();
           if (listEl.querySelectorAll('.track-row').length === 0 && sec) {
             sec.classList.add('hidden');
-          }
-
-          if (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id) {
-            animateAddPlaylistTrackRows([stamped], pl);
-            renderPlaylistsList();
-          } else {
-            updatePlaylistTracksUpper(pl);
           }
         });
         actions.appendChild(addBtn);
@@ -3321,6 +3310,123 @@ window.HomeCache = HomeCache;
     switchView('discover');
   }
 
+  function isTrackInPlaylist(pl, t) {
+    if (!pl || !Array.isArray(pl.tracks) || !t) return false;
+    const tKey = (t.artist && t.title && typeof getTrackNormalizedKey === 'function')
+      ? getTrackNormalizedKey(t.artist, t.title)
+      : '';
+    return pl.tracks.some(existing => {
+      if (!existing) return false;
+      if (typeof isSameTrack === 'function' && isSameTrack(existing, t)) return true;
+      if (t.id && existing.id && String(t.id) === String(existing.id)) return true;
+      if (tKey && existing.artist && existing.title && typeof getTrackNormalizedKey === 'function') {
+        if (getTrackNormalizedKey(existing.artist, existing.title) === tKey) return true;
+      }
+      return false;
+    });
+  }
+  window.isTrackInPlaylist = isTrackInPlaylist;
+
+  function askDuplicateTrackModal(plName, duplicateTracks) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('duplicate-track-modal');
+      const titleEl = document.getElementById('duplicate-track-modal-title');
+      const msgEl = document.getElementById('duplicate-track-modal-msg');
+      const btnDoNotAdd = document.getElementById('btn-dup-do-not-add');
+      const btnStillAdd = document.getElementById('btn-dup-still-add');
+      if (!modal || !btnDoNotAdd || !btnStillAdd) {
+        resolve(false);
+        return;
+      }
+      const count = Array.isArray(duplicateTracks) ? duplicateTracks.length : 1;
+      const firstTitle = (Array.isArray(duplicateTracks) ? duplicateTracks[0]?.title : duplicateTracks?.title) || 'Track';
+      if (titleEl) titleEl.textContent = t('Already in playlist');
+      if (msgEl) {
+        msgEl.textContent = count > 1
+          ? `${count} selected tracks are already in "${plName || 'playlist'}".`
+          : `"${firstTitle}" is already in "${plName || 'playlist'}".`;
+      }
+      const cleanup = (stillAdd) => {
+        btnDoNotAdd.onclick = null;
+        btnStillAdd.onclick = null;
+        modal.onclick = null;
+        closeModal(modal);
+        resolve(stillAdd);
+      };
+      btnDoNotAdd.onclick = (e) => { e.stopPropagation(); cleanup(false); };
+      btnStillAdd.onclick = (e) => { e.stopPropagation(); cleanup(true); };
+      modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+      openModal(modal);
+    });
+  }
+  window.askDuplicateTrackModal = askDuplicateTrackModal;
+
+  async function addTracksToPlaylistWithDuplicateCheck(pl, inputTracks) {
+    if (!pl) return false;
+    if (!Array.isArray(pl.tracks)) pl.tracks = [];
+    const list = (Array.isArray(inputTracks) ? inputTracks : [inputTracks]).filter(Boolean);
+    if (list.length === 0) return false;
+
+    const duplicates = list.filter(t => isTrackInPlaylist(pl, t));
+    let tracksToInsert = list;
+
+    if (duplicates.length > 0) {
+      const stillAdd = await askDuplicateTrackModal(pl.name, duplicates);
+      if (!stillAdd) {
+        tracksToInsert = list.filter(t => !isTrackInPlaylist(pl, t));
+        if (tracksToInsert.length === 0) return false;
+      }
+    }
+
+    const stampedList = tracksToInsert.map(t => stampAddedAt(t));
+    pl.tracks.push(...stampedList);
+    localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    renderPlaylistsList();
+    if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
+
+    if (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id) {
+      if (pl.tracks.length > 60 || stampedList.length > 30) {
+        updatePlaylistTracksUpper(pl);
+      } else {
+        animateAddPlaylistTrackRows(stampedList, pl);
+      }
+    }
+
+    if (stampedList.length === 1) {
+      showToast(`Added to "${pl.name}"`, 'success');
+    } else {
+      showToast(`Added ${stampedList.length} tracks to "${pl.name}"`, 'success');
+    }
+    return true;
+  }
+  window.addTracksToPlaylistWithDuplicateCheck = addTracksToPlaylistWithDuplicateCheck;
+
+  async function addLocalFilesToPlaylist(targetPlaylistId) {
+    const plId = targetPlaylistId || state.currentPlaylistId;
+    const pl = (state.playlists || []).find(p => p.id === plId);
+    if (!pl) return;
+    if (!window.electronAPI || typeof window.electronAPI.pickLocalFiles !== 'function') return;
+    try {
+      const tracks = await window.electronAPI.pickLocalFiles();
+      if (!tracks || tracks.length === 0) return;
+      if (typeof mergeLocalFiles === 'function') {
+        mergeLocalFiles(tracks);
+      }
+      await addTracksToPlaylistWithDuplicateCheck(pl, tracks);
+    } catch (err) {
+      console.warn('Add local files to playlist error:', err);
+    }
+  }
+  window.addLocalFilesToPlaylist = addLocalFilesToPlaylist;
+
+  var btnPlaylistAddLocal = document.getElementById('btn-playlist-add-local');
+  if (btnPlaylistAddLocal) {
+    btnPlaylistAddLocal.addEventListener('click', (e) => {
+      e.stopPropagation();
+      addLocalFilesToPlaylist(state.currentPlaylistId);
+    });
+  }
+
   var trackToAddToPlaylist = null;
   function openAddToPlaylistModal(track) {
     trackToAddToPlaylist = track;
@@ -3396,7 +3502,7 @@ window.HomeCache = HomeCache;
         item.className = 'playlist-pick-item';
         item.style.animationDelay = `${idx * 25}ms`;
 
-        const isAlreadyAdded = false;
+        const isAlreadyAdded = !Array.isArray(track) && track ? isTrackInPlaylist(pl, track) : false;
         if (isAlreadyAdded) item.classList.add('already-added');
 
         const thumbEl = document.createElement('div');
@@ -3445,33 +3551,14 @@ window.HomeCache = HomeCache;
         item.appendChild(infoEl);
         item.appendChild(actionEl);
 
-        item.addEventListener('click', () => {
+        item.addEventListener('click', async () => {
+          if (el.addToPlaylistModal) closeModal(el.addToPlaylistModal);
           if (Array.isArray(track)) {
-            let addedCount = 0;
-            if (!Array.isArray(pl.tracks)) pl.tracks = [];
-            track.forEach(t => {
-              pl.tracks.push(stampAddedAt(t));
-              addedCount++;
-            });
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-            renderPlaylistsList();
-            if (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id) {
-              animateAddPlaylistTrackRows(track, pl);
-            }
-            showToast(`Added ${addedCount} tracks to "${pl.name}"`, 'success');
+            await addTracksToPlaylistWithDuplicateCheck(pl, track);
             clearTrackSelection();
           } else if (track) {
-            const stamped = stampAddedAt(track);
-            pl.tracks.push(stamped);
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-            renderPlaylistsList();
-            if (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id) {
-              animateAddPlaylistTrackRows([stamped], pl);
-            }
-            showToast(`Added to "${pl.name}"`, 'success');
+            await addTracksToPlaylistWithDuplicateCheck(pl, [track]);
           }
-          if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
-          if (el.addToPlaylistModal) closeModal(el.addToPlaylistModal);
         });
 
         el.playlistPickList.appendChild(item);
@@ -3567,6 +3654,22 @@ window.HomeCache = HomeCache;
 
   var DEFAULT_USER_AVATAR = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%232b2d31'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%23949ba4'/%3E%3Cpath d='M12 56c0-11 9-18 20-18s20 7 20 18' fill='%23949ba4'/%3E%3C/svg%3E";
 
+  function renderAccountBadgesUI() {
+    const badges = typeof getAccountBadges === 'function' ? getAccountBadges() : { isOwner: false, isDonator: false };
+    let html = '';
+    if (badges.isOwner) {
+      html += `<img class="account-badge-img" src="../../assets/ownerbadge.png" alt="Owner" title="Owner" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/ownerbadge.png';}else{this.style.display='none';}" />`;
+    }
+    if (badges.isDonator) {
+      html += `<img class="account-badge-img" src="../../assets/donatorbadge.png" alt="Donator" title="Donator" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/donatorbadge.png';}else{this.style.display='none';}" />`;
+    }
+    const heroBadges = document.getElementById('account-hero-badges');
+    const navBadges = document.getElementById('settings-nav-account-badges');
+    if (heroBadges) heroBadges.innerHTML = html;
+    if (navBadges) navBadges.innerHTML = html;
+  }
+  window.renderAccountBadgesUI = renderAccountBadgesUI;
+
   function syncLocalAccountUI() {
     const nick = (localStorage.getItem('riff_user_nickname') || '').trim() || 'User';
     const avatar = (localStorage.getItem('riff_user_avatar') || '').trim() || DEFAULT_USER_AVATAR;
@@ -3585,12 +3688,43 @@ window.HomeCache = HomeCache;
       }
     });
 
+    renderAccountBadgesUI();
+
     if (!avatar.startsWith('data:image/svg+xml')) {
       updateAccountHeroColors(avatar);
     }
     loadEasterMemes();
   }
   window.syncLocalAccountUI = syncLocalAccountUI;
+
+  var accountPromocodeInput = document.getElementById('account-promocode-input');
+  if (accountPromocodeInput) {
+    const tryRedeemPromo = (showInvalidToast = false) => {
+      const val = accountPromocodeInput.value.trim();
+      if (!val) return;
+      if (typeof verifyAndApplyPromocode === 'function') {
+        const matched = verifyAndApplyPromocode(val);
+        if (matched) {
+          accountPromocodeInput.value = '';
+          renderAccountBadgesUI();
+          showToast(matched === 'owner' ? 'Owner badge unlocked!' : 'Donator badge unlocked!', 'success');
+        } else if (showInvalidToast) {
+          showToast('Invalid promocode', 'error');
+        }
+      }
+    };
+    accountPromocodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        tryRedeemPromo(true);
+      }
+    });
+    accountPromocodeInput.addEventListener('input', () => {
+      if (accountPromocodeInput.value.trim().length === 16) {
+        tryRedeemPromo(false);
+      }
+    });
+  }
 
   var accountNicknameInput = document.getElementById('account-nickname-input');
   if (accountNicknameInput) {
@@ -4455,7 +4589,7 @@ window.HomeCache = HomeCache;
       }
       const spinnerEl = el.downloadSpinner || document.getElementById('download-spinner');
       if (spinnerEl) {
-        spinnerEl.innerHTML = `<div class="m3-spinner-container" style="width: 32px; height: 32px; padding: 4px; background: transparent; color: var(--md-sys-color-primary);"><svg class="m3-btn-shape-spinner" viewBox="-180 -180 360 360" style="width: 24px; height: 24px;"><path fill="currentColor" d="${DEFAULT_SPINNER_SHAPE_PATH}"/></svg></div>`;
+        spinnerEl.innerHTML = `<div class="m3-spinner-container" style="width: 32px; height: 32px; padding: 4px; background: transparent; color: var(--md-sys-color-primary);"><span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
       }
 
       showToast(`Downloading: ${t.title || 'Track'} (.${selectedFormat})`, 'info');
@@ -5678,10 +5812,7 @@ window.HomeCache = HomeCache;
       coverWrap.style.justifyContent = 'center';
       coverWrap.innerHTML = `
         <div class="m3-spinner-container" style="width: 32px; height: 32px; background: transparent;">
-          <svg class="m3-circular-progress" viewBox="0 0 48 48" style="width: 24px; height: 24px;">
-            <circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-            <circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-          </svg>
+          <span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>
       `;
       const titleEl = document.createElement('div');
@@ -5755,7 +5886,7 @@ window.HomeCache = HomeCache;
               trackCount: mix.tracks.length,
               tracks: [...mix.tracks],
               gridCovers: fourCovers.length >= 4 ? fourCovers : null,
-              cover: cover
+              cover: Array.isArray(cover) ? (cover[0] || '') : (cover || '')
             });
           }
         }
@@ -5775,10 +5906,7 @@ window.HomeCache = HomeCache;
         coverWrap.style.justifyContent = 'center';
         coverWrap.innerHTML = `
           <div class="m3-spinner-container" style="width: 32px; height: 32px; background: transparent;">
-            <svg class="m3-circular-progress" viewBox="0 0 48 48" style="width: 24px; height: 24px;">
-              <circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-              <circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-            </svg>
+            <span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
         `;
         const titleEl = document.createElement('div');

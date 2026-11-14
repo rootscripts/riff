@@ -1176,7 +1176,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             if (addBtn.classList.contains('saved') || addBtn.disabled) return;
             addBtn.disabled = true;
             addBtn.style.opacity = '1';
-            addBtn.innerHTML = `<svg class="m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="18" height="18"><path fill="currentColor" d="${DEFAULT_SPINNER_SHAPE_PATH}"/></svg>`;
+            addBtn.innerHTML = `<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>`;
             try {
               showToast(typeof t === 'function' ? t('Adding playlist to library...') : 'Adding playlist to library...');
               const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
@@ -1253,10 +1253,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (!container) return;
     container.innerHTML = `
       <div class="m3-search-loader-wrap">
-        <div class="m3-search-shape-stage">
-          <svg class="m3-search-loader m3-btn-shape-spinner" width="${size}" height="${size}" viewBox="-180 -180 360 360">
-            <path d="${DEFAULT_SPINNER_SHAPE_PATH}" />
-          </svg>
+        <div class="m3-search-shape-stage" style="display:flex;align-items:center;justify-content:center;">
+          <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
           <div class="m3-search-error-icon">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
@@ -1779,6 +1777,14 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         action: () => togglePinPlaylist(targetPlId)
       },
       {
+        id: 'add-local-files',
+        label: 'Add local files',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>',
+        action: () => {
+          if (typeof addLocalFilesToPlaylist === 'function') addLocalFilesToPlaylist(targetPlId);
+        }
+      },
+      {
         id: 'rescan-source',
         label: 'Re-search streaming tracks',
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>',
@@ -1966,13 +1972,18 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
       },
       ...(track && track.platform !== 'local' ? [(() => {
+        const isCurrentPlaying = Boolean(state.currentTrack && isSameTrack(state.currentTrack, track));
+        const activeMeta = (isCurrentPlaying ? (state.currentTrack._sourceMeta || track._sourceMeta) : track._sourceMeta) || null;
+        if (isCurrentPlaying && activeMeta && !track._sourceMeta) {
+          track._sourceMeta = activeMeta;
+        }
         const isNonSearchTrack = true;
-        const origTitle = track._sourceMeta?.title || track.title || '';
-        const origThumb = track._sourceMeta?.thumbnail || (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : (track.thumbnail || track.cover || ''));
+        const origTitle = activeMeta?.title || (isCurrentPlaying ? state.currentTrack.title : track.title) || '';
+        const origThumb = activeMeta?.thumbnail || (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(isCurrentPlaying ? state.currentTrack : track) : (track.thumbnail || track.cover || ''));
         const srcPlatInfo = getTrackPlatformInfo({
-          platform: track._sourceMeta?.platform || track.platform || state.platform || 'ytmusic',
-          url: track._sourceMeta?.url || track.url || '',
-          id: track._sourceMeta?.id || track.id || ''
+          platform: activeMeta?.platform || (isCurrentPlaying ? state.currentTrack.platform : track.platform) || state.platform || 'ytmusic',
+          url: activeMeta?.url || (isCurrentPlaying ? state.currentTrack.url : track.url) || '',
+          id: activeMeta?.id || (isCurrentPlaying ? (state.currentTrack.resolvedYtId || state.currentTrack.id) : (track.resolvedYtId || track.id)) || ''
         });
         const iconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>';
         
@@ -1981,12 +1992,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           label: 'Reset audio source',
           icon: iconSvg,
           isNonSearchTrack,
+          isCurrentPlaying,
           origTitle,
           origThumb,
           sourcePlatformSvg: srcPlatInfo.svg,
           sourcePlatformName: srcPlatInfo.name,
           action: () => {
-            resetTrackAudioSource(track);
+            resetTrackAudioSource(isCurrentPlaying ? state.currentTrack : track);
           }
         };
       })()] : []),
@@ -2100,7 +2112,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             </small>
           </div>
         `;
-        if (!track._sourceMeta) {
+        if (!track._sourceMeta && !it.isCurrentPlaying) {
           fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent((track.artist || '') + ' - ' + (track.title || ''))}&platform=${track.platform || 'ytmusic'}&limit=1`)
             .then(r => r.json())
             .then(sData => {
@@ -2170,10 +2182,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   function getActiveViewTracksArray() {
     switch (state.currentView) {
       case 'playlist-detail':
+        if (el.playlistTracksList && Array.isArray(el.playlistTracksList._virtualTracks)) return el.playlistTracksList._virtualTracks;
         return (state.currentPlaylist && state.currentPlaylist.tracks) || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId)?.tracks) || [];
       case 'favorites':
+        if (el.favoritesTracksList && Array.isArray(el.favoritesTracksList._virtualTracks)) return el.favoritesTracksList._virtualTracks;
         return state.favorites || [];
       case 'local':
+        if (el.localTracksList && Array.isArray(el.localTracksList._virtualTracks)) return el.localTracksList._virtualTracks;
         return getLocalTracksArray();
       case 'queue':
         return state.queue || [];
@@ -2331,23 +2346,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           pl.tracks = pl.tracks.filter(t => !selKeys.has(getTrackSelectionKey(t)));
           localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
           renderPlaylistsList();
-          if (el.playlistTracksList) {
-            el.playlistTracksList.querySelectorAll('.track-row.track-selected').forEach(r => {
-              r.classList.add('track-row-removing');
-            });
-            setTimeout(() => {
-              el.playlistTracksList.querySelectorAll('.track-row.track-row-removing').forEach(r => r.remove());
-              let idx = 1;
-              el.playlistTracksList.querySelectorAll('.track-row .track-row-num').forEach(numEl => {
-                numEl.textContent = String(idx++);
-              });
-              if (pl.tracks.length === 0) {
-                el.playlistTracksList.innerHTML = '<div class="empty-hint">This playlist is empty</div>';
-              }
-            }, 260);
-          } else {
-            openPlaylistDetail(state.currentPlaylistId);
-          }
+          openPlaylistDetail(state.currentPlaylistId);
           showToast(`Removed ${selected.length} track${selected.length === 1 ? '' : 's'}`);
         }
       } else if (state.currentView === 'queue') {
@@ -2607,17 +2606,19 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             e.preventDefault();
             e.stopPropagation();
             if (!state.selectedTracks) state.selectedTracks = new Map();
-            if (e.shiftKey && state.lastClickedTrackRow && state.lastClickedTrackRow.parentElement && state.lastClickedTrackRow.parentElement === row.parentElement) {
-              const siblings = Array.from(row.parentElement.querySelectorAll('.track-row'));
-              const idxA = siblings.indexOf(state.lastClickedTrackRow);
-              const idxB = siblings.indexOf(row);
-              if (idxA !== -1 && idxB !== -1) {
-                const [start, end] = idxA < idxB ? [idxA, idxB] : [idxB, idxA];
-                for (let i = start; i <= end; i++) {
-                  const r = siblings[i];
-                  r.classList.add('track-selected');
-                  if (r._trackData) state.selectedTracks.set(getTrackSelectionKey(r._trackData), r._trackData);
-                }
+            const listData = (container && Array.isArray(container._virtualTracks)) ? container._virtualTracks : tracks;
+            if (e.shiftKey && typeof state.lastClickedTrackIndex === 'number' && state.lastClickedTrackContainer === container && Array.isArray(listData)) {
+              const [start, end] = state.lastClickedTrackIndex < idx ? [state.lastClickedTrackIndex, idx] : [idx, state.lastClickedTrackIndex];
+              for (let i = start; i <= end; i++) {
+                const tItem = listData[i];
+                if (tItem) state.selectedTracks.set(getTrackSelectionKey(tItem), tItem);
+              }
+              if (container) {
+                container.querySelectorAll('.track-row').forEach(r => {
+                  if (r._trackData && state.selectedTracks.has(getTrackSelectionKey(r._trackData))) {
+                    r.classList.add('track-selected');
+                  }
+                });
               }
             } else {
               const key = getTrackSelectionKey(track);
@@ -2630,10 +2631,14 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
               }
             }
             state.lastClickedTrackRow = row;
+            state.lastClickedTrackIndex = idx;
+            state.lastClickedTrackContainer = container;
             updateBulkSelectBar();
             return;
           }
           state.lastClickedTrackRow = row;
+          state.lastClickedTrackIndex = idx;
+          state.lastClickedTrackContainer = container;
           if (typeof currentCanonicalId === 'function') {
             currentCanonicalId(track, idx);
             row.blur();
@@ -2771,17 +2776,19 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   function renderTracks(container, tracks, context = 'search') {
     if (!container) return;
     container._virtualTracks = tracks;
-    
+    container._lastStartIndex = -1;
+    container._lastEndIndex = -1;
+
     const scrollParent = document.querySelector('.main-content');
     if (container._vScrollHandler && scrollParent) {
       scrollParent.removeEventListener('scroll', container._vScrollHandler);
       container._vScrollHandler = null;
     }
-    
+
     container.innerHTML = '';
     container.style.paddingTop = '0px';
     container.style.paddingBottom = '0px';
-    
+
     if (!tracks || tracks.length === 0) {
       const emptyMessages = {
         search: 'No matching tracks. Try a different search',
@@ -2793,16 +2800,94 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       return;
     }
 
-    const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
-    const fragment = document.createDocumentFragment();
-    for (let idx = 0; idx < tracks.length; idx++) {
-      const row = createTrackRow(tracks[idx], idx, currentCanonicalId, context, tracks, container);
-      row.style.setProperty('--row-idx', String(idx));
-      fragment.appendChild(row);
+    const VIRTUAL_THRESHOLD = 60;
+    if (tracks.length <= VIRTUAL_THRESHOLD || !scrollParent || context === 'search') {
+      const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
+      const fragment = document.createDocumentFragment();
+      for (let idx = 0; idx < tracks.length; idx++) {
+        const row = createTrackRow(tracks[idx], idx, currentCanonicalId, context, tracks, container);
+        row.style.setProperty('--row-idx', String(Math.min(idx, 20)));
+        fragment.appendChild(row);
+      }
+      container.appendChild(fragment);
+      highlightPlayingRow();
+      if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+      return;
     }
-    container.appendChild(fragment);
-    highlightPlayingRow();
-    if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+
+    const getRowStride = () => {
+      if (container._rowStride && container._rowStride > 24) return container._rowStride;
+      const isCompact = document.body.classList.contains('track-rows-compact');
+      const baseH = isCompact ? 46 : (parseInt(localStorage.getItem('riff_track_row_height') || '64', 10) || 64);
+      return baseH + 4;
+    };
+
+    const renderVirtualSlice = (isScrollUpdate = false) => {
+      if (container._isDraggingReorder) return;
+      const list = container._virtualTracks;
+      if (!Array.isArray(list) || list.length === 0) return;
+      const total = list.length;
+      const stride = getRowStride();
+      const scale = parseFloat(document.documentElement.style.getPropertyValue('--app-scale')) || 1;
+      const cRect = container.getBoundingClientRect();
+      const pRect = scrollParent.getBoundingClientRect();
+      const relTop = Math.max(0, (pRect.top - cRect.top) / scale);
+      const viewportH = (scrollParent.clientHeight || window.innerHeight || 800);
+      const overscan = 10;
+      const visibleCount = Math.ceil(viewportH / stride) + overscan * 2;
+      const rawStart = Math.max(0, Math.floor(relTop / stride) - overscan);
+      const snappedStart = Math.max(0, Math.min(Math.floor(rawStart / 4) * 4, Math.max(0, total - visibleCount)));
+      const endIndex = Math.min(total, snappedStart + visibleCount);
+
+      if (snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
+      container._lastStartIndex = snappedStart;
+      container._lastEndIndex = endIndex;
+
+      container.style.paddingTop = (snappedStart * stride) + 'px';
+      container.style.paddingBottom = (Math.max(0, total - endIndex) * stride) + 'px';
+
+      const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
+      const frag = document.createDocumentFragment();
+      for (let idx = snappedStart; idx < endIndex; idx++) {
+        const row = createTrackRow(list[idx], idx, currentCanonicalId, context, list, container);
+        if (isScrollUpdate) {
+          row.classList.add('no-enter-anim');
+          row.style.animation = 'none';
+        } else {
+          row.style.setProperty('--row-idx', String(Math.min(idx - snappedStart, 16)));
+        }
+        frag.appendChild(row);
+      }
+      container.innerHTML = '';
+      container.appendChild(frag);
+
+      if (!container._rowStride) {
+        const rows = container.querySelectorAll('.track-row');
+        if (rows.length >= 2) {
+          const measured = rows[1].offsetTop - rows[0].offsetTop;
+          if (measured > 24 && measured < 150) container._rowStride = measured;
+        }
+      }
+      highlightPlayingRow();
+      if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+    };
+
+    renderVirtualSlice(false);
+
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        if (!container.isConnected) {
+          scrollParent.removeEventListener('scroll', onScroll);
+          return;
+        }
+        renderVirtualSlice(true);
+      });
+    };
+    container._vScrollHandler = onScroll;
+    scrollParent.addEventListener('scroll', onScroll, { passive: true });
   }
 
   function highlightPlayingRow() {
@@ -7469,7 +7554,10 @@ function bindCoverHoldZoom(wrapEl) {
   var dominantColorsCache = new Map();
 
   function getCoverDominantColors(url) {
-    if (!url) return Promise.resolve(['rgb(80, 80, 120)', 'rgb(120, 80, 100)']);
+    if (Array.isArray(url)) {
+      url = url.find(u => typeof u === 'string' && u.trim()) || '';
+    }
+    if (!url || typeof url !== 'string') return Promise.resolve(['rgb(80, 80, 120)', 'rgb(120, 80, 100)']);
     if (dominantColorsCache.has(url)) {
       return Promise.resolve(dominantColorsCache.get(url));
     }
@@ -7797,10 +7885,7 @@ function bindCoverHoldZoom(wrapEl) {
   function getWaveSpinnerHtml() {
     return `
       <div class="m3-spinner-container" style="margin: auto;">
-        <svg class="m3-circular-progress" viewBox="0 0 48 48">
-          <circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-          <circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-        </svg>
+        <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
     `;
   }
@@ -8658,10 +8743,7 @@ function bindCoverHoldZoom(wrapEl) {
       sec.hidden = false;
       row.innerHTML = `
         <div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;">
-          <svg class="m3-circular-progress" viewBox="0 0 48 48">
-            <circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-            <circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle>
-          </svg>
+          <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>
       `;
     }
@@ -8990,7 +9072,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   var STATUS_ICONS = {
     pending: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-outline);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    downloading: '<svg class="g-spinner" style="width: 18px; height: 18px;" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg>',
+    downloading: '<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>',
     done: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: #4cd964;"><polyline points="20 6 9 17 4 12"/></svg>',
     error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-error, #ff5449);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
   };
@@ -10484,6 +10566,41 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
+  async function verifyOnlineConnection() {
+    try {
+      const port = state.serverPort || 38472;
+      const res = await fetch(`http://127.0.0.1:${port}/api/net-check`, { signal: AbortSignal.timeout(4500) });
+      const data = await res.json();
+      if (data && data.online) return true;
+    } catch (_) {}
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      try {
+        const directRes = await fetch('https://itunes.apple.com/search?term=a&limit=1', { signal: AbortSignal.timeout(3500) });
+        if (directRes.ok) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  function reloadOnlineContentAfterReconnect() {
+    const modal = document.getElementById('offline-mode-modal');
+    setOfflineBannerVisible(false);
+    if (modal) closeModal(modal);
+    ['sp-made', 'sp-trend', 'sp-chart', 'sp-artists'].forEach(id => {
+      const node = document.getElementById(id);
+      if (node) node._lastHomeSig = '';
+    });
+    fetchPersonalVibe(true).catch(() => {});
+    if (typeof renderSpotifyHome === 'function') renderSpotifyHome();
+    if (typeof renderTrending === 'function') renderTrending();
+    if (typeof loadCountryChart === 'function') loadCountryChart(true);
+    if (typeof generateDailyMixes === 'function') generateDailyMixes(false);
+    const activeSearch = (el.searchInput && el.searchInput.value.trim()) || state.searchQuery || '';
+    if (activeSearch && state.currentView === 'discover' && el.searchResultsContainer && !el.searchResultsContainer.classList.contains('hidden')) {
+      performSearch(activeSearch);
+    }
+  }
+
   function initOfflineMode() {
     const modal = document.getElementById('offline-mode-modal');
     const btnOk = document.getElementById('btn-offline-ok');
@@ -10497,52 +10614,32 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
 
-    if (btnRetry && modal) {
-      btnRetry.addEventListener('click', async () => {
-        btnRetry.disabled = true;
-        try {
-          const port = state.serverPort || 38472;
-          const res = await fetch(`http://127.0.0.1:${port}/api/net-check`);
-          const data = await res.json();
-          if (data && data.online) {
-            setOfflineBannerVisible(false);
-            closeModal(modal);
-            goHome();
-          } else {
-            setOfflineBannerVisible(true);
-            showToast(typeof t === 'function' ? t('Still offline') : 'Still offline', 'warning');
-          }
-        } catch (_) {
+    const handleOfflineRetryClick = async (btnEl) => {
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const isOnline = await verifyOnlineConnection();
+        if (isOnline) {
+          reloadOnlineContentAfterReconnect();
+          if (state.currentView === 'local') goHome();
+          showToast(typeof t === 'function' ? t('Connected') : 'Connected', 'success');
+        } else {
           setOfflineBannerVisible(true);
           showToast(typeof t === 'function' ? t('Still offline') : 'Still offline', 'warning');
-        } finally {
-          btnRetry.disabled = false;
         }
-      });
+      } catch (_) {
+        setOfflineBannerVisible(true);
+        showToast(typeof t === 'function' ? t('Still offline') : 'Still offline', 'warning');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    };
+
+    if (btnRetry) {
+      btnRetry.addEventListener('click', () => handleOfflineRetryClick(btnRetry));
     }
 
     if (btnTopRetry) {
-      btnTopRetry.addEventListener('click', async () => {
-        btnTopRetry.disabled = true;
-        try {
-          const port = state.serverPort || 38472;
-          const res = await fetch(`http://127.0.0.1:${port}/api/net-check`);
-          const data = await res.json();
-          if (data && data.online) {
-            setOfflineBannerVisible(false);
-            if (modal) closeModal(modal);
-            showToast(typeof t === 'function' ? t('Connected') : 'Connected', 'info');
-          } else {
-            setOfflineBannerVisible(true);
-            showToast(typeof t === 'function' ? t('Still offline') : 'Still offline', 'warning');
-          }
-        } catch (_) {
-          setOfflineBannerVisible(true);
-          showToast(typeof t === 'function' ? t('Still offline') : 'Still offline', 'warning');
-        } finally {
-          btnTopRetry.disabled = false;
-        }
-      });
+      btnTopRetry.addEventListener('click', () => handleOfflineRetryClick(btnTopRetry));
     }
 
     window.addEventListener('offline', () => {
@@ -10550,8 +10647,9 @@ function bindCoverHoldZoom(wrapEl) {
       checkAndShowOfflineMode(false);
     });
 
-    window.addEventListener('online', () => {
-      setOfflineBannerVisible(false);
+    window.addEventListener('online', async () => {
+      const ok = await verifyOnlineConnection();
+      if (ok) reloadOnlineContentAfterReconnect();
     });
 
     checkAndShowOfflineMode(true);
@@ -11064,7 +11162,7 @@ function bindCoverHoldZoom(wrapEl) {
       }
       const myToken = ++chartLoadToken;
       row._lastHomeSig = '';
-      row.innerHTML = '<div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;"><svg class="m3-circular-progress" viewBox="0 0 48 48"><circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle><circle class="m3-spinner-head" cx="24" cy="24" r="18" fill="none" stroke-width="4"></circle></svg></div>';
+      row.innerHTML = '<div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/top-chart?country=${encodeURIComponent(country)}`, {
           signal: AbortSignal.timeout(12000)
