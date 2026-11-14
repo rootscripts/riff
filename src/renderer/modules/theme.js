@@ -2094,7 +2094,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   if (btnWavyProgress) {
     btnWavyProgress.addEventListener('click', () => {
-      const isWavy = localStorage.getItem('riff_wavy_progress') !== 'false';
+      const isWavy = localStorage.getItem('riff_wavy_progress') === 'true';
       const next = !isWavy;
       localStorage.setItem('riff_wavy_progress', next ? 'true' : 'false');
       updateWavyProgressUI();

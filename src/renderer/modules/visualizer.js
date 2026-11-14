@@ -1067,13 +1067,18 @@ window.scrubProgress = scrubProgress;
           const centerY = sh / 2;
 
           const showProgressBg = cachedProgressBgEnabled;
+          sCtx.shadowBlur = 0;
+          sCtx.shadowColor = 'transparent';
+
           if (showProgressBg && padLeft < bgEndX - 1) {
             sCtx.save();
-            sCtx.globalAlpha = 0.22;
+            sCtx.shadowBlur = 0;
+            sCtx.shadowColor = 'transparent';
+            sCtx.globalAlpha = 0.20;
             sCtx.beginPath();
             sCtx.lineWidth = currentLineWidth;
             sCtx.lineCap = 'round';
-            sCtx.strokeStyle = dimColor || '#ffffff';
+            sCtx.strokeStyle = '#ffffff';
             sCtx.moveTo(padLeft, centerY);
             sCtx.lineTo(bgEndX, centerY);
             sCtx.stroke();
@@ -1081,13 +1086,17 @@ window.scrubProgress = scrubProgress;
           }
 
           if (waveEnd > waveStart) {
+            sCtx.save();
+            sCtx.shadowBlur = 0;
+            sCtx.shadowColor = 'transparent';
             sCtx.beginPath();
             sCtx.lineWidth = currentLineWidth;
             sCtx.lineCap = 'round';
             sCtx.lineJoin = 'round';
-            sCtx.strokeStyle = primaryColor;
+            sCtx.strokeStyle = '#ffffff';
 
-            if (document.body.classList.contains('no-wavy')) {
+            const isWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+            if (!isWavy) {
               sCtx.moveTo(waveStart, centerY);
               sCtx.lineTo(waveEnd, centerY);
               sCtx.stroke();
@@ -1106,6 +1115,7 @@ window.scrubProgress = scrubProgress;
               sCtx.lineTo(waveEnd, finalY);
               sCtx.stroke();
             }
+            sCtx.restore();
           }
 
           if (state.currentTrack) {
@@ -1130,11 +1140,13 @@ window.scrubProgress = scrubProgress;
             }
           }
 
-          const showKnob = !noKnob && (isDraggingScrubber || isHoveringScrubber);
+          // Apple Music style: completely flat progress bar without knob
+          const isKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
+          const showKnob = isKnobExplicit && (isDraggingScrubber || isHoveringScrubber);
           if (showKnob) {
             sCtx.beginPath();
             sCtx.arc(knobCenterX, centerY, 6.5, 0, Math.PI * 2);
-            sCtx.fillStyle = primaryColor;
+            sCtx.fillStyle = '#ffffff';
             sCtx.fill();
           }
         } else {
@@ -1197,24 +1209,30 @@ window.scrubProgress = scrubProgress;
             const tvkFgColor = (state && state.tvkFg) || '#ffffff';
 
             tCtx.save();
-            tCtx.globalAlpha = 0.22;
+            tCtx.shadowBlur = 0;
+            tCtx.shadowColor = 'transparent';
+            tCtx.globalAlpha = 0.20;
             tCtx.beginPath();
             tCtx.lineWidth = currentTvkLineWidth;
             tCtx.lineCap = 'round';
-            tCtx.strokeStyle = tvkFgColor;
+            tCtx.strokeStyle = '#ffffff';
             tCtx.moveTo(padLeft, centerY);
             tCtx.lineTo(bgEndX, centerY);
             tCtx.stroke();
             tCtx.restore();
 
             if (waveEnd > waveStart) {
+              tCtx.save();
+              tCtx.shadowBlur = 0;
+              tCtx.shadowColor = 'transparent';
               tCtx.beginPath();
               tCtx.lineWidth = currentTvkLineWidth;
               tCtx.lineCap = 'round';
               tCtx.lineJoin = 'round';
-              tCtx.strokeStyle = tvkFgColor;
+              tCtx.strokeStyle = '#ffffff';
 
-              if (document.body.classList.contains('no-wavy')) {
+              const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+              if (!isTvkWavy) {
                 tCtx.moveTo(waveStart, centerY);
                 tCtx.lineTo(waveEnd, centerY);
                 tCtx.stroke();
@@ -1233,6 +1251,7 @@ window.scrubProgress = scrubProgress;
                 tCtx.lineTo(waveEnd, finalY);
                 tCtx.stroke();
               }
+              tCtx.restore();
             }
 
             if (state.currentTrack) {
@@ -1264,11 +1283,13 @@ window.scrubProgress = scrubProgress;
               }
             }
 
-            const showTvkKnob = !noKnob && (isDraggingScrubber || isHoveringTvkScrubber);
+            // Apple Music style: completely flat progress bar without knob
+            const isTvkKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
+            const showTvkKnob = isTvkKnobExplicit && (isDraggingScrubber || isHoveringTvkScrubber);
             if (showTvkKnob) {
               tCtx.beginPath();
               tCtx.arc(knobCenterX, centerY, 6.5, 0, Math.PI * 2);
-              tCtx.fillStyle = tvkFgColor;
+              tCtx.fillStyle = '#ffffff';
               tCtx.fill();
             }
           }
@@ -1536,7 +1557,7 @@ window.scrubProgress = scrubProgress;
 
 
   function updateWavyProgressUI() {
-    const isWavy = localStorage.getItem('riff_wavy_progress') !== 'false';
+    const isWavy = localStorage.getItem('riff_wavy_progress') === 'true';
     const isPerf = localStorage.getItem('riff_perf_mode') === '1' || localStorage.getItem('riff_perf_mode') === 'true';
     document.body.classList.toggle('no-wavy', isPerf ? true : !isWavy);
     if (btnWavyProgress) {
@@ -2074,3 +2095,6 @@ window.startVisualizers = startVisualizers;
 window.stopVisualizers = stopVisualizers;
 window.fadeOutTvkVisualizer = fadeOutTvkVisualizer;
 
+
+document.body.classList.add('no-wavy');
+document.body.classList.add('no-knob');

@@ -237,11 +237,11 @@ try {
   }
 } catch (_) {}
 
-if (localStorage.getItem('riff_flat_prog_default_v1') !== '1') {
-  localStorage.setItem('riff_flat_prog_default_v1', '1');
-  localStorage.setItem('riff_wavy_progress', 'false');
-  localStorage.setItem('riff_progress_knob', 'false');
-}
+// Apple Music style default: flat white progress, no wavy, no knob
+localStorage.setItem('riff_wavy_progress', 'false');
+localStorage.setItem('riff_progress_knob', 'false');
+document.body.classList.add('no-wavy');
+document.body.classList.add('no-knob');
 
 (() => {
   let lastErrLogReset = Date.now();
