@@ -2480,7 +2480,7 @@ body.perf .artist-about-card {
   font-size: 13.5px !important;
 }
 
-/* Category detail view (slide-in / drill down on clicking section header) */
+
 .artist-category-detail {
   display: flex;
   flex-direction: column;
@@ -5887,10 +5887,9 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   color: var(--md-sys-color-on-surface);
 }
 
-/* ─── Playlist / Liked Songs hero layout ─────────────────────────────────── */
 
-/* Reset main-content padding when playlist-detail or favorites is active so the hero
-   fills edge-to-edge (same as artist page).  */
+
+
 .main-content:has(#view-playlist-detail.active),
 .main-content:has(#view-favorites.active) {
   padding-left: 0 !important;
@@ -5905,7 +5904,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   border-radius: 0 !important;
 }
 
-/* back-button: fixed at top-left of the playlist detail view */
+
 #btn-back-playlists,
 #view-playlist-detail #btn-back-playlists {
   position: absolute !important;
@@ -5915,7 +5914,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   margin: 0 !important;
 }
 
-/* header area: edge-to-edge, clean padding, items at bottom */
+
 #view-playlist-detail .playlist-detail-header,
 #view-favorites .playlist-detail-header,
 .playlist-detail-header {
@@ -5934,7 +5933,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   z-index: 0 !important;
 }
 
-/* Spotify-style seamless top-to-bottom gradient wash */
+
 #playlist-hero-fx,
 #favorites-hero-fx,
 #local-hero-fx,
@@ -5965,13 +5964,13 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   transition: background 300ms ease, opacity 500ms ease;
 }
 
-/* Content inside header sits above the hero-fx gradient */
+
 .playlist-detail-header > :not(.hero-fx):not(#btn-back-playlists) {
   position: relative;
   z-index: 2;
 }
 
-/* Below header: tracklist & toolbar area is transparent so the hero gradient flows seamlessly behind it */
+
 .playlist-content-section,
 #playlist-main-content,
 #favorites-main-content {
@@ -13076,13 +13075,29 @@ body.perf .riff-orbit-item,
   overflow-y: auto;
   padding: 8px;
   color: var(--md-sys-color-on-surface);
-  border-radius: 20px;
+  border-radius: 12px;
   z-index: 900;
   box-shadow: none !important;
   border: none !important;
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 85%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  opacity: 0;
+  transform: scale(0.92) translateZ(0);
+  transform-origin: center center;
+  pointer-events: none;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  contain: layout paint;
+  transition: opacity 160ms ease, transform 190ms cubic-bezier(0.2, 0, 0, 1);
+}
+.search-history-panel.open {
+  opacity: 1;
+  transform: scale(1) translateZ(0);
+  pointer-events: auto;
+}
+body.perf .search-history-panel {
+  transition: none !important;
 }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
@@ -13090,7 +13105,7 @@ body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
 }
-.search-history-panel.hidden { display: none; }
+.search-history-panel.hidden { display: none !important; opacity: 0; pointer-events: none; }
 .sh-head {
   display: flex;
   align-items: center;
@@ -16482,7 +16497,7 @@ body.theme-light, body.light, body[data-theme="light"] {
   opacity: 0.8;
 }
 
-/* Remove all shadows on horizontal layout items in active/pressed state */
+
 :is(.horizontal-scroll, .sp-row, .sp-quick, .sp-row-tracks, .my-wave-tracks-row, .my-wave-carousel-wrapper, .artist-albums-shelf, .artist-albums-grid, .artist-shelf, .shelf-row, .shelf-track, .discover-row, .discover-shelves, .fav-artists-row) *:is(:active, .active, .pressed, :focus, :focus-visible),
 :is(.horizontal-scroll, .sp-row, .sp-quick, .sp-row-tracks, .my-wave-tracks-row, .my-wave-carousel-wrapper, .artist-albums-shelf, .artist-albums-grid, .artist-shelf, .shelf-row, .shelf-track, .discover-row, .discover-shelves, .fav-artists-row) *:is(:active, .active, .pressed, :focus, :focus-visible)::before,
 :is(.horizontal-scroll, .sp-row, .sp-quick, .sp-row-tracks, .my-wave-tracks-row, .my-wave-carousel-wrapper, .artist-albums-shelf, .artist-albums-grid, .artist-shelf, .shelf-row, .shelf-track, .discover-row, .discover-shelves, .fav-artists-row) *:is(:active, .active, .pressed, :focus, :focus-visible)::after,
@@ -16495,7 +16510,7 @@ body.theme-light, body.light, body[data-theme="light"] {
   filter: none !important;
 }
 
-/* Settings navigation tabs border-radius: 12px */
+
 .settings-nav-btn,
 .settings-account-nav-btn,
 #view-settings .settings-nav .settings-nav-btn,
@@ -16503,9 +16518,9 @@ body.theme-light, body.light, body[data-theme="light"] {
   border-radius: 12px !important;
 }
 
-/* === PACK FIXES: ARTIST PAGE, YOUR LIBRARY RADIUS, STAGGER ANIMATIONS, PLAYBAR NO-RIPPLE === */
 
-/* 1. Remove ripple effect on all playbar buttons */
+
+
 #playbar .ripple-host,
 .playbar .ripple-host,
 #playbar .ripple,
@@ -16514,7 +16529,7 @@ body.theme-light, body.light, body[data-theme="light"] {
   opacity: 0 !important;
 }
 
-/* 2. Artist page: compact section spacing & clean 6-column track row alignment without right-shift or clipped duration */
+
 .artist-content-section,
 #artist-main-content {
   gap: 6px !important;
@@ -16591,7 +16606,7 @@ body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popu
   pointer-events: auto;
 }
 
-/* 3. Balanced medium border-radius for playlist covers, elements, and containers in Your Library (left sidebar) */
+
 body.sidebar-expanded .sidebar-nav #nav-discover {
   border-radius: 12px !important;
 }
@@ -16642,7 +16657,7 @@ body.sidebar-expanded .sidebar-nav #nav-discover .nav-home-app-icon {
   border-radius: 9px !important;
 }
 
-/* 4. Fix Reset Audio Source platform icon overlap in context menu */
+
 .riff-ctx-item .riff-ctx-source-icon {
   display: inline-flex !important;
   align-items: center !important;
@@ -16663,7 +16678,7 @@ body.sidebar-expanded .sidebar-nav #nav-discover .nav-home-app-icon {
   display: block !important;
 }
 
-/* 5. Staggered left-to-right cascade slide-in animation (using CSS `translate` so `transform: none !important` on .track-row never blocks it) */
+
 @keyframes riffCascadeSlideIn {
   from {
     opacity: 0;
@@ -16746,11 +16761,10 @@ body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popul
   pointer-events: none !important;
 }
 .track-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
+  content-visibility: visible;
 }
 
-/* 5. Cover-bg GPU optimization: avoid double backdrop-filter over already-blurred #cover-bg on static chrome */
+
 body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

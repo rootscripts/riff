@@ -4677,23 +4677,48 @@ async function fetchItunesArtistAlbums(artistName) {
 
 const geniusArtCache = new Map();
 
-async function fetchGeniusArtistArt(artistName) {
+async function fetchGeniusArtistArt(artistName, hintTrack = '') {
   const clean = (artistName || '').replace(/ - Topic|VEVO|Official|Records/gi, '').trim();
   if (!clean) return null;
+  const cleanHint = (hintTrack || '').trim();
 
-  const cacheKey = clean.toLowerCase();
+  const cacheKey = (clean + '::' + cleanHint).toLowerCase();
   if (geniusArtCache.has(cacheKey)) return geniusArtCache.get(cacheKey);
 
   try {
-    const data = await httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean)}`, 5000, {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-    });
-    const sections = data?.response?.sections || [];
+    const nc = normalizeArtistName(clean);
     let artistObj = null;
 
-    const nc = normalizeArtistName(clean);
+    if (cleanHint) {
+      const hintData = await httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean + ' ' + cleanHint)}`, 5000, {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      });
+      const hintSections = hintData?.response?.sections || [];
+      const normHint = cleanTitleForMatching(cleanHint);
+      for (const sType of ['top_hit', 'song']) {
+        const sec = hintSections.find(s => s && s.type === sType);
+        if (sec && Array.isArray(sec.hits)) {
+          for (const h of sec.hits) {
+            const res = h?.result;
+            const pa = res?.primary_artist;
+            const cTit = cleanTitleForMatching(res?.title || res?.name || '');
+            if (pa && pa.name && normalizeArtistName(pa.name) === nc && cTit && normHint && (cTit === normHint || cTit.includes(normHint) || normHint.includes(cTit))) {
+              artistObj = pa;
+              break;
+            }
+          }
+        }
+        if (artistObj) break;
+      }
+    }
+
+    const data = !artistObj ? await httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean)}`, 5000, {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }) : null;
+    const sections = data?.response?.sections || [];
+
     const artistSection = sections.find(s => s && s.type === 'artist');
-    if (artistSection && Array.isArray(artistSection.hits) && artistSection.hits.length > 0) {
+    if (!artistObj && artistSection && Array.isArray(artistSection.hits) && artistSection.hits.length > 0) {
       const match = artistSection.hits.find(h => {
         const na = normalizeArtistName(h.result?.name);
         return na && nc && na === nc;
@@ -5045,7 +5070,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   let albums = [];
   let resolvedName = cleanName;
 
-  const geniusArt = await fetchGeniusArtistArt(cleanName).catch(() => null);
+  const geniusArt = await fetchGeniusArtistArt(cleanName, hintTrack).catch(() => null);
   if (geniusArt && geniusArt.banner) {
     banner = geniusArt.banner;
   }
@@ -5055,53 +5080,61 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
 
   let artistMatch = null;
   try {
-    const dzSearchUrl = `https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=10`;
-    const dzRes = await new Promise((resolve) => {
-      https.get(dzSearchUrl, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (dRes) => {
-        let d = '';
-        dRes.on('data', c => d += c);
-        dRes.on('end', () => {
-          try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-        });
-      }).on('error', () => resolve(null));
-    });
-
-    const candidates = (dzRes && Array.isArray(dzRes.data)) ? dzRes.data : [];
-    let matchingCandidates = candidates.filter(c => c && norm(c.name) === normClean);
-    if (!matchingCandidates.length) {
-      matchingCandidates = candidates.filter(c => c && normTranslit(c.name) === normTranslit(cleanName));
-    }
-
-    if (matchingCandidates.length === 1) {
-      artistMatch = matchingCandidates[0];
-    } else if (matchingCandidates.length > 1) {
-      if (hintTrack) {
-        const cleanHint = cleanTitleForMatching(hintTrack);
-        for (const cand of matchingCandidates) {
-          try {
-            const candTop = await new Promise((resolve) => {
-              https.get(`https://api.deezer.com/artist/${cand.id}/top?limit=25`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4000 }, (tRes) => {
-                let d = '';
-                tRes.on('data', c => d += c);
-                tRes.on('end', () => {
-                  try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-                });
-              }).on('error', () => resolve(null));
-            });
-            const topList = (candTop && Array.isArray(candTop.data)) ? candTop.data : [];
-            const hasMatch = topList.some(t => {
-              const cTit = cleanTitleForMatching(t.title);
-              return cTit && cleanHint && (cTit.includes(cleanHint) || cleanHint.includes(cTit));
-            });
-            if (hasMatch) {
-              artistMatch = cand;
-              break;
-            }
-          } catch (_) {}
+    if (hintTrack) {
+      const cleanHint = cleanTitleForMatching(hintTrack);
+      if (cleanHint) {
+        const dzTrackRes = await httpGetJson(`https://api.deezer.com/search?q=${encodeURIComponent(cleanName + ' ' + hintTrack)}&limit=15`, 4500).catch(() => null);
+        const dzTracks = (dzTrackRes && Array.isArray(dzTrackRes.data)) ? dzTrackRes.data : [];
+        for (const item of dzTracks) {
+          const cTit = cleanTitleForMatching(item?.title_short || item?.title || '');
+          const artName = item?.artist?.name || '';
+          if (item?.artist?.id && cTit && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(artName) === normClean || normTranslit(artName) === normTranslit(cleanName))) {
+            const fullArtist = await httpGetJson(`https://api.deezer.com/artist/${item.artist.id}`, 4000).catch(() => null);
+            artistMatch = (fullArtist && fullArtist.id) ? fullArtist : item.artist;
+            break;
+          }
         }
       }
-      if (!artistMatch) {
-        artistMatch = matchingCandidates[0];
+    }
+
+    if (!artistMatch) {
+      const dzSearchUrl = `https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=25`;
+      const dzRes = await new Promise((resolve) => {
+        https.get(dzSearchUrl, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (dRes) => {
+          let d = '';
+          dRes.on('data', c => d += c);
+          dRes.on('end', () => {
+            try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
+          });
+        }).on('error', () => resolve(null));
+      });
+
+      const candidates = (dzRes && Array.isArray(dzRes.data)) ? dzRes.data : [];
+      let matchingCandidates = candidates.filter(c => c && norm(c.name) === normClean);
+      if (!matchingCandidates.length) {
+        matchingCandidates = candidates.filter(c => c && normTranslit(c.name) === normTranslit(cleanName));
+      }
+
+      if (matchingCandidates.length > 0) {
+        if (hintTrack) {
+          const cleanHint = cleanTitleForMatching(hintTrack);
+          for (const cand of matchingCandidates) {
+            try {
+              const candTop = await httpGetJson(`https://api.deezer.com/artist/${cand.id}/top?limit=25`, 4000).catch(() => null);
+              const topList = (candTop && Array.isArray(candTop.data)) ? candTop.data : [];
+              const hasMatch = topList.some(t => {
+                const cTit = cleanTitleForMatching(t.title);
+                return cTit && cleanHint && (cTit.includes(cleanHint) || cleanHint.includes(cTit));
+              });
+              if (hasMatch) {
+                artistMatch = cand;
+                break;
+              }
+            } catch (_) {}
+          }
+        } else {
+          artistMatch = matchingCandidates[0];
+        }
       }
     }
   } catch (_) {}
@@ -5263,7 +5296,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
       return { rawHit, cleanHit };
     };
 
-    // 1. Genius artist songs (with SoundCloud play_count & SoundCloud-first playback)
+     
     try {
       const gSongsUrl = geniusArt?.id
         ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=30`
@@ -5311,7 +5344,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
       }
     } catch (_) {}
 
-    // 2. Direct SoundCloud tracks for this artist not yet in list
+     
     for (const rawSc of scRawCollection) {
       if (!rawSc || !rawSc.title) continue;
       const scArtist = (rawSc.user && (rawSc.user.username || rawSc.user.name)) || '';
@@ -5341,7 +5374,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
       });
     }
 
-    // 3. Last.fm top tracks fallback
+     
     if (tracks.length < 10) {
       try {
         const lfmTopUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=25`;
@@ -5412,14 +5445,41 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   }
 
   try {
-    const [geniusAlbums, archivedAlbums, lfmTopData] = await Promise.all([
-      fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id).catch(() => []),
-      fetchArchivedAlbums(resolvedName || cleanName).catch(() => []),
+    const fetchDisambiguatedItunesAlbums = async () => {
+      if (!hintTrack) return [];
+      const cleanHint = cleanTitleForMatching(hintTrack);
+      const itSongData = await fetchItunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanName + ' ' + hintTrack)}&entity=song&limit=15`).catch(() => null);
+      const songResults = Array.isArray(itSongData?.results) ? itSongData.results : [];
+      const matchedSong = songResults.find(r => {
+        const cTit = cleanTitleForMatching(r?.trackName || '');
+        const cArt = r?.artistName || '';
+        return r?.artistId && cTit && cleanHint && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(cArt) === normClean || normTranslit(cArt) === normTranslit(cleanName));
+      });
+      if (!matchedSong || !matchedSong.artistId) return [];
+      const lookupData = await fetchItunesJson(`https://itunes.apple.com/lookup?id=${encodeURIComponent(matchedSong.artistId)}&entity=album&limit=40`).catch(() => null);
+      const colls = Array.isArray(lookupData?.results) ? lookupData.results : [];
+      return colls
+        .filter(c => c && c.wrapperType === 'collection' && c.collectionName && (c.trackCount || 0) >= 2 && !/\s-\s*Single$/i.test(c.collectionName))
+        .map(c => ({
+          id: String(c.collectionId),
+          title: c.collectionName,
+          artist: c.artistName || resolvedName,
+          cover: upgradeArtworkUrl(c.artworkUrl100 || ''),
+          year: c.releaseDate ? c.releaseDate.slice(0, 4) : '',
+          trackCount: c.trackCount || 0,
+          recordType: 'album',
+          source: 'itunes'
+        }));
+    };
+
+    const [geniusAlbums, extraAlbums, lfmTopData] = await Promise.all([
+      (!hintTrack || geniusArt?.id) ? fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id).catch(() => []) : Promise.resolve([]),
+      hintTrack ? fetchDisambiguatedItunesAlbums().catch(() => []) : (albums.length === 0 ? fetchArchivedAlbums(resolvedName || cleanName).catch(() => []) : Promise.resolve([])),
       httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=50`, 4000).catch(() => null)
     ]);
 
     const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
-    for (const galb of [...(geniusAlbums || []), ...(archivedAlbums || [])]) {
+    for (const galb of [...(extraAlbums || []), ...(geniusAlbums || [])]) {
       const normT = (galb.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
       if (normT && !existingTitles.has(normT)) {
         existingTitles.add(normT);
