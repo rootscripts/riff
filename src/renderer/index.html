@@ -2882,6 +2882,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                           </div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                          <button type="button" class="btn-outline-pill" id="btn-adv-yt-browser-sync" style="height: 32px; padding: 0 14px; font-size: 12.5px;" title="Import active YouTube login from your system browser" data-i18n>From browser</button>
                           <button type="button" class="btn-pill-primary" id="btn-adv-yt-login" style="height: 32px; padding: 0 16px; font-size: 12.5px;" data-i18n>Sign in</button>
                           <button type="button" class="btn-outline-pill hidden" id="btn-adv-yt-logout" style="height: 32px; padding: 0 14px; font-size: 12.5px;" data-i18n>Sign out</button>
                         </div>
@@ -4211,8 +4212,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
       <div class="link-pane sp-pane hidden" data-mode="login">
         <div style="font-size: calc(13px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); margin-bottom: 12px; line-height: 1.4;">Log in with your Google account to import your liked music and playlists directly.</div>
-        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
           <button type="button" class="btn-outline-pill" id="btn-google-login">Log in with Google</button>
+          <button type="button" class="btn-outline-pill" id="btn-google-browser-sync" data-i18n>From browser</button>
           <button type="button" class="btn-outline-pill hidden" id="btn-google-logout">Log out</button>
           <span id="google-login-status" style="font-size: calc(13px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Not connected</span>
         </div>

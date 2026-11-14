@@ -23,6 +23,199 @@ const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, META
 const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
 const DEFAULTS_FILE = path.join(__dirname, '../renderer/defaults.json');
 
+const FIREFOX_AUTH_UA = process.platform === 'darwin'
+  ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:136.0) Gecko/20100101 Firefox/136.0'
+  : (process.platform === 'linux'
+      ? 'Mozilla/5.0 (X11; Linux x86_64; rv:136.0) Gecko/20100101 Firefox/136.0'
+      : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:136.0) Gecko/20100101 Firefox/136.0');
+
+const GOOGLE_AUTH_STEALTH_SCRIPT = `
+(() => {
+  const host = (window.location && window.location.hostname) || '';
+  if (!/google\\.|youtube\\.|gstatic\\.|accounts\\./i.test(host) && host !== '') return;
+  try {
+    const rejectWebAuthn = () => Promise.reject(new DOMException('The operation either timed out or was not allowed.', 'NotSupportedError'));
+    try { delete window.PublicKeyCredential; } catch (_) {}
+    try {
+      Object.defineProperty(window, 'PublicKeyCredential', {
+        get: () => undefined,
+        set: () => {},
+        configurable: true
+      });
+    } catch (_) {}
+    if (navigator.credentials) {
+      try {
+        Object.defineProperty(navigator, 'credentials', {
+          value: {
+            get: rejectWebAuthn,
+            create: rejectWebAuthn,
+            store: rejectWebAuthn,
+            preventSilentAccess: () => Promise.resolve()
+          },
+          configurable: true
+        });
+      } catch (_) {
+        try {
+          navigator.credentials.get = rejectWebAuthn;
+          navigator.credentials.create = rejectWebAuthn;
+        } catch (__) {}
+      }
+    }
+    try { Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true }); } catch (_) {}
+    try { Object.defineProperty(navigator, 'vendor', { get: () => '', configurable: true }); } catch (_) {}
+    try { delete window.chrome; } catch (_) { try { window.chrome = undefined; } catch (__) {} }
+  } catch (_) {}
+})();
+`;
+
+const patchedAuthSessions = new WeakSet();
+function patchSessionForGoogleAuth(ses) {
+  if (!ses || patchedAuthSessions.has(ses)) return;
+  patchedAuthSessions.add(ses);
+  try {
+    if (ses.webRequest && typeof ses.webRequest.onBeforeSendHeaders === 'function') {
+      ses.webRequest.onBeforeSendHeaders(
+        { urls: ['*://*.google.com/*', '*://*.youtube.com/*', '*://*.googleapis.com/*', '*://*.gstatic.com/*'] },
+        (details, callback) => {
+          const reqHeaders = Object.assign({}, details.requestHeaders || {});
+          for (const k of Object.keys(reqHeaders)) {
+            const lower = k.toLowerCase();
+            if (lower.startsWith('sec-ch-ua') || lower === 'x-requested-with' || lower === 'x-browser-channel' || lower === 'x-browser-year' || lower === 'x-browser-validation' || lower === 'x-client-data') {
+              delete reqHeaders[k];
+            }
+          }
+          if (details.url && /accounts\.google\.com|youtube\.com\/signin/i.test(details.url)) {
+            reqHeaders['User-Agent'] = FIREFOX_AUTH_UA;
+          }
+          callback({ requestHeaders: reqHeaders });
+        }
+      );
+    }
+  } catch (_) {}
+}
+
+async function exportSessionCookiesToYtFile(ses) {
+  if (!ses || !ses.cookies) return false;
+  try {
+    const allCookies = await ses.cookies.get({});
+    const ytGoogleCookies = (allCookies || []).filter(c => c && c.domain && (c.domain.includes('youtube.com') || c.domain.includes('google.com')));
+    const hasAuth = ytGoogleCookies.some(c => c.name === 'SAPISID' || c.name === '__Secure-3PAPISID' || c.name === 'SID' || c.name === '__Secure-1PSID' || c.name === 'LOGIN_INFO');
+    if (!hasAuth) return false;
+
+    const lines = ['# Netscape HTTP Cookie File'];
+    for (const c of ytGoogleCookies) {
+      const dom = c.domain.startsWith('.') ? c.domain : '.' + c.domain;
+      const includeSub = dom.startsWith('.') ? 'TRUE' : 'FALSE';
+      const cPath = c.path || '/';
+      const secure = c.secure ? 'TRUE' : 'FALSE';
+      const exp = c.expirationDate ? Math.floor(c.expirationDate) : (Math.floor(Date.now() / 1000) + 31536000);
+      lines.push(`${dom}\t${includeSub}\t${cPath}\t${secure}\t${exp}\t${c.name}\t${c.value}`);
+      if (dom.includes('google.com') && ['SID', 'HSID', 'SSID', 'APISID', 'SAPISID', '__Secure-1PSID', '__Secure-3PSID', '__Secure-1PAPISID', '__Secure-3PAPISID'].includes(c.name)) {
+        lines.push(`.youtube.com\tTRUE\t/\t${secure}\t${exp}\t${c.name}\t${c.value}`);
+      }
+    }
+    const content = lines.join('\n') + '\n';
+    if (cookieJarHasYtLogin(content)) {
+      fs.writeFileSync(YT_COOKIES_FILE, content, 'utf8');
+      ytCookieCache = { mtime: -1, valid: false };
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+function attachGoogleAuthStealthToWindow(win) {
+  if (!win || win.isDestroyed() || !win.webContents) return;
+  const wc = win.webContents;
+  if (wc._riffGoogleAuthPatched) return;
+  wc._riffGoogleAuthPatched = true;
+
+  try {
+    patchSessionForGoogleAuth(wc.session);
+  } catch (_) {}
+
+  const applyCdpStealth = async () => {
+    if (win.isDestroyed() || wc.isDestroyed()) return;
+    try {
+      if (!wc.debugger.isAttached()) {
+        wc.debugger.attach('1.3');
+      }
+      await wc.debugger.sendCommand('Page.enable').catch(() => {});
+      await wc.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', {
+        source: GOOGLE_AUTH_STEALTH_SCRIPT
+      }).catch(() => {});
+      try {
+        await wc.debugger.sendCommand('WebAuthn.enable', { enableUI: false });
+        await wc.debugger.sendCommand('WebAuthn.addVirtualAuthenticator', {
+          options: {
+            protocol: 'ctap2',
+            transport: 'internal',
+            hasResidentKey: false,
+            hasUserVerification: false,
+            isUserVerified: false,
+            automaticPresenceSimulation: false
+          }
+        });
+      } catch (_) {}
+    } catch (_) {}
+  };
+
+  wc.on('did-start-navigation', (event, navUrl, isInPlace, isMainFrame) => {
+    if (!navUrl) return;
+    if (/accounts\.google\.com|youtube\.com\/signin|accounts\.youtube\.com/i.test(navUrl)) {
+      applyCdpStealth();
+      try {
+        if (wc.debugger.isAttached()) {
+          wc.debugger.sendCommand('Network.enable').catch(() => {});
+          wc.debugger.sendCommand('Network.setUserAgentOverride', {
+            userAgent: FIREFOX_AUTH_UA,
+            acceptLanguage: 'en-US,en;q=0.9,ru;q=0.8',
+            platform: process.platform === 'darwin' ? 'MacIntel' : (process.platform === 'linux' ? 'Linux x86_64' : 'Win32')
+          }).catch(() => {});
+        }
+      } catch (_) {}
+      try { wc.executeJavaScript(GOOGLE_AUTH_STEALTH_SCRIPT, true).catch(() => {}); } catch (_) {}
+    }
+  });
+
+  wc.on('dom-ready', () => {
+    if (win.isDestroyed() || wc.isDestroyed()) return;
+    const curUrl = wc.getURL() || '';
+    if (/google\.com|youtube\.com/i.test(curUrl)) {
+      try { wc.executeJavaScript(GOOGLE_AUTH_STEALTH_SCRIPT, true).catch(() => {}); } catch (_) {}
+      exportSessionCookiesToYtFile(wc.session).catch(() => {});
+    }
+  });
+
+  wc.on('did-navigate', () => {
+    if (win.isDestroyed() || wc.isDestroyed()) return;
+    const curUrl = wc.getURL() || '';
+    if (/google\.com|youtube\.com/i.test(curUrl)) {
+      exportSessionCookiesToYtFile(wc.session).catch(() => {});
+    }
+  });
+}
+
+if (process.versions && process.versions.electron) {
+  try {
+    const { app, session } = require('electron');
+    if (app && app.commandLine) {
+      app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
+      app.commandLine.appendSwitch('disable-features', 'WebAuthentication,WebAuthn,WebAuthenticationConditionalUI');
+    }
+    if (app) {
+      app.on('browser-window-created', (_, win) => {
+        attachGoogleAuthStealthToWindow(win);
+      });
+      app.whenReady().then(() => {
+        if (session && session.defaultSession) {
+          patchSessionForGoogleAuth(session.defaultSession);
+        }
+      }).catch(() => {});
+    }
+  } catch (_) {}
+}
+
 let ytCookieCache = { mtime: -1, valid: false };
 function hasYtLoginCookies() {
   try {
@@ -7494,6 +7687,7 @@ function fetchNetEaseWords(title, artist, targetDuration) {
 const SERVER_TOKEN = crypto.randomBytes(24).toString('hex');
 
 const TOKEN_PROTECTED_ROUTES = new Set([
+  '/api/yt-cookies-from-browser',
   '/api/save-track-source',
   '/api/save-default-settings',
   '/api/state',
@@ -11417,10 +11611,84 @@ async function requestHandler(req, res) {
   }
 
   if (parsedUrl.pathname === '/api/youtube-account-info') {
+    if (!hasYtLoginCookies() && process.versions && process.versions.electron) {
+      try {
+        const { session } = require('electron');
+        if (session && session.defaultSession) {
+          await exportSessionCookiesToYtFile(session.defaultSession);
+        }
+      } catch (_) {}
+    }
     const loggedIn = hasYtLoginCookies();
     const user = loggedIn ? await fetchYoutubeAccountProfileFromCookies() : null;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true, loggedIn, user }));
+  }
+
+  if (parsedUrl.pathname === '/api/yt-cookies-from-browser' && req.method === 'POST') {
+    const browsers = ['firefox', 'edge', 'chrome', 'brave', 'opera', 'vivaldi', 'chromium'];
+    let importedBrowser = '';
+    for (const br of browsers) {
+      const tmpCookiePath = path.join(DATA_DIR, `.yt-browser-${br}-${Date.now()}.txt`);
+      try {
+        await executeYtDlp([
+          '--cookies-from-browser', br,
+          '--cookies', tmpCookiePath,
+          '--skip-download',
+          '--no-warnings',
+          '--playlist-items', '0',
+          'https://www.youtube.com'
+        ], 12000, { noCookies: true, quiet: true });
+      } catch (_) {}
+      try {
+        if (fs.existsSync(tmpCookiePath)) {
+          const txt = fs.readFileSync(tmpCookiePath, 'utf8');
+          if (cookieJarHasYtLogin(txt)) {
+            fs.copyFileSync(tmpCookiePath, YT_COOKIES_FILE);
+            try { fs.unlinkSync(tmpCookiePath); } catch (_) {}
+            ytCookieCache = { mtime: -1, valid: false };
+            importedBrowser = br;
+            if (process.versions && process.versions.electron) {
+              try {
+                const { session } = require('electron');
+                if (session && session.defaultSession) {
+                  for (const line of txt.split('\n')) {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('#')) continue;
+                    const parts = trimmed.split('\t');
+                    if (parts.length >= 7 && (parts[0].includes('youtube.com') || parts[0].includes('google.com'))) {
+                      const cleanDom = parts[0].replace(/^\./, '');
+                      const isSec = parts[3] === 'TRUE';
+                      await session.defaultSession.cookies.set({
+                        url: `${isSec ? 'https' : 'http'}://${cleanDom}${parts[2] || '/'}`,
+                        domain: parts[0],
+                        path: parts[2] || '/',
+                        secure: isSec,
+                        expirationDate: parseInt(parts[4], 10) || (Math.floor(Date.now() / 1000) + 31536000),
+                        name: parts[5],
+                        value: parts[6]
+                      }).catch(() => {});
+                    }
+                  }
+                }
+              } catch (_) {}
+            }
+            break;
+          }
+          try { fs.unlinkSync(tmpCookiePath); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    const loggedIn = hasYtLoginCookies();
+    const user = loggedIn ? await fetchYoutubeAccountProfileFromCookies() : null;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({
+      success: Boolean(importedBrowser && loggedIn),
+      loggedIn,
+      browser: importedBrowser,
+      user,
+      error: importedBrowser ? '' : 'No active YouTube session found in system browsers (try Firefox, Edge, Brave, or Chrome)'
+    }));
   }
 
   if (parsedUrl.pathname === '/api/artist') {

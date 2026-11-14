@@ -10962,9 +10962,9 @@ function bindCoverHoldZoom(wrapEl) {
       if (!state.serverPort) return;
       try {
         const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/youtube-account-info`).then(r => r.json()).catch(() => null);
-        if (res && res.loggedIn && res.user && (res.user.name || res.user.avatar)) {
-          const u = res.user;
-          const badgeHtml = `
+        if (res && res.loggedIn) {
+          const u = res.user || {};
+          const badgeHtml = (u.name || u.avatar) ? `
             <span class="yt-auth-user-badge">
               ${u.avatar ? `<img class="yt-auth-avatar" src="${escapeHtml(u.avatar)}" alt="" onerror="this.style.display='none'">` : ''}
               <span class="yt-auth-user-text">
@@ -10972,7 +10972,7 @@ function bindCoverHoldZoom(wrapEl) {
                 ${u.handle ? `<span class="yt-auth-user-handle">${escapeHtml(u.handle)}</span>` : ''}
               </span>
             </span>
-          `;
+          ` : escapeHtml(t('Connected to YouTube'));
           ['yt-playback-auth-status', 'adv-yt-auth-status', 'google-login-status'].forEach(id => {
             const node = document.getElementById(id);
             if (node) {
@@ -10980,10 +10980,39 @@ function bindCoverHoldZoom(wrapEl) {
               node.style.color = 'var(--md-sys-color-primary)';
             }
           });
+          document.getElementById('btn-adv-yt-logout')?.classList.remove('hidden');
+          document.getElementById('btn-google-logout')?.classList.remove('hidden');
         }
       } catch (_) {}
     };
     setTimeout(syncYtAccountBadge, 600);
+
+    var handleBrowserCookieSync = async (btnEl) => {
+      if (!state.serverPort) return;
+      if (btnEl) btnEl.disabled = true;
+      showToast(t('Importing YouTube session from browser...'), 'info');
+      try {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/yt-cookies-from-browser`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        }).then(r => r.json());
+        if (res && res.success) {
+          await syncYtAccountBadge();
+          showToast(`Connected YouTube account (${res.browser || 'browser'})`, 'success');
+        } else {
+          showToast((res && res.error) || 'Could not import YouTube cookies from browser', 'error');
+        }
+      } catch (err) {
+        showToast('Failed to import browser cookies', 'error');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    };
+
+    ['btn-adv-yt-browser-sync', 'btn-google-browser-sync'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener('click', () => handleBrowserCookieSync(b));
+    });
 
      
     var CHART_COUNTRIES = [
