@@ -186,7 +186,7 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
 })();
 
 
-const EXCLUDED_PERSONAL_KEYS = new Set([
+var EXCLUDED_PERSONAL_KEYS = new Set([
   'devsize_favorites', 'devsize_history', 'devsize_playlists',
   'riff_local_tracks', 'riff_local_files', 'devsize_local_tracks', 'devsize_local_files',
   'riff_saved_albums', 'riff_search_history_v2', 'riff_favorite_artists',
@@ -342,12 +342,12 @@ function stripYoutubeTopic(artist) {
   window.repairTikTokTrack = repairTikTokTrack;
 
 
-  const i18nSessionMap = new Map();
+  var i18nSessionMap = new Map();
 
-  const i18nPending = new Set();
-  const i18nFailed = new Set();
-  let i18nQueue = new Map();
-  let i18nTimer = null;
+  var i18nPending = new Set();
+  var i18nFailed = new Set();
+  var i18nQueue = new Map();
+  var i18nTimer = null;
   function i18nFlush() {
     i18nTimer = null;
     const queued = i18nQueue;
@@ -401,9 +401,9 @@ function stripYoutubeTopic(artist) {
   }
 
 
-  let activeToastGroup = null;
-  const activeToastRows = [];
-  const MAX_TOAST_ROWS = 4;
+  var activeToastGroup = null;
+  var activeToastRows = [];
+  var MAX_TOAST_ROWS = 4;
 
   function showToast(message, type = 'info', duration = null) {
     if (!message) return;
@@ -608,7 +608,7 @@ function stripYoutubeTopic(artist) {
     }
   }
 
-  let closingSyncModal = false;
+  var closingSyncModal = false;
   function closeModal(elModal) {
     if (!elModal) return;
     if (elModal.id === 'tools-install-modal' && (!state || !state.toolsReady)) return;
@@ -772,8 +772,8 @@ function stripYoutubeTopic(artist) {
     { code: 'zu', name: 'Zulu', flag: '🇿🇦' }
   ];
   window.TRANSLATION_LANGUAGES = TRANSLATION_LANGUAGES;
-  const UI_TRANSLATION_LANGUAGES = TRANSLATION_LANGUAGES;
-  const UI_TRANSLATION_LANGUAGE_CODES = new Set(UI_TRANSLATION_LANGUAGES.map(language => language.code));
+  var UI_TRANSLATION_LANGUAGES = TRANSLATION_LANGUAGES;
+  var UI_TRANSLATION_LANGUAGE_CODES = new Set(UI_TRANSLATION_LANGUAGES.map(language => language.code));
 
   function getSupportedUiLanguage(language) {
     if (!language) return 'en';
@@ -824,7 +824,7 @@ function stripYoutubeTopic(artist) {
     return Array.from(list);
   }
 
-  let i18nApplyVersion = 0;
+  var i18nApplyVersion = 0;
   async function applyI18n(lang) {
     const applyVersion = ++i18nApplyVersion;
     lang = String(lang || localStorage.getItem('riff_ui_lang') || 'en').trim();
@@ -964,7 +964,7 @@ function stripYoutubeTopic(artist) {
   collectI18n();
   applyI18n(localStorage.getItem('riff_ui_lang') || 'en');
 
-  const lyricsTranslationCache = new Map();
+  var lyricsTranslationCache = new Map();
 
 
   function isLyricsExplicit(lyrics) {
@@ -994,7 +994,7 @@ function stripYoutubeTopic(artist) {
   }
   window.isTrackExplicit = isTrackExplicit;
 
-  let isShareInProgress = false;
+  var isShareInProgress = false;
 
   function showShareSpinnerToast() {
     document.querySelectorAll('.riff-share-spinner-toast').forEach(t => t.remove());
@@ -1423,8 +1423,8 @@ function stripYoutubeTopic(artist) {
     openModal(langRestartModal);
   }
 
-  const btnCancelLangRestart = document.getElementById('btn-lang-restart-cancel');
-  const btnConfirmLangRestart = document.getElementById('btn-lang-restart-confirm');
+  var btnCancelLangRestart = document.getElementById('btn-lang-restart-cancel');
+  var btnConfirmLangRestart = document.getElementById('btn-lang-restart-confirm');
 
   if (btnCancelLangRestart) {
     btnCancelLangRestart.addEventListener('click', () => closeModal(langRestartModal));
@@ -1443,10 +1443,10 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const lyricsEaseDropdown = document.getElementById('lyrics-ease-dropdown');
-  const lyricsEaseTrigger = document.getElementById('lyrics-ease-trigger');
-  const lyricsEaseLabel = document.getElementById('lyrics-ease-label');
-  const lyricsEaseMenu = document.getElementById('lyrics-ease-menu');
+  var lyricsEaseDropdown = document.getElementById('lyrics-ease-dropdown');
+  var lyricsEaseTrigger = document.getElementById('lyrics-ease-trigger');
+  var lyricsEaseLabel = document.getElementById('lyrics-ease-label');
+  var lyricsEaseMenu = document.getElementById('lyrics-ease-menu');
 
   if (lyricsEaseDropdown && lyricsEaseTrigger && lyricsEaseMenu) {
     const curEase = getLyricsEase();
@@ -1478,8 +1478,8 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const sliderLyricsSpeed = document.getElementById('slider-lyrics-speed');
-  const valLyricsSpeed = document.getElementById('val-lyrics-speed');
+  var sliderLyricsSpeed = document.getElementById('slider-lyrics-speed');
+  var valLyricsSpeed = document.getElementById('val-lyrics-speed');
   if (sliderLyricsSpeed && valLyricsSpeed) {
     const currentSpeed = getLyricsSpeed();
     sliderLyricsSpeed.value = Math.round(currentSpeed * 10);
@@ -1493,10 +1493,10 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const lyricsSourceDropdown = document.getElementById('lyrics-source-dropdown');
-  const lyricsSourceTrigger = document.getElementById('lyrics-source-trigger');
-  const lyricsSourceLabel = document.getElementById('lyrics-source-label');
-  const lyricsSourceMenu = document.getElementById('lyrics-source-menu');
+  var lyricsSourceDropdown = document.getElementById('lyrics-source-dropdown');
+  var lyricsSourceTrigger = document.getElementById('lyrics-source-trigger');
+  var lyricsSourceLabel = document.getElementById('lyrics-source-label');
+  var lyricsSourceMenu = document.getElementById('lyrics-source-menu');
 
   if (lyricsSourceDropdown && lyricsSourceTrigger && lyricsSourceMenu) {
     const curSource = localStorage.getItem('riff_lyrics_source') || 'auto';
@@ -1531,10 +1531,10 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const wordSourceDropdown = document.getElementById('word-source-dropdown');
-  const wordSourceTrigger = document.getElementById('word-source-trigger');
-  const wordSourceLabel = document.getElementById('word-source-label');
-  const wordSourceMenu = document.getElementById('word-source-menu');
+  var wordSourceDropdown = document.getElementById('word-source-dropdown');
+  var wordSourceTrigger = document.getElementById('word-source-trigger');
+  var wordSourceLabel = document.getElementById('word-source-label');
+  var wordSourceMenu = document.getElementById('word-source-menu');
 
   if (wordSourceDropdown && wordSourceTrigger && wordSourceMenu) {
     const curWordSource = localStorage.getItem('riff_word_source') || 'auto';
@@ -1569,10 +1569,10 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const lyricsWordStyleDropdown = document.getElementById('lyrics-wordstyle-dropdown');
-  const lyricsWordStyleTrigger = document.getElementById('lyrics-wordstyle-trigger');
-  const lyricsWordStyleLabel = document.getElementById('lyrics-wordstyle-label');
-  const lyricsWordStyleMenu = document.getElementById('lyrics-wordstyle-menu');
+  var lyricsWordStyleDropdown = document.getElementById('lyrics-wordstyle-dropdown');
+  var lyricsWordStyleTrigger = document.getElementById('lyrics-wordstyle-trigger');
+  var lyricsWordStyleLabel = document.getElementById('lyrics-wordstyle-label');
+  var lyricsWordStyleMenu = document.getElementById('lyrics-wordstyle-menu');
 
   if (lyricsWordStyleDropdown && lyricsWordStyleTrigger && lyricsWordStyleMenu) {
     const curStyle = getLyricsWordStyle();
@@ -1605,8 +1605,8 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const sliderLyricsTightness = document.getElementById('slider-lyrics-tightness');
-  const valLyricsTightness = document.getElementById('val-lyrics-tightness');
+  var sliderLyricsTightness = document.getElementById('slider-lyrics-tightness');
+  var valLyricsTightness = document.getElementById('val-lyrics-tightness');
   if (sliderLyricsTightness && valLyricsTightness) {
     const currentTightness = getLyricsGradientTightness();
     sliderLyricsTightness.value = currentTightness;
@@ -1622,7 +1622,7 @@ function stripYoutubeTopic(artist) {
     });
   }
 
-  const handleResetAudio = () => {
+  var handleResetAudio = () => {
     state.activePresetId = 'p_default';
     state.audioSettings = { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
     state.hqSettings = { engine: 'hqmusic-3', preset: 'studio', vocal: 0, air: 0, bass: 0 };
@@ -1658,7 +1658,7 @@ function stripYoutubeTopic(artist) {
     showToast('Audio settings reset');
   };
 
-  const btnResetAudio = el.btnResetAudio || document.getElementById('btn-reset-audio');
+  var btnResetAudio = el.btnResetAudio || document.getElementById('btn-reset-audio');
   if (btnResetAudio) {
     btnResetAudio.addEventListener('click', handleResetAudio);
   }
@@ -1669,7 +1669,7 @@ function stripYoutubeTopic(artist) {
     }
   });
 
-  const toggleNormalize = document.getElementById('toggle-normalize');
+  var toggleNormalize = document.getElementById('toggle-normalize');
   if (toggleNormalize) {
     const isNorm = localStorage.getItem('riff_audio_normalize') === '1';
     toggleNormalize.classList.toggle('active', isNorm);

@@ -1,14 +1,31 @@
 // Riff - modules/visualizer.js
 'use strict';
 
-  let cachedTrackWidth = 0;
-  let cachedTrackHeight = 40;
-  let cachedTvkWidth = 0;
-  let cachedTvkHeight = 0;
-  let cachedTvkProgWidth = 320;
-  let tvkSmoothedHeights = null;
-  let barBgSmoothedHeights = null;
-  let vizPrev = null;
+var isDraggingScrubber = window.isDraggingScrubber || false;
+window.isDraggingScrubber = isDraggingScrubber;
+var isHoveringScrubber = window.isHoveringScrubber || false;
+window.isHoveringScrubber = isHoveringScrubber;
+var isHoveringTvkScrubber = window.isHoveringTvkScrubber || false;
+window.isHoveringTvkScrubber = isHoveringTvkScrubber;
+var isPauseFading = window.isPauseFading || false;
+window.isPauseFading = isPauseFading;
+var frozenCurTime = window.frozenCurTime || 0;
+window.frozenCurTime = frozenCurTime;
+var trackToDownload = window.trackToDownload || null;
+window.trackToDownload = trackToDownload;
+var trimDraft = window.trimDraft || null;
+window.trimDraft = trimDraft;
+var scrubProgress = window.scrubProgress || 0;
+window.scrubProgress = scrubProgress;
+
+  var cachedTrackWidth = 0;
+  var cachedTrackHeight = 40;
+  var cachedTvkWidth = 0;
+  var cachedTvkHeight = 0;
+  var cachedTvkProgWidth = 320;
+  var tvkSmoothedHeights = null;
+  var barBgSmoothedHeights = null;
+  var vizPrev = null;
   function vizSettings() {
     const smooth = Math.min(0.95, Math.max(0, (parseInt(localStorage.getItem('riff_viz_smooth') || '55', 10)) / 100));
     const sens = Math.min(3, Math.max(0, (parseInt(localStorage.getItem('riff_viz_sens') || '100', 10)) / 100));
@@ -131,23 +148,23 @@
   window.addEventListener('resize', resizeCanvases);
   setTimeout(resizeCanvases, 100);
 
-  let smoothAmplitude = 0;
-  let smoothPhase = 0;
-  let scrubPhase = 0;
-  let scrubProgress = 0;
-  let scrubPrevKnobX = null;
-  let scrubKnobAnim = 0;
-  let scrubThicknessAnim = 0;
-  let tvkThicknessAnim = 0;
-  let scrubLastTime = 0;
-  let lastDisplayedSec = -1;
-  let lastDisplayedDur = -1;
-  let lastTimeupdateSec = -1;
-  let miniCanvasHasDrawn = false;
-  let tvkCanvasHasDrawn = false;
-  let barBgCanvasHasDrawn = false;
-  let npCanvasHasDrawn = false;
-  let tvkFadeOutRaf = null;
+  var smoothAmplitude = 0;
+  var smoothPhase = 0;
+  var scrubPhase = 0;
+  var scrubProgress = 0;
+  var scrubPrevKnobX = null;
+  var scrubKnobAnim = 0;
+  var scrubThicknessAnim = 0;
+  var tvkThicknessAnim = 0;
+  var scrubLastTime = 0;
+  var lastDisplayedSec = -1;
+  var lastDisplayedDur = -1;
+  var lastTimeupdateSec = -1;
+  var miniCanvasHasDrawn = false;
+  var tvkCanvasHasDrawn = false;
+  var barBgCanvasHasDrawn = false;
+  var npCanvasHasDrawn = false;
+  var tvkFadeOutRaf = null;
 
   function fadeOutTvkVisualizer() {
     if (tvkFadeOutRaf) { cancelAnimationFrame(tvkFadeOutRaf); tvkFadeOutRaf = null; }
@@ -222,12 +239,12 @@
     }
   }
 
-  let cachedVizStyle = localStorage.getItem('riff_viz_style') || (localStorage.getItem('riff_viz_connected') === '1' ? 'wave' : 'bars');
-  let cachedVizConnected = cachedVizStyle === 'wave';
-  let cachedBarWaveEnabled = localStorage.getItem('riff_bar_wave') === '1';
-  let cachedNpVizEnabled = localStorage.getItem('riff_np_viz') !== '0';
-  let cachedProgressBgEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
-  let cachedBarVizBehind = (localStorage.getItem('riff_bar_viz_pos') || 'behind') === 'behind';
+  var cachedVizStyle = localStorage.getItem('riff_viz_style') || (localStorage.getItem('riff_viz_connected') === '1' ? 'wave' : 'bars');
+  var cachedVizConnected = cachedVizStyle === 'wave';
+  var cachedBarWaveEnabled = localStorage.getItem('riff_bar_wave') === '1';
+  var cachedNpVizEnabled = localStorage.getItem('riff_np_viz') !== '0';
+  var cachedProgressBgEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
+  var cachedBarVizBehind = (localStorage.getItem('riff_bar_viz_pos') || 'behind') === 'behind';
 
   function syncVizSettingsCache() {
     cachedVizStyle = localStorage.getItem('riff_viz_style') || (localStorage.getItem('riff_viz_connected') === '1' ? 'wave' : 'bars');
@@ -257,9 +274,9 @@
   function isVizConnectedMode() {
     return cachedVizConnected;
   }
-  let liquidWavePhase = 0;
-  const liquidSpringNodes = new Float32Array(36);
-  const liquidVelocityNodes = new Float32Array(36);
+  var liquidWavePhase = 0;
+  var liquidSpringNodes = new Float32Array(36);
+  var liquidVelocityNodes = new Float32Array(36);
 
   function drawConnectedLiquidWave(ctx, w, h, heights, color) {
     const rawN = heights.length;
@@ -433,7 +450,7 @@
     ctx.restore();
   }
 
-  let lastFrameTime = 0;
+  var lastFrameTime = 0;
   function startVisualizers() {
     if (!state.isWindowVisible) return;
     if (animationFrameId) {
@@ -1314,12 +1331,12 @@
     window.electronAPI.onWindowVisibility(visible => handleVisibilityChange(visible));
   }
 
-  const setUnfocused = (unfocused) => {
+  var setUnfocused = (unfocused) => {
     if (unfocused === document.body.classList.contains('unfocused')) return;
     document.body.classList.toggle('unfocused', unfocused);
   };
 
-  const triggerRendererMemoryTrim = () => {
+  var triggerRendererMemoryTrim = () => {
     try {
       if (typeof window.gc === 'function') {
         window.gc();
@@ -1399,7 +1416,7 @@
     state.scrubberDragTargetTime = undefined;
   });
 
-  let isDraggingTvkScrubber = false;
+  var isDraggingTvkScrubber = false;
   function updateTvkScrubberPositionFromEvent(e) {
     const row = document.getElementById('tvk-progress-row');
     if (!row) return 0;
@@ -1416,7 +1433,7 @@
     return targetTime;
   }
 
-  const tvkProgRowEl = document.getElementById('tvk-progress-row');
+  var tvkProgRowEl = document.getElementById('tvk-progress-row');
   if (tvkProgRowEl) {
     tvkProgRowEl.addEventListener('mouseenter', () => {
       isHoveringTvkScrubber = true;
@@ -1484,7 +1501,7 @@
     tvkProgRowEl.addEventListener('pointercancel', finishTvkSeek);
   }
 
-  let playbarTimelineTimer = null;
+  var playbarTimelineTimer = null;
   if (el.playbar) {
     const showBarTimeline = () => {
       if (playbarTimelineTimer) { clearTimeout(playbarTimelineTimer); playbarTimelineTimer = null; }
@@ -1501,7 +1518,7 @@
     el.playbar.addEventListener('mouseleave', hideBarTimelineDelayed);
   }
 
-  const scrollFadeTimers = new WeakMap();
+  var scrollFadeTimers = new WeakMap();
   document.addEventListener('scroll', (e) => {
     const t = e.target;
     if (!t || !t.classList) return;
@@ -1521,7 +1538,7 @@
     }
   }
 
-  const btnProgressKnob = document.getElementById('btn-progress-knob');
+  var btnProgressKnob = document.getElementById('btn-progress-knob');
   function updateProgressKnobUI() {
     const isEnabled = localStorage.getItem('riff_progress_knob') === 'true';
     document.body.classList.toggle('no-knob', !isEnabled);
@@ -1530,7 +1547,7 @@
     }
   }
 
-  const btnProgressBg = document.getElementById('btn-progress-bg');
+  var btnProgressBg = document.getElementById('btn-progress-bg');
   function updateProgressBgUI() {
     const isEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
     document.body.classList.toggle('no-progress-bg', !isEnabled);
@@ -1539,10 +1556,10 @@
     }
   }
 
-  const COVER_PX = 70;
-  const CANVAS_PX = 120;
-  const RING_GAP = 5;
-  const RING_W = 2.4;
+  var COVER_PX = 70;
+  var CANVAS_PX = 120;
+  var RING_GAP = 5;
+  var RING_W = 2.4;
 
   var m3cCoverAnim = null;
   var m3cRateTweenRaf = 0;
@@ -1797,8 +1814,8 @@
     syncBgVideoPlayback();
     applyM3Cover();
   }
-  const btnBarWave = document.getElementById('btn-bar-wave');
-  const barWaveOn = localStorage.getItem('riff_bar_wave') === '1';
+  var btnBarWave = document.getElementById('btn-bar-wave');
+  var barWaveOn = localStorage.getItem('riff_bar_wave') === '1';
 
   function applyBarWave(on) {
     const vc = document.getElementById('visualizer-container');
@@ -1847,8 +1864,8 @@
     });
   }
 
-  const btnNpViz = document.getElementById('btn-np-viz');
-  const npVizOn = localStorage.getItem('riff_np_viz') !== '0';
+  var btnNpViz = document.getElementById('btn-np-viz');
+  var npVizOn = localStorage.getItem('riff_np_viz') !== '0';
   document.body.classList.toggle('np-viz-on', npVizOn);
   if (el.rightPanel && !el.rightPanel._hasNpVizScroll) {
     el.rightPanel._hasNpVizScroll = true;
@@ -1882,8 +1899,8 @@
     });
   }
 
-  const barVizPosGroup = document.getElementById('bar-viz-pos-group');
-  const initialBarVizPos = localStorage.getItem('riff_bar_viz_pos') || 'behind';
+  var barVizPosGroup = document.getElementById('bar-viz-pos-group');
+  var initialBarVizPos = localStorage.getItem('riff_bar_viz_pos') || 'behind';
   function applyBarVizPos(pos) {
     document.body.classList.toggle('bar-viz-behind', pos === 'behind');
     if (barVizPosGroup) {
@@ -1911,9 +1928,9 @@
     });
   }
 
-  const sliderBarVizOpacity = document.getElementById('slider-bar-viz-opacity');
-  const valBarVizOpacity = document.getElementById('val-bar-viz-opacity');
-  const initialBarVizOpacity = localStorage.getItem('riff_bar_viz_opacity') || '22';
+  var sliderBarVizOpacity = document.getElementById('slider-bar-viz-opacity');
+  var valBarVizOpacity = document.getElementById('val-bar-viz-opacity');
+  var initialBarVizOpacity = localStorage.getItem('riff_bar_viz_opacity') || '22';
   function applyBarVizOpacity(v) {
     const num = parseInt(v, 10);
     document.documentElement.style.setProperty('--bar-viz-opacity', (num / 100).toString());
@@ -1931,8 +1948,8 @@
     sliderBarVizOpacity.addEventListener('change', onOpInput);
   }
 
-  const vizStyleDrop = document.getElementById('viz-style-dropdown');
-  const tvkVizStyleDrop = document.getElementById('tvk-viz-style-dropdown');
+  var vizStyleDrop = document.getElementById('viz-style-dropdown');
+  var tvkVizStyleDrop = document.getElementById('tvk-viz-style-dropdown');
   if (tvkVizStyleDrop && !document.getElementById('tvk-viz-style-m3-dropdown')) {
     tvkVizStyleDrop.style.display = 'none';
     const m3 = document.createElement('div');
@@ -1996,7 +2013,7 @@
   setupSortDropdown('tvk-viz-style-m3-dropdown', 'tvk-viz-style-m3-trigger', 'tvk-viz-style-m3-menu', 'tvk-viz-style-m3-label', tvkVizStyleDrop);
   syncVizStyleUI();
 
-  const toggleM3Cover = document.getElementById('toggle-m3-cover');
+  var toggleM3Cover = document.getElementById('toggle-m3-cover');
   if (toggleM3Cover) {
     const saved = localStorage.getItem('riff_m3_cover');
     const isM3On = saved !== '0';
@@ -2009,7 +2026,7 @@
     });
   }
 
-  const toggleM3Hero = document.getElementById('toggle-m3-hero-covers');
+  var toggleM3Hero = document.getElementById('toggle-m3-hero-covers');
   if (toggleM3Hero) {
     const isHeroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
     toggleM3Hero.classList.toggle('active', isHeroOn);
@@ -2025,8 +2042,8 @@
     };
   }
 
-  const toggleExplicitTag = document.getElementById('toggle-explicit-tag');
-  const isExplicitOn = localStorage.getItem('riff_show_explicit') !== '0';
+  var toggleExplicitTag = document.getElementById('toggle-explicit-tag');
+  var isExplicitOn = localStorage.getItem('riff_show_explicit') !== '0';
   document.body.classList.toggle('hide-explicit-badges', !isExplicitOn);
   if (toggleExplicitTag) {
     toggleExplicitTag.classList.toggle('active', isExplicitOn);
@@ -2042,7 +2059,7 @@
   updateTvkVisualizerLyricsSetting(localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false');
   updateTvkVisualizerOpacity(parseInt(localStorage.getItem('riff_tvk_visualizer_opacity') || '85', 10));
 
-  let isDisableAnimations = localStorage.getItem('riff_disable_animations') === '1' || localStorage.getItem('riff_perf_mode') === '1';
+  var isDisableAnimations = localStorage.getItem('riff_disable_animations') === '1' || localStorage.getItem('riff_perf_mode') === '1';
 
 
 

@@ -65,7 +65,7 @@
       .filter(Boolean);
   }
 
-  const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
+  var CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
   function normalizeForMatch(s) {
     return String(s || '').toLowerCase()
       .replace(/\(.*?\)|\[.*?\]/g, ' ')
@@ -97,7 +97,7 @@
     return best;
   }
 
-  let activeImportToast = null;
+  var activeImportToast = null;
 
   function showImportSpinnerToast(msg = 'Importing playlist...') {
     const container = document.getElementById('toast-container');
@@ -286,41 +286,41 @@
     return validTracks;
   }
 
-  const spotifyModal = document.getElementById('spotify-import-modal');
-  const btnOpenSpotifyImport = document.getElementById('btn-open-spotify-import');
-  const btnCancelSpotifyImport = document.getElementById('btn-cancel-spotify-import');
-  const btnConfirmSpotifyImport = document.getElementById('btn-confirm-spotify-import');
-  const spotifyImportUrl = document.getElementById('spotify-import-url');
-  const spotifyImportTarget = document.getElementById('spotify-import-target');
-  const spotifyTargetDropdown = document.getElementById('spotify-target-dropdown');
-  const spotifyTargetTrigger = document.getElementById('spotify-target-trigger');
-  const spotifyTargetLabel = document.getElementById('spotify-target-label');
-  const spotifyTargetMenu = document.getElementById('spotify-target-menu');
-  const spotifyProgressWrap = document.getElementById('spotify-import-progress-wrap');
-  const spotifyWavyContainer = document.getElementById('spotify-import-wavy-container');
-  const spotifyProgressLabel = document.getElementById('spotify-import-progress-label');
-  const spotifyStatus = document.getElementById('spotify-import-status');
-  const spotifyLinkError = document.getElementById('spotify-link-error');
-  const spotifyBtnIcon = document.getElementById('spotify-import-btn-icon');
-  const spotifyBtnText = document.getElementById('spotify-import-btn-text');
+  var spotifyModal = document.getElementById('spotify-import-modal');
+  var btnOpenSpotifyImport = document.getElementById('btn-open-spotify-import');
+  var btnCancelSpotifyImport = document.getElementById('btn-cancel-spotify-import');
+  var btnConfirmSpotifyImport = document.getElementById('btn-confirm-spotify-import');
+  var spotifyImportUrl = document.getElementById('spotify-import-url');
+  var spotifyImportTarget = document.getElementById('spotify-import-target');
+  var spotifyTargetDropdown = document.getElementById('spotify-target-dropdown');
+  var spotifyTargetTrigger = document.getElementById('spotify-target-trigger');
+  var spotifyTargetLabel = document.getElementById('spotify-target-label');
+  var spotifyTargetMenu = document.getElementById('spotify-target-menu');
+  var spotifyProgressWrap = document.getElementById('spotify-import-progress-wrap');
+  var spotifyWavyContainer = document.getElementById('spotify-import-wavy-container');
+  var spotifyProgressLabel = document.getElementById('spotify-import-progress-label');
+  var spotifyStatus = document.getElementById('spotify-import-status');
+  var spotifyLinkError = document.getElementById('spotify-link-error');
+  var spotifyBtnIcon = document.getElementById('spotify-import-btn-icon');
+  var spotifyBtnText = document.getElementById('spotify-import-btn-text');
 
-  const spModesContainer = document.getElementById('sp-modes');
-  const btnSpPickFiles = document.getElementById('btn-sp-pick-files');
-  const spFileInput = document.getElementById('sp-file-input');
-  const spFileInfo = document.getElementById('sp-file-info');
-  const spChkLikes = document.getElementById('sp-chk-likes');
-  const spChkPlaylists = document.getElementById('sp-chk-playlists');
-  const spClientIdInput = document.getElementById('sp-client-id');
-  const btnSpLogin = document.getElementById('btn-sp-login');
-  const spRedirectUri = document.getElementById('sp-redirect-uri');
-  const spLoginStatus = document.getElementById('sp-login-status');
-  const spChkLikes2 = document.getElementById('sp-chk-likes-2');
-  const spChkPlaylists2 = document.getElementById('sp-chk-playlists-2');
-  let currentSpotifyImportMode = 'link';
-  let parsedSpotifyExport = { likes: [], playlists: [] };
-  let spLoginPollTimer = null;
-  let spotifyConnected = false;
-  const spotifyHeaders = { 'X-Riff-Token': window.electronAPI?.serverToken || '' };
+  var spModesContainer = document.getElementById('sp-modes');
+  var btnSpPickFiles = document.getElementById('btn-sp-pick-files');
+  var spFileInput = document.getElementById('sp-file-input');
+  var spFileInfo = document.getElementById('sp-file-info');
+  var spChkLikes = document.getElementById('sp-chk-likes');
+  var spChkPlaylists = document.getElementById('sp-chk-playlists');
+  var spClientIdInput = document.getElementById('sp-client-id');
+  var btnSpLogin = document.getElementById('btn-sp-login');
+  var spRedirectUri = document.getElementById('sp-redirect-uri');
+  var spLoginStatus = document.getElementById('sp-login-status');
+  var spChkLikes2 = document.getElementById('sp-chk-likes-2');
+  var spChkPlaylists2 = document.getElementById('sp-chk-playlists-2');
+  var currentSpotifyImportMode = 'link';
+  var parsedSpotifyExport = { likes: [], playlists: [] };
+  var spLoginPollTimer = null;
+  var spotifyConnected = false;
+  var spotifyHeaders = { 'X-Riff-Token': window.electronAPI?.serverToken || '' };
 
   async function checkSpotifyAuthStatus() {
     try {
@@ -954,7 +954,7 @@
   }
 
   if (btnOpenSpotifyImport) btnOpenSpotifyImport.addEventListener('click', openSpotifyImportModal);
-  const btnCpmSpotify = document.getElementById('btn-cpm-spotify');
+  var btnCpmSpotify = document.getElementById('btn-cpm-spotify');
   if (btnCpmSpotify) btnCpmSpotify.addEventListener('click', () => {
     document.getElementById('create-playlist-modal')?.classList.add('hidden');
     openSpotifyImportModal();
@@ -966,7 +966,7 @@
       setTimeout(() => card.classList.remove('cpm-slide-from-right'), 250);
     }
   });
-  const btnCpmApple = document.getElementById('btn-cpm-apple');
+  var btnCpmApple = document.getElementById('btn-cpm-apple');
   if (btnCpmApple) btnCpmApple.addEventListener('click', () => {
     document.getElementById('create-playlist-modal')?.classList.add('hidden');
     openAppleImportModal();
@@ -990,35 +990,35 @@
     });
   }
 
-  const appleModal = document.getElementById('apple-import-modal');
+  var appleModal = document.getElementById('apple-import-modal');
 
-  const btnOpenAppleImport = document.getElementById('btn-open-apple-import');
-  const btnCancelAppleImport = document.getElementById('btn-cancel-apple-import');
-  const btnConfirmAppleImport = document.getElementById('btn-confirm-apple-import');
-  const appleImportUrl = document.getElementById('apple-import-url');
-  const appleLinkError = document.getElementById('apple-link-error');
-  const appleImportTarget = document.getElementById('apple-import-target');
-  const appleTargetDropdown = document.getElementById('apple-target-dropdown');
-  const appleTargetTrigger = document.getElementById('apple-target-trigger');
-  const appleTargetLabel = document.getElementById('apple-target-label');
-  const appleTargetMenu = document.getElementById('apple-target-menu');
-  const appleModesContainer = document.getElementById('apple-modes');
-  const btnApplePickFiles = document.getElementById('btn-apple-pick-files');
-  const appleFileInput = document.getElementById('apple-file-input');
-  const appleFileInfo = document.getElementById('apple-file-info');
-  const appleChkContainer = document.getElementById('apple-chk-container');
-  const appleChkLikes = document.getElementById('apple-chk-likes');
-  const appleChkPlaylists = document.getElementById('apple-chk-playlists');
-  const appleFileSummary = document.getElementById('apple-file-summary');
-  const appleProgressWrap = document.getElementById('apple-import-progress-wrap');
-  const appleWavyContainer = document.getElementById('apple-import-wavy-container');
-  const appleProgressLabel = document.getElementById('apple-import-progress-label');
-  const appleStatus = document.getElementById('apple-import-status');
-  const appleBtnIcon = document.getElementById('apple-import-btn-icon');
-  const appleBtnText = document.getElementById('apple-import-btn-text');
+  var btnOpenAppleImport = document.getElementById('btn-open-apple-import');
+  var btnCancelAppleImport = document.getElementById('btn-cancel-apple-import');
+  var btnConfirmAppleImport = document.getElementById('btn-confirm-apple-import');
+  var appleImportUrl = document.getElementById('apple-import-url');
+  var appleLinkError = document.getElementById('apple-link-error');
+  var appleImportTarget = document.getElementById('apple-import-target');
+  var appleTargetDropdown = document.getElementById('apple-target-dropdown');
+  var appleTargetTrigger = document.getElementById('apple-target-trigger');
+  var appleTargetLabel = document.getElementById('apple-target-label');
+  var appleTargetMenu = document.getElementById('apple-target-menu');
+  var appleModesContainer = document.getElementById('apple-modes');
+  var btnApplePickFiles = document.getElementById('btn-apple-pick-files');
+  var appleFileInput = document.getElementById('apple-file-input');
+  var appleFileInfo = document.getElementById('apple-file-info');
+  var appleChkContainer = document.getElementById('apple-chk-container');
+  var appleChkLikes = document.getElementById('apple-chk-likes');
+  var appleChkPlaylists = document.getElementById('apple-chk-playlists');
+  var appleFileSummary = document.getElementById('apple-file-summary');
+  var appleProgressWrap = document.getElementById('apple-import-progress-wrap');
+  var appleWavyContainer = document.getElementById('apple-import-wavy-container');
+  var appleProgressLabel = document.getElementById('apple-import-progress-label');
+  var appleStatus = document.getElementById('apple-import-status');
+  var appleBtnIcon = document.getElementById('apple-import-btn-icon');
+  var appleBtnText = document.getElementById('apple-import-btn-text');
 
-  let currentAppleImportMode = 'link';
-  let parsedAppleExport = { likes: [], playlists: [] };
+  var currentAppleImportMode = 'link';
+  var parsedAppleExport = { likes: [], playlists: [] };
 
   function parseAppleDuration(val) {
     if (val == null) return undefined;
@@ -1458,29 +1458,29 @@
   }
 
 
-  const linkImportModal = document.getElementById('link-import-modal');
-  const btnOpenLinkImport = document.getElementById('btn-open-link-import');
-  const btnCancelLinkImport = document.getElementById('btn-cancel-link-import');
-  const btnConfirmLinkImport = document.getElementById('btn-confirm-link-import');
-  const linkImportUrl = document.getElementById('link-import-url');
-  const linkImportStatus = document.getElementById('link-import-status');
-  const linkImportError = document.getElementById('link-import-error');
+  var linkImportModal = document.getElementById('link-import-modal');
+  var btnOpenLinkImport = document.getElementById('btn-open-link-import');
+  var btnCancelLinkImport = document.getElementById('btn-cancel-link-import');
+  var btnConfirmLinkImport = document.getElementById('btn-confirm-link-import');
+  var linkImportUrl = document.getElementById('link-import-url');
+  var linkImportStatus = document.getElementById('link-import-status');
+  var linkImportError = document.getElementById('link-import-error');
 
-  let googleConnected = false;
-  let googleUser = null;
-  let currentLinkImportMode = 'link';
-  let currentLinkImportPlatform = 'youtube';
+  var googleConnected = false;
+  var googleUser = null;
+  var currentLinkImportMode = 'link';
+  var currentLinkImportPlatform = 'youtube';
 
-  const linkModesContainer = document.getElementById('link-modes');
-  const btnGoogleLogin = document.getElementById('btn-google-login');
-  const btnGoogleLogout = document.getElementById('btn-google-logout');
-  const googleLoginStatus = document.getElementById('google-login-status');
-  const googleChkLikes = document.getElementById('google-chk-likes');
-  const googleChkPlaylists = document.getElementById('google-chk-playlists');
-  const linkImportProgressWrap = document.getElementById('link-import-progress-wrap');
-  const linkImportProgressLabel = document.getElementById('link-import-progress-label');
-  const linkImportWavyContainer = document.getElementById('link-import-wavy-container');
-  const linkImportBtnText = document.getElementById('link-import-btn-text');
+  var linkModesContainer = document.getElementById('link-modes');
+  var btnGoogleLogin = document.getElementById('btn-google-login');
+  var btnGoogleLogout = document.getElementById('btn-google-logout');
+  var googleLoginStatus = document.getElementById('google-login-status');
+  var googleChkLikes = document.getElementById('google-chk-likes');
+  var googleChkPlaylists = document.getElementById('google-chk-playlists');
+  var linkImportProgressWrap = document.getElementById('link-import-progress-wrap');
+  var linkImportProgressLabel = document.getElementById('link-import-progress-label');
+  var linkImportWavyContainer = document.getElementById('link-import-wavy-container');
+  var linkImportBtnText = document.getElementById('link-import-btn-text');
 
   async function checkGoogleAuthStatus() {
     try {
@@ -1638,9 +1638,9 @@
     }
   }
 
-  const btnYoutubePlaybackLogin = document.getElementById('btn-yt-playback-login');
-  const btnYoutubePlaybackLogout = document.getElementById('btn-yt-playback-logout');
-  const youtubePlaybackAuthStatus = document.getElementById('yt-playback-auth-status');
+  var btnYoutubePlaybackLogin = document.getElementById('btn-yt-playback-login');
+  var btnYoutubePlaybackLogout = document.getElementById('btn-yt-playback-logout');
+  var youtubePlaybackAuthStatus = document.getElementById('yt-playback-auth-status');
 
   function updateYoutubePlaybackAuthUI(loggedIn) {
     ensureGoogleLoginFallbackButtons();
@@ -1842,8 +1842,8 @@
     });
   }
 
-  const btnAdvYtLogin = document.getElementById('btn-adv-yt-login');
-  const btnAdvYtLogout = document.getElementById('btn-adv-yt-logout');
+  var btnAdvYtLogin = document.getElementById('btn-adv-yt-login');
+  var btnAdvYtLogout = document.getElementById('btn-adv-yt-logout');
   if (btnAdvYtLogin) {
     btnAdvYtLogin.addEventListener('click', performGoogleLogin);
   }
@@ -2530,7 +2530,7 @@
     await exportPlaylistsAsJson(state.playlists, 'riff-playlists.json');
   }
 
-  const btnExportPl = document.getElementById('btn-export-playlist');
+  var btnExportPl = document.getElementById('btn-export-playlist');
   if (btnExportPl) {
     btnExportPl.addEventListener('click', () => {
       if (state.currentPlaylistId) {
@@ -2539,7 +2539,7 @@
     });
   }
 
-  const btnExportAllPl = document.getElementById('btn-export-all-playlists');
+  var btnExportAllPl = document.getElementById('btn-export-all-playlists');
   if (btnExportAllPl) {
     btnExportAllPl.addEventListener('click', () => {
       exportAllPlaylists();
@@ -2906,7 +2906,7 @@
     input.click();
   }
 
-  const jsonFileInput = document.getElementById('json-playlist-file-input');
+  var jsonFileInput = document.getElementById('json-playlist-file-input');
   if (jsonFileInput) {
     jsonFileInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
@@ -2955,12 +2955,12 @@
     });
   }
 
-  const btnOpenJsonImport = document.getElementById('btn-open-json-import');
+  var btnOpenJsonImport = document.getElementById('btn-open-json-import');
   if (btnOpenJsonImport) {
     btnOpenJsonImport.addEventListener('click', triggerJsonPlaylistImport);
   }
 
-  const btnCpmJson = document.getElementById('btn-cpm-json');
+  var btnCpmJson = document.getElementById('btn-cpm-json');
   if (btnCpmJson) {
     btnCpmJson.addEventListener('click', () => {
       document.getElementById('create-playlist-modal')?.classList.add('hidden');
@@ -2968,7 +2968,7 @@
     });
   }
 
-  const btnImportJsonPlaylists = document.getElementById('btn-import-json-playlists');
+  var btnImportJsonPlaylists = document.getElementById('btn-import-json-playlists');
   if (btnImportJsonPlaylists) {
     btnImportJsonPlaylists.addEventListener('click', triggerJsonPlaylistImport);
   }
@@ -3033,7 +3033,7 @@
   }
   window.confirmChain = confirmChain;
 
-  const btnExportAccount = document.getElementById('btn-export-account');
+  var btnExportAccount = document.getElementById('btn-export-account');
   if (btnExportAccount) {
     btnExportAccount.addEventListener('click', async () => {
       const dump = {};
@@ -3060,7 +3060,7 @@
     });
   }
 
-  const btnImportAccount = document.getElementById('btn-import-account');
+  var btnImportAccount = document.getElementById('btn-import-account');
   if (btnImportAccount) {
     btnImportAccount.onclick = async () => {
       const confirmed = await confirmChain({

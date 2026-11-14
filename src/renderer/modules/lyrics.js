@@ -85,8 +85,8 @@
     setRightPanelLyricsEmptySmooth(isEmpty);
   }
 
-  const lyricsSessionCache = new Map();
-  const wordsSessionCache = new Map();
+  var lyricsSessionCache = new Map();
+  var wordsSessionCache = new Map();
 
   [lyricsSessionCache, wordsSessionCache].forEach(m => {
     const origSet = m.set.bind(m);
@@ -713,7 +713,7 @@
   function getLyricsWordStyle() { return localStorage.getItem('riff_lyrics_word_style') === 'words' ? 'words' : 'gradient'; }
   function isGradientMode() { return state.lyricsMode === 'word' && getAdv('karaoke_words', true) && getLyricsWordStyle() === 'gradient'; }
 
-  const LYRIC_STOP_WORDS = new Set([
+  var LYRIC_STOP_WORDS = new Set([
     'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'if', 'then', 'else', 'when', 'at', 'by', 'for', 'with', 'about', 'against',
     'between', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out',
     'on', 'off', 'over', 'under', 'again', 'further', 'once', 'here', 'there', 'all', 'any', 'both', 'each', 'few', 'more',
@@ -1240,7 +1240,7 @@
     }).observe(el.lyricsContainer);
   }
 
-  const AUTO_I18N_SELECTORS = [
+  var AUTO_I18N_SELECTORS = [
     '[data-i18n]',
     '.setting-name',
     '.setting-hint',
@@ -1276,7 +1276,7 @@
     '.tvk-pill-btn'
   ].join(', ');
 
-  const DYNAMIC_EXCLUDE_SEL = [
+  var DYNAMIC_EXCLUDE_SEL = [
     '#ui-lang-dropdown', '#tr-lang-dropdown', '#langMenu',
     '#right-panel-title', '#right-panel-artist', '.right-panel-meta',
     '#playbar-title', '#playbar-artist', '.playbar-left .track-meta',
@@ -1290,7 +1290,7 @@
     '.riff-hero-title', '.settings-version-tag', '#about-version'
   ].join(', ');
 
-  const PROTECTED_BRAND_TEXTS = new Set([
+  var PROTECTED_BRAND_TEXTS = new Set([
     'riff', 'youtube', 'youtube music', 'soundcloud', 'spotify', 'apple music',
     'deezer', 'yandex music', 'discord rpc', 'last.fm', 'lrclib', 'musixmatch',
     'kugou lrc', 'netease', 'genius', 'google sans', 'sf pro', 'lucide crisp',
@@ -1307,7 +1307,7 @@
     return false;
   }
 
-  const BUILTIN_UI_DICT = {
+  var BUILTIN_UI_DICT = {
     ru: {
       'Search tracks, artists, or albums...': 'Поиск треков, артистов или альбомов...',
       'Search songs, artists, albums...': 'Поиск треков, артистов или альбомов...',
@@ -1729,7 +1729,7 @@
     }
   };
 
-  const REVERSE_TO_EN = {};
+  var REVERSE_TO_EN = {};
   for (const l of ['ru', 'uk']) {
     for (const [enK, trV] of Object.entries(BUILTIN_UI_DICT[l])) {
       REVERSE_TO_EN[trV] = enK;
@@ -1799,7 +1799,7 @@
     }
   }
 
-  const CUSTOM_SHIFT_LEAD_SECONDS = 4.0;
+  var CUSTOM_SHIFT_LEAD_SECONDS = 4.0;
 
   function getLineStartTime(idx) {
     const lines = state.syncedLyrics;
@@ -1857,7 +1857,7 @@
     return (3 * inv * inv * s * 0.648) + (3 * inv * s * s * 0.935) + (s * s * s);
   }
 
-  const LYRIC_EASINGS = {
+  var LYRIC_EASINGS = {
     inout: { css: 'cubic-bezier(0.786, 0.648, 0, 0.935)', fn: customBezierEase },
     quad: { css: 'cubic-bezier(0.45, 0, 0.55, 1)', fn: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) },
     sine: { css: 'cubic-bezier(0.37, 0, 0.63, 1)', fn: (t) => -(Math.cos(Math.PI * t) - 1) / 2 },
@@ -1918,11 +1918,11 @@
   applyLyricsEase();
   applyLyricsGradientTightness();
 
-  const PUNCT_OR_SPACE_REGEX = /^[\s\p{P}]$/u;
-  const CJK_REGEX = /^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]$/u;
-  const MARK_REGEX = /^\p{M}$/u;
-  const CYRILLIC_VOWELS = new Set('аеёиоуыэюяєіїўѣѵѫѧѩѭ');
-  const LATIN_VOWEL_EXTRA = new Set(['æ', 'ø', 'œ', 'ı']);
+  var PUNCT_OR_SPACE_REGEX = /^[\s\p{P}]$/u;
+  var CJK_REGEX = /^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]$/u;
+  var MARK_REGEX = /^\p{M}$/u;
+  var CYRILLIC_VOWELS = new Set('аеёиоуыэюяєіїўѣѵѫѧѩѭ');
+  var LATIN_VOWEL_EXTRA = new Set(['æ', 'ø', 'œ', 'ı']);
 
   function getEffectiveLineDuration(idx) {
     const start = getLineStartTime(idx);
@@ -1994,7 +1994,7 @@
     return 1.0;
   }
 
-  let gradientLineCache = {
+  var gradientLineCache = {
     lineEl: null,
     lineIdx: -1,
     text: '',
@@ -2105,7 +2105,7 @@
   }
   function startGradientLoop() {}
 
-  const CASCADE_CONFIG = {
+  var CASCADE_CONFIG = {
     anchorY: 35,
     delayStep: 35,
     maxDelay: 180,
@@ -2547,9 +2547,9 @@
     });
   }
 
-  let lyricsContainerParent = null;
-  let lyricsContainerSibling = null;
-  let tvIdleTimer = null;
+  var lyricsContainerParent = null;
+  var lyricsContainerSibling = null;
+  var tvIdleTimer = null;
 
 
   function resetTvIdleTimer() {
@@ -2565,9 +2565,9 @@
     }, 1200);
   }
 
-  let activeTvBannerKey = '';
-  let activeTvLayerIdx = 0;
-  let tvBannerTransitionTimer = null;
+  var activeTvBannerKey = '';
+  var activeTvLayerIdx = 0;
+  var tvBannerTransitionTimer = null;
 
   function syncTvBanner() {
     const tvBg = el.tvBg || document.getElementById('tv-bg');
@@ -2703,10 +2703,10 @@
     }
   }
 
-  let activeTvkAmbientCover = '';
-  let activeTvkBlurVal = -1;
-  const tvkPaletteCache = new Map();
-  const tvkBakedCoverCache = new Map();
+  var activeTvkAmbientCover = '';
+  var activeTvkBlurVal = -1;
+  var tvkPaletteCache = new Map();
+  var tvkBakedCoverCache = new Map();
 
   [tvkPaletteCache].forEach(m => {
     const origSet = m.set.bind(m);
@@ -2844,7 +2844,7 @@
     return c.toDataURL('image/jpeg', 0.86);
   }
 
-  const tvkBaseColorCache = new Map();
+  var tvkBaseColorCache = new Map();
 
   function getCoverBaseColor(url) {
     if (!url) return Promise.resolve({ rgb: 'rgb(10, 10, 14)', r: 10, g: 10, b: 14, lum: 0.04 });
@@ -3034,7 +3034,7 @@
   }
   window.updateTvkTitleMarquee = updateTvkTitleMarquee;
 
-  let lastTvMetaTrackKey = '';
+  var lastTvMetaTrackKey = '';
   function updateTvKaraokeMeta() {
     const curTrack = state.currentTrack;
     const isExp = typeof isTrackExplicit === 'function' && isTrackExplicit(curTrack);
@@ -3148,7 +3148,7 @@
     syncTvkAmbientBg();
   }
 
-  let tvkOutputInterval = null;
+  var tvkOutputInterval = null;
   async function updateTvkOutput() {
     const nameEl = document.getElementById('tvk-output-name');
     const batteryEl = document.getElementById('tvk-battery');
@@ -3363,7 +3363,7 @@
   if (el.tvKaraokeClose) {
     el.tvKaraokeClose.addEventListener('click', closeTvKaraoke);
   }
-  const btnPlaybarKaraoke = el.btnPlaybarKaraoke || document.getElementById('btn-playbar-karaoke');
+  var btnPlaybarKaraoke = el.btnPlaybarKaraoke || document.getElementById('btn-playbar-karaoke');
   if (btnPlaybarKaraoke) {
     btnPlaybarKaraoke.addEventListener('click', () => {
       if (state.isTvKaraokeOpen) {
@@ -3377,7 +3377,7 @@
     el.tvKaraoke.addEventListener('mousemove', resetTvIdleTimer);
   }
 
-  const btnTvkCoverMode = document.getElementById('btn-tvk-cover-mode');
+  var btnTvkCoverMode = document.getElementById('btn-tvk-cover-mode');
   if (btnTvkCoverMode && el.tvKaraoke) {
     const applyCoverMode = () => {
       const on = localStorage.getItem('riff_tvk_cover_mode') === '1';
@@ -3394,11 +3394,11 @@
     });
   }
 
-  const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
-  const btnTvkPrev = document.getElementById('btn-tvk-prev');
-  const btnTvkPlay = document.getElementById('btn-tvk-play');
-  const btnTvkNext = document.getElementById('btn-tvk-next');
-  const btnTvkRepeat = document.getElementById('btn-tvk-repeat');
+  var btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+  var btnTvkPrev = document.getElementById('btn-tvk-prev');
+  var btnTvkPlay = document.getElementById('btn-tvk-play');
+  var btnTvkNext = document.getElementById('btn-tvk-next');
+  var btnTvkRepeat = document.getElementById('btn-tvk-repeat');
 
   if (btnTvkShuffle && el.btnShuffle) {
     btnTvkShuffle.addEventListener('click', () => el.btnShuffle.click());
@@ -3471,8 +3471,8 @@
     obsRepeat.observe(el.btnRepeat, { attributes: true, attributeFilter: ['class'] });
   }
 
-  const tvkSeekSlider = el.tvkSeekSlider || document.getElementById('tvk-seek-slider');
-  const tvkTimeCur = el.tvkTimeCurrent || document.getElementById('tvk-time-current');
+  var tvkSeekSlider = el.tvkSeekSlider || document.getElementById('tvk-seek-slider');
+  var tvkTimeCur = el.tvkTimeCurrent || document.getElementById('tvk-time-current');
   if (tvkSeekSlider) {
     const onTvkSeekInput = () => {
       const dur = getReliableTrackDuration();
@@ -3498,7 +3498,7 @@
     });
   }
 
-  const TVK_DEFAULTS = {
+  var TVK_DEFAULTS = {
     font: 'Google Sans',
     align: 'center',
     size: 100,
@@ -3509,7 +3509,7 @@
     viscosity: 1450
   };
 
-  const TVK_FONTS = {
+  var TVK_FONTS = {
     'Google Sans': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
     'google-sans': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
     "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif": "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
@@ -4475,10 +4475,10 @@
     });
   }
 
-  let isPauseFading = false;
-  let frozenCurTime = 0;
-  let smoothFadeToken = 0;
-  let isAppClosing = false;
+  var isPauseFading = false;
+  var frozenCurTime = 0;
+  var smoothFadeToken = 0;
+  var isAppClosing = false;
   window.addEventListener('beforeunload', () => {
     isAppClosing = true;
     saveLastPlaybackState();

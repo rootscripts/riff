@@ -45,7 +45,7 @@
   var m3c = { canvas: null, ctx: null, img: new Image(), imgReady: false, from: 0, to: 0, start: 0, raf: 0, last: 0, phase: 0, hoverProgress: 0, isHovered: false, rotation: 0, rotRate: 0.25, targetRate: 0.25 };
 
 
-  const defaultPresets = [
+  var defaultPresets = [
     { id: 'p_default', name: 'Default', settings: { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } },
     { id: 'p_speedup', name: 'Speed up (orig pitch)', settings: { speed: 1.35, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } },
     { id: 'p_speedup_pitch', name: 'Speed up', settings: { speed: 1.0, speedPitch: 1.30, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } },
@@ -54,7 +54,7 @@
     { id: 'p_distortion', name: 'Distortion', settings: { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 75, volume: 1.25, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }
   ];
 
-  const defaultVfx = {
+  var defaultVfx = {
     ambientGlow: true,
     bassPulse: false,
     vinylSpin: false,
@@ -106,15 +106,15 @@
     return Array.isArray(value) ? value : [];
   }
 
-  const rawCustomPresets = safeArray('devsize_custom_presets');
-  const normalizedCustomPresets = rawCustomPresets.map(normalizePreset).filter(Boolean);
+  var rawCustomPresets = safeArray('devsize_custom_presets');
+  var normalizedCustomPresets = rawCustomPresets.map(normalizePreset).filter(Boolean);
 
-  const savedVolumeRaw = parseFloat(localStorage.getItem('riff_volume'));
-  const savedVolume = Number.isFinite(savedVolumeRaw) ? Math.max(0, Math.min(1, savedVolumeRaw)) : 0.85;
+  var savedVolumeRaw = parseFloat(localStorage.getItem('riff_volume'));
+  var savedVolume = Number.isFinite(savedVolumeRaw) ? Math.max(0, Math.min(1, savedVolumeRaw)) : 0.85;
 
-  const DEFAULT_AUDIO_SETTINGS = { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
-  const DEFAULT_HQ_SETTINGS = { engine: 'hqmusic-3', preset: 'studio', vocal: 0, air: 0, bass: 0 };
-  let soundPersistenceEnabled = localStorage.getItem('riff_persist_sound_settings') === '1';
+  var DEFAULT_AUDIO_SETTINGS = { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+  var DEFAULT_HQ_SETTINGS = { engine: 'hqmusic-3', preset: 'studio', vocal: 0, air: 0, bass: 0 };
+  var soundPersistenceEnabled = localStorage.getItem('riff_persist_sound_settings') === '1';
 
   function loadSoundSettings() {
     if (!soundPersistenceEnabled) {
@@ -140,10 +140,10 @@
     };
   }
 
-  const savedSound = loadSoundSettings();
+  var savedSound = loadSoundSettings();
 
 
-  const el = {
+  var el = {
     btnMinimize: document.getElementById('btn-minimize'),
                           btnMaximize: document.getElementById('btn-maximize'),
                           btnClose: document.getElementById('btn-close'),
@@ -445,6 +445,82 @@
 
 
 window.state = state;
+
+// ============================================================================
+// Global flags & hoisted cross-module state variables (eliminates TDZ)
+// ============================================================================
+var isDraggingScrubber = false;
+window.isDraggingScrubber = isDraggingScrubber;
+
+var isHoveringScrubber = false;
+window.isHoveringScrubber = isHoveringScrubber;
+
+var isHoveringTvkScrubber = false;
+window.isHoveringTvkScrubber = isHoveringTvkScrubber;
+
+var isDraggingTvkScrubber = false;
+window.isDraggingTvkScrubber = isDraggingTvkScrubber;
+
+var isPauseFading = false;
+window.isPauseFading = isPauseFading;
+
+var frozenCurTime = 0;
+window.frozenCurTime = frozenCurTime;
+
+var trackToDownload = null;
+window.trackToDownload = trackToDownload;
+
+var trimDraft = null;
+window.trimDraft = trimDraft;
+
+var currentAudioOutputDeviceId = localStorage.getItem('riff_audio_output_device') || 'default';
+window.currentAudioOutputDeviceId = currentAudioOutputDeviceId;
+
+var currentWaveFocusedIndex = 0;
+window.currentWaveFocusedIndex = currentWaveFocusedIndex;
+
+var customThemes = [];
+window.customThemes = customThemes;
+
+var pluginsCache = [];
+window.pluginsCache = pluginsCache;
+
+var activeShortcuts = null;
+window.activeShortcuts = activeShortcuts;
+
+var streamPrefetchQueue = [];
+window.streamPrefetchQueue = streamPrefetchQueue;
+
+var cachedTrackIds = new Set();
+window.cachedTrackIds = cachedTrackIds;
+
+var hasDrawnPausedFrame = false;
+window.hasDrawnPausedFrame = hasDrawnPausedFrame;
+
+var homeMode = 'normal';
+window.homeMode = homeMode;
+
+var isExtendingMyWave = false;
+window.isExtendingMyWave = isExtendingMyWave;
+
+var jumpBackCurrentTracks = [];
+window.jumpBackCurrentTracks = jumpBackCurrentTracks;
+
+var shuffleProvider = null;
+window.shuffleProvider = shuffleProvider;
+
+var smoothFadeToken = 0;
+window.smoothFadeToken = smoothFadeToken;
+
+var isAppClosing = false;
+window.isAppClosing = isAppClosing;
+
+var isDisableAnimations = localStorage.getItem('riff_disable_animations') === '1';
+window.isDisableAnimations = isDisableAnimations;
+
+var scrubProgress = 0;
+window.scrubProgress = scrubProgress;
+
 window.el = el;
 window.myWaveCurrentTracks = myWaveCurrentTracks;
 window.syncState = syncState;

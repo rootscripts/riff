@@ -336,7 +336,7 @@
 
   init10BandEqUI();
 
-  let sleepTimerInterval = null;
+  var sleepTimerInterval = null;
 
 
 

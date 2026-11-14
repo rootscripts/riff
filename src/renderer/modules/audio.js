@@ -1,6 +1,15 @@
 // Riff - modules/audio.js
 'use strict';
 
+var streamPrefetchQueue = window.streamPrefetchQueue || [];
+window.streamPrefetchQueue = streamPrefetchQueue;
+var isDraggingScrubber = window.isDraggingScrubber || false;
+var isHoveringScrubber = window.isHoveringScrubber || false;
+var isHoveringTvkScrubber = window.isHoveringTvkScrubber || false;
+var isPauseFading = window.isPauseFading || false;
+var frozenCurTime = window.frozenCurTime || 0;
+var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
+
   function sendDiscordRpcUpdate(track, isPlaying) {
     if (!window.electronAPI || !window.electronAPI.discordRpcUpdate) return;
     if (!track || !isPlaying) {
@@ -45,9 +54,9 @@
     }).catch(() => {});
   }
 
-  let lastSendStateTime = 0;
-  let pendingSendStateArgs = null;
-  let sendStateTimer = null;
+  var lastSendStateTime = 0;
+  var pendingSendStateArgs = null;
+  var sendStateTimer = null;
   function throttledSendStateToServer(wordText = '', wordIdx = -1, lineIdx = -1) {
     const now = performance.now();
     if (now - lastSendStateTime > 350) {
@@ -135,9 +144,9 @@
     navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
   }
 
-  const MEDIA_GROUP = { toggle: 'pp', play: 'pp', pause: 'pp', next: 'next', prev: 'prev', stop: 'stop' };
-  let lastMedia = { g: '', t: 0 };
-  let hasNotifiedMediaKeysActive = false;
+  var MEDIA_GROUP = { toggle: 'pp', play: 'pp', pause: 'pp', next: 'next', prev: 'prev', stop: 'stop' };
+  var lastMedia = { g: '', t: 0 };
+  var hasNotifiedMediaKeysActive = false;
   function handleMediaCommand(cmd, src) {
     const g = MEDIA_GROUP[cmd];
     if (!g) return;
@@ -196,7 +205,7 @@
   }
 
 
-  const resumeAudioOnce = () => {
+  var resumeAudioOnce = () => {
     initAudioContext();
     document.removeEventListener('click', resumeAudioOnce);
     document.removeEventListener('keydown', resumeAudioOnce);
@@ -230,13 +239,13 @@
   }, true);
 
 
-  const audioEngine = new window.RiffAudioEngine();
+  var audioEngine = new window.RiffAudioEngine();
   window.audioEngine = audioEngine;
-  let hlsInstance = null;
+  var hlsInstance = null;
   animationFrameId = null;
 
-  let lastKnownAudioTime = 0;
-  let lastAudioTimePerf = 0;
+  var lastKnownAudioTime = 0;
+  var lastAudioTimePerf = 0;
   function getSmoothAudioTime() {
     if (!el.nativeAudio) {
       return (audioEngine && audioEngine.getCurrentTime) ? audioEngine.getCurrentTime() : 0;
@@ -258,7 +267,7 @@
     return lastKnownAudioTime + Math.min(dt * playbackRate, 0.25);
   }
 
-  let levelAvgDb = -120;
+  var levelAvgDb = -120;
   function normalizeEnabled() { return localStorage.getItem('riff_audio_normalize') === '1'; }
   function resetLevelWatcher() { levelAvgDb = -120; if (audioEngine && audioEngine.setNormalizeGainDb) audioEngine.setNormalizeGainDb(0); }
   setInterval(() => {
@@ -277,7 +286,7 @@
   }, 100);
 
 
-  const lastfmState = {
+  var lastfmState = {
     enabled: localStorage.getItem('riff_lastfm_enabled') !== 'false',
     sessionKey: localStorage.getItem('riff_lastfm_sk') || '',
     username: localStorage.getItem('riff_lastfm_user') || '',
@@ -445,8 +454,8 @@
     }
   }
 
-  let preloadedTrack10sFired = false;
-  let preloadAudioEl = null;
+  var preloadedTrack10sFired = false;
+  var preloadAudioEl = null;
 
 
   function warmUpNextAudioBuffer(streamUrl) {
@@ -514,8 +523,8 @@
     }
   }
 
-  let cfTailAudio = null;
-  let cfTailTimer = null;
+  var cfTailAudio = null;
+  var cfTailTimer = null;
 
   function stopCrossfadeTail() {
     if (cfTailTimer) { clearInterval(cfTailTimer); cfTailTimer = null; }
@@ -1609,7 +1618,7 @@
     return true;
   }
 
-  let _isSkippingNext = false;
+  var _isSkippingNext = false;
   async function playNext() {
     if (_isSkippingNext) return;
     if (syncState && syncState.active) return;
@@ -2270,16 +2279,16 @@
     });
   }
 
-  let isDraggingScrubber = false;
-  let isHoveringScrubber = false;
-  let isHoveringTvkScrubber = false;
+  var isDraggingScrubber = false;
+  var isHoveringScrubber = false;
+  var isHoveringTvkScrubber = false;
 
 
-  const streamPrefetchQueue = [];
-  let streamPrefetchActive = 0;
-  const STREAM_PREFETCH_MAX = 2;
-  const SEARCH_STREAM_PREFETCH_LIMIT = 4;
-  const prefetchedTrackKeys = new Set();
+  var streamPrefetchQueue = [];
+  var streamPrefetchActive = 0;
+  var STREAM_PREFETCH_MAX = 2;
+  var SEARCH_STREAM_PREFETCH_LIMIT = 4;
+  var prefetchedTrackKeys = new Set();
 
   function pumpStreamPrefetch() {
     while (streamPrefetchActive < STREAM_PREFETCH_MAX && streamPrefetchQueue.length) {
@@ -2583,7 +2592,7 @@
     if (!Number.isInteger(qIdx) || qIdx < 0 || qIdx >= state.queue.length) return;
     removeQueueTracks([qIdx], sourceRow);
   }
-  const renderQueue = renderQueueView;
+  var renderQueue = renderQueueView;
   window.renderQueue = renderQueue;
   window.removeTrackFromQueue = removeTrackFromQueue;
 
@@ -2636,8 +2645,8 @@
   window.renderQueueView = renderQueueView;
 
 
-  const sliderCrossfade = document.getElementById('slider-crossfade');
-  const valCrossfade = document.getElementById('val-crossfade');
+  var sliderCrossfade = document.getElementById('slider-crossfade');
+  var valCrossfade = document.getElementById('val-crossfade');
   if (sliderCrossfade) {
     const cf = parseInt(localStorage.getItem('riff_crossfade') || '0', 10);
     sliderCrossfade.value = cf;
@@ -2667,12 +2676,12 @@
     });
   }
 
-  const trLangDropdown = document.getElementById('tr-lang-dropdown');
-  const trLangTrigger = document.getElementById('tr-lang-trigger');
-  const trLangLabel = document.getElementById('tr-lang-label');
-  const trLangMenu = document.getElementById('tr-lang-menu');
-  const trLangList = document.getElementById('tr-lang-list');
-  const trLangSearch = document.getElementById('tr-lang-search');
+  var trLangDropdown = document.getElementById('tr-lang-dropdown');
+  var trLangTrigger = document.getElementById('tr-lang-trigger');
+  var trLangLabel = document.getElementById('tr-lang-label');
+  var trLangMenu = document.getElementById('tr-lang-menu');
+  var trLangList = document.getElementById('tr-lang-list');
+  var trLangSearch = document.getElementById('tr-lang-search');
 
   if (trLangDropdown && trLangTrigger && trLangMenu) {
     const curLang = state.trLang || 'en';
@@ -2760,12 +2769,12 @@
     });
   }
 
-  const uiLangDropdown = document.getElementById('ui-lang-dropdown');
-  const uiLangTrigger = document.getElementById('ui-lang-trigger');
-  const uiLangLabel = document.getElementById('ui-lang-label');
-  const uiLangMenu = document.getElementById('ui-lang-menu');
-  const uiLangList = document.getElementById('ui-lang-list');
-  const uiLangSearch = document.getElementById('ui-lang-search');
+  var uiLangDropdown = document.getElementById('ui-lang-dropdown');
+  var uiLangTrigger = document.getElementById('ui-lang-trigger');
+  var uiLangLabel = document.getElementById('ui-lang-label');
+  var uiLangMenu = document.getElementById('ui-lang-menu');
+  var uiLangList = document.getElementById('ui-lang-list');
+  var uiLangSearch = document.getElementById('ui-lang-search');
 
   if (uiLangDropdown && uiLangTrigger && uiLangMenu) {
     const curLang = getSupportedUiLanguage(localStorage.getItem('riff_ui_lang') || 'en');
@@ -2878,7 +2887,7 @@
     });
   }
 
-  const inputDeeplApiKey = document.getElementById('input-deepl-api-key');
+  var inputDeeplApiKey = document.getElementById('input-deepl-api-key');
   if (inputDeeplApiKey) {
     inputDeeplApiKey.value = localStorage.getItem('riff_deepl_api_key') || '';
     inputDeeplApiKey.addEventListener('input', (e) => {
@@ -2904,7 +2913,7 @@
     });
   }
 
-  const LANG_RESTART_TEXT = {
+  var LANG_RESTART_TEXT = {
     en: {
       title: 'Restart required',
       msg: 'Changes will take effect after restarting the app',
@@ -2919,7 +2928,7 @@
     }
   };
 
-  const langRestartModal = document.getElementById('lang-restart-modal');
+  var langRestartModal = document.getElementById('lang-restart-modal');
 
 
   function syncDiscordRpcUI() {
@@ -2948,7 +2957,7 @@
     });
   }
 
-  const btnDiscordReconnect = document.getElementById('btn-discord-reconnect');
+  var btnDiscordReconnect = document.getElementById('btn-discord-reconnect');
   if (btnDiscordReconnect) {
     btnDiscordReconnect.addEventListener('click', async () => {
       if (window.electronAPI && window.electronAPI.discordRpcReconnect) {
@@ -2961,7 +2970,7 @@
     });
   }
 
-  const btnDiscordArtistStatus = document.getElementById('btn-discord-artist-status');
+  var btnDiscordArtistStatus = document.getElementById('btn-discord-artist-status');
   if (btnDiscordArtistStatus) {
     const on = localStorage.getItem('riff_discord_artist_status') !== '0';
     btnDiscordArtistStatus.classList.toggle('active', on);
@@ -2978,14 +2987,14 @@
   syncDiscordRpcUI();
 
 
-  const lastfmModal = document.getElementById('lastfm-modal');
-  const btnLastFmOpen = document.getElementById('btn-lastfm-open-modal');
-  const btnCloseLfm = document.getElementById('btn-close-lastfm-modal');
-  const btnCancelLfm = document.getElementById('btn-cancel-lastfm-modal');
-  const btnLastFmToggle = document.getElementById('btn-lastfm-toggle');
-  const btnLastFmWebAuth = document.getElementById('btn-lastfm-web-auth');
-  const btnLastFmLoginDirect = document.getElementById('btn-lastfm-login-direct');
-  const btnLastFmDisconnect = document.getElementById('btn-lastfm-disconnect');
+  var lastfmModal = document.getElementById('lastfm-modal');
+  var btnLastFmOpen = document.getElementById('btn-lastfm-open-modal');
+  var btnCloseLfm = document.getElementById('btn-close-lastfm-modal');
+  var btnCancelLfm = document.getElementById('btn-cancel-lastfm-modal');
+  var btnLastFmToggle = document.getElementById('btn-lastfm-toggle');
+  var btnLastFmWebAuth = document.getElementById('btn-lastfm-web-auth');
+  var btnLastFmLoginDirect = document.getElementById('btn-lastfm-login-direct');
+  var btnLastFmDisconnect = document.getElementById('btn-lastfm-disconnect');
 
   function closeLastFmModal() {
     if (lastfmModal) {
@@ -3567,7 +3576,7 @@
     }
   }
 
-  const btnPlayMyWave = document.getElementById('btn-play-my-wave');
+  var btnPlayMyWave = document.getElementById('btn-play-my-wave');
   if (btnPlayMyWave) {
     btnPlayMyWave.addEventListener('click', playMyWave);
   }

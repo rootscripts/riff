@@ -11,7 +11,7 @@ function dismissBootSkeleton() {
 }
 setTimeout(dismissBootSkeleton, 600);
 
-const homeNextToSearch = localStorage.getItem('riff_home_next_to_search') !== '0';
+var homeNextToSearch = localStorage.getItem('riff_home_next_to_search') !== '0';
 document.body.classList.toggle('home-next-to-search', homeNextToSearch);
 
 document.addEventListener('DOMContentLoaded', async () => {

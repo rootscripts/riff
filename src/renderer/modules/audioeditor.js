@@ -27,7 +27,7 @@
     if (el.hqEnhancerCard) el.hqEnhancerCard.classList.toggle('is-expanded', !!state.hqEnabled);
   }
 
-  let soundSettingsSaveTimer = null;
+  var soundSettingsSaveTimer = null;
   function persistSoundSettings() {
     if (!soundPersistenceEnabled) return;
     if (soundSettingsSaveTimer) clearTimeout(soundSettingsSaveTimer);
@@ -321,7 +321,7 @@
     }
   });
 
-  let activeTweenRaf = null;
+  var activeTweenRaf = null;
   function tweenSettings(from, to, ms, apply) {
     if (activeTweenRaf) cancelAnimationFrame(activeTweenRaf);
     const t0 = performance.now();
@@ -564,10 +564,10 @@
     });
   }
 
-  const hqDropdown = document.getElementById('hq-engine-dropdown');
-  const hqTrigger = document.getElementById('hq-engine-trigger');
-  const hqLabel = document.getElementById('hq-engine-label');
-  const hqMenu = document.getElementById('hq-engine-menu');
+  var hqDropdown = document.getElementById('hq-engine-dropdown');
+  var hqTrigger = document.getElementById('hq-engine-trigger');
+  var hqLabel = document.getElementById('hq-engine-label');
+  var hqMenu = document.getElementById('hq-engine-menu');
 
   if (hqTrigger && hqDropdown && hqMenu) {
     hqTrigger.addEventListener('click', (e) => {
@@ -595,7 +595,7 @@
     });
   }
 
-  const slSpeed = document.getElementById('slider-speed') || el.sliderSpeed;
+  var slSpeed = document.getElementById('slider-speed') || el.sliderSpeed;
   if (slSpeed) {
     slSpeed.addEventListener('input', (e) => {
       setUnifiedSpeed(e.target.value);
@@ -615,7 +615,7 @@
     }
   });
 
-  const slPitch = document.getElementById('slider-pitch') || el.sliderPitch;
+  var slPitch = document.getElementById('slider-pitch') || el.sliderPitch;
   if (slPitch) {
     slPitch.addEventListener('input', (e) => {
       setUnifiedPitch(e.target.value);
@@ -631,35 +631,35 @@
     });
   });
 
-  const btnSpeedDec = document.getElementById('btn-speed-dec');
+  var btnSpeedDec = document.getElementById('btn-speed-dec');
   if (btnSpeedDec) {
     btnSpeedDec.addEventListener('click', () => {
       setUnifiedSpeed(getEffectiveSpeed() - 0.05);
     });
   }
 
-  const btnSpeedInc = document.getElementById('btn-speed-inc');
+  var btnSpeedInc = document.getElementById('btn-speed-inc');
   if (btnSpeedInc) {
     btnSpeedInc.addEventListener('click', () => {
       setUnifiedSpeed(getEffectiveSpeed() + 0.05);
     });
   }
 
-  const btnPitchDec = document.getElementById('btn-pitch-dec');
+  var btnPitchDec = document.getElementById('btn-pitch-dec');
   if (btnPitchDec) {
     btnPitchDec.addEventListener('click', () => {
       setUnifiedPitch((Number(state.audioSettings.pitch) || 0) - 0.5);
     });
   }
 
-  const btnPitchInc = document.getElementById('btn-pitch-inc');
+  var btnPitchInc = document.getElementById('btn-pitch-inc');
   if (btnPitchInc) {
     btnPitchInc.addEventListener('click', () => {
       setUnifiedPitch((Number(state.audioSettings.pitch) || 0) + 0.5);
     });
   }
 
-  const btnLinkSpeedPitch = document.getElementById('btn-link-speed-pitch');
+  var btnLinkSpeedPitch = document.getElementById('btn-link-speed-pitch');
   if (btnLinkSpeedPitch) {
     btnLinkSpeedPitch.classList.toggle('active', isSpeedLinkedToPitch());
     btnLinkSpeedPitch.addEventListener('click', () => {
@@ -670,7 +670,7 @@
     });
   }
 
-  const btnAudioKeepAcross = document.getElementById('btn-audio-keep-across');
+  var btnAudioKeepAcross = document.getElementById('btn-audio-keep-across');
   if (btnAudioKeepAcross) {
     btnAudioKeepAcross.classList.toggle('active', Boolean(soundPersistenceEnabled));
     btnAudioKeepAcross.addEventListener('click', () => {
@@ -680,7 +680,7 @@
     });
   }
 
-  const btnQuickReverb = document.getElementById('btn-quick-reverb');
+  var btnQuickReverb = document.getElementById('btn-quick-reverb');
   if (btnQuickReverb) {
     btnQuickReverb.addEventListener('click', () => {
       initAudioContext();
@@ -1034,7 +1034,7 @@
     sync();
   })();
 
-  const btnWavyProgress = document.getElementById('btn-wavy-progress');
+  var btnWavyProgress = document.getElementById('btn-wavy-progress');
 
   function getAudioEditorContainer() {
     return document.getElementById('audio-editor') ||
@@ -1165,20 +1165,20 @@
     }
   }
 
-  const audioModalEl = document.getElementById('audio-editor') || document.getElementById('audio-settings-modal') || document.querySelector('.audio-settings-modal');
+  var audioModalEl = document.getElementById('audio-editor') || document.getElementById('audio-settings-modal') || document.querySelector('.audio-settings-modal');
   if (audioModalEl) {
     new MutationObserver(() => syncAudioEditorObserverState()).observe(audioModalEl, { attributes: true, attributeFilter: ['class', 'style'] });
   }
-  const audioCardEl = document.querySelector('.audio-menu-card');
+  var audioCardEl = document.querySelector('.audio-menu-card');
   if (audioCardEl) {
     new MutationObserver(() => syncAudioEditorObserverState()).observe(audioCardEl, { attributes: true, attributeFilter: ['class', 'style'] });
   }
 
   decorateSwitches();
 
-  const settingWinMediaKeys = document.getElementById('setting-win-media-keys');
-  const btnWinMediaKeys = document.getElementById('btn-win-media-keys');
-  const isWindows = (window.electronAPI && typeof window.electronAPI.isWindows === 'boolean')
+  var settingWinMediaKeys = document.getElementById('setting-win-media-keys');
+  var btnWinMediaKeys = document.getElementById('btn-win-media-keys');
+  var isWindows = (window.electronAPI && typeof window.electronAPI.isWindows === 'boolean')
     ? window.electronAPI.isWindows
     : (navigator.userAgent.includes('Windows') || (navigator.platform && navigator.platform.includes('Win')));
 
@@ -1186,7 +1186,7 @@
     settingWinMediaKeys.style.display = isWindows ? '' : 'none';
   }
 
-  const savedWinMediaKeys = localStorage.getItem('riff_win_global_media_keys') === 'true';
+  var savedWinMediaKeys = localStorage.getItem('riff_win_global_media_keys') === 'true';
   if (btnWinMediaKeys) {
     btnWinMediaKeys.classList.toggle('active', savedWinMediaKeys);
     btnWinMediaKeys.addEventListener('click', () => {
