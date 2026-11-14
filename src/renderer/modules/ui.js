@@ -6500,7 +6500,8 @@ function bindCoverHoldZoom(wrapEl) {
 
 
   function emitPluginEvent(event, data) {
-    pluginListeners.filter((l) => l.event === event).forEach((l) => { try { l.cb(data); } catch (e) { reportPluginError(l.file, e); } });
+    const listeners = Array.isArray(window.pluginListeners) ? window.pluginListeners : (Array.isArray(pluginListeners) ? pluginListeners : []);
+    listeners.filter((l) => l && l.event === event).forEach((l) => { try { l.cb(data); } catch (e) { reportPluginError(l.file, e); } });
   }
   function reportPluginError(file, e) {
     console.error('[plugin ' + file + ']', e);
@@ -10625,7 +10626,7 @@ function bindCoverHoldZoom(wrapEl) {
       loadSyncedLyrics(restoreTrack.title, restoreTrack.artist, state.loadToken);
     }
   }
-  dismissBootSkeleton();
+  if (typeof dismissBootSkeleton === 'function') dismissBootSkeleton();
   renderBlockedItemsSettings();
   initSearchFilterChips();
   initSearchHistory();

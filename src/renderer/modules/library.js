@@ -30,6 +30,9 @@ window.HomeCache = HomeCache;
 
 
   function migrateAddedAt() {
+    if (!state) return;
+    if (!Array.isArray(state.favorites)) state.favorites = [];
+    if (!Array.isArray(state.playlists)) state.playlists = [];
     let favChanged = false;
     if (Array.isArray(state.favorites)) {
       for (const f of state.favorites) {
@@ -58,7 +61,7 @@ window.HomeCache = HomeCache;
 
   migrateAddedAt();
 
-  applyFont(state.riffFont);
+  if (typeof applyFont === 'function' && typeof state !== 'undefined' && state) applyFont(state.riffFont);
 
   var cachedTrackIds = new Set();
   window.cachedTrackIds = cachedTrackIds;
@@ -106,7 +109,7 @@ window.HomeCache = HomeCache;
   }
 })();
 
-  checkToolsStatus(true);
+  if (typeof checkToolsStatus === 'function') checkToolsStatus(true);
 
   if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
     window.electronAPI.discordRpcSetEnabled(state.discordRpcEnabled);
@@ -1156,8 +1159,10 @@ window.HomeCache = HomeCache;
   var TRACK_SORT_KEYS = { favorites: 'riff_favorites_sort', playlist: 'riff_playlist_sort' };
 
   function getTrackSortMode(kind) {
-    const stored = localStorage.getItem(TRACK_SORT_KEYS[kind]);
-    return TRACK_SORT_MODES.includes(stored) ? stored : 'manual';
+    const key = (typeof TRACK_SORT_KEYS !== 'undefined' && TRACK_SORT_KEYS && TRACK_SORT_KEYS[kind]) || (kind ? `riff_${kind}_sort` : null);
+    const stored = key ? localStorage.getItem(key) : null;
+    const modes = (typeof TRACK_SORT_MODES !== 'undefined' && Array.isArray(TRACK_SORT_MODES)) ? TRACK_SORT_MODES : ['manual', 'title', 'artist', 'album', 'duration', 'date'];
+    return modes.includes(stored) ? stored : 'manual';
   }
 
   function setTrackSortMode(kind, mode) {
@@ -1574,11 +1579,11 @@ window.HomeCache = HomeCache;
   }
 
   function refreshNavBadges() {
-    updateFavoritesBadge();
-    updateAlbumsCount();
-    updateLocalBadge();
-    updateHistoryBadge();
-    updateQueueBadge();
+    if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
+    if (typeof updateAlbumsCount === 'function') updateAlbumsCount();
+    if (typeof updateLocalBadge === 'function') updateLocalBadge();
+    if (typeof updateHistoryBadge === 'function') updateHistoryBadge();
+    if (typeof updateQueueBadge === 'function') updateQueueBadge();
   }
 
   function mergeLocalFiles(newTracks) {
@@ -6077,6 +6082,11 @@ window.HomeCache = HomeCache;
     setCacheBarTarget(cacheBars.audio, sizes.audio, 900);
     setCacheBarTarget(cacheBars.web, sizes.web, 900);
   });
+
+  var btnCancelCache = document.getElementById('btn-cancel-cache');
+  var btnConfirmClearCache = document.getElementById('btn-confirm-clear-cache');
+  var cacheModalCard = document.querySelector('.cache-modal-card');
+  var cacheBusy = false;
 
   if (btnCancelCache) {
     btnCancelCache.addEventListener('click', () => {

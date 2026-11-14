@@ -508,6 +508,7 @@
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
   }
 
+  window.updateAlbumsCount = updateAlbumsCount;
   function updateAlbumsCount() {
     setNavCount(document.getElementById('albums-count'), getSavedAlbums().length);
   }
@@ -2651,7 +2652,13 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
 
 
+function renderArtistView(artistName, hintTrack = null) {
+  if (typeof openArtistProfile === 'function') {
+    return openArtistProfile(artistName, hintTrack);
+  }
+}
 window.renderArtistView = renderArtistView;
+window.openArtistProfile = openArtistProfile;
 window.toggleFollowArtist = toggleFollowArtist;
 window.openAlbum = openAlbum;
 window.updateRightPanelCredits = updateRightPanelCredits;

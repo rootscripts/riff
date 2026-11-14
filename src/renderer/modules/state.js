@@ -9,7 +9,23 @@
   var manualLyricsOffset = 0, manualLyricsTargetOffset = 0, wheelRafId = 0, wheelReturnTimer = null;
   var cachedActiveGapEl = null, cachedTvkScrubber = null, cachedLyricsValidLines = null, cachedLyricsRef = null;
 
-  var state = { vibeTracks: [], _autoplayAnchorSeeds: [], _autoplayPool: [], isLoadingLyrics: false, lyricsLoaded: false };
+  var state = {
+    vibeTracks: [],
+    _autoplayAnchorSeeds: [],
+    _autoplayPool: [],
+    isLoadingLyrics: false,
+    lyricsLoaded: false,
+    audioSettings: { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    hqSettings: { engine: 'hqmusic-3', preset: 'studio', vocal: 0, air: 0, bass: 0 },
+    playlists: [],
+    favorites: [],
+    localTracks: [],
+    history: [],
+    queue: [],
+    queueIndex: 0,
+    currentTrack: null,
+    isPlaying: false
+  };
   var myWaveCurrentTracks = [];
   var maybeShowYtAuthSheet = async function() {};
   window.maybeShowYtAuthSheet = maybeShowYtAuthSheet;
@@ -443,6 +459,39 @@
                           btnRefreshVibe: document.getElementById('btn-refresh-vibe')
   };
 
+
+state.audioSettings = state.audioSettings || { ...DEFAULT_AUDIO_SETTINGS };
+state.hqSettings = state.hqSettings || { ...DEFAULT_HQ_SETTINGS };
+state.playlists = Array.isArray(state.playlists) ? state.playlists : [];
+state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
+state.localTracks = Array.isArray(state.localTracks) ? state.localTracks : [];
+state.history = Array.isArray(state.history) ? state.history : [];
+state.customPresets = Array.isArray(normalizedCustomPresets) ? normalizedCustomPresets : [];
+state.vfx = state.vfx || { ...defaultVfx };
+state.queue = Array.isArray(state.queue) ? state.queue : [];
+
+var EQ_BAND_LABELS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+window.EQ_BAND_LABELS = EQ_BAND_LABELS;
+
+var SF_FONT_STACK = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+window.SF_FONT_STACK = SF_FONT_STACK;
+
+var pluginListeners = [];
+window.pluginListeners = pluginListeners;
+
+var activeStreamRecovery = null;
+window.activeStreamRecovery = activeStreamRecovery;
+
+var audioEngine = window.audioEngine || (window.RiffAudioEngine ? new window.RiffAudioEngine() : null);
+window.audioEngine = audioEngine;
+
+
+var selectedFormat = localStorage.getItem('riff_download_format') || 'mp3';
+window.selectedFormat = selectedFormat;
+var downloadBatch = null;
+window.downloadBatch = downloadBatch;
+var selectedQuality = '0';
+window.selectedQuality = selectedQuality;
 
 window.state = state;
 

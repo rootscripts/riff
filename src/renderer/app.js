@@ -18,6 +18,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const runDeferredStartup = () => {
     if (runDeferredStartup._ran) return;
     runDeferredStartup._ran = true;
+    if (typeof init10BandEqUI === 'function') init10BandEqUI();
+    if (typeof syncSettingsSlidersToState === 'function') syncSettingsSlidersToState();
+    if (typeof updateHqRouting === 'function') updateHqRouting();
+    if (typeof renderPresets === 'function') renderPresets();
+    if (typeof initHqSliders === 'function') initHqSliders();
     if (typeof loadPlugins === 'function') loadPlugins();
     if (typeof fetchPersonalVibe === 'function') fetchPersonalVibe();
     if (typeof loadCustomThemes === 'function') loadCustomThemes();
@@ -41,6 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof deduplicateSidebarNavIcons === 'function') deduplicateSidebarNavIcons();
+
   const btnCollapseRightPanel = document.getElementById('btn-collapse-right-panel');
   const rightPanel = document.getElementById('right-panel');
   if (btnCollapseRightPanel && rightPanel) {

@@ -3509,6 +3509,9 @@
     viscosity: 1450
   };
 
+  var SF_FONT_STACK = window.SF_FONT_STACK || '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+  window.SF_FONT_STACK = SF_FONT_STACK;
+
   var TVK_FONTS = {
     'Google Sans': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
     'google-sans': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",

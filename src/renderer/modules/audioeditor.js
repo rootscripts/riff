@@ -1,9 +1,10 @@
 // Riff - modules/audioeditor.js
 'use strict';
 
-  syncSettingsSlidersToState();
-  updateHqRouting();
-  renderPresets();
+  // Initialization deferred to runDeferredStartup
+  window.syncSettingsSlidersToState = syncSettingsSlidersToState;
+  window.updateHqRouting = updateHqRouting;
+  window.renderPresets = renderPresets;
 
   function initAudioContext() {
     audioEngine.init(el.nativeAudio);
@@ -207,7 +208,9 @@
 
 
   function getAllPresets() {
-    return [...defaultPresets, ...state.customPresets];
+    const def = Array.isArray(defaultPresets) ? defaultPresets : [];
+    const cust = (state && Array.isArray(state.customPresets)) ? state.customPresets : [];
+    return [...def, ...cust];
   }
 
   function renderPresets() {
@@ -1174,7 +1177,7 @@
     new MutationObserver(() => syncAudioEditorObserverState()).observe(audioCardEl, { attributes: true, attributeFilter: ['class', 'style'] });
   }
 
-  decorateSwitches();
+  if (typeof decorateSwitches === 'function') decorateSwitches();
 
   var settingWinMediaKeys = document.getElementById('setting-win-media-keys');
   var btnWinMediaKeys = document.getElementById('btn-win-media-keys');

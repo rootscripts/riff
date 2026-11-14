@@ -3,6 +3,10 @@
 
 var streamPrefetchQueue = window.streamPrefetchQueue || [];
 window.streamPrefetchQueue = streamPrefetchQueue;
+var audioEngine = window.audioEngine || (window.RiffAudioEngine ? new window.RiffAudioEngine() : null);
+window.audioEngine = audioEngine;
+var activeStreamRecovery = window.activeStreamRecovery || null;
+window.activeStreamRecovery = activeStreamRecovery;
 var isDraggingScrubber = window.isDraggingScrubber || false;
 var isHoveringScrubber = window.isHoveringScrubber || false;
 var isHoveringTvkScrubber = window.isHoveringTvkScrubber || false;
@@ -1805,7 +1809,7 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
       }
     });
 
-    activeStreamRecovery = null;
+    var activeStreamRecovery = null;
     function recoverCurrentStream(resumePos = 0) {
       if (syncState && syncState.active) return Promise.resolve();
       const token = state.loadToken;
@@ -2105,6 +2109,7 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
       if (typeof applyM3Cover === 'function') applyM3Cover();
     });
 
+    window.getReliableTrackDuration = getReliableTrackDuration;
     function getReliableTrackDuration() {
       const audio = el.nativeAudio;
       if (!state.audioDurationStale && audio && Number.isFinite(audio.duration) && audio.duration > 1) {
@@ -2200,8 +2205,8 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
       sendDiscordRpcUpdate(state.currentTrack, true);
     });
 
-    lastTimeupdateSec = -1;
-    let lastPlaybackStateSaveTime = 0;
+    var lastTimeupdateSec = -1;
+    var lastPlaybackStateSaveTime = 0;
     el.nativeAudio.addEventListener('timeupdate', () => {
       if (state.isLoadingTrack) return;
       lastKnownAudioTime = el.nativeAudio.currentTime || 0;
@@ -2931,7 +2936,12 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
   var langRestartModal = document.getElementById('lang-restart-modal');
 
 
+  var btnDiscordRpc = document.getElementById('btn-discord-rpc');
+  var badgeDiscordRpc = document.getElementById('badge-discord-rpc');
+
   function syncDiscordRpcUI() {
+    btnDiscordRpc = btnDiscordRpc || document.getElementById('btn-discord-rpc');
+    badgeDiscordRpc = badgeDiscordRpc || document.getElementById('badge-discord-rpc');
     if (btnDiscordRpc) {
       btnDiscordRpc.classList.toggle('active', state.discordRpcEnabled);
       

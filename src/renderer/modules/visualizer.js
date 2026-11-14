@@ -1,6 +1,12 @@
 // Riff - modules/visualizer.js
 'use strict';
 
+var audioEngine = window.audioEngine || (window.RiffAudioEngine ? new window.RiffAudioEngine() : null);
+window.audioEngine = audioEngine;
+var getReliableTrackDuration = window.getReliableTrackDuration || function() { return 0; };
+window.getReliableTrackDuration = getReliableTrackDuration;
+
+
 var isDraggingScrubber = window.isDraggingScrubber || false;
 window.isDraggingScrubber = isDraggingScrubber;
 var isHoveringScrubber = window.isHoveringScrubber || false;
@@ -2055,9 +2061,9 @@ window.scrubProgress = scrubProgress;
     });
   }
 
-  updateTvkVisualizerSetting(localStorage.getItem('riff_tvk_visualizer') !== 'false');
-  updateTvkVisualizerLyricsSetting(localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false');
-  updateTvkVisualizerOpacity(parseInt(localStorage.getItem('riff_tvk_visualizer_opacity') || '85', 10));
+  if (typeof updateTvkVisualizerSetting === 'function') updateTvkVisualizerSetting(localStorage.getItem('riff_tvk_visualizer') !== 'false');
+  if (typeof updateTvkVisualizerLyricsSetting === 'function') updateTvkVisualizerLyricsSetting(localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false');
+  if (typeof updateTvkVisualizerOpacity === 'function') updateTvkVisualizerOpacity(parseInt(localStorage.getItem('riff_tvk_visualizer_opacity') || '85', 10));
 
   var isDisableAnimations = localStorage.getItem('riff_disable_animations') === '1' || localStorage.getItem('riff_perf_mode') === '1';
 

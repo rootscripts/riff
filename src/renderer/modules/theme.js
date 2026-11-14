@@ -13,6 +13,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function hexToRgb(hex) {
+    if (typeof hex !== 'string') hex = '#5247d1';
     hex = hex.replace('#', '');
     if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
     const num = parseInt(hex, 16);
@@ -1053,6 +1054,75 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
 
+  function applyBannerFit(fit) {
+    const root = document.documentElement;
+    const val = fit || 'zoom';
+    if (val === 'fit') {
+      root.style.setProperty('--banner-fit', 'contain');
+      root.style.setProperty('--banner-object-fit', 'contain');
+      root.style.setProperty('--banner-scale', 'none');
+    } else if (val === 'stretch') {
+      root.style.setProperty('--banner-fit', '100% 100%');
+      root.style.setProperty('--banner-object-fit', 'fill');
+      root.style.setProperty('--banner-scale', 'none');
+    } else {
+      root.style.setProperty('--banner-fit', 'cover');
+      root.style.setProperty('--banner-object-fit', 'cover');
+      root.style.setProperty('--banner-scale', 'scale(1.06)');
+    }
+  }
+  window.applyBannerFit = applyBannerFit;
+
+  var SF_FONT_STACK = window.SF_FONT_STACK || '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+  window.SF_FONT_STACK = SF_FONT_STACK;
+
+  function ensureInterFontLoaded() {
+    if (!document.getElementById('riff-font-inter')) {
+      const link = document.createElement('link');
+      link.id = 'riff-font-inter';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+      document.head.appendChild(link);
+    }
+  }
+
+  function ensureSfFontLoaded() {
+    if (!document.getElementById('riff-font-sf-pro')) {
+      const link = document.createElement('link');
+      link.id = 'riff-font-sf-pro';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.cdnfonts.com/css/sf-pro-display';
+      document.head.appendChild(link);
+    }
+  }
+
+  function applyFont(font) {
+    const f = (typeof font === 'string' && font) ? font : (localStorage.getItem('riff_font') || 'google');
+    if (typeof state !== 'undefined' && state) {
+      state.riffFont = f;
+    }
+    if (f === 'inter') {
+      ensureInterFontLoaded();
+      document.documentElement.style.setProperty('--font-family', "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
+    } else if (f === 'sf') {
+      ensureSfFontLoaded();
+      document.documentElement.style.setProperty('--font-family', SF_FONT_STACK);
+    } else if (f === 'system') {
+      document.documentElement.style.setProperty('--font-family', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+    } else {
+      document.documentElement.style.removeProperty('--font-family');
+    }
+    const fontOptGoogle = document.getElementById('font-opt-google');
+    const fontOptSf = document.getElementById('font-opt-sf');
+    const fontOptSystem = document.getElementById('font-opt-system');
+    const fontOptInter = document.getElementById('font-opt-inter');
+    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
+    if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
+    if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
+    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter');
+  }
+  window.applyFont = applyFont;
+
   var savedBannerBlur = parseInt(localStorage.getItem('riff_banner_blur') || '3', 10);
   var savedBannerOpacity = parseInt(localStorage.getItem('riff_banner_opacity') || '100', 10);
   var savedBannerFade = parseInt(localStorage.getItem('riff_banner_fade') || '100', 10);
@@ -1105,7 +1175,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
 
   function applyVisualEffects() {
-    const v = state.vfx;
+    const v = (state && state.vfx) || (typeof defaultVfx !== 'undefined' ? defaultVfx : { ambientGlow: true, bassPulse: false, vinylSpin: false, lyricsSpotlight: true });
+    if (!v) return;
 
     if (el.coverContainer) {
       el.coverContainer.classList.toggle('vinyl-mode', !!v.vinylSpin);
@@ -1116,7 +1187,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function syncVisualSettingsUI() {
-    const v = state.vfx;
+    const v = (state && state.vfx) || (typeof defaultVfx !== 'undefined' ? defaultVfx : { ambientGlow: true, bassPulse: false, vinylSpin: false, lyricsSpotlight: true });
+    if (!v) return;
     const vfxList = [
       { id: 'vfx-pulse', key: 'bassPulse' },
       { id: 'vfx-vinyl', key: 'vinylSpin' },
@@ -1360,6 +1432,14 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.removeItem('riff_ui_alpha_auto'); localStorage.removeItem('riff_ui_alpha_prev');
     }
   }
+
+  var btnChooseCustomBg = document.getElementById('btn-choose-custom-bg');
+  var btnChooseCustomBg = document.getElementById('btn-choose-custom-bg');
+  var btnRemoveCustomBg = document.getElementById('btn-remove-custom-bg');
+  var sliderBgOpacity = document.getElementById('slider-bg-opacity');
+  var valBgOpacity = document.getElementById('val-bg-opacity');
+  var sliderBgBlur = document.getElementById('slider-bg-blur');
+  var valBgBlur = document.getElementById('val-bg-blur');
 
   if (btnChooseCustomBg) {
     btnChooseCustomBg.addEventListener('click', async () => {
@@ -1931,6 +2011,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.setItem('riff_smooth_presets', String(v));
     });
   }
+  var sidebarEl = document.getElementById('sidebar') || (el && el.sidebar);
   if (sidebarEl) {
     sidebarEl.classList.add('no-nav-anim');
     requestAnimationFrame(() => {
@@ -2007,6 +2088,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
   }
 
+  var btnWavyProgress = document.getElementById('btn-wavy-progress');
+  var btnProgressKnob = document.getElementById('btn-progress-knob');
+  var btnProgressBg = document.getElementById('btn-progress-bg');
+
   if (btnWavyProgress) {
     btnWavyProgress.addEventListener('click', () => {
       const isWavy = localStorage.getItem('riff_wavy_progress') !== 'false';
@@ -2039,9 +2124,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
   }
 
-  updateWavyProgressUI();
-  updateProgressKnobUI();
-  updateProgressBgUI();
+  if (typeof updateWavyProgressUI === 'function') updateWavyProgressUI();
+  if (typeof updateProgressKnobUI === 'function') updateProgressKnobUI();
+  if (typeof updateProgressBgUI === 'function') updateProgressBgUI();
 
   var btnTrayOnClose = document.getElementById('btn-tray-on-close');
   var storedTrayOnClose = localStorage.getItem('riff_tray_on_close');

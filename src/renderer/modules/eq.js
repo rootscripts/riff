@@ -1,7 +1,13 @@
 // Riff - modules/eq.js
 'use strict';
 
+var EQ_BAND_LABELS = window.EQ_BAND_LABELS || ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+window.EQ_BAND_LABELS = EQ_BAND_LABELS;
+
+
   function init10BandEqUI() {
+    if (!el || !el.eqBands) return;
+    if (!state || !state.audioSettings) return;
     if (!el.eqBands) return;
 
     el.eqBands.innerHTML = '';
@@ -334,7 +340,7 @@
     }
   }
 
-  init10BandEqUI();
+  // init10BandEqUI called via runDeferredStartup
 
   var sleepTimerInterval = null;
 
