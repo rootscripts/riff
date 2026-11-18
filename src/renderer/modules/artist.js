@@ -1812,15 +1812,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const updateAccentFromBanner = (bannerUrl) => {
       if (!bannerUrl) return;
-      if (typeof getCoverBaseColor === 'function') {
-        getCoverBaseColor(bannerUrl).then(info => {
-          const isLight = info && info.lum > 0.6;
-          if (hero) {
-            hero.style.setProperty('--artist-fg', isLight ? '#121214' : '#ffffff');
-            hero.style.setProperty('--artist-fg-bg', isLight ? '#ffffff' : '#000000');
-          }
-        }).catch(() => {});
-      }
       if (typeof getCoverDominantColors === 'function') {
         getCoverDominantColors(bannerUrl).then(([domColor]) => {
           if (state.currentView === 'artist' && hero) {

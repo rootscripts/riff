@@ -1032,9 +1032,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
               <div class="artist-title-wrap" style="display:flex; align-items:center; gap:12px;">
                 <h1 class="artist-title" id="artist-profile-name">Artist</h1>
-                <div class="artist-m3-cookie-badge hidden" id="artist-verified-badge" title="Verified artist">
-                  <span class="m3-cookie-shape"></span>
-                  <svg class="m3-cookie-check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <div class="artist-verified-badge hidden" id="artist-verified-badge" title="Verified artist">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="11" fill="#1d9bf0"/>
+                    <path d="M7 12.5l3.5 3.5L17.5 9" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
                 </div>
               </div>
               <div class="artist-fans-line" id="artist-fans-line"></div>

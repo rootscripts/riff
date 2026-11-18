@@ -1988,8 +1988,7 @@ body.perf .artist-link-part { transition: none !important; }
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, transparent 35%),
-              linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.22) 45%, transparent 100%) !important;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%) !important;
   opacity: 1 !important;
   pointer-events: none !important;
   z-index: 1 !important;
@@ -2150,10 +2149,11 @@ body.perf .btn-back-artist {
   letter-spacing: -0.03em !important;
   color: #ffffff !important;
 }
+.artist-verified-badge,
 .artist-m3-cookie-badge {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2161,48 +2161,38 @@ body.perf .btn-back-artist {
   vertical-align: middle;
   background: transparent !important;
   box-shadow: none !important;
+  filter: none !important;
   border: none !important;
   margin-left: 4px;
 }
+.artist-verified-badge.hidden,
 .artist-m3-cookie-badge.hidden { display: none !important; }
-.artist-m3-cookie-badge .m3-cookie-shape {
-  position: absolute;
-  inset: 0;
-  background: var(--md-sys-color-primary) !important;
-  clip-path: url(#m3-cookie-8);
-  animation: cookieBadgeRotate 14s linear infinite;
+.artist-verified-badge svg,
+.artist-m3-cookie-badge svg {
+  display: block;
+  width: 24px;
+  height: 24px;
   box-shadow: none !important;
-}
-.artist-m3-cookie-badge .m3-cookie-check-icon {
-  position: relative;
-  z-index: 2;
-  color: var(--md-sys-color-on-primary) !important;
-}
-@keyframes cookieBadgeRotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-body.perf .artist-m3-cookie-badge .m3-cookie-shape {
-  animation: none !important;
+  filter: none !important;
 }
 .artist-fans-line {
   margin-top: 6px;
   font-size: 14px;
-  color: var(--artist-fg, #ffffff) !important;
+  color: #ffffff !important;
   text-shadow: none !important;
 }
 .artist-title,
 #artist-profile-name,
 .artist-fans-line {
   text-shadow: none !important;
-  color: var(--artist-fg, #ffffff) !important;
+  color: #ffffff !important;
 }
 #view-artist :is(.btn-back-artist, .artist-follow-btn, .artist-block-btn, .artist-bio-btn) {
-  color: var(--artist-fg, #ffffff) !important;
-  background: color-mix(in srgb, var(--artist-fg-bg, #000000) 28%, transparent) !important;
+  color: #ffffff !important;
+  background: color-mix(in srgb, #000000 28%, transparent) !important;
 }
 .btn-back-artist svg {
-  stroke: var(--artist-fg, #ffffff) !important;
+  stroke: #ffffff !important;
 }
 .artist-hero-wrap {
   position: relative;
