@@ -2372,11 +2372,13 @@ window.updateLyricsBadge = updateLyricsBadge;
       const activeLine = activeIndex >= 0 ? document.getElementById(`lyric-line-${activeIndex}`) : null;
 
       let skipAutoScroll = false;
+      const isStartOfSong = activeIndex >= 0 && activeIndex < 5;
+
       if (isTvk && activeLine && container && !shouldSnap && !state.forceLyricsScroll) {
         if (activeIndex <= 0) {
           state.tvkLyricsAutoScrolled = false;
         }
-        if (!state.tvkLyricsAutoScrolled) {
+        if (isStartOfSong && !state.tvkLyricsAutoScrolled) {
           const containerRect = container.getBoundingClientRect();
           const activeLineRect = activeLine.getBoundingClientRect();
           const bottomMargin = 100; // ~80–120px comfortable bottom margin
@@ -2389,6 +2391,8 @@ window.updateLyricsBadge = updateLyricsBadge;
           } else {
             state.tvkLyricsAutoScrolled = true;
           }
+        } else {
+          state.tvkLyricsAutoScrolled = true;
         }
       } else if (activeIndex <= 0) {
         state.tvkLyricsAutoScrolled = false;
@@ -2400,15 +2404,9 @@ window.updateLyricsBadge = updateLyricsBadge;
         } else if (shouldSnap) {
           layoutLyricsCascade(activeIndex, true);
         }
-        if (isTvk && activeLine && !shouldSnap) {
-          if (typeof activeLine.scrollIntoView === 'function') {
-            try {
-              activeLine.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            } catch (_) {}
-          } else if (typeof container.scrollTo === 'function') {
-            const targetY = activeLine.offsetTop - (container.clientHeight / 2) + (activeLine.clientHeight / 2);
-            container.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
-          }
+        if (isTvk && activeLine && !shouldSnap && typeof container.scrollTo === 'function') {
+          const targetY = activeLine.offsetTop - (container.clientHeight / 2) + (activeLine.clientHeight / 2);
+          container.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
         }
       }
 
