@@ -77,13 +77,12 @@ window.scrubProgress = scrubProgress;
     }
     const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
     if (tvkCanvas) {
-      const isNoLyrics = el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics');
-      const isSwift = isNoLyrics || (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
+      const isNoLyrics = el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode'));
+      const isSwift = !isNoLyrics && (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
       let cssW, cssH;
       if (isNoLyrics) {
-        const sideW = Math.min(620, Math.max(340, Math.round(window.innerWidth * 0.42)));
-        cssW = sideW;
-        cssH = sideW;
+        cssW = 0;
+        cssH = 0;
       } else {
         cssW = isSwift
           ? Math.min(1200, Math.max(640, Math.round(window.innerWidth * 0.85)))
@@ -102,6 +101,9 @@ window.scrubProgress = scrubProgress;
       if (ctx) {
         ctx.resetTransform();
         ctx.scale(dpr, dpr);
+        if (isNoLyrics) {
+          ctx.clearRect(0, 0, tvkCanvas.width, tvkCanvas.height);
+        }
       }
     }
     const barBgCanvas = document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer');
@@ -376,13 +378,12 @@ window.scrubProgress = scrubProgress;
     swiftRot = (swiftRot + dtRot * 0.14) % (Math.PI * 2);
 
     const isTvk = Boolean(state && state.isTvKaraokeOpen);
-    const isTvkNoLyrics = isTvk && Boolean(el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics'));
-    const isFullCircle = isTvkNoLyrics || (isTvk && Math.abs(w - h) < 140);
+    const isFullCircle = false;
     const cx = w / 2;
     const maxR = Math.min(w, h) / 2;
-    const barMax = isFullCircle ? (maxR * 0.28) : (h * 0.40);
-    const R = isFullCircle ? Math.max(36, maxR - barMax - 18) : (isTvk ? Math.min(w * 0.32, h * 0.60) : Math.min(w * 0.44, Math.max(260, h * 3.6)));
-    const cy = isFullCircle ? (h / 2) : (isTvk ? (h + 10) : (h + R * 0.84 - (h * 0.44)));
+    const barMax = h * 0.40;
+    const R = isTvk ? Math.min(w * 0.32, h * 0.60) : Math.min(w * 0.44, Math.max(260, h * 3.6));
+    const cy = isTvk ? (h + 10) : (h + R * 0.84 - (h * 0.44));
     const cookieR = (theta) => R * (0.84 + 0.08 * Math.cos(8 * (theta - swiftRot)));
 
     ctx.save();
@@ -399,7 +400,7 @@ window.scrubProgress = scrubProgress;
     ctx.closePath();
     ctx.clip();
 
-    if (m3c && m3c.imgReady && m3c.img) {
+    if (!isTvk && m3c && m3c.imgReady && m3c.img) {
       try {
         ctx.drawImage(m3c.img, cx - R, cy - R, R * 2, R * 2);
       } catch (_) {
@@ -541,7 +542,8 @@ window.scrubProgress = scrubProgress;
       lastFrameTime = timestamp;
 
       const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;
-      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden;
+      const isTvkNoLyrics = Boolean(el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode')));
+      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden && !isTvkNoLyrics;
       const isBehindVizVisible = (cachedBarVizBehind || document.body.classList.contains('viz-swift')) && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
       const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
       const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
@@ -624,8 +626,7 @@ window.scrubProgress = scrubProgress;
               tvkCtx.clearRect(0, 0, w, h);
 
               const vizStyle = getVizStyle();
-              const isTvkNoLyrics = Boolean(el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics'));
-              if (isTvkNoLyrics || vizStyle === 'swift') {
+              if (vizStyle === 'swift') {
                 drawSwiftVisualizer(tvkCtx, w, h, (state.isPlaying ? freqData : null), tvkVisColor);
               } else if (state.isPlaying && freqData) {
                 const data = freqData;

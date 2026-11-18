@@ -7943,10 +7943,11 @@ body.viz-swift .tvk-visualizer {
   height: clamp(240px, 40vh, 420px) !important;
   z-index: 3 !important;
 }
-.tv-karaoke.tv-nolyrics:not(.no-tvk-visualizer) .tvk-visualizer {
-  display: flex;
+.tv-karaoke.tv-nolyrics .tvk-visualizer,
+.tv-karaoke.tv-cover-mode .tvk-visualizer {
+  display: none !important;
 }
-.tv-karaoke:not(.tv-nolyrics).tvk-show-lyrics-visualizer .tvk-visualizer {
+.tv-karaoke:not(.tv-nolyrics):not(.tv-cover-mode).tvk-show-lyrics-visualizer .tvk-visualizer {
   display: flex;
 }
 #tvk-visualizer-canvas {
@@ -16973,26 +16974,12 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .tv-karaoke.tv-nolyrics:not(.hidden) .tvk-progress-row {
         width: clamp(280px, 38vh, 440px) !important;
       }
-      .tv-karaoke.tv-nolyrics:not(.hidden) .tvk-visualizer {
-        display: flex !important;
-        position: absolute !important;
-        left: auto !important;
-        right: clamp(40px, 8vw, 140px) !important;
-        top: 50% !important;
-        bottom: auto !important;
-        transform: translateY(-50%) !important;
-        width: clamp(340px, 42vw, 640px) !important;
-        height: clamp(340px, 42vw, 640px) !important;
-        align-items: center !important;
-        justify-content: center !important;
-        opacity: var(--tvk-vis-opacity, 0.9) !important;
-        pointer-events: none !important;
-        z-index: 4 !important;
+      .tv-karaoke.tv-nolyrics:not(.hidden) .tvk-visualizer,
+      .tv-karaoke.tv-cover-mode:not(.hidden) .tvk-visualizer {
+        display: none !important;
       }
       .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-visualizer-canvas {
-        width: 100% !important;
-        height: 100% !important;
-        display: block !important;
+        display: none !important;
       }
 
       
@@ -19192,23 +19179,21 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         width: 100% !important;
       }
 
+      .tv-karaoke .tv-karaoke-lyrics-status,
       .tv-karaoke-lyrics-status {
+        font-size: clamp(13px, 1.4vw, 16px) !important;
+        font-weight: 500 !important;
+        opacity: 0.65 !important;
+        color: var(--tvk-fg, #ffffff) !important;
+        margin-top: 4px !important;
+        letter-spacing: -0.01em !important;
         text-align: left !important;
         width: 100% !important;
-      }
-      .tv-karaoke .tvk-controls {
-        justify-content: center !important;
-        width: 100% !important;
-      }
-
-      
-      .tv-karaoke-lyrics-status {
-        font-size: clamp(14px, 1.8vw, 22px);
-        font-weight: 500;
-        opacity: 0.72;
-        color: var(--tvk-fg, #ffffff);
-        margin-top: 6px;
-        letter-spacing: -0.01em;
+        max-width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        box-sizing: border-box !important;
       }
       .tv-karaoke-lyrics-status:empty {
         display: none !important;
