@@ -2252,7 +2252,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state.forceLyricsScroll = true;
       state.forceSnapLyrics = true;
       state.lastActiveLyricIdx = -1;
-      state.tvkLyricsAutoScrolled = false;
+      state.tvkLyricsAutoScrolled = (el.nativeAudio.currentTime || 0) < 5 ? false : true;
       if (state.isRightPanelOpen || state.isTvKaraokeOpen) {
         updateSyncedLyricsHighlight(el.nativeAudio.currentTime || 0);
       }

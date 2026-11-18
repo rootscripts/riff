@@ -2782,7 +2782,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const extraMargin = baseGap * 1.0;
 
     let anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
-    if (isTvk && !state.tvkLyricsAutoScrolled) {
+    if (isTvk && a < 5 && !state.tvkLyricsAutoScrolled) {
       const topAnchor = Math.max(40, Math.round(containerH * 0.08));
       let offsetToA = 0;
       for (let i = 0; i < a; i++) {
@@ -2929,6 +2929,8 @@ window.updateLyricsBadge = updateLyricsBadge;
         } else {
           state.tvkLyricsAutoScrolled = true;
         }
+      } else if (activeIndex >= 5) {
+        state.tvkLyricsAutoScrolled = true;
       } else if (activeIndex <= 0) {
         state.tvkLyricsAutoScrolled = false;
       }
@@ -2938,10 +2940,6 @@ window.updateLyricsBadge = updateLyricsBadge;
           layoutLyricsCascade(activeIndex, shouldSnap);
         } else if (shouldSnap) {
           layoutLyricsCascade(activeIndex, true);
-        }
-        if (isTvk && activeLine && !shouldSnap && typeof container.scrollTo === 'function') {
-          const targetY = activeLine.offsetTop - (container.clientHeight / 2) + (activeLine.clientHeight / 2);
-          container.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
         }
       }
 

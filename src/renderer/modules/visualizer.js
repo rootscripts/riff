@@ -1152,7 +1152,7 @@ window.scrubProgress = scrubProgress;
           }
         } else {
           const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
-          if (tvkScrubber && (!el.tvKaraoke || !el.tvKaraoke.classList.contains('tv-idle') || isDraggingScrubber || isHoveringTvkScrubber)) {
+          if (tvkScrubber) {
             const tCtx = tvkScrubber.getContext('2d');
             const tvkRow = document.getElementById('tvk-progress-row');
             const actualTvkW = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
