@@ -1,4 +1,4 @@
-// Riff - modules/artist.js
+
 'use strict';
 
   async function updateRightPanelCredits(track) {

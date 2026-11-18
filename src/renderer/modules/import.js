@@ -1,4 +1,4 @@
-// Riff - modules/import.js
+
 'use strict';
 
   function createWavyProgress(container) {
@@ -2486,7 +2486,7 @@
       if (typeof showToast === 'function') showToast('No playlists to export', 'error');
       return;
     }
-    let appVer = '0.7.5';
+    let appVer = '0.7.6';
     try {
       if (window.electronAPI && window.electronAPI.getAppVersion) {
         const v = await window.electronAPI.getAppVersion();

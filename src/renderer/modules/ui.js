@@ -1903,6 +1903,17 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
       },
       {
+        id: 'play-next',
+        label: 'Play next',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>',
+        action: () => {
+          if (typeof playTrackNext === 'function') playTrackNext(track);
+          else if (typeof window.playTrackNext === 'function') window.playTrackNext(track);
+          else if (typeof addTrackToQueueNext === 'function') addTrackToQueueNext(track);
+          else if (typeof window.addTrackToQueueNext === 'function') window.addTrackToQueueNext(track);
+        }
+      },
+      {
         id: 'queue',
         label: 'Add to queue',
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="16" y2="18"/><polygon points="3 6 3 10 6 8 3 6"/><line x1="19" y1="15" x2="19" y2="21"/><line x1="16" y1="18" x2="22" y2="18"/></svg>',

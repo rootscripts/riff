@@ -1,4 +1,4 @@
-// Riff - modules/theme.js
+
 'use strict';
 
 var customThemes = window.customThemes || [];

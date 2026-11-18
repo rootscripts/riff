@@ -1,4 +1,4 @@
-// Riff - modules/state.js
+
 'use strict';
 
 (function initRiffDiskStorageDaemon() {
@@ -624,9 +624,9 @@ window.selectedQuality = selectedQuality;
 
 window.state = state;
 
-// ============================================================================
-// Global flags & hoisted cross-module state variables (eliminates TDZ)
-// ============================================================================
+
+
+
 var isDraggingScrubber = false;
 window.isDraggingScrubber = isDraggingScrubber;
 

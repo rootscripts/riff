@@ -1,7 +1,7 @@
-// Riff - modules/audioeditor.js
+
 'use strict';
 
-  // Initialization deferred to runDeferredStartup
+  
   window.syncSettingsSlidersToState = syncSettingsSlidersToState;
   window.updateHqRouting = updateHqRouting;
   window.renderPresets = renderPresets;

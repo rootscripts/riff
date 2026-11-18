@@ -1,4 +1,4 @@
-// Riff - modules/visualizer.js
+
 'use strict';
 
 var audioEngine = window.audioEngine || (window.RiffAudioEngine ? new window.RiffAudioEngine() : null);
@@ -1140,7 +1140,7 @@ window.scrubProgress = scrubProgress;
             }
           }
 
-          // Apple Music style: completely flat progress bar without knob
+          
           const isKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
           const showKnob = isKnobExplicit && (isDraggingScrubber || isHoveringScrubber);
           if (showKnob) {
@@ -1283,7 +1283,7 @@ window.scrubProgress = scrubProgress;
               }
             }
 
-            // Apple Music style: completely flat progress bar without knob
+            
             const isTvkKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
             const showTvkKnob = isTvkKnobExplicit && (isDraggingScrubber || isHoveringTvkScrubber);
             if (showTvkKnob) {

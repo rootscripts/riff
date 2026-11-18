@@ -1,4 +1,4 @@
-// Riff - modules/library.js
+
 'use strict';
 
 var backfillAddedAt = window.backfillAddedAt || function(tracks) { return tracks; };

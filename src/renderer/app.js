@@ -1,4 +1,4 @@
-// Riff - app.js (Entry Point)
+
 'use strict';
 
 window.__getDpr = () => window.devicePixelRatio || 1;

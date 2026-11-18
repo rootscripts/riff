@@ -773,6 +773,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       track.isUnavailable = false;
       delete track._unavailNotice;
       delete track._errorRetryStage;
+      delete track._playNextPriority;
       if (typeof removeFailedTrack === 'function') {
         removeFailedTrack(track);
       }
@@ -1874,6 +1875,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
 
       if (state.isShuffle) {
+        if (state.queueIndex + 1 < state.queue.length && state.queue[state.queueIndex + 1]?._playNextPriority) {
+          delete state.queue[state.queueIndex + 1]._playNextPriority;
+          const nextIdx = state.queueIndex + 1;
+          state.queueIndex = nextIdx;
+          if (typeof recordPlayedIndex === 'function') recordPlayedIndex(nextIdx);
+          playTrack(state.queue[nextIdx], state.queue, nextIdx, state.currentTrackContext);
+          return;
+        }
         const provider = shuffleProvider;
         let nextIdx = -1;
         if (provider) {
@@ -2448,6 +2457,69 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     showToast(typeof t === 'function' ? t('Added to queue') : 'Added to queue', 'success');
   }
   window.addTrackToQueue = addTrackToQueue;
+
+  function playTrackNext(track) {
+    if (!track) return;
+    const cloned = Object.assign({}, track);
+    cloned._playNextPriority = true;
+    if (!state.currentTrack || !Array.isArray(state.queue) || state.queue.length === 0) {
+      state.queue = [cloned];
+      state.queueIndex = 0;
+      if (el.queueCount) el.queueCount.textContent = '1';
+      playTrack(cloned, 0);
+      showToast(typeof t === 'function' ? t('Playing next') : 'Playing next', 'success');
+      return;
+    }
+
+    let curIdx = state.queueIndex;
+    if ((typeof curIdx !== 'number' || curIdx < 0 || curIdx >= state.queue.length) && state.currentTrack) {
+      curIdx = state.queue.findIndex(t => isSameTrack(t, state.currentTrack));
+    }
+    const insertIndex = (typeof curIdx === 'number' && curIdx >= 0 && curIdx < state.queue.length)
+      ? curIdx + 1
+      : 0;
+
+    state.queue.splice(insertIndex, 0, cloned);
+
+    if (Array.isArray(state.queueHistory)) {
+      state.queueHistory = state.queueHistory.map(idx => (idx >= insertIndex ? idx + 1 : idx));
+    }
+    if (state._shufflePlayedIndices && state._shufflePlayedIndices instanceof Set) {
+      const updated = new Set();
+      for (const idx of state._shufflePlayedIndices) {
+        updated.add(idx >= insertIndex ? idx + 1 : idx);
+      }
+      state._shufflePlayedIndices = updated;
+    }
+    if (typeof state.queueIndex === 'number' && state.queueIndex >= insertIndex) {
+      state.queueIndex++;
+    }
+
+    if (el.queueCount) el.queueCount.textContent = String(state.queue.length);
+    updateQueueBadge();
+
+    if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
+      renderQueueView();
+      if (el.queueTracksList) {
+        const row = el.queueTracksList.querySelector(`.track-row[data-track-index="${insertIndex}"]`);
+        if (row) {
+          row.classList.add('track-row-adding');
+          setTimeout(() => row.classList.remove('track-row-adding'), 280);
+        }
+      }
+    }
+    if (typeof window.refreshQueuePanel === 'function') {
+      window.refreshQueuePanel();
+    }
+    if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
+      renderSidebarLibraryFeed(false);
+    }
+
+    showToast(typeof t === 'function' ? t('Playing next') : 'Playing next', 'success');
+  }
+  window.playTrackNext = playTrackNext;
+  window.addTrackToQueueNext = playTrackNext;
+
 
 
   async function resetTrackAudioSource(track) {
@@ -3916,6 +3988,8 @@ window.togglePlayPause = togglePlayPause;
 window.playNext = playNext;
 window.playPrev = playPrev;
 window.addTrackToQueue = addTrackToQueue;
+window.playTrackNext = playTrackNext;
+window.addTrackToQueueNext = playTrackNext;
 window.renderQueue = renderQueue;
 window.getSmoothAudioTime = getSmoothAudioTime;
 

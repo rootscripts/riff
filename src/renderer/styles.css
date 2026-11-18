@@ -16787,9 +16787,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 
 
 
-/* ==========================================================================
-   RIFF PACK2 STYLES (Extracted from injectPack2Styles)
-   ========================================================================== */
+
 
       .top-moment-pin {
         position: absolute;
@@ -16980,7 +16978,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: block !important;
       }
 
-      /* TVK Idle states: text and controls do NOT hide */
+      
       .tv-karaoke.tv-idle .tv-karaoke-meta,
       .tv-karaoke.tv-idle .tv-karaoke-title,
       .tv-karaoke.tv-idle .tv-karaoke-artist,
@@ -17001,7 +16999,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transition: opacity 0.35s ease !important;
       }
 
-      /* Classic Layout: Spotify-like symmetric skeleton */
+      
       body.classic-sidebar:not(.mini) {
         --playbar-space: 92px !important;
       }
@@ -17169,7 +17167,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         pointer-events: auto !important;
       }
 
-      /* Search Top Result Card, Play Button & Padding */
+      
       .search-top-result-card {
         padding: 24px !important;
         border-radius: 12px !important;
@@ -17193,13 +17191,13 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         box-shadow: none !important;
       }
 
-      /* Playbar icons: only Heart and 3-dots */
+      
       #btn-edit-current-track,
       #btn-playbar-share {
         display: none !important;
       }
 
-      /* Capcut Trim & Download tabs overflow in RU */
+      
       .dl-mode-tabs {
         display: flex !important;
         flex-wrap: wrap !important;
@@ -17228,7 +17226,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         flex-shrink: 0 !important;
       }
 
-      /* Instrumental break note fill continuous animation & glow */
+      
       .lyric-gap-note-fill {
         transition: height 0.08s linear !important;
       }
@@ -17236,7 +17234,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 20px rgba(255, 255, 255, 0.55)) !important;
       }
 
-      /* Track row size variable */
+      
       .track-row {
         min-height: var(--riff-track-row-height, 64px) !important;
         height: var(--riff-track-row-height, 64px) !important;
@@ -17246,7 +17244,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: var(--riff-track-cover-size, 46px) !important;
       }
 
-      /* Playlist sync button & floating tip */
+      
       .playlist-sync-wrap {
         position: relative !important;
         display: inline-flex !important;
@@ -17328,7 +17326,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       .playlist-sync-badge { display: none !important; }
 
-      /* Imported playlist source platform icon & relative time tooltip */
+      
       .playlist-detail-header {
         overflow: visible !important;
       }
@@ -17395,7 +17393,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transform: translateX(-50%) translateY(0) !important;
       }
 
-      /* Sidebar presets: remove border / outline / box-shadow */
+      
       body.classic-sidebar:not(.mini) .rail-drawer,
       body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer,
       body.classic-sidebar:not(.mini) .rail-drawer::before,
@@ -17465,7 +17463,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         font-weight: 600 !important;
       }
 
-      /* Fullscreen (TV Karaoke) progress bar & top moment pin centering */
+      
       .tvk-progress-row {
         position: relative !important;
         box-sizing: border-box !important;
@@ -17492,7 +17490,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transition: opacity 180ms ease, transform 140ms ease !important;
       }
 
-      /* Audio Editor: rounded bottom, remove concave ears ("вогнутые ушки") */
+      
       .audio-menu-card,
       .audio-menu-card.connected-editor {
         border-radius: 24px !important;
@@ -17505,7 +17503,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 0 !important;
       }
 
-      /* Compact sidebar: expand library button */
+      
       #btn-rail-expand-lib {
         width: 44px !important;
         height: 44px !important;
@@ -17533,7 +17531,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-on-surface) !important;
       }
 
-      /* Lyrics sync UI: slot counter and bottom tip banner */
+      
       #sync-mode-overlay .sync-mode-card {
         display: flex !important;
         flex-direction: column !important;
@@ -17579,7 +17577,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         text-align: center !important;
       }
 
-      /* Compact sidebar library feed */
+      
       body:not(.sidebar-expanded) #sidebar .sidebar-library-wrap,
       body:not(.sidebar-expanded) .sidebar-library-wrap {
         display: flex !important;
@@ -17654,7 +17652,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         fill: #ffffff !important;
       }
 
-      /* Audio Editor redesign: compact width, smooth scale & fade strictly centered */
+      
       .audio-menu-card,
       .audio-menu-card.connected-editor {
         width: min(390px, calc(100vw - 32px)) !important;
@@ -17768,7 +17766,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: rgba(255, 255, 255, 0.08) !important;
       }
 
-      /* Clean standard thin sliders for Audio Editor, smoothly expanding on hover/active */
+      
       .audio-menu-card .sl,
       .audio-menu-card .ruler-slider-card .sl,
       .audio-menu-card .setting-item .sl,
@@ -17915,7 +17913,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-on-surface-variant, #49454f) !important;
       }
 
-      /* Playbar controls: Apple Music style, clean padding, remove dots */
+      
       .playback-controls {
         gap: 8px !important;
       }
@@ -17944,7 +17942,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 0 !important;
       }
 
-      /* Font cleanup: remove VAGRoundedLTCYR-Black art font everywhere */
+      
       #favorites-hero-title,
       #local-hero-title,
       .playlist-recs-title,
@@ -17958,7 +17956,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         font-family: var(--font-family) !important;
       }
 
-      /* Horizontal scroll shadow & mask removal */
+      
       .fade-left,
       .fade-right,
       .fade-left.fade-right,
@@ -17977,7 +17975,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         box-shadow: none !important;
       }
 
-      /* Toast redesign: smooth top-down slide, 12px button radius, no concave ears */
+      
       #toast-container {
         top: 16px !important;
       }
@@ -18017,7 +18015,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 22px !important;
       }
 
-      /* Spotify track row visualizer pause morph */
+      
       .sp-playing-bars {
         position: relative !important;
         display: none;
@@ -18061,7 +18059,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transform: translate(-50%, -50%) scale(1) !important;
       }
 
-      /* Spotify-style table grid and column alignment across all track rows */
+      
       body:not(.hide-sp-table-cols) .sp-tracks-table-head,
       body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
         display: grid !important;
@@ -18107,7 +18105,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       body.hide-track-numbers:not(.track-selection-mode) .track-row .track-row-actions { grid-column: 6 !important; }
       body.hide-track-numbers:not(.track-selection-mode) .track-row .track-row-duration { grid-column: 7 !important; }
 
-      /* Playback controls: hide active dots and use clean Apple Music active tint */
+      
       .playback-controls .control-btn::after,
       .playback-controls .control-btn.active::after,
       .tvk-controls .control-btn::after,
@@ -18140,13 +18138,13 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--accent, var(--md-sys-color-primary, #fa2d48)) !important;
       }
 
-      /* Search bar left position offset to avoid overlapping < > ... */
+      
       .top-nav.search-pos-left .search-box-wrapper,
       body.classic-sidebar:not(.mini) .top-nav.search-pos-left .search-box-wrapper {
         left: 148px !important;
       }
 
-      /* Smooth bottom gradient mask for scrollable content views (EXCLUDING #view-settings so backdrop-filter works!) */
+      
       .content-view.active:not(#view-settings) {
         -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%) !important;
         mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%) !important;
@@ -18157,7 +18155,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         mask-image: none !important;
       }
 
-      /* Blurred cover background: hardware-accelerated 25% scale 4-blob orbiting ambient engine */
+      
       #cover-bg {
         position: fixed !important;
         top: 0 !important;
@@ -18226,10 +18224,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
 
-/* ==========================================================================
-   RIFF UI PACK STYLES (Extracted from ensureUiPackStyles)
-   ========================================================================== */
-      /* Settings tabs: remove ripple and scale-down animation, reduce border-radius to 12px */
+
+      
       .settings-nav-btn,
       .settings-account-nav-btn,
       .settings-nav-btn:active,
@@ -18242,7 +18238,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Minimalist Apple-style sliders in Settings, Banner, TVK & Dialogs */
+      
       #view-settings .sl:not(.hue-seg),
       .settings-pane .sl:not(.hue-seg),
       .tvk-panel .sl:not(.hue-seg),
@@ -18354,7 +18350,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Behind bar button text nowrap */
+      
       #bar-viz-pos-group {
         display: inline-flex !important;
         flex-shrink: 0 !important;
@@ -18370,7 +18366,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         flex-shrink: 0 !important;
       }
 
-      /* CSS Editor modal overlay and sizing */
+      
       #css-editor,
       .css-editor {
         position: fixed !important;
@@ -18398,7 +18394,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         position: relative !important;
       }
 
-      /* Playlist import notification and unavail tooltip */
+      
       .track-row-title:has(.track-unavail-wrap) {
         -webkit-mask-image: none !important;
         mask-image: none !important;
@@ -18424,7 +18420,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         z-index: 40 !important;
       }
 
-      /* Spotify-style search layout */
+      
       .search-spotify-top-section {
         display: grid;
         grid-template-columns: minmax(280px, 380px) 1fr;
@@ -18554,7 +18550,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         gap: 2px;
       }
 
-      /* Artist tracks table: default (numbers visible) */
+      
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) #artist-tracks-list .track-row,
       body:not(.hide-track-numbers):not(.hide-sp-table-cols) .artist-tracks-table-head {
         display: grid !important;
@@ -18587,7 +18583,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         padding-right: 6px !important;
       }
 
-      /* Artist tracks table: when track numbers are hidden */
+      
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) #artist-tracks-list .track-row,
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .artist-tracks-table-head {
         display: grid !important;
@@ -18615,7 +18611,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         padding-right: 6px !important;
       }
 
-      /* Horizontal Drag-to-scroll */
+      
       .sp-row, .search-albums-row, .search-playlists-row, .fav-artists-row, #saved-albums-grid, #artist-albums-grid {
         scroll-behavior: auto !important;
         user-select: none !important;
@@ -18624,7 +18620,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         -webkit-user-drag: none !important;
       }
 
-      /* Material Symbols: ensure real filled & rounded glyphs render properly */
+      
       .material-symbols-rounded,
       .material-symbols-outlined,
       .material-symbols-sharp,
@@ -18651,7 +18647,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       body[data-icon-pack="material-sharp"] .material-symbols-outlined {
         font-family: 'Material Symbols Sharp' !important;
       }
-      /* Icon fill applies to Material Symbols variable font FILL axis without programmatic SVG coloring */
+      
       #sidebar .nav-indicator > .material-symbols-outlined,
       #sidebar .nav-indicator > .material-symbols-rounded,
       #sidebar .nav-indicator > .material-symbols-sharp {
@@ -18671,7 +18667,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Audio Editor: clean thin sliders for ALL sliders inside audio-menu-card (Tempo, Enhance, Effects, EQ) */
+      
       .audio-menu-card .sl,
       .audio-menu-card .ruler-slider-card .sl,
       .audio-menu-card .setting-item .sl,
@@ -18791,7 +18787,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         pointer-events: none !important;
       }
 
-      /* Playbar controls hardcoded SVGs */
+      
       #btn-shuffle svg,
       #btn-repeat svg,
       #btn-tvk-shuffle svg,
@@ -18837,7 +18833,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         stroke: none !important;
       }
 
-      /* Fullscreen (tvk) mode */
+      
       #tv-karaoke {
         --tvk-base: #000000 !important;
         --tvk-fg: #ffffff !important;
@@ -18850,7 +18846,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: #000000 !important;
       }
 
-      /* Smooth transitions for shuffle & repeat controls */
+      
       #btn-shuffle, #btn-repeat, #btn-tvk-shuffle, #btn-tvk-repeat {
         position: relative !important;
         transition: color 200ms ease, opacity 200ms ease !important;
@@ -18880,7 +18876,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transform: scale(1.08) !important;
       }
 
-      /* Remove ripple effect on track controls & cards */
+      
       .playback-controls .ripple-host,
       .tvk-controls .ripple-host,
       .control-btn .ripple-host,
@@ -18892,7 +18888,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Track titles: no gradient mask unless text actually overflows */
+      
       :is(.track-row-title, .track-title-text, .search-album-title, .playlist-item-name, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .my-wave-focused-title, .my-wave-focused-artist, #right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist) {
         -webkit-mask-image: none !important;
         mask-image: none !important;
@@ -18902,7 +18898,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important;
       }
 
-      /* Artist tracks table: fix track number visibility & thumbnail size */
+      
       #view-artist .track-row-num,
       #artist-tracks-list .track-row-num {
         display: flex !important;
@@ -18933,7 +18929,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Always slightly round top corners of main views */
+      
       .main-content,
       #main-content,
       .content-view,
@@ -18962,7 +18958,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         margin-top: 0 !important;
       }
 
-      /* Playbar volume slider: minimalist settings-style slider */
+      
       .volume-slider-wrapper {
         display: flex !important;
         align-items: center !important;
@@ -19053,7 +19049,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border: none !important;
       }
 
-      /* Your Library redesign: compact icon tabs between search and sort */
+      
       #sidebar-lib-chips {
         display: none !important;
       }
@@ -19099,7 +19095,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         position: relative !important;
       }
 
-      /* TVK bright bg darkening with full ambient blur preserved */
+      
       .tv-karaoke.tvk-bright-bg #tvk-ambient-bg {
         filter: blur(var(--tvk-bg-blur, 24px)) brightness(0.62) saturate(1.3) contrast(1.12) !important;
       }
@@ -19118,7 +19114,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* TVK layout: Left-aligned track info & larger cover */
+      
       .tv-karaoke .tv-side {
         align-items: flex-start !important;
         text-align: left !important;
@@ -19156,7 +19152,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         justify-content: flex-start !important;
       }
 
-      /* TVK lyrics status */
+      
       .tv-karaoke-lyrics-status {
         font-size: clamp(14px, 1.8vw, 22px);
         font-weight: 500;
@@ -19169,7 +19165,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* TVK controls tight spacing */
+      
       .tvk-controls,
       .tv-karaoke .tvk-controls,
       .tvk-transport-controls {
@@ -19185,7 +19181,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         margin: 0 -2px !important;
       }
 
-      /* Sidebar library sliding icon tabs indicator */
+      
       .sb-lib-tabs-icons {
         position: relative !important;
         display: inline-flex !important;
@@ -19218,7 +19214,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-primary, #ffffff) !important;
       }
 
-      /* Library toolbar search: wide overlay on top of compact tab icons */
+      
       .sb-lib-toolbar {
         position: relative !important;
       }
@@ -19274,7 +19270,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transition: opacity 150ms ease !important;
       }
 
-      /* Track row title overflow mask and error badge layout */
+      
       .track-row-title-row {
         display: flex !important;
         align-items: center !important;
@@ -19307,7 +19303,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         mask-image: none !important;
       }
 
-      /* Settings 8px seamless rainbow Hue slider */
+      
       .hue-seg {
         height: 28px !important;
         position: relative !important;
@@ -19340,7 +19336,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
       }
 
-      /* Settings toggle buttons smooth sliding pill */
+      
       .theme-mode-toggle, .theme-mode-selector {
         position: relative !important;
         z-index: 1 !important;
@@ -19370,7 +19366,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: transparent !important;
       }
 
-      /* Settings cleanups: classic cards, art font hint, experimental badges */
+      
       .setting-item:has(#btn-classic-track-rows) {
         display: none !important;
       }
@@ -19382,7 +19378,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Now Playing center alignment fix */
+      
       body.np-align-center .right-panel .right-panel-meta,
       body.np-align-center .right-panel .right-panel-meta-text,
       body.np-align-center .right-panel .right-panel-title-row,
@@ -19406,7 +19402,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: inline-block !important;
       }
 
-      /* Liked Songs cover & header gradient with dynamic theme tint */
+      
       .favorites-heart-cover {
         background-image: var(--liked-cover-img, url("../../assets/liked.png")) !important;
         background-position: center !important;
@@ -19434,7 +19430,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
           transparent 100%) !important;
       }
 
-      /* Interactive keyboard shortcuts customization */
+      
       .shortcut-row {
         display: flex !important;
         justify-content: space-between !important;
@@ -19477,7 +19473,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         box-shadow: 0 0 10px rgba(168, 199, 250, 0.35) !important;
       }
 
-      /* Audio editor reset button: clean small radius & no border */
+      
       #btn-reset-audio,
       .audio-reset-top-btn {
         border-radius: 6px !important;
@@ -19486,7 +19482,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         box-shadow: none !important;
       }
 
-      /* TVK Settings panel restyle - Spotify Flat + M3 pure monochrome */
+      
       .tv-karaoke .tvk-panel {
         background: #181818 !important;
         --drawer-bg: #181818 !important;
@@ -19540,7 +19536,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: #ffffff !important;
         font-weight: 600 !important;
       }
-      /* Flat minimalist sliders in TVK (identical to Settings) */
+      
       .tvk-panel .sl:not(.hue-seg) {
         height: 24px !important;
         display: flex !important;
@@ -19672,14 +19668,14 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: #ffffff !important;
         font-weight: 600 !important;
       }
-      /* Hide TVK animation settings */
+      
       .tvk-row:has(#tvk-anim),
       .tvk-row:has(#tvk-anim-group),
       .tvk-row:has(#tvk-speed) {
         display: none !important;
       }
 
-      /* TVK Track controls centered at bottom */
+      
       .tv-karaoke #tvk-controls,
       .tv-karaoke .tvk-controls,
       .tvk-controls {
@@ -19723,7 +19719,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         max-width: fit-content !important;
       }
 
-      /* Lyric keywords: subtle glow strictly behind text, preserving singing karaoke gradient */
+      
       .tv-karaoke .lyric-line,
       .lyric-line {
         padding-left: 28px !important;
@@ -19734,7 +19730,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .lyric-fill {
         overflow: visible !important;
       }
-      /* Lyric keywords: looks exactly like normal word, glows smoothly when active, un-glows when leaves */
+      
       .tv-karaoke .lyric-keyword,
       .lyric-keyword {
         display: inline !important;
@@ -19765,7 +19761,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
                      0 0 28px rgba(255, 255, 255, 0.45) !important;
       }
 
-      /* Compact sidebar: all icons visible with high-specificity rules */
+      
       #sidebar .sidebar-nav .nav-item .nav-indicator > .ms-injected-icon,
       #sidebar .sidebar-nav .nav-item .nav-indicator > [class*="material-symbols-"],
       #sidebar .sidebar-nav .nav-indicator > .ms-injected-icon,
@@ -19824,7 +19820,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         visibility: visible !important;
       }
 
-      /* Instrumental Break (Lyric Gap) redesign: hide bars, vertical fill musical note */
+      
       .lyric-gap-bars {
         display: none !important;
       }
@@ -19891,7 +19887,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: calc(100% + 24px) !important;
       }
 
-      /* Library track titles: gradient mask fadeout instead of ellipsis */
+      
       .sb-lib-title,
       .sb-lib-row .sb-lib-title,
       .track-row-title,
@@ -19908,9 +19904,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
 
-/* ==========================================================================
-   RIFF ABOUT SUPPORT STYLES (Extracted from ensureAboutSupportStyles)
-   ========================================================================== */
+
       .support-me-group {
         margin-bottom: 14px;
         border: none !important;
@@ -20031,10 +20025,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
 
-/* ==========================================================================
-   RIFF PACK3 MASTER OVERRIDES (Extracted from masterStyle)
-   ========================================================================== */
-      /* Light theme playlist rename & hero titles visibility */
+
+      
       body.theme-light #playlist-detail-title,
       body.light #playlist-detail-title,
       body[data-theme="light"] #playlist-detail-title,
@@ -20059,7 +20051,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border-color: var(--md-sys-color-primary, #111111) !important;
       }
 
-      /* Compact Sidebar Redesign: unified icon style, no circle indicator, scale-up active icon, smooth heart fill, no count badges */
+      
       .nav-badge,
       #favorites-count,
       #albums-count,
@@ -20156,7 +20148,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-primary, #ffffff) !important;
       }
 
-      /* Right Panel (Now Playing) resize handle fix */
+      
       #panel-resize-edge,
       #right-panel > #panel-resize-edge,
       .right-panel > .panel-resize-edge {
@@ -20177,7 +20169,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         flex: 0 0 var(--right-panel-width, 340px) !important;
       }
 
-      /* Album page track title truncation fix, back button padding, 10-12px border-radius */
+      
       .track-row:not(:hover) .track-row-actions,
       #album-tracks-list .track-row:not(:hover) .track-row-actions,
       #search-tracks-list .track-row:not(:hover) .track-row-actions,
@@ -20220,7 +20212,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border-radius: 10px !important;
       }
 
-      /* Reduce border-radius on all modals to 10-12px */
+      
       .settings-card,
       .dialog-card,
       .modal-card,
@@ -20241,7 +20233,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border-radius: 10px !important;
       }
 
-      /* Fix compact sidebar icons visibility (resolve svg vs ms-injected-icon conflict) & Liked Songs heart fill */
+      
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-favorites,
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-history,
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-queue,
@@ -20364,7 +20356,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-      /* Fast, smooth ease-in-out opening & cascading animations */
+      
       @keyframes riffViewSubtleIn {
         from { opacity: 0; translate: 0 3px; }
         to { opacity: 1; translate: 0 0; }
@@ -20383,7 +20375,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         animation-delay: calc(min(var(--elem-idx, var(--row-idx, 0)), 6) * 8ms) !important;
       }
 
-      /* Spotify Home Layout: section arrows, Country Top Chart dropdown, bottom views count, clean Favorite Artists */
+      
       .sp-sec-head {
         display: flex !important;
         align-items: center !important;
@@ -20501,7 +20493,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         margin-top: -4px !important;
       }
 
-      /* Liked Songs dynamic cover tint, remove "Playlist" label, fix top header spacing */
+      
       .favorites-heart-cover,
       .sb-lib-cover.liked-grad,
       .sp-tile .sp-heart {
@@ -20524,7 +20516,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         padding: 24px 28px 20px 28px !important;
       }
 
-      /* Dropdowns & Presets Drawer: 10-12px radius, center scale-only animation without position shift or text reflow */
+      
       .m3-dropdown-trigger,
       .m3-dropdown.open .m3-dropdown-trigger {
         border-radius: 10px !important;
@@ -20577,7 +20569,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transition: opacity 150ms ease !important;
       }
 
-      /* Smooth ease-in-out sliding indicator for Settings tabs, Audio Editor speed pills, and Audio Editor top tabs */
+      
       #settings-nav {
         position: relative !important;
       }
@@ -20669,7 +20661,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background-image: none !important;
         color: var(--md-sys-color-on-primary, #ffffff) !important;
       }
-      /* Fix Favorite Artists name mask & horizontal scrolling */
+      
       .fav-artist-name,
       .fav-artist-card .fav-artist-name,
       #sp-artists .fav-artist-name {
@@ -20697,13 +20689,13 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .fav-artists-row:active {
         cursor: grabbing !important;
       }
-      /* Hide "Art font for titles" setting row */
+      
       #setting-art-font-row,
       .setting-item:has(#btn-art-font) {
         display: none !important;
       }
 
-      /* Dropdowns: symmetric center scale animation on both open & close (no position jump, no premature fade) */
+      
       .m3-dropdown-menu,
       .sp-chart-country-menu {
         transform-origin: center center !important;
@@ -20725,7 +20717,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .sp-chart-country-menu * {
         white-space: nowrap !important;
       }
-      /* Home section clickable headers and full-page category drilldown */
+      
       .sp-sec-head.sp-sec-clickable {
         cursor: pointer !important;
         user-select: none !important;
@@ -20760,9 +20752,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
 
-/* ==========================================================================
-   RIFF PACK2 STYLES (Extracted from injectPack2Styles)
-   ========================================================================== */
+
     if (runDeferredStartup._ran) return;
     runDeferredStartup._ran = true;
     if (typeof loadPlugins === 'function') loadPlugins();
@@ -20798,24 +20788,16 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ==========================================================================
-   RIFF UI PACK STYLES (Extracted from ensureUiPackStyles)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF ABOUT SUPPORT STYLES (Extracted from ensureAboutSupportStyles)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF PACK3 MASTER OVERRIDES (Extracted from masterStyle)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF PACK2 STYLES (Extracted from injectPack2Styles)
-   ========================================================================== */
+
+
+
+
     if (runDeferredStartup._ran) return;
     runDeferredStartup._ran = true;
     if (typeof loadPlugins === 'function') loadPlugins();
@@ -20851,24 +20833,16 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ==========================================================================
-   RIFF UI PACK STYLES (Extracted from ensureUiPackStyles)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF ABOUT SUPPORT STYLES (Extracted from ensureAboutSupportStyles)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF PACK3 MASTER OVERRIDES (Extracted from masterStyle)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF PACK2 STYLES (Extracted from injectPack2Styles)
-   ========================================================================== */
+
+
+
+
     if (runDeferredStartup._ran) return;
     runDeferredStartup._ran = true;
     if (typeof loadPlugins === 'function') loadPlugins();
@@ -20904,16 +20878,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ==========================================================================
-   RIFF UI PACK STYLES (Extracted from ensureUiPackStyles)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF ABOUT SUPPORT STYLES (Extracted from ensureAboutSupportStyles)
-   ========================================================================== */
 
 
-/* ==========================================================================
-   RIFF PACK3 MASTER OVERRIDES (Extracted from masterStyle)
-   ========================================================================== */
+
+
+
