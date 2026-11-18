@@ -11500,11 +11500,20 @@ svg:has([stroke="currentColor"]) [stroke="currentColor"] {
   stroke-linejoin: round !important;
 }
 
-body[data-icon-pack="solar"] svg:not(:has([stroke])):not([stroke]) path,
-body[data-icon-pack="solar"] svg:not(:has([stroke])):not([stroke]) circle,
-body[data-icon-pack="solar"] svg:not(:has([stroke])):not([stroke]) rect {
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(#play-icon):not(#tvk-play-icon):not(:has([stroke])):not([stroke]) path:not(.morph-path-1):not(.morph-path-2),
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(#play-icon):not(#tvk-play-icon):not(:has([stroke])):not([stroke]) circle,
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(#play-icon):not(#tvk-play-icon):not(:has([stroke])):not([stroke]) rect {
   stroke: none !important;
   stroke-width: 0 !important;
+}
+
+/* Strictly preserve playbar playback controls morphology, rounding and stroke */
+.play-pause-morph path,
+.btn-play-pause svg path {
+  stroke: currentColor !important;
+  stroke-width: 1.6px !important;
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
 }
 
 
