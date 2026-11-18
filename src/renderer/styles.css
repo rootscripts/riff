@@ -11489,8 +11489,7 @@ body[data-icon-pack="lucide"] svg[stroke="currentColor"] {
   stroke-linejoin: round !important;
 }
 body[data-icon-pack="solar"] svg[stroke="currentColor"] {
-  stroke-width: 1.9px !important;
-  fill: color-mix(in srgb, currentColor 22%, transparent) !important;
+  fill: none !important;
 }
 
 .dl-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: var(--md-sys-color-surface-container-high); border: none !important; box-shadow: none !important; filter: none !important; margin-bottom: 12px; }
@@ -11795,9 +11794,12 @@ body.perf .riff-ctx-menu {
   transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
 }
 .riff-ctx-item svg {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
   color: var(--md-sys-color-on-surface-variant, #cac4d0);
   transition: color 120ms ease;
 }

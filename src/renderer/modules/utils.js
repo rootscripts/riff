@@ -2173,7 +2173,7 @@ function decorateSwitches(root) {
     if (t.dataset.enhanced === 'true' || t.classList.contains('has-icon')) return;
     t.dataset.enhanced = 'true';
     t.classList.add('has-icon');
-    t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sw-icon"/></svg>';
+    t.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="sw-icon"/></svg>';
   });
 }
 window.decorateSwitches = decorateSwitches;
