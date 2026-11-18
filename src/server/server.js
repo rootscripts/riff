@@ -7764,10 +7764,20 @@ function isLyricsExplicit(lyrics) {
   return /\b(fuck|fucking|fucked|fucker|fucks|shit|bitch|bitches|bitching|asshole|cunt|nigger|nigga|dick|pussy)\b|ху[йеяёюи]|пизд|залуп|муда[кч]|мудил|г[ао]ндон|дерьм|дроч|(?:^|[^а-яё])(?:бля[а-яё]*|сук[аиуео]|суч[екьяа][а-яё]*)|(?:^|[^а-яё])(?:[её]б[а-яё]+|[её]б\b|(?:вы|за|на|до|по|пере|про|разъ|раз|съ|въ|под|от|у)[её]б[а-яё]*)/i.test(lyrics);
 }
 
-async function handleLyrics(req, res, title, artist, allowOnline = true, source = 'auto', duration = 0) {
+async function handleLyrics(req, res, title, artist, allowOnline = true, source = 'auto', duration = 0, bust = false) {
   const normSource = source || 'auto';
   const cacheKey = `${artist || ''}:${title || ''}:${normSource}`.toLowerCase();
-  let cached = lyricsCache.get(cacheKey);
+
+  if (bust) {
+    lyricsCache.delete(cacheKey);
+    for (const k of lyricsCache.keys()) {
+      if (k.startsWith(`${artist || ''}:${title || ''}:`.toLowerCase())) {
+        lyricsCache.delete(k);
+      }
+    }
+  }
+
+  let cached = bust ? null : lyricsCache.get(cacheKey);
   if (cached?.promise) {
     const outcome = await cached.promise;
     if (!hasBrokenLyricText(outcome.lyrics)) {
@@ -7835,7 +7845,11 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
 
     let fetchedLyricsPath = getFetchedLyricsPath(title, artist, normSource);
 
-    if (fs.existsSync(fetchedLyricsPath)) {
+    if (bust && fs.existsSync(fetchedLyricsPath)) {
+      try {
+        await fs.promises.unlink(fetchedLyricsPath);
+      } catch (e) {}
+    } else if (fs.existsSync(fetchedLyricsPath)) {
       try {
         const diskLyrics = await fs.promises.readFile(fetchedLyricsPath, 'utf-8');
         if (hasBrokenLyricText(diskLyrics)) {
@@ -7990,6 +8004,202 @@ async function handleSaveCustomLyrics(req, res, title, artist) {
       res.end(JSON.stringify({ success: false, error: e.message }));
     }
   });
+}
+
+async function handleSaveFetchedLyrics(req, res) {
+  let body = '';
+  req.on('data', chunk => {
+    if (res.writableEnded) return;
+    body += chunk;
+    if (body.length > MAX_BODY_BYTES) {
+      body = '';
+      req.removeAllListeners('data');
+      req.removeAllListeners('end');
+      res.writeHead(413, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'payload too large' }));
+      req.resume();
+    }
+  });
+  req.on('end', async () => {
+    try {
+      const { title, artist, lyrics, source } = JSON.parse(body);
+      if (!title || typeof lyrics !== 'string') {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: false, error: 'Invalid parameters' }));
+      }
+      const normSource = source || 'lrclib';
+      const fetchedPath = getFetchedLyricsPath(title, artist, normSource);
+      await fs.promises.writeFile(fetchedPath, lyrics, 'utf-8');
+      const cacheKey = `${artist || ''}:${title || ''}:${normSource}`.toLowerCase();
+      lyricsCache.set(cacheKey, { text: lyrics, isCustom: false });
+      const autoKey = `${artist || ''}:${title || ''}:auto`.toLowerCase();
+      lyricsCache.set(autoKey, { text: lyrics, isCustom: false });
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true }));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: e.message }));
+    }
+  });
+}
+
+async function handleClearLyricsCache(req, res, title, artist, source = 'auto') {
+  try {
+    const normSource = source || 'auto';
+    const cacheKey = `${artist || ''}:${title || ''}:${normSource}`.toLowerCase();
+    lyricsCache.delete(cacheKey);
+    for (const k of lyricsCache.keys()) {
+      if (k.startsWith(`${artist || ''}:${title || ''}:`.toLowerCase())) {
+        lyricsCache.delete(k);
+      }
+    }
+    const fetchedPath = getFetchedLyricsPath(title, artist, normSource);
+    if (fs.existsSync(fetchedPath)) {
+      try { await fs.promises.unlink(fetchedPath); } catch (_) {}
+    }
+    const altLrc = getFetchedLyricsPath(title, artist, 'lrclib');
+    if (fs.existsSync(altLrc)) {
+      try { await fs.promises.unlink(altLrc); } catch (_) {}
+    }
+    const altGenius = getFetchedLyricsPath(title, artist, 'genius');
+    if (fs.existsSync(altGenius)) {
+      try { await fs.promises.unlink(altGenius); } catch (_) {}
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true }));
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: false, error: e.message }));
+  }
+}
+
+async function handleLyricsCandidates(req, res, query) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', 'application/json');
+
+  const title = query.title || '';
+  const artist = query.artist || '';
+  const cleanTitle = query.cleanTitle || title;
+  const cleanArtist = query.cleanArtist || artist;
+  const duration = parseFloat(query.duration) || 0;
+
+  const candidates = [];
+  const seenCandidateKeys = new Set();
+
+  const addCandidate = (cand) => {
+    if (!cand) return;
+    const text = cand.syncedLyrics || cand.plainLyrics || '';
+    if (!text || !text.trim()) return;
+    const key = (cand.id ? String(cand.id) : '') + ':' + text.slice(0, 100);
+    if (seenCandidateKeys.has(key)) return;
+    seenCandidateKeys.add(key);
+    candidates.push(cand);
+  };
+
+  const tasks = [];
+
+  // LRCLIB search queries
+  const lrclibQueries = [
+    `track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`,
+    `q=${encodeURIComponent(`${cleanArtist} ${cleanTitle}`.trim())}`
+  ];
+  if (cleanTitle !== title || cleanArtist !== artist) {
+    lrclibQueries.push(`track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`);
+    lrclibQueries.push(`q=${encodeURIComponent(`${artist} ${title}`.trim())}`);
+  }
+
+  for (const qStr of lrclibQueries) {
+    tasks.push((async () => {
+      try {
+        const u = `https://lrclib.net/api/search?${qStr}`;
+        const data = await httpGetJson(u, 5000, { 'User-Agent': 'devsize/2.0' });
+        if (Array.isArray(data)) {
+          for (const item of data) {
+            if (item && !item.instrumental && (item.syncedLyrics || item.plainLyrics)) {
+              addCandidate({
+                id: item.id ? `lrclib_${item.id}` : null,
+                provider: 'lrclib',
+                providerKey: item.id ? `lrclib:${item.id}` : null,
+                trackName: item.trackName || item.name || '',
+                artistName: item.artistName || '',
+                duration: item.duration || 0,
+                syncedLyrics: item.syncedLyrics || '',
+                plainLyrics: item.plainLyrics || '',
+                instrumental: !!item.instrumental
+              });
+            }
+          }
+        }
+      } catch (_) {}
+    })());
+  }
+
+  // LRCLIB direct get
+  tasks.push((async () => {
+    try {
+      const u = `https://lrclib.net/api/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`;
+      const item = await httpGetJson(u, 4000, { 'User-Agent': 'devsize/2.0' });
+      if (item && !item.instrumental && (item.syncedLyrics || item.plainLyrics)) {
+        addCandidate({
+          id: item.id ? `lrclib_${item.id}` : null,
+          provider: 'lrclib',
+          providerKey: item.id ? `lrclib:${item.id}` : null,
+          trackName: item.trackName || item.name || '',
+          artistName: item.artistName || '',
+          duration: item.duration || 0,
+          syncedLyrics: item.syncedLyrics || '',
+          plainLyrics: item.plainLyrics || '',
+          instrumental: !!item.instrumental
+        });
+      }
+    } catch (_) {}
+  })());
+
+  // Genius search
+  tasks.push((async () => {
+    try {
+      const gLyrics = await fetchGeniusLyrics(cleanTitle, cleanArtist);
+      if (gLyrics && typeof gLyrics === 'string' && gLyrics.trim()) {
+        addCandidate({
+          id: `genius_${lyricsKey(cleanTitle, cleanArtist)}`,
+          provider: 'genius',
+          providerKey: `genius:${lyricsKey(cleanTitle, cleanArtist)}`,
+          trackName: cleanTitle,
+          artistName: cleanArtist,
+          duration: duration,
+          syncedLyrics: '',
+          plainLyrics: gLyrics,
+          instrumental: false
+        });
+      }
+    } catch (_) {}
+  })());
+
+  // Musixmatch search
+  tasks.push((async () => {
+    try {
+      const mm = await fetchMusixmatchLyrics(cleanTitle, cleanArtist);
+      if (mm && (mm.syncedLyrics || mm.plainLyrics)) {
+        addCandidate({
+          id: `musixmatch_${lyricsKey(cleanTitle, cleanArtist)}`,
+          provider: 'musixmatch',
+          providerKey: `musixmatch:${lyricsKey(cleanTitle, cleanArtist)}`,
+          trackName: cleanTitle,
+          artistName: cleanArtist,
+          duration: duration,
+          syncedLyrics: mm.syncedLyrics || '',
+          plainLyrics: mm.plainLyrics || '',
+          instrumental: false
+        });
+      }
+    } catch (_) {}
+  })());
+
+  await Promise.allSettled(tasks);
+
+  res.writeHead(200);
+  return res.end(JSON.stringify({ success: true, candidates }));
 }
 
 const SPOTIFY_PATHFINDER_URL = 'https://api-partner.spotify.com/pathfinder/v1/query';
@@ -12161,13 +12371,29 @@ async function requestHandler(req, res) {
     return res.end(JSON.stringify({ success: false, lines: [] }));
   }
 
+  if (parsedUrl.pathname === '/api/save-fetched-lyrics' && req.method === 'POST') {
+    return handleSaveFetchedLyrics(req, res);
+  }
+
+  if (parsedUrl.pathname === '/api/clear-lyrics-cache') {
+    const title = parsedUrl.query.title || '';
+    const artist = parsedUrl.query.artist || '';
+    const source = parsedUrl.query.source || 'auto';
+    return handleClearLyricsCache(req, res, title, artist, source);
+  }
+
+  if (parsedUrl.pathname === '/api/lyrics-candidates') {
+    return handleLyricsCandidates(req, res, parsedUrl.query || {});
+  }
+
   if (parsedUrl.pathname === '/api/lyrics') {
     const title = parsedUrl.query.title || '';
     const artist = parsedUrl.query.artist || '';
     const allowOnline = parsedUrl.query.online !== '0';
     const source = parsedUrl.query.source || 'auto';
     const duration = parseFloat(parsedUrl.query.duration) || 0;
-    return handleLyrics(req, res, title, artist, allowOnline, source, duration);
+    const bust = parsedUrl.query.bust === '1' || parsedUrl.query.bust === 'true';
+    return handleLyrics(req, res, title, artist, allowOnline, source, duration, bust);
   }
 
   res.writeHead(404);

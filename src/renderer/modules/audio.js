@@ -3999,3 +3999,11 @@ window.addTrackToQueueNext = playTrackNext;
 window.renderQueue = renderQueue;
 window.getSmoothAudioTime = getSmoothAudioTime;
 
+function researchCurrentTrackLyrics() {
+  if (typeof window.researchCurrentTrackLyrics === 'function') {
+    return window.researchCurrentTrackLyrics();
+  }
+}
+window.researchCurrentTrackLyrics = window.researchCurrentTrackLyrics || researchCurrentTrackLyrics;
+
+

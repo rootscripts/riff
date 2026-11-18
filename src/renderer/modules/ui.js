@@ -11555,6 +11555,10 @@ function bindCoverHoldZoom(wrapEl) {
         const btnTranslate = el.btnTranslateLyrics || document.getElementById('btn-translate-lyrics');
         if (btnTranslate) btnTranslate.click();
       });
+      bindMenuItem('tvk-menu-research-lyrics', () => {
+        if (typeof researchCurrentTrackLyrics === 'function') researchCurrentTrackLyrics();
+        else if (typeof window.researchCurrentTrackLyrics === 'function') window.researchCurrentTrackLyrics();
+      });
       bindMenuItem('tvk-menu-settings', 'btn-tvk-settings');
       bindMenuItem('tvk-menu-cover-mode', 'btn-tvk-cover-mode');
     }
@@ -11638,6 +11642,10 @@ function bindCoverHoldZoom(wrapEl) {
       bindRpItem('rp-menu-translate-lyrics', () => {
         const btnTranslate = el.btnTranslateLyrics || document.getElementById('btn-translate-lyrics');
         if (btnTranslate) btnTranslate.click();
+      });
+      bindRpItem('rp-menu-research-lyrics', () => {
+        if (typeof researchCurrentTrackLyrics === 'function') researchCurrentTrackLyrics();
+        else if (typeof window.researchCurrentTrackLyrics === 'function') window.researchCurrentTrackLyrics();
       });
       bindRpItem('rp-menu-settings', () => {
         const btnSettings = document.getElementById('btn-open-settings') || document.getElementById('btn-sb-settings');
