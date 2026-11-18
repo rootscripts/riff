@@ -11493,8 +11493,12 @@ function bindCoverHoldZoom(wrapEl) {
         if (isOpen) {
           const coverModeSpan = document.querySelector('#tvk-menu-cover-mode span');
           if (coverModeSpan) {
-            const isCoverMode = el.tvKaraoke && el.tvKaraoke.classList.contains('tv-cover-mode');
+            const isCoverMode = el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-cover-mode') || el.tvKaraoke.classList.contains('tv-nolyrics'));
             coverModeSpan.textContent = isCoverMode ? 'Show text' : 'Hide text';
+          }
+          const trItem = document.getElementById('tvk-menu-translate-lyrics');
+          if (trItem) {
+            trItem.classList.toggle('active', !!state.trActive);
           }
         }
       });
@@ -11513,14 +11517,22 @@ function bindCoverHoldZoom(wrapEl) {
             e.stopPropagation();
             moreMenu.classList.remove('open');
             moreMenu.classList.add('hidden');
-            const targetBtn = document.getElementById(targetBtnId);
-            if (targetBtn) targetBtn.click();
+            if (typeof targetBtnId === 'function') {
+              targetBtnId();
+            } else if (typeof targetBtnId === 'string') {
+              const targetBtn = document.getElementById(targetBtnId);
+              if (targetBtn) targetBtn.click();
+            }
           });
         }
       };
 
       bindMenuItem('tvk-menu-edit-lyrics', 'btn-tvk-edit-lyrics');
       bindMenuItem('tvk-menu-sync-lyrics', 'btn-tvk-sync-lyrics');
+      bindMenuItem('tvk-menu-translate-lyrics', () => {
+        const btnTranslate = el.btnTranslateLyrics || document.getElementById('btn-translate-lyrics');
+        if (btnTranslate) btnTranslate.click();
+      });
       bindMenuItem('tvk-menu-settings', 'btn-tvk-settings');
       bindMenuItem('tvk-menu-cover-mode', 'btn-tvk-cover-mode');
     }
@@ -11530,11 +11542,50 @@ function bindCoverHoldZoom(wrapEl) {
     const rpMoreMenu = document.getElementById('rp-more-menu');
     if (btnRpMore && rpMoreMenu && !btnRpMore._boundRpMore) {
       btnRpMore._boundRpMore = true;
+
+      const positionRpMenu = () => {
+        if (!rpMoreMenu.classList.contains('open')) return;
+        const rect = btnRpMore.getBoundingClientRect();
+        const menuWidth = rpMoreMenu.offsetWidth || 190;
+        const menuHeight = rpMoreMenu.offsetHeight || 220;
+
+        let left = rect.right - menuWidth;
+        if (left < 8) left = 8;
+        if (left + menuWidth > window.innerWidth - 8) {
+          left = window.innerWidth - menuWidth - 8;
+        }
+
+        let top = rect.bottom + 6;
+        if (top + menuHeight > window.innerHeight - 8) {
+          top = Math.max(8, rect.top - menuHeight - 6);
+        }
+
+        rpMoreMenu.style.left = `${Math.round(left)}px`;
+        rpMoreMenu.style.top = `${Math.round(top)}px`;
+        rpMoreMenu.style.right = 'auto';
+        rpMoreMenu.style.bottom = 'auto';
+      };
+
       btnRpMore.addEventListener('click', (e) => {
         e.stopPropagation();
         const isOpen = rpMoreMenu.classList.toggle('open');
         rpMoreMenu.classList.toggle('hidden', !isOpen);
+        if (isOpen) {
+          positionRpMenu();
+          const coverModeSpan = document.querySelector('#rp-menu-cover-mode span');
+          if (coverModeSpan) {
+            const isHidden = document.body.classList.contains('lyrics-fullscreen-only');
+            coverModeSpan.textContent = isHidden ? 'Show text' : 'Hide text';
+          }
+          const trItem = document.getElementById('rp-menu-translate-lyrics');
+          if (trItem) {
+            trItem.classList.toggle('active', !!state.trActive);
+          }
+        }
       });
+
+      window.addEventListener('resize', positionRpMenu);
+      window.addEventListener('scroll', positionRpMenu, true);
 
       document.addEventListener('click', (e) => {
         if (!rpMoreMenu.classList.contains('open')) return;
@@ -11562,13 +11613,22 @@ function bindCoverHoldZoom(wrapEl) {
 
       bindRpItem('rp-menu-edit-lyrics', 'btn-add-custom-lyrics');
       bindRpItem('rp-menu-sync-lyrics', 'btn-sync-lyrics');
+      bindRpItem('rp-menu-translate-lyrics', () => {
+        const btnTranslate = el.btnTranslateLyrics || document.getElementById('btn-translate-lyrics');
+        if (btnTranslate) btnTranslate.click();
+      });
       bindRpItem('rp-menu-settings', () => {
         const btnSettings = document.getElementById('btn-open-settings') || document.getElementById('btn-sb-settings');
         if (btnSettings) btnSettings.click();
       });
       bindRpItem('rp-menu-cover-mode', () => {
-        const btnMode = document.getElementById('btn-lyrics-mode');
-        if (btnMode) btnMode.click();
+        const btnOnly = document.getElementById('btn-lyrics-fullscreen-only');
+        if (btnOnly) {
+          btnOnly.click();
+        } else {
+          const btnMode = document.getElementById('btn-lyrics-mode');
+          if (btnMode) btnMode.click();
+        }
       });
     }
 
