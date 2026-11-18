@@ -7571,7 +7571,7 @@ body.perf .tvk-ambient-blob {
 .tv-cover {
   width: clamp(200px, 24vw, 360px);
   aspect-ratio: 1;
-  border-radius: 14px;
+  border-radius: 8px !important;
   box-shadow: none !important;
   object-fit: cover;
   display: block;
@@ -7673,7 +7673,7 @@ body.perf .tvk-ambient-blob {
   }
   .tv-cover {
     width: 140px;
-    border-radius: 18px;
+    border-radius: 8px !important;
   }
   .tv-karaoke-meta {
     max-width: 90vw;
@@ -11154,7 +11154,7 @@ body:not(.m3-hero-covers-on) #right-panel-fallback {
 }
 body:not(.m3-hero-covers-on) #tv-cover {
   clip-path: none !important;
-  border-radius: 28px !important;
+  border-radius: 8px !important;
 }
 
 #playlist-detail-title.playlist-inline-editable, #playlist-detail-desc.playlist-inline-editable { border: 1.5px solid transparent; border-radius: 12px; padding: 4px 10px; margin: -4px -10px; outline: none; cursor: text; width: fit-content; max-width: 100%; transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease; }
@@ -19172,7 +19172,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .tv-karaoke .tv-cover {
         width: min(100%, clamp(240px, 26vw, 380px)) !important;
         height: min(100%, clamp(240px, 26vw, 380px)) !important;
-        border-radius: 14px !important;
+        border-radius: 8px !important;
       }
       .tv-karaoke .tv-karaoke-meta {
         align-items: flex-start !important;
@@ -20943,7 +20943,7 @@ document.addEventListener('DOMContentLoaded', () => {
   transform-origin: 6px 12px;
 }
 
-.volume-morph .vol-waves {
+.volume-morph :is(.vol-waves, .vol-wave) {
   opacity: 1;
   transform: scale(1);
   transform-origin: 12px 12px;
@@ -20957,13 +20957,13 @@ document.addEventListener('DOMContentLoaded', () => {
   transition: stroke-dashoffset 0.28s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
-:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted) .volume-morph .vol-waves,
-:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted).volume-morph .vol-waves {
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted) :is(.vol-waves, .vol-wave),
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted).volume-morph :is(.vol-waves, .vol-wave) {
   opacity: 0 !important;
   transform: scale(0.6) translate(-2px, -2px) !important;
 }
 
-:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted) .volume-morph .vol-slash,
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted) .vol-slash,
 :is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted).volume-morph .vol-slash {
   stroke-dashoffset: 0 !important;
   opacity: 1 !important;
@@ -20991,7 +20991,15 @@ document.addEventListener('DOMContentLoaded', () => {
   transition: opacity 0.15s ease;
 }
 
-/* 3. TVK Artist Row & Library Save Button */
+/* 3. TVK Title Row, Artist Row & Library Save Button */
+.tv-karaoke-title-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  max-width: 100% !important;
+}
+
 .tv-karaoke-artist-row {
   display: flex !important;
   align-items: center !important;
@@ -21006,6 +21014,7 @@ document.addEventListener('DOMContentLoaded', () => {
   border-radius: 50% !important;
   background: transparent !important;
   border: none !important;
+  outline: none !important;
   box-shadow: none !important;
   color: var(--tvk-fg, #ffffff) !important;
   opacity: 0.8 !important;
@@ -21015,11 +21024,15 @@ document.addEventListener('DOMContentLoaded', () => {
   cursor: pointer !important;
   transition: opacity 0.15s ease, transform 0.15s ease !important;
   padding: 0 !important;
+  flex-shrink: 0 !important;
 }
 
 .tv-karaoke .tvk-track-save-btn:hover {
   opacity: 1 !important;
   transform: scale(1.1) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .tv-karaoke .tvk-track-save-btn.is-saved {
@@ -21100,10 +21113,11 @@ document.addEventListener('DOMContentLoaded', () => {
 .tv-karaoke.tv-idle .tvk-volume-row {
   display: flex !important;
   align-items: center !important;
+  justify-content: center !important;
   gap: 10px !important;
-  width: 65% !important;
-  max-width: 240px !important;
-  margin: 6px 0 0 0 !important;
+  width: clamp(140px, 16vw, 180px) !important;
+  margin: 6px auto 0 auto !important;
+  align-self: center !important;
   opacity: 1 !important;
   pointer-events: auto !important;
   visibility: visible !important;
@@ -21112,6 +21126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 .tvk-vol-btn {
   background: transparent !important;
   border: none !important;
+  outline: none !important;
   box-shadow: none !important;
   padding: 0 !important;
   width: 28px !important;
@@ -21130,6 +21145,9 @@ document.addEventListener('DOMContentLoaded', () => {
 .tvk-vol-btn:hover {
   opacity: 1 !important;
   transform: scale(1.08) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .tvk-volume-slider-wrap {
@@ -21137,16 +21155,17 @@ document.addEventListener('DOMContentLoaded', () => {
   display: flex !important;
   align-items: center !important;
   position: relative !important;
-  min-width: 80px !important;
+  min-width: 0 !important;
+  height: 18px !important;
 }
 
 .tvk-volume-slider {
   width: 100% !important;
-  height: 4px !important;
+  height: 18px !important;
   -webkit-appearance: none !important;
   appearance: none !important;
-  background: rgba(255, 255, 255, 0.22) !important;
-  border-radius: 2px !important;
+  background: transparent !important;
+  border-radius: 9999px !important;
   outline: none !important;
   cursor: pointer !important;
   box-shadow: none !important;
@@ -21156,31 +21175,72 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 
 .tvk-volume-slider::-webkit-slider-runnable-track {
-  height: 4px !important;
-  border-radius: 2px !important;
-  background: transparent !important;
+  height: 5.5px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(to right, #ffffff 0%, #ffffff calc(var(--v, 0.85) * 100%), rgba(255, 255, 255, 0.20) calc(var(--v, 0.85) * 100%), rgba(255, 255, 255, 0.20) 100%) !important;
   border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: height 0.18s cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+.tvk-volume-slider:hover::-webkit-slider-runnable-track,
+.tvk-volume-slider-wrap:hover .tvk-volume-slider::-webkit-slider-runnable-track {
+  height: 8.5px !important;
 }
 
 .tvk-volume-slider::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   appearance: none !important;
-  width: 10px !important;
-  height: 10px !important;
+  width: 13px !important;
+  height: 13px !important;
   border-radius: 50% !important;
-  background: var(--tvk-fg, #ffffff) !important;
+  background: #ffffff !important;
   cursor: pointer !important;
-  margin-top: -3px !important;
+  margin-top: -3.75px !important;
   border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: transform 0.15s ease, margin-top 0.18s cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+.tvk-volume-slider:hover::-webkit-slider-thumb,
+.tvk-volume-slider-wrap:hover .tvk-volume-slider::-webkit-slider-thumb {
+  margin-top: -2.25px !important;
+  transform: scale(1.08) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.tvk-volume-slider::-moz-range-track {
+  height: 5.5px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(to right, #ffffff 0%, #ffffff calc(var(--v, 0.85) * 100%), rgba(255, 255, 255, 0.20) calc(var(--v, 0.85) * 100%), rgba(255, 255, 255, 0.20) 100%) !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: height 0.18s cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+.tvk-volume-slider:hover::-moz-range-track,
+.tvk-volume-slider-wrap:hover .tvk-volume-slider::-moz-range-track {
+  height: 8.5px !important;
+}
+
+.tvk-volume-slider::-moz-range-thumb {
+  width: 13px !important;
+  height: 13px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  cursor: pointer !important;
+  border: none !important;
+  outline: none !important;
   box-shadow: none !important;
   transition: transform 0.15s ease !important;
 }
 
-.tvk-volume-slider:hover::-webkit-slider-thumb {
-  transform: scale(1.25) !important;
-}
-
-/* 6. TVK Three-Dots More Menu */
+/* 6. Three-Dots Context Menus (TVK & Now Playing) */
 .tv-karaoke #btn-tvk-more {
   position: absolute !important;
   top: 28px !important;
@@ -21195,6 +21255,7 @@ document.addEventListener('DOMContentLoaded', () => {
   cursor: pointer !important;
   background: transparent !important;
   border: none !important;
+  outline: none !important;
   box-shadow: none !important;
   color: var(--tvk-fg, #ffffff) !important;
   transition: opacity 0.2s ease, background 0.15s ease, transform 0.15s ease !important;
@@ -21203,6 +21264,9 @@ document.addEventListener('DOMContentLoaded', () => {
 .tv-karaoke #btn-tvk-more:hover {
   background: color-mix(in srgb, var(--tvk-fg, #ffffff) 14%, transparent) !important;
   transform: scale(1.05) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .tv-karaoke.tv-idle #btn-tvk-more {
@@ -21210,17 +21274,19 @@ document.addEventListener('DOMContentLoaded', () => {
   pointer-events: none !important;
 }
 
-.tvk-dropdown-menu {
+.tvk-dropdown-menu,
+.rp-dropdown-menu {
   position: absolute !important;
-  top: 76px !important;
-  right: 80px !important;
   z-index: 100 !important;
-  background: var(--md-sys-color-surface-container-high, #222222) !important;
-  border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.12)) !important;
+  background: rgba(0, 0, 0, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   border-radius: 12px !important;
   padding: 6px !important;
   min-width: 170px !important;
-  box-shadow: none !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 2px !important;
@@ -21230,13 +21296,29 @@ document.addEventListener('DOMContentLoaded', () => {
   transition: opacity 0.18s cubic-bezier(0.2, 0, 0, 1), transform 0.18s cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
-.tvk-dropdown-menu.open {
+.tvk-dropdown-menu {
+  top: 76px !important;
+  right: 80px !important;
+}
+
+.right-panel .lyrics-header-actions {
+  position: relative !important;
+}
+
+.rp-dropdown-menu {
+  top: calc(100% + 6px) !important;
+  right: 0 !important;
+}
+
+.tvk-dropdown-menu.open,
+.rp-dropdown-menu.open {
   opacity: 1 !important;
   pointer-events: auto !important;
   transform: translateY(0) scale(1) !important;
 }
 
-.tvk-dropdown-item {
+.tvk-dropdown-item,
+.rp-dropdown-item {
   display: flex !important;
   align-items: center !important;
   gap: 10px !important;
@@ -21244,8 +21326,9 @@ document.addEventListener('DOMContentLoaded', () => {
   border-radius: 8px !important;
   background: transparent !important;
   border: none !important;
+  outline: none !important;
   box-shadow: none !important;
-  color: var(--md-sys-color-on-surface, #ffffff) !important;
+  color: #ffffff !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
@@ -21255,15 +21338,20 @@ document.addEventListener('DOMContentLoaded', () => {
   transition: background 0.15s ease !important;
 }
 
-.tvk-dropdown-item:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 10%, transparent) !important;
+.tvk-dropdown-item:hover,
+.rp-dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
-.tvk-dropdown-item svg {
+.tvk-dropdown-item svg,
+.rp-dropdown-item svg {
   width: 17px !important;
   height: 17px !important;
   flex-shrink: 0 !important;
-  opacity: 0.85 !important;
+  opacity: 0.9 !important;
 }
 
 
