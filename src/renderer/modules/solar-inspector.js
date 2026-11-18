@@ -177,19 +177,35 @@
     if (svgEl.id) return '#' + svgEl.id;
 
     // Check parent button or anchor or header
-    const parent = svgEl.closest('button, a, [id], .nav-item, .rail-icon-btn, .sp-quiet-icon-btn, .btn-icon-pill, .control-btn, .riff-ctx-item, .header-action-btn, .sb-collapse-btn, .sb-create-pill-btn, .titlebar-btn');
+    const parent = svgEl.closest('button, a, [id], .nav-item, .rail-icon-btn, .sp-quiet-icon-btn, .btn-icon-pill, .control-btn, .riff-ctx-item, .header-action-btn, .sb-collapse-btn, .sb-create-pill-btn, .sb-lib-icon-tab, .lyrics-action-btn, .titlebar-btn');
     if (parent) {
       if (parent.id) return '#' + parent.id + ' svg';
-      if (parent.dataset && parent.dataset.view) return '[data-view="' + parent.dataset.view + '"] svg';
-      if (parent.dataset && parent.dataset.action) return '[data-action="' + parent.dataset.action + '"] svg';
-      if (parent.dataset && parent.dataset.target) return '[data-target="' + parent.dataset.target + '"] svg';
+      if (parent.dataset) {
+        if (parent.dataset.libFilter) return '[data-lib-filter="' + parent.dataset.libFilter + '"] svg';
+        if (parent.dataset.action) return '[data-action="' + parent.dataset.action + '"] svg';
+        if (parent.dataset.view) return '[data-view="' + parent.dataset.view + '"] svg';
+        if (parent.dataset.target) return '[data-target="' + parent.dataset.target + '"] svg';
+      }
+      if (parent.getAttribute('aria-label')) {
+        return parent.tagName.toLowerCase() + '[aria-label="' + parent.getAttribute('aria-label') + '"] svg';
+      }
+      if (parent.getAttribute('title')) {
+        return parent.tagName.toLowerCase() + '[title="' + parent.getAttribute('title') + '"] svg';
+      }
       if (parent.className) {
         const cleanClass = parent.className.toString().split(/\s+/).filter(c => c && !c.startsWith('riff-') && c !== 'active')[0];
-        if (cleanClass) return '.' + cleanClass + ' svg';
+        if (cleanClass) {
+          const siblings = parent.parentElement ? Array.from(parent.parentElement.querySelectorAll('.' + cleanClass)) : [];
+          if (siblings.length > 1) {
+            const idx = siblings.indexOf(parent) + 1;
+            return '.' + cleanClass + ':nth-of-type(' + idx + ') svg';
+          }
+          return '.' + cleanClass + ' svg';
+        }
       }
     }
 
-    // Fallback climb
+    // Fallback: climb up to 3 levels
     const parts = [];
     let curr = svgEl;
     while (curr && curr !== document.body && parts.length < 3) {
@@ -199,8 +215,12 @@
         break;
       }
       if (curr.className && typeof curr.className === 'string') {
-        const c = curr.className.split(/\s+/).filter(cls => cls && !cls.startsWith('riff-'))[0];
+        const c = curr.className.split(/\s+/).filter(cls => cls && !cls.startsWith('riff-') && cls !== 'active')[0];
         if (c) tag += '.' + c;
+      }
+      if (curr.parentElement && curr.parentElement.children.length > 1) {
+        const idx = Array.from(curr.parentElement.children).indexOf(curr) + 1;
+        tag += ':nth-child(' + idx + ')';
       }
       parts.unshift(tag);
       curr = curr.parentElement;
@@ -1028,34 +1048,59 @@
     openModal(target);
   }, true);
 
-  // Auto-apply saved customizations across DOM
-  function applyAllCustomizations() {
-    const customs = getCustomizations();
-    for (const [sel, info] of Object.entries(customs)) {
-      try {
-        const matches = document.querySelectorAll(sel);
-        matches.forEach(svg => {
-          if (isPlaybackExcluded(svg)) return;
-          if (svg.dataset.solarCustomized === info.iconName) return;
+  // Auto-apply saved customizations across DOM (safe against infinite loops)
+  let isApplying = false;
+  let observerTimer = null;
 
-          if (!svg.dataset.solarOriginalSvg) {
-            svg.dataset.solarOriginalSvg = svg.innerHTML;
-          }
-          if (info.body) {
-            svg.innerHTML = info.body;
-            svg.setAttribute('viewBox', '0 0 24 24');
-            svg.setAttribute('fill', 'currentColor');
-            svg.removeAttribute('stroke');
-            svg.dataset.solarCustomized = info.iconName;
-          }
-        });
-      } catch (_) {}
+  function applyAllCustomizations() {
+    if (isApplying) return;
+    isApplying = true;
+    try {
+      const customs = getCustomizations();
+      for (const [sel, info] of Object.entries(customs)) {
+        try {
+          const matches = document.querySelectorAll(sel);
+          matches.forEach(svg => {
+            if (isPlaybackExcluded(svg)) return;
+            if (svg.dataset && svg.dataset.solarCustomized === info.iconName) return;
+
+            if (svg.dataset && !svg.dataset.solarOriginalSvg) {
+              svg.dataset.solarOriginalSvg = svg.innerHTML;
+            }
+            if (info.body) {
+              svg.innerHTML = info.body;
+              svg.setAttribute('viewBox', '0 0 24 24');
+              const isLinear = info.iconName.endsWith('-linear') || info.body.includes('stroke=');
+              if (isLinear) {
+                svg.setAttribute('data-icon-style', 'linear');
+              } else {
+                svg.removeAttribute('data-icon-style');
+                svg.setAttribute('fill', 'currentColor');
+              }
+              if (svg.dataset) {
+                svg.dataset.solarCustomized = info.iconName;
+              }
+            }
+          });
+        } catch (_) {}
+      }
+    } finally {
+      setTimeout(() => {
+        isApplying = false;
+      }, 100);
     }
   }
 
-  // DOM observer for dynamically rendered elements (menus, modals, tracks)
-  const observer = new MutationObserver(() => {
-    applyAllCustomizations();
+  // Debounced DOM observer with loop guard
+  const observer = new MutationObserver((mutations) => {
+    if (isApplying) return;
+    const isInternal = mutations.every(m => m.target && m.target.closest && m.target.closest('#riff-solar-modal, #riff-solar-hud, #riff-solar-tooltip'));
+    if (isInternal) return;
+
+    if (observerTimer) clearTimeout(observerTimer);
+    observerTimer = setTimeout(() => {
+      applyAllCustomizations();
+    }, 200);
   });
 
   // Initialization
