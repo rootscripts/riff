@@ -7127,4 +7127,7 @@ window.pushPlayHistory = pushPlayHistory;
 window.refreshCachedTrackIds = refreshCachedTrackIds;
 window.isTrackLocallyCached = isTrackLocallyCached;
 window.openDownloadModal = openDownloadModal;
+window.applyTrackRenames = applyTrackRenames;
+window.getTrackRenames = getTrackRenames;
+window.getTrackCanonicalId = getTrackCanonicalId;
 

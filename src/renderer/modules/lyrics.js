@@ -612,7 +612,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     let score = 0;
     const text = cand.syncedLyrics || cand.plainLyrics || cand.lyrics || '';
     const hasSync = Boolean(cand.syncedLyrics && /\[\d{2}:\d{2}/.test(cand.syncedLyrics));
-    if (hasSync) score += 1000;
+    if (hasSync) {
+      score += 1000;
+    } else {
+      score += 300;
+    }
 
     if (targetDuration > 0 && cand.duration > 0) {
       const diff = Math.abs(cand.duration - targetDuration);
@@ -624,14 +628,24 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const normCandTitle = normalizeLyricMetaClient(cand.trackName || cand.title || '');
     const normCleanTitle = normalizeLyricMetaClient(cleanTitle);
-    if (normCandTitle && normCleanTitle && normCandTitle === normCleanTitle) {
-      score += 150;
+    if (normCandTitle && normCleanTitle) {
+      if (normCandTitle === normCleanTitle) {
+        score += 250;
+      } else if (normCandTitle.startsWith(normCleanTitle) || normCleanTitle.startsWith(normCandTitle)) {
+        score += 180;
+      } else if (normCandTitle.includes(normCleanTitle) || normCleanTitle.includes(normCandTitle)) {
+        score += 120;
+      }
     }
 
     const normCandArtist = normalizeLyricMetaClient(cand.artistName || cand.artist || '');
     const normCleanArtist = normalizeLyricMetaClient(cleanArtist);
-    if (normCandArtist && normCleanArtist && normCandArtist === normCleanArtist) {
-      score += 100;
+    if (normCandArtist && normCleanArtist) {
+      if (normCandArtist === normCleanArtist) {
+        score += 150;
+      } else if (normCandArtist.includes(normCleanArtist) || normCleanArtist.includes(normCandArtist)) {
+        score += 80;
+      }
     }
 
     const lines = getLyricsLinesNormalized(text);
@@ -659,7 +673,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     tasks.push((async () => {
       try {
         const u = `http://127.0.0.1:${port}/api/lyrics-candidates?title=${encodeURIComponent(currentTitle)}&artist=${encodeURIComponent(currentArtist)}&cleanTitle=${encodeURIComponent(cleanTitle)}&cleanArtist=${encodeURIComponent(cleanArtist)}&duration=${encodeURIComponent(duration || 0)}`;
-        const res = await fetch(u, { signal: AbortSignal.timeout(6000) });
+        const res = await fetch(u, { signal: AbortSignal.timeout(12000) });
         if (res.ok) {
           const data = await res.json();
           if (data && Array.isArray(data.candidates)) {
@@ -734,11 +748,40 @@ window.updateLyricsBadge = updateLyricsBadge;
     return candidates;
   }
 
+  function resolveTrackMetadataWithRenames(track) {
+    if (!track) return { title: '', artist: '' };
+    if (typeof window.applyTrackRenames === 'function') {
+      window.applyTrackRenames(track);
+    } else if (typeof applyTrackRenames === 'function') {
+      applyTrackRenames(track);
+    }
+    try {
+      const raw = localStorage.getItem('riff_track_renames');
+      if (raw) {
+        const all = JSON.parse(raw);
+        const candidates = [
+          track.id,
+          track.url,
+          (track.artist && track.title) ? `${track.artist}:::${track.title}` : null
+        ].filter(Boolean);
+        for (const cid of candidates) {
+          if (all[cid]) {
+            if (all[cid].title) track.title = all[cid].title;
+            if (all[cid].artist) track.artist = all[cid].artist;
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+    return {
+      title: String(track.title || '').trim(),
+      artist: String(track.artist || '').trim()
+    };
+  }
+
   async function findAlternativeLyricsCandidate(track) {
     if (!track) return null;
-    if (typeof applyTrackRenames === 'function') applyTrackRenames(track);
-    const currentTitle = String(track.title || '').trim();
-    const currentArtist = String(track.artist || '').trim();
+    const { title: currentTitle, artist: currentArtist } = resolveTrackMetadataWithRenames(track);
     if (!currentTitle) return null;
 
     const { cleanTitle, cleanArtist } = cleanLyricsSearchMetadata(currentTitle, currentArtist);
@@ -782,9 +825,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       return;
     }
 
-    if (typeof applyTrackRenames === 'function') applyTrackRenames(track);
-    const currentTitle = String(track.title || '').trim();
-    const currentArtist = String(track.artist || '').trim();
+    const { title: currentTitle, artist: currentArtist } = resolveTrackMetadataWithRenames(track);
     if (!currentTitle) {
       showToast(typeof t === 'function' ? t('No track playing') : 'No track playing', 'info');
       return;

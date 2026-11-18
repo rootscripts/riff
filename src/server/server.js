@@ -11,7 +11,7 @@ const url = require('url');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn } = require("child_process");
+const { spawn, execFile } = require("child_process");
 const { StringDecoder } = require("string_decoder");
 const dns = require('dns');
 const net = require('net');
@@ -7150,7 +7150,25 @@ function fetchLyricsDirect(title, artist) {
   });
 }
 
+function curlFetch(url, headers = {}, timeoutSec = 10) {
+  return new Promise((resolve) => {
+    const headerArgs = [];
+    for (const [k, v] of Object.entries(headers)) {
+      headerArgs.push('-H', `${k}: ${v}`);
+    }
+    const defaultHeaders = [
+      '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+    ];
+    const args = ['-s', '-L', ...defaultHeaders, ...headerArgs, '--max-time', String(timeoutSec), url];
+    execFile('curl', args, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
+      if (err) return resolve(null);
+      resolve(stdout);
+    });
+  });
+}
+
 function extractGeniusLyrics(html) {
+  if (!html || typeof html !== 'string') return '';
   let lyrics = '';
   const marker = 'data-lyrics-container="true"';
   let pos = 0;
@@ -7200,14 +7218,18 @@ function extractGeniusLyrics(html) {
   const lines = text.split('\n')
     .map(l => l.trim())
     .filter(l => {
+      if (!l) return false;
+      if (/Read More/i.test(l)) return false;
+      if (/\b(?:Contributors|Translations|Romanization)\b/i.test(l)) return false;
       if (/^\d*\s*Contributors/i.test(l)) return false;
       if (/(?:Lyrics|Текст песни)\s*$/i.test(l)) return false;
+      if (/\b(?:Lyrics|Текст песни)\b/i.test(l) && (l.length > 40 || /Read More/i.test(l))) return false;
       if (/^You might also like$/i.test(l)) return false;
       if (/^\d*\s*Embed$/i.test(l)) return false;
       return true;
     });
   let cleanLyrics = lines.join('\n').trim();
-  cleanLyrics = cleanLyrics.replace(/^(?:\[[^\]]*\]\s*)?.*?(?:Lyrics|Текст песни)\s*\n+/i, '').trim();
+  cleanLyrics = cleanLyrics.replace(/^[^\n]*\b(?:Lyrics|Текст песни)\b[^\n]*\n+/i, '').trim();
   const splitted = cleanLyrics.split('\n');
   if (splitted.length >= 8) {
     const half = Math.floor(splitted.length / 2);
@@ -7218,73 +7240,146 @@ function extractGeniusLyrics(html) {
   return cleanLyrics;
 }
 
+const GENIUS_BROWSER_HEADERS = {
+  'Accept': 'application/json, text/plain, */*',
+  'Referer': 'https://genius.com/',
+  'Origin': 'https://genius.com',
+  'Sec-Fetch-Dest': 'empty',
+  'Sec-Fetch-Mode': 'cors',
+  'Sec-Fetch-Site': 'same-origin',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+};
+
+async function fetchGeniusApiJson(endpointUrl, timeoutMs = 7000) {
+  try {
+    const raw = await curlFetch(endpointUrl, GENIUS_BROWSER_HEADERS, Math.ceil(timeoutMs / 1000));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed) return parsed;
+    }
+  } catch (_) {}
+  return await httpGetJson(endpointUrl, timeoutMs, GENIUS_BROWSER_HEADERS);
+}
+
+async function fetchGeniusPageHtml(pageUrl, timeoutMs = 8000) {
+  try {
+    const raw = await curlFetch(pageUrl, {
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Referer': 'https://genius.com/'
+    }, Math.ceil(timeoutMs / 1000));
+    if (raw && raw.length > 500) return raw;
+  } catch (_) {}
+  const res = await fetchHtmlWithRedirects(pageUrl, 5, timeoutMs).catch(() => null);
+  return res?.body || null;
+}
+
+function isGeniusLyricMatch(reqTitle, reqArtist, candTitle, candArtist) {
+  if (isInstrumentalOrBreakcore(reqTitle, reqArtist) || isInstrumentalOrBreakcore(candTitle, candArtist)) {
+    return false;
+  }
+  const t1 = normalizeLyricMeta(reqTitle);
+  const t2 = normalizeLyricMeta(candTitle);
+  if (!t1 || !t2) return false;
+
+  const a1 = normalizeLyricMeta(reqArtist);
+  const a2 = normalizeLyricMeta(candArtist);
+
+  if (a1 && a2) {
+    const artistMatch = a1 === a2 || a1.includes(a2) || a2.includes(a1);
+    if (!artistMatch) return false;
+  }
+
+  if (t1 === t2) return true;
+  if (t2.startsWith(t1) || t1.startsWith(t2)) return true;
+  if (t2.includes(t1) || t1.includes(t2)) return true;
+  return false;
+}
+
+async function fetchGeniusCandidates(title, artist, duration = 0) {
+  const candidates = [];
+  try {
+    if (isInstrumentalOrBreakcore(title, artist)) return [];
+    const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
+    const queries = [];
+    const q1 = `${cleanTitle} ${cleanArtist}`.trim();
+    if (q1) queries.push(q1);
+    const q2 = `${title || ''} ${artist || ''}`.trim();
+    if (q2 && q2 !== q1) queries.push(q2);
+    if (!queries.length) return [];
+
+    const seenUrls = new Set();
+    const hitsToFetch = [];
+
+    for (const q of queries) {
+      const data = await fetchGeniusApiJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(q)}`, 6000);
+      const sections = data?.response?.sections || [];
+      for (const sec of sections) {
+        if (!Array.isArray(sec?.hits)) continue;
+        for (const h of sec.hits) {
+          const res = h?.result;
+          const url = res?.url;
+          if (!url || typeof url !== 'string' || !url.endsWith('-lyrics') || seenUrls.has(url)) continue;
+          if (res.instrumental) continue;
+
+          const cTitle = res.title || '';
+          const cArtist = res.primary_artist?.name || res.artist_names || '';
+          if (isGeniusLyricMatch(title, artist, cTitle, cArtist) || isGeniusLyricMatch(cleanTitle, cleanArtist, cTitle, cArtist)) {
+            seenUrls.add(url);
+            hitsToFetch.push({
+              id: res.id,
+              title: cTitle,
+              artist: cArtist,
+              url
+            });
+            if (hitsToFetch.length >= 3) break;
+          }
+        }
+        if (hitsToFetch.length >= 3) break;
+      }
+      if (hitsToFetch.length >= 3) break;
+    }
+
+    const lyricsPromises = hitsToFetch.map(async (hit) => {
+      try {
+        const html = await fetchGeniusPageHtml(hit.url, 8000);
+        if (!html) return null;
+        const lyrics = extractGeniusLyrics(html);
+        if (!lyrics || !lyrics.trim()) return null;
+        return {
+          id: `genius_${hit.id}`,
+          provider: 'genius',
+          providerKey: `genius:${hit.id}`,
+          trackName: hit.title,
+          artistName: hit.artist,
+          duration: duration || 0,
+          syncedLyrics: '',
+          plainLyrics: lyrics,
+          instrumental: false,
+          url: hit.url
+        };
+      } catch (_) {
+        return null;
+      }
+    });
+
+    const results = await Promise.allSettled(lyricsPromises);
+    for (const r of results) {
+      if (r.status === 'fulfilled' && r.value) {
+        candidates.push(r.value);
+      }
+    }
+  } catch (_) {}
+  return candidates;
+}
+
 async function fetchGeniusLyrics(title, artist) {
   try {
-    if (isInstrumentalOrBreakcore(title, artist)) return null;
-    const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
-    const query = (cleanTitle + ' ' + cleanArtist).trim() || ((title || '') + ' ' + (artist || '')).trim();
-    if (!query) return null;
-
-    const geniusHeaders = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
-    let hits = [];
-    try {
-      const multiData = await httpGetJson('https://genius.com/api/search/multi?q=' + encodeURIComponent(query), 6000, geniusHeaders);
-      const sections = multiData?.response?.sections || [];
-      for (const sec of sections) {
-        if (Array.isArray(sec?.hits)) {
-          for (const h of sec.hits) {
-            const url = h?.result?.url;
-            if (typeof url === 'string' && url.endsWith('-lyrics')) {
-              hits.push(h);
-            }
-          }
-        }
-      }
-    } catch (_) {}
-
-    if (hits.length === 0) {
-      try {
-        const songData = await httpGetJson('https://genius.com/api/search/song?q=' + encodeURIComponent(query), 6000, geniusHeaders);
-        const secHits = songData?.response?.sections?.[0]?.hits || songData?.response?.hits;
-        if (Array.isArray(secHits)) {
-          for (const h of secHits) {
-            const url = h?.result?.url;
-            if (typeof url === 'string' && url.endsWith('-lyrics')) {
-              hits.push(h);
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (isInstrumentalOrBreakcore(title, artist)) return null;
-
-    if (hits.length > 0) {
-      const matchingHits = hits.filter(h => h?.result?.url && !h?.result?.instrumental && (isStrictLyricMatch(title, artist, h.result.title, h.result.artist_names) || isStrictLyricMatch(title, artist, h.result.title, h.result.primary_artist?.name)));
-      if (matchingHits.length > 0) {
-        const songUrl = matchingHits[0].result.url;
-        try {
-          const fetched = await fetchHtmlWithRedirects(songUrl, 5, 7000);
-          if (fetched && fetched.body) {
-            const lyrics = extractGeniusLyrics(fetched.body);
-            if (lyrics) return lyrics;
-          }
-        } catch (_) {}
-      }
-    }
-
-    const fb = await fetchLrcLib(title, artist).catch(() => null);
-    if (fb) {
-      return typeof fb === 'string' ? fb : (fb.plainLyrics || fb.syncedLyrics || null);
+    const candidates = await fetchGeniusCandidates(title, artist, 0);
+    if (candidates && candidates.length > 0) {
+      return candidates[0].plainLyrics || null;
     }
     return null;
   } catch (_) {
-    try {
-      const fb = await fetchLrcLib(title, artist).catch(() => null);
-      if (fb) {
-        return typeof fb === 'string' ? fb : (fb.plainLyrics || fb.syncedLyrics || null);
-      }
-    } catch (__) {}
     return null;
   }
 }
@@ -8159,19 +8254,19 @@ async function handleLyricsCandidates(req, res, query) {
   // Genius search
   tasks.push((async () => {
     try {
-      const gLyrics = await fetchGeniusLyrics(cleanTitle, cleanArtist);
-      if (gLyrics && typeof gLyrics === 'string' && gLyrics.trim()) {
-        addCandidate({
-          id: `genius_${lyricsKey(cleanTitle, cleanArtist)}`,
-          provider: 'genius',
-          providerKey: `genius:${lyricsKey(cleanTitle, cleanArtist)}`,
-          trackName: cleanTitle,
-          artistName: cleanArtist,
-          duration: duration,
-          syncedLyrics: '',
-          plainLyrics: gLyrics,
-          instrumental: false
-        });
+      const gCands = await fetchGeniusCandidates(title, artist, duration);
+      if (Array.isArray(gCands)) {
+        for (const gc of gCands) {
+          addCandidate(gc);
+        }
+      }
+      if ((!gCands || !gCands.length) && (cleanTitle !== title || cleanArtist !== artist)) {
+        const altCands = await fetchGeniusCandidates(cleanTitle, cleanArtist, duration);
+        if (Array.isArray(altCands)) {
+          for (const ac of altCands) {
+            addCandidate(ac);
+          }
+        }
       }
     } catch (_) {}
   })());
@@ -12441,7 +12536,7 @@ function stopServer() {
   });
 }
 
-module.exports = { startServer, stopServer, PORT, getServerToken, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchNetEaseWords, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
+module.exports = { startServer, stopServer, PORT, getServerToken, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
 
 if (require.main === module) {
   startServer();
