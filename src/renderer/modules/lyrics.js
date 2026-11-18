@@ -434,6 +434,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
     if (typeof resetManualLyricsWheel === 'function') resetManualLyricsWheel();
     state.lastActiveLyricIdx = -1;
+    state.tvkLyricsAutoScrolled = false;
     state.forceLyricsScroll = true;
     state.forceSnapLyrics = true;
     state.syncedLyrics = [];
@@ -2365,11 +2366,52 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
 
     if (hasLayout && (lineChanged || shouldSnap)) {
-      if (getAdv('lyrics_autoscroll', true)) {
-        layoutLyricsCascade(activeIndex, shouldSnap);
-      } else if (shouldSnap) {
-        layoutLyricsCascade(activeIndex, true);
+      const container = parent || el.lyricsContainer;
+      const tvElement = el.tvKaraoke || document.getElementById('tv-karaoke');
+      const isTvk = !!(state.isTvKaraokeOpen || (tvElement && tvElement.contains(container)));
+      const activeLine = activeIndex >= 0 ? document.getElementById(`lyric-line-${activeIndex}`) : null;
+
+      let skipAutoScroll = false;
+      if (isTvk && activeLine && container && !shouldSnap && !state.forceLyricsScroll) {
+        if (activeIndex <= 0) {
+          state.tvkLyricsAutoScrolled = false;
+        }
+        if (!state.tvkLyricsAutoScrolled) {
+          const containerRect = container.getBoundingClientRect();
+          const activeLineRect = activeLine.getBoundingClientRect();
+          const bottomMargin = 100; // ~80–120px comfortable bottom margin
+          const isFullyVisible = (
+            activeLineRect.top >= containerRect.top &&
+            activeLineRect.bottom + bottomMargin <= containerRect.bottom
+          );
+          if (isFullyVisible) {
+            skipAutoScroll = true;
+          } else {
+            state.tvkLyricsAutoScrolled = true;
+          }
+        }
+      } else if (activeIndex <= 0) {
+        state.tvkLyricsAutoScrolled = false;
       }
+
+      if (!skipAutoScroll) {
+        if (getAdv('lyrics_autoscroll', true)) {
+          layoutLyricsCascade(activeIndex, shouldSnap);
+        } else if (shouldSnap) {
+          layoutLyricsCascade(activeIndex, true);
+        }
+        if (isTvk && activeLine && !shouldSnap) {
+          if (typeof activeLine.scrollIntoView === 'function') {
+            try {
+              activeLine.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (_) {}
+          } else if (typeof container.scrollTo === 'function') {
+            const targetY = activeLine.offsetTop - (container.clientHeight / 2) + (activeLine.clientHeight / 2);
+            container.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+          }
+        }
+      }
+
       state.forceLyricsScroll = false;
       state.forceSnapLyrics = false;
       state.lastActiveLyricIdx = activeIndex;
@@ -3244,6 +3286,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!el.tvKaraoke || !el.lyricsContainer) return;
     if (state.isTvKaraokeOpen) return;
     state.isTvKaraokeOpen = true;
+    state.tvkLyricsAutoScrolled = false;
     const btnPlaybarKaraoke = el.btnPlaybarKaraoke || document.getElementById('btn-playbar-karaoke');
     if (btnPlaybarKaraoke) btnPlaybarKaraoke.classList.toggle('active', state.isTvKaraokeOpen);
 
