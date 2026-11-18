@@ -2773,6 +2773,14 @@ window.updateLyricsBadge = updateLyricsBadge;
     const a = activeIndex >= 0 ? Math.min(activeIndex, n - 1) : 0;
     const tvElement = el.tvKaraoke || document.getElementById('tv-karaoke');
     const isTvk = !!(state.isTvKaraokeOpen || (tvElement && tvElement.contains(container)));
+    let baseGap = 16;
+    if (isTvk) {
+      const tvkS = typeof getTvk === 'function' ? getTvk() : null;
+      const rawG = tvkS && tvkS.gap !== undefined ? Number(tvkS.gap) : 16;
+      baseGap = (!isNaN(rawG) ? rawG : 16) * 2;
+    }
+    const extraMargin = baseGap * 1.0;
+
     let anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
     if (isTvk && !state.tvkLyricsAutoScrolled) {
       const topAnchor = Math.max(40, Math.round(containerH * 0.08));
@@ -2782,13 +2790,6 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
       anchor = topAnchor + offsetToA;
     }
-    let baseGap = 16;
-    if (isTvk) {
-      const tvkS = typeof getTvk === 'function' ? getTvk() : null;
-      const rawG = tvkS && tvkS.gap !== undefined ? Number(tvkS.gap) : 16;
-      baseGap = (!isNaN(rawG) ? rawG : 16) * 2;
-    }
-    const extraMargin = baseGap * 1.0;
 
                          
     const targets = new Array(n);
