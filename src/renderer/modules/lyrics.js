@@ -2774,12 +2774,13 @@ window.updateLyricsBadge = updateLyricsBadge;
     const tvElement = el.tvKaraoke || document.getElementById('tv-karaoke');
     const isTvk = !!(state.isTvKaraokeOpen || (tvElement && tvElement.contains(container)));
     let anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
-    if (isTvk && a >= 1 && a < 8) {
-      const startAnchorPct = 54;
-      const targetAnchorPct = CASCADE_CONFIG.anchorY;
-      const progress = (a - 1) / 7;
-      const anchorPct = startAnchorPct - progress * (startAnchorPct - targetAnchorPct);
-      anchor = containerH * (anchorPct / 100);
+    if (isTvk && !state.tvkLyricsAutoScrolled) {
+      const topAnchor = Math.max(40, Math.round(containerH * 0.08));
+      let offsetToA = 0;
+      for (let i = 0; i < a; i++) {
+        offsetToA += heights[i] + baseGap;
+      }
+      anchor = topAnchor + offsetToA;
     }
     let baseGap = 16;
     if (isTvk) {
@@ -2905,7 +2906,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       const activeLine = activeIndex >= 0 ? document.getElementById(`lyric-line-${activeIndex}`) : null;
 
       let skipAutoScroll = false;
-      const isStartOfSong = activeIndex >= 0 && activeIndex < 7;
+      const isStartOfSong = activeIndex >= 0 && activeIndex < 5;
 
       if (isTvk && activeLine && container && !shouldSnap && !state.forceLyricsScroll) {
         if (activeIndex <= 0) {
@@ -2914,7 +2915,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         if (isStartOfSong && !state.tvkLyricsAutoScrolled) {
           const containerRect = container.getBoundingClientRect();
           const activeLineRect = activeLine.getBoundingClientRect();
-          const bottomMargin = 28; // Keep active line comfortably within container bottom without premature scroll jump
+          const bottomMargin = 40;
           const isFullyVisible = (
             activeLineRect.top >= containerRect.top &&
             activeLineRect.bottom + bottomMargin <= containerRect.bottom
