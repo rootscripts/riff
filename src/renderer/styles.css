@@ -7569,9 +7569,9 @@ body.perf .tvk-ambient-blob {
   transition: flex-direction 0s, gap 0.45s cubic-bezier(0.2, 0, 0, 1), max-width 0.45s cubic-bezier(0.2, 0, 0, 1), width 0.45s cubic-bezier(0.2, 0, 0, 1);
 }
 .tv-cover {
-  width: clamp(200px, 28vw, 420px);
+  width: clamp(200px, 24vw, 360px);
   aspect-ratio: 1;
-  border-radius: 28px;
+  border-radius: 14px;
   box-shadow: none !important;
   object-fit: cover;
   display: block;
@@ -7792,19 +7792,18 @@ body.perf .tvk-ambient-blob {
 .tv-karaoke #tvk-controls,
 .tv-karaoke .tvk-controls,
 .tvk-controls {
-  position: fixed !important;
-  bottom: 32px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
+  position: static !important;
+  transform: none !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 12px !important;
-  margin: 0 !important;
-  z-index: 100 !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  margin: 6px 0 2px 0 !important;
+  z-index: 10 !important;
   padding: 0 !important;
   opacity: 1 !important;
   pointer-events: auto !important;
+  width: auto !important;
 }
 
 .tvk-controls .control-btn {
@@ -10055,8 +10054,32 @@ body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
 .presets-chips-container.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); }
 .presets-chips-container.fade-top.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
 
-#btn-tvk-settings { display: none !important; }
-#btn-tvk-cover-mode { right: 80px !important; }
+#btn-tvk-settings, #btn-tvk-cover-mode, #btn-tvk-edit-lyrics, #btn-tvk-sync-lyrics { display: none !important; }
+#btn-tvk-more {
+  position: absolute !important;
+  top: 28px !important;
+  right: 80px !important;
+  z-index: 35 !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--tvk-fg, #ffffff) !important;
+  transition: opacity 0.3s ease, background 0.2s ease !important;
+}
+#btn-tvk-more:hover {
+  background: color-mix(in srgb, var(--tvk-fg, #ffffff) 12%, transparent) !important;
+}
+.tv-karaoke.tv-idle #btn-tvk-more {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 .tv-karaoke-close {
   z-index: 35 !important;
   pointer-events: auto !important;
@@ -14974,8 +14997,7 @@ body[data-icon-pack^="material"] svg[stroke="currentColor"] {
   stroke-linecap: var(--svg-linecap, round) !important;
 }
 
-#btn-tvk-edit-lyrics { right: 184px !important; }
-#btn-tvk-sync-lyrics { right: 132px !important; }
+#btn-tvk-edit-lyrics, #btn-tvk-sync-lyrics { display: none !important; }
 
 .playbar-right .btn-icon-pill, .playbar-left .btn-icon-pill {
   background: transparent !important;
@@ -17005,12 +17027,18 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         pointer-events: auto !important;
       }
       .tv-karaoke.tv-idle .tvk-output,
-      .tv-karaoke.tv-idle #tvk-progress-row,
-      .tv-karaoke.tv-idle .tvk-progress-row,
       .tv-karaoke.tv-idle .tv-karaoke-close {
         opacity: 0 !important;
         pointer-events: none !important;
         transition: opacity 0.3s ease !important;
+      }
+      .tv-karaoke #tvk-progress-row,
+      .tv-karaoke .tvk-progress-row,
+      .tv-karaoke.tv-idle #tvk-progress-row,
+      .tv-karaoke.tv-idle .tvk-progress-row {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        visibility: visible !important;
       }
       .tvk-visualizer {
         transition: opacity 0.35s ease !important;
@@ -19142,9 +19170,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         max-width: 90vw !important;
       }
       .tv-karaoke .tv-cover {
-        width: min(100%, clamp(300px, 35vw, 520px)) !important;
-        height: min(100%, clamp(300px, 35vw, 520px)) !important;
-        border-radius: 24px !important;
+        width: min(100%, clamp(240px, 26vw, 380px)) !important;
+        height: min(100%, clamp(240px, 26vw, 380px)) !important;
+        border-radius: 14px !important;
       }
       .tv-karaoke .tv-karaoke-meta {
         align-items: flex-start !important;
@@ -19699,19 +19727,17 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .tv-karaoke #tvk-controls,
       .tv-karaoke .tvk-controls,
       .tvk-controls {
-        position: fixed !important;
-        bottom: 32px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
+        position: static !important;
+        transform: none !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 16px !important;
-        z-index: 9999 !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        z-index: 10 !important;
         opacity: 1 !important;
         pointer-events: auto !important;
         width: auto !important;
-        margin: 0 !important;
+        margin: 8px 0 2px 0 !important;
         padding: 0 !important;
       }
       .tv-karaoke.tv-idle #tvk-controls,
@@ -20896,6 +20922,350 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+/* ========================================================
+   BATCH 5: Playbar & TVK Redesign
+   ======================================================== */
+
+/* 1. Smooth Volume Mute Morph */
+#volume-muted-icon {
+  display: none !important;
+}
+
+.volume-morph {
+  display: inline-block;
+  vertical-align: middle;
+  transform-origin: center center;
+}
+
+.volume-morph .vol-cone {
+  transition: transform 0.22s ease;
+  transform-origin: 6px 12px;
+}
+
+.volume-morph .vol-waves {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: 12px 12px;
+  transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.volume-morph .vol-slash {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  opacity: 0;
+  transition: stroke-dashoffset 0.28s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted) .volume-morph .vol-waves,
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted).volume-morph .vol-waves {
+  opacity: 0 !important;
+  transform: scale(0.6) translate(-2px, -2px) !important;
+}
+
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted) .volume-morph .vol-slash,
+:is(#btn-volume-mute.muted, #btn-volume-mute.is-muted, #volume-icon.muted, #volume-icon.is-muted, #btn-tvk-vol-mute.muted, #btn-tvk-vol-mute.is-muted, .tvk-vol-icon.muted, .tvk-vol-icon.is-muted).volume-morph .vol-slash {
+  stroke-dashoffset: 0 !important;
+  opacity: 1 !important;
+}
+
+/* 2. Playbar TVK Open Cursors */
+#playbar-artwork-wrapper,
+#playbar-title,
+#playbar-artist {
+  cursor: pointer !important;
+  user-select: none;
+}
+
+#playbar-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#playbar-artist:hover {
+  color: var(--md-sys-color-on-surface, #ffffff) !important;
+}
+
+#playbar-artwork-wrapper:hover {
+  opacity: 0.9;
+  transition: opacity 0.15s ease;
+}
+
+/* 3. TVK Artist Row & Library Save Button */
+.tv-karaoke-artist-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+.tv-karaoke .tvk-track-save-btn {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--tvk-fg, #ffffff) !important;
+  opacity: 0.8 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: opacity 0.15s ease, transform 0.15s ease !important;
+  padding: 0 !important;
+}
+
+.tv-karaoke .tvk-track-save-btn:hover {
+  opacity: 1 !important;
+  transform: scale(1.1) !important;
+}
+
+.tv-karaoke .tvk-track-save-btn.is-saved {
+  color: var(--md-sys-color-primary, #1ed760) !important;
+  opacity: 1 !important;
+}
+
+/* 4. TVK Controls Layout & Button Sizing */
+.tv-karaoke .tvk-controls,
+.tv-karaoke #tvk-controls {
+  position: static !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  margin: 10px 0 6px 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  z-index: 10 !important;
+}
+
+.tv-karaoke .tvk-controls .control-btn,
+.tv-karaoke #tvk-controls .control-btn,
+.tv-karaoke .tvk-controls .btn-play-pause,
+.tv-karaoke #tvk-controls .btn-play-pause {
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease, opacity 0.15s ease, color 0.15s ease !important;
+}
+
+.tv-karaoke .tvk-controls .control-btn:hover,
+.tv-karaoke #tvk-controls .control-btn:hover {
+  transform: scale(1.06) !important;
+  color: var(--tvk-fg, #ffffff) !important;
+}
+
+.tv-karaoke .tvk-controls .btn-play-pause:hover,
+.tv-karaoke #tvk-controls .btn-play-pause:hover {
+  transform: scale(1.06) !important;
+}
+
+.tv-karaoke .tvk-controls :is(#btn-tvk-shuffle, #btn-tvk-repeat) svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.tv-karaoke .tvk-controls :is(#btn-tvk-prev, #btn-tvk-next) svg {
+  width: 26px !important;
+  height: 26px !important;
+}
+
+.tv-karaoke .tvk-controls #btn-tvk-play svg.play-pause-morph {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+/* 5. TVK Progress Bar & Volume Slider */
+.tv-karaoke #tvk-progress-row,
+.tv-karaoke .tvk-progress-row,
+.tv-karaoke.tv-idle #tvk-progress-row,
+.tv-karaoke.tv-idle .tvk-progress-row {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+}
+
+.tv-karaoke #tvk-volume-row,
+.tv-karaoke .tvk-volume-row,
+.tv-karaoke.tv-idle #tvk-volume-row,
+.tv-karaoke.tv-idle .tvk-volume-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 65% !important;
+  max-width: 240px !important;
+  margin: 6px 0 0 0 !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+}
+
+.tvk-vol-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--tvk-fg, #ffffff) !important;
+  cursor: pointer !important;
+  opacity: 0.8 !important;
+  transition: opacity 0.15s ease, transform 0.15s ease !important;
+  flex-shrink: 0 !important;
+}
+
+.tvk-vol-btn:hover {
+  opacity: 1 !important;
+  transform: scale(1.08) !important;
+}
+
+.tvk-volume-slider-wrap {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+  min-width: 80px !important;
+}
+
+.tvk-volume-slider {
+  width: 100% !important;
+  height: 4px !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-radius: 2px !important;
+  outline: none !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.tvk-volume-slider::-webkit-slider-runnable-track {
+  height: 4px !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.tvk-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: var(--tvk-fg, #ffffff) !important;
+  cursor: pointer !important;
+  margin-top: -3px !important;
+  border: none !important;
+  box-shadow: none !important;
+  transition: transform 0.15s ease !important;
+}
+
+.tvk-volume-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.25) !important;
+}
+
+/* 6. TVK Three-Dots More Menu */
+.tv-karaoke #btn-tvk-more {
+  position: absolute !important;
+  top: 28px !important;
+  right: 80px !important;
+  z-index: 40 !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--tvk-fg, #ffffff) !important;
+  transition: opacity 0.2s ease, background 0.15s ease, transform 0.15s ease !important;
+}
+
+.tv-karaoke #btn-tvk-more:hover {
+  background: color-mix(in srgb, var(--tvk-fg, #ffffff) 14%, transparent) !important;
+  transform: scale(1.05) !important;
+}
+
+.tv-karaoke.tv-idle #btn-tvk-more {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.tvk-dropdown-menu {
+  position: absolute !important;
+  top: 76px !important;
+  right: 80px !important;
+  z-index: 100 !important;
+  background: var(--md-sys-color-surface-container-high, #222222) !important;
+  border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: 12px !important;
+  padding: 6px !important;
+  min-width: 170px !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-8px) scale(0.96) !important;
+  transition: opacity 0.18s cubic-bezier(0.2, 0, 0, 1), transform 0.18s cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+.tvk-dropdown-menu.open {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translateY(0) scale(1) !important;
+}
+
+.tvk-dropdown-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 9px 12px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--md-sys-color-on-surface, #ffffff) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  transition: background 0.15s ease !important;
+}
+
+.tvk-dropdown-item:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 10%, transparent) !important;
+}
+
+.tvk-dropdown-item svg {
+  width: 17px !important;
+  height: 17px !important;
+  flex-shrink: 0 !important;
+  opacity: 0.85 !important;
+}
+
 
 
 

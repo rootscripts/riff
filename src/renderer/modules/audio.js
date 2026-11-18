@@ -2023,9 +2023,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         state.isMuted = extMuted;
         if (!extMuted) state.volume = Math.sqrt(extVol);
         if (el.volumeSlider) el.volumeSlider.value = String(state.volume);
-        if (el.volumeIcon) el.volumeIcon.classList.toggle('hidden', state.isMuted);
-        if (el.volumeMutedIcon) el.volumeMutedIcon.classList.toggle('hidden', !state.isMuted);
+        if (typeof syncVolumeMuteUI === 'function') {
+          syncVolumeMuteUI();
+        } else {
+          if (el.volumeIcon) el.volumeIcon.classList.toggle('hidden', state.isMuted);
+          if (el.volumeMutedIcon) el.volumeMutedIcon.classList.toggle('hidden', !state.isMuted);
+        }
         persistVolumeState();
+        if (typeof updateVolumeSliderFill === 'function') updateVolumeSliderFill();
         if (audioEngine) {
           audioEngine.volume = state.volume;
           audioEngine.isMuted = state.isMuted;
