@@ -9687,7 +9687,7 @@ const spotifySafeStorage = process.versions.electron ? require('electron').safeS
 
 function canStoreSpotifyAuth() {
   return spotifySafeStorage?.isEncryptionAvailable() &&
-    (process.platform !== 'linux' || spotifySafeStorage.getSelectedStorageBackend() !== 'basic_text');
+    (process.platform !== 'linux' || (typeof spotifySafeStorage.getSelectedStorageBackend === 'function' ? spotifySafeStorage.getSelectedStorageBackend() !== 'basic_text' : true));
 }
 
 function loadSpotifyAuth() {
@@ -9800,17 +9800,23 @@ async function getSpotifyAccessToken(forceRefresh = false) {
   return spotifyRefreshPromise;
 }
 
-function spotifyApiGet(requestUrl, token) {
+function spotifyApiGet(requestUrl, token, timeoutMs = 7000) {
   return new Promise((resolve, reject) => {
     const u = new URL(requestUrl);
     if (u.protocol !== 'https:' || u.hostname !== 'api.spotify.com') return reject(new Error('Invalid Spotify API URL'));
-    const req = https.get(u, {
+    const options = {
       headers: {
         'Authorization': `Bearer ${token}`,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       },
-      timeout: 15000
-    }, (resp) => {
+      timeout: timeoutMs
+    };
+    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
+      try {
+        options.signal = AbortSignal.timeout(timeoutMs);
+      } catch (_) {}
+    }
+    const req = https.get(u, options, (resp) => {
       let body = '';
       resp.on('data', c => body += c);
       resp.on('end', () => {
@@ -9822,18 +9828,20 @@ function spotifyApiGet(requestUrl, token) {
   });
 }
 
-async function spotifyGetWithRetry(requestUrl) {
+async function spotifyGetWithRetry(requestUrl, timeoutMs = 7000, deadline = 0) {
   let token = await getSpotifyAccessToken();
-  let resp = await spotifyApiGet(requestUrl, token);
+  let resp = await spotifyApiGet(requestUrl, token, timeoutMs);
   if (resp.status === 401 && spotifyAuth.refreshToken) {
     token = await getSpotifyAccessToken(true);
-    resp = await spotifyApiGet(requestUrl, token);
+    resp = await spotifyApiGet(requestUrl, token, timeoutMs);
   }
   for (let attempt = 0; resp.status === 429 && attempt < 3; attempt++) {
     const retryAfter = spotifyRetryAfterSeconds(resp);
-    if (retryAfter > 30) return resp;
+    if (retryAfter > 15 || (deadline > 0 && Date.now() + (retryAfter * 1000) >= deadline)) {
+      return resp;
+    }
     await new Promise(r => setTimeout(r, retryAfter * 1000));
-    resp = await spotifyApiGet(requestUrl, token);
+    resp = await spotifyApiGet(requestUrl, token, timeoutMs);
   }
   return resp;
 }
@@ -9872,13 +9880,22 @@ async function handleSpotifyLibrary(req, res, query) {
   let likes = [];
   let playlists = [];
   const skippedPlaylists = [];
+  const startTime = Date.now();
+  const deadline = startTime + 20000;
 
   try {
     if (wantLikes) {
       let nextUrl = 'https://api.spotify.com/v1/me/tracks?limit=50';
+      const seenLikes = new Set();
       while (nextUrl && likes.length < 5000) {
-        const resp = await spotifyGetWithRetry(nextUrl);
-        if (resp.status < 200 || resp.status >= 300) throw spotifyApiFailure(resp, 'saved tracks');
+        if (seenLikes.has(nextUrl)) break;
+        seenLikes.add(nextUrl);
+        if (Date.now() >= deadline) break;
+        const resp = await spotifyGetWithRetry(nextUrl, 6000, deadline);
+        if (resp.status < 200 || resp.status >= 300) {
+          if (likes.length > 0) break;
+          throw spotifyApiFailure(resp, 'saved tracks');
+        }
         const data = JSON.parse(resp.body);
         if (!Array.isArray(data.items)) throw new Error('Invalid Spotify saved tracks response');
         const items = data.items;
@@ -9898,9 +9915,16 @@ async function handleSpotifyLibrary(req, res, query) {
     if (wantPlaylists) {
       let userPlaylists = [];
       let plNext = 'https://api.spotify.com/v1/me/playlists?limit=50';
-      while (plNext) {
-        const resp = await spotifyGetWithRetry(plNext);
-        if (resp.status < 200 || resp.status >= 300) throw spotifyApiFailure(resp, 'playlists');
+      const seenPlaylists = new Set();
+      while (plNext && userPlaylists.length < 200) {
+        if (seenPlaylists.has(plNext)) break;
+        seenPlaylists.add(plNext);
+        if (Date.now() >= deadline) break;
+        const resp = await spotifyGetWithRetry(plNext, 6000, deadline);
+        if (resp.status < 200 || resp.status >= 300) {
+          if (userPlaylists.length > 0) break;
+          throw spotifyApiFailure(resp, 'playlists');
+        }
         const data = JSON.parse(resp.body);
         if (!Array.isArray(data.items)) throw new Error('Invalid Spotify playlists response');
         const items = data.items;
@@ -9913,19 +9937,26 @@ async function handleSpotifyLibrary(req, res, query) {
       }
 
       playlistLoop: for (const pl of userPlaylists) {
+        if (Date.now() >= deadline) {
+          skippedPlaylists.push({ name: pl.name, error: 'Import time limit reached; playlist deferred.' });
+          continue;
+        }
         const plTracks = [];
         let itemUrl = `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/items?limit=50`;
-        let resp = await spotifyGetWithRetry(itemUrl);
+        let resp = await spotifyGetWithRetry(itemUrl, 6000, deadline);
         if (resp.status === 404 || resp.status === 400) {
           itemUrl = `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/tracks?limit=50`;
-          resp = await spotifyGetWithRetry(itemUrl);
+          resp = await spotifyGetWithRetry(itemUrl, 6000, deadline);
         }
 
         if (resp.status === 403) {
           skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(resp, `playlist items (${pl.name})`).message });
           continue;
         }
-        if (resp.status < 200 || resp.status >= 300) throw spotifyApiFailure(resp, `playlist items (${pl.name})`);
+        if (resp.status < 200 || resp.status >= 300) {
+          skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(resp, `playlist items (${pl.name})`).message });
+          continue;
+        }
 
         const pageData = JSON.parse(resp.body);
         if (!Array.isArray(pageData.items)) throw new Error(`Invalid Spotify playlist items (${pl.name}) response`);
@@ -9939,13 +9970,23 @@ async function handleSpotifyLibrary(req, res, query) {
           if (title) plTracks.push({ title, artist, duration });
         }
         let trackNext = pageData.next || null;
-        while (trackNext) {
-          const nextResp = await spotifyGetWithRetry(trackNext);
+        const seenTracks = new Set();
+        while (trackNext && plTracks.length < 1000) {
+          if (seenTracks.has(trackNext)) break;
+          seenTracks.add(trackNext);
+          if (Date.now() >= deadline) {
+            skippedPlaylists.push({ name: pl.name, error: 'Import time limit reached; partial tracks loaded.' });
+            break;
+          }
+          const nextResp = await spotifyGetWithRetry(trackNext, 6000, deadline);
           if (nextResp.status === 403) {
             skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(nextResp, `playlist items (${pl.name})`).message });
             continue playlistLoop;
           }
-          if (nextResp.status < 200 || nextResp.status >= 300) throw spotifyApiFailure(nextResp, `playlist items (${pl.name})`);
+          if (nextResp.status < 200 || nextResp.status >= 300) {
+            skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(nextResp, `playlist items (${pl.name})`).message });
+            break;
+          }
           const nextData = JSON.parse(nextResp.body);
           if (!Array.isArray(nextData.items)) throw new Error(`Invalid Spotify playlist items (${pl.name}) response`);
           const nextItems = nextData.items;
@@ -10973,7 +11014,7 @@ let activeReqSeq = 0;
 const LONG_LIVED_ROUTES = new Set([
   '/api/audio-proxy', '/api/lyrics-stream', '/api/local-track', '/api/downloaded-track',
   '/api/library-file', '/api/download', '/api/encode',
-  '/api/playlist-import', '/api/spotify-import', '/api/apple-import', '/api/yandex-import',
+  '/api/playlist-import', '/api/spotify-import', '/api/spotify-library', '/api/apple-import', '/api/yandex-import',
   '/api/tiktok-import', '/api/vk-import'
 ]);
 setInterval(() => {

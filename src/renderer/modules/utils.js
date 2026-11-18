@@ -1839,15 +1839,48 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
     }
 
+    function parseSemver(v) {
+      if (!v) return { major: 0, minor: 0, patch: 0, prerelease: null };
+      const str = String(v).trim().replace(/^v/i, '');
+      const [verPart] = str.split('+');
+      const [corePart, ...preParts] = verPart.split('-');
+      const prerelease = preParts.length ? preParts.join('-') : null;
+      const nums = corePart.split('.').map(n => parseInt(n, 10) || 0);
+      return {
+        major: nums[0] || 0,
+        minor: nums[1] || 0,
+        patch: nums[2] || 0,
+        prerelease
+      };
+    }
+
     function isNewerVersion(latest, current) {
-      const p1 = String(latest || '').split('.').map(n => parseInt(n, 10) || 0);
-      const p2 = String(current || '').split('.').map(n => parseInt(n, 10) || 0);
-      if (p2[0] >= 40 && p1[0] < 40) return true;
-      for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
-        const a = p1[i] || 0;
-        const b = p2[i] || 0;
-        if (a > b) return true;
-        if (a < b) return false;
+      const l = parseSemver(latest);
+      const c = parseSemver(current);
+      if (c.major >= 40 && l.major < 40) return true;
+      if (l.major !== c.major) return l.major > c.major;
+      if (l.minor !== c.minor) return l.minor > c.minor;
+      if (l.patch !== c.patch) return l.patch > c.patch;
+      if (!l.prerelease && c.prerelease) return true;
+      if (l.prerelease && !c.prerelease) return false;
+      if (l.prerelease && c.prerelease) {
+        const lParts = l.prerelease.split('.');
+        const cParts = c.prerelease.split('.');
+        for (let i = 0; i < Math.max(lParts.length, cParts.length); i++) {
+          const lp = lParts[i];
+          const cp = cParts[i];
+          if (lp === undefined) return false;
+          if (cp === undefined) return true;
+          if (lp === cp) continue;
+          const ln = Number(lp);
+          const cn = Number(cp);
+          if (!Number.isNaN(ln) && !Number.isNaN(cn)) {
+            if (ln !== cn) return ln > cn;
+          } else {
+            const cmp = String(lp).localeCompare(String(cp));
+            if (cmp !== 0) return cmp > 0;
+          }
+        }
       }
       return false;
     }
@@ -1856,15 +1889,28 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       try {
         if (!navigator.onLine) {
           restoreButton();
-          showToast('Could not check for updates', 'error');
+          showToast('Could not check for updates: No internet connection', 'error');
           return;
         }
-        const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
-          headers: { 'User-Agent': 'Riff-Player' }
+        if (api && api.getAppVersion) {
+          try {
+            const v = await api.getAppVersion();
+            if (v) currentAppVersion = v;
+          } catch (_) {}
+        }
+        const cacheBuster = Date.now();
+        const res = await fetch(`https://api.github.com/repos/rootscripts/riff/releases/latest?_=${cacheBuster}`, {
+          headers: {
+            'User-Agent': 'Riff-Player',
+            'Accept': 'application/vnd.github.v3+json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          }
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
-        const latestVersion = (json.tag_name || '').replace(/^v/i, '');
+        const latestVersion = (json.tag_name || '').replace(/^v/i, '').trim();
         fallbackReleaseUrl = json.html_url || 'https://github.com/rootscripts/riff/releases/latest';
         if (isNewerVersion(latestVersion, currentAppVersion)) {
           latestUpdateInfo = {
@@ -1876,6 +1922,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           };
           populateOtaUpdateSheet(latestUpdateInfo);
           restoreButton();
+          showToast(`Update available: v${latestVersion}`, 'info');
         } else {
           restoreButton();
           showToast('You are using the latest version of Riff!', 'success');
@@ -1893,27 +1940,10 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         btn.disabled = true;
         btn.innerHTML = `<span class="riff-dots-loader sm" style="margin-right:6px;" aria-hidden="true"><i></i><i></i><i></i></span><span>Checking...</span>`;
 
-        if (!api || !api.checkForUpdates) {
-          checkDirectFromRenderer();
-          return;
+        if (api && api.checkForUpdates) {
+          try { api.checkForUpdates().catch(() => {}); } catch (_) {}
         }
-
-        checkTimeoutId = setTimeout(() => {
-          if (manualUpdateCheck) {
-            checkDirectFromRenderer();
-          }
-        }, 6000);
-
-        try {
-          const r = await api.checkForUpdates();
-          if (r && r.ok === false) {
-            if (checkTimeoutId) clearTimeout(checkTimeoutId);
-            checkDirectFromRenderer();
-          }
-        } catch (_) {
-          if (checkTimeoutId) clearTimeout(checkTimeoutId);
-          checkDirectFromRenderer();
-        }
+        await checkDirectFromRenderer();
       });
     }
 
@@ -1928,8 +1958,14 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
         if (!hasImg || !hasPublishedAt) {
           try {
-            const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
-              headers: { 'User-Agent': 'Riff-Player' }
+            const res = await fetch(`https://api.github.com/repos/rootscripts/riff/releases/latest?_=${Date.now()}`, {
+              headers: {
+                'User-Agent': 'Riff-Player',
+                'Accept': 'application/vnd.github.v3+json',
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache',
+                'Expires': '0'
+              }
             });
             if (res.ok) {
               const gh = await res.json();
@@ -1975,17 +2011,13 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     if (api && api.onUpdateNotAvailable) {
       api.onUpdateNotAvailable(() => {
-        const wasManual = manualUpdateCheck;
-        restoreButton();
-        if (wasManual) {
-          showToast('You are using the latest version of Riff!', 'success');
-        }
+        if (manualUpdateCheck) return;
       });
     }
 
     if (api && api.onUpdateError) {
       api.onUpdateError(() => {
-        const wasManual = manualUpdateCheck;
+        if (manualUpdateCheck) return;
         restoreButton();
         if (isWaitingToRestart) {
           isWaitingToRestart = false;

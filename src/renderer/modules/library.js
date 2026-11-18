@@ -125,9 +125,358 @@ window.HomeCache = HomeCache;
 
   if (typeof checkToolsStatus === 'function') checkToolsStatus(true);
 
+  const rpcEnabled = (() => {
+    try {
+      const v = localStorage.getItem('riff_discord_rpc') ?? localStorage.getItem('devsize_discord_rpc');
+      if (v === null || v === undefined) return true;
+      try { return JSON.parse(v) !== false; } catch (_) { return v !== '0' && v !== 'false'; }
+    } catch (_) {
+      return true;
+    }
+  })();
+  state.discordRpcEnabled = rpcEnabled;
   if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
-    window.electronAPI.discordRpcSetEnabled(state.discordRpcEnabled);
+    window.electronAPI.discordRpcSetEnabled(rpcEnabled);
   }
+
+  function decodeXmlEntities(str) {
+    if (!str || typeof str !== 'string') return '';
+    return str
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(parseInt(n, 10)))
+      .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  }
+
+  function parseAppleDuration(val) {
+    if (val == null) return undefined;
+    const s = String(val).trim();
+    if (!s) return undefined;
+    if (s.includes(':')) {
+      const parts = s.split(':').map(Number);
+      if (parts.some(isNaN)) return undefined;
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    const n = Number(s);
+    if (!isNaN(n)) return n > 1000 ? Math.round(n / 1000) : Math.round(n);
+    return undefined;
+  }
+
+  function parseAppleMusicFile(content, filename = '') {
+    if (!content || typeof content !== 'string') return { likes: [], playlists: [] };
+    const text = content.replace(/^\ufeff/, '').trim();
+    const cleanFileName = filename ? filename.replace(/\.[^/.]+$/, '').trim() : 'Apple Music Playlist';
+
+    // 1. Apple Music / iTunes XML & plist format
+    if (/<plist|<\?xml|<!DOCTYPE\s+plist|<key>Tracks<\/key>/i.test(text)) {
+      const tracksMap = new Map();
+      const trackRegex = /<dict>[\s\S]*?<key>Track ID<\/key>\s*<integer>(\d+)<\/integer>([\s\S]*?)<\/dict>/gi;
+      let match;
+      while ((match = trackRegex.exec(text)) !== null) {
+        const id = match[1];
+        const inner = match[2];
+        const nameM = inner.match(/<key>Name<\/key>\s*<string>([\s\S]*?)<\/string>/i);
+        const artistM = inner.match(/<key>Artist<\/key>\s*<string>([\s\S]*?)<\/string>/i);
+        const albumM = inner.match(/<key>Album<\/key>\s*<string>([\s\S]*?)<\/string>/i);
+        const timeM = inner.match(/<key>Total Time<\/key>\s*<integer>(\d+)<\/integer>/i);
+        const title = nameM ? decodeXmlEntities(nameM[1]).trim() : '';
+        const artist = artistM ? decodeXmlEntities(artistM[1]).trim() : '';
+        const album = albumM ? decodeXmlEntities(albumM[1]).trim() : '';
+        const duration = timeM ? Math.round(parseInt(timeM[1], 10) / 1000) : undefined;
+        if (title) {
+          tracksMap.set(id, { title, artist: artist || 'Unknown Artist', album, duration });
+        }
+      }
+
+      const playlists = [];
+      const plSection = text.match(/<key>Playlists<\/key>\s*<array>([\s\S]*?)<\/array>\s*<\/dict>\s*<\/plist>/i) ||
+                        text.match(/<key>Playlists<\/key>\s*<array>([\s\S]*?)<\/array>/i);
+      if (plSection) {
+        const plRegex = /<dict>[\s\S]*?<key>Name<\/key>\s*<string>([\s\S]*?)<\/string>[\s\S]*?<key>Playlist Items<\/key>\s*<array>([\s\S]*?)<\/array>[\s\S]*?<\/dict>/gi;
+        let plMatch;
+        while ((plMatch = plRegex.exec(plSection[1])) !== null) {
+          const plName = decodeXmlEntities(plMatch[1]).trim();
+          if (/^(Library|Music|Downloaded)$/i.test(plName)) continue;
+          const itemsInner = plMatch[2];
+          const plTracks = [];
+          const itemRegex = /<key>Track ID<\/key>\s*<integer>(\d+)<\/integer>/gi;
+          let itMatch;
+          while ((itMatch = itemRegex.exec(itemsInner)) !== null) {
+            const tr = tracksMap.get(itMatch[1]);
+            if (tr) plTracks.push({ ...tr });
+          }
+          if (plTracks.length > 0) {
+            playlists.push({ name: plName, tracks: plTracks });
+          }
+        }
+      }
+
+      if (playlists.length > 0) {
+        return { likes: [], playlists };
+      }
+      const allTracks = Array.from(tracksMap.values());
+      return { likes: allTracks, playlists: allTracks.length > 0 ? [{ name: cleanFileName, tracks: allTracks }] : [] };
+    }
+
+    // 2. M3U / M3U8 Playlist
+    if (text.startsWith('#EXTM3U') || text.includes('#EXTINF:') || /\.m3u8?$/i.test(filename)) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const tracks = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.startsWith('#EXTINF:')) {
+          const commaIdx = line.indexOf(',');
+          let duration = undefined;
+          let trackStr = '';
+          if (commaIdx !== -1) {
+            const durPart = line.slice(8, commaIdx).trim();
+            const durNum = parseInt(durPart, 10);
+            if (!isNaN(durNum) && durNum > 0) duration = durNum;
+            trackStr = line.slice(commaIdx + 1).trim();
+          } else {
+            trackStr = line.slice(8).trim();
+          }
+          let title = trackStr;
+          let artist = 'Unknown Artist';
+          let album = '';
+          if (trackStr.includes(' - ')) {
+            const dash = trackStr.indexOf(' - ');
+            artist = trackStr.slice(0, dash).trim();
+            title = trackStr.slice(dash + 3).trim();
+          }
+          if (title) {
+            tracks.push({ title, artist, album, duration });
+          }
+        }
+      }
+      return { likes: tracks, playlists: tracks.length > 0 ? [{ name: cleanFileName, tracks }] : [] };
+    }
+
+    // 3. Apple Music Tab-delimited (.txt)
+    if (text.includes('\t') || filename.toLowerCase().endsWith('.txt')) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length > 1 && lines[0].includes('\t')) {
+        const headers = lines[0].split('\t').map(h => h.trim().toLowerCase().replace(/^["']|["']$/g, ''));
+        const nameIdx = headers.findIndex(h => /^(name|title|track\s*name|song(\s*name)?)$/i.test(h));
+        const artistIdx = headers.findIndex(h => /^(artist(\s*name)?|artist\(s\)|creator|uploader)$/i.test(h));
+        const albumIdx = headers.findIndex(h => /^(album(\s*name)?|collection(\s*name)?)$/i.test(h));
+        const timeIdx = headers.findIndex(h => /^(time|duration|length)$/i.test(h));
+
+        if (nameIdx !== -1) {
+          const tracks = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split('\t').map(c => c.trim().replace(/^["']|["']$/g, ''));
+            const title = cols[nameIdx] || '';
+            const artist = (artistIdx !== -1 ? cols[artistIdx] : '') || 'Unknown Artist';
+            const album = albumIdx !== -1 ? (cols[albumIdx] || '') : '';
+            const duration = timeIdx !== -1 ? parseAppleDuration(cols[timeIdx]) : undefined;
+            if (title) {
+              tracks.push({ title, artist, album, duration });
+            }
+          }
+          if (tracks.length > 0) {
+            return { likes: tracks, playlists: [{ name: cleanFileName, tracks }] };
+          }
+        }
+      }
+    }
+
+    // 4. JSON Format (privacy.apple.com / Apple Music Activity JSON)
+    if (text.startsWith('{') || text.startsWith('[')) {
+      try {
+        const json = JSON.parse(text);
+        const likes = [];
+        const playlistsMap = new Map();
+
+        function walk(node, currentPl = '') {
+          if (!node || typeof node !== 'object') return;
+          if (Array.isArray(node)) {
+            for (const it of node) walk(it, currentPl);
+            return;
+          }
+          let pl = currentPl;
+          if (node.playlistName || node.playlist || node['playlist name']) {
+            pl = node.playlistName || node.playlist || node['playlist name'];
+          }
+          if (Array.isArray(node.tracks) && (node.name || node.title)) {
+            const pName = node.name || node.title;
+            for (const t of node.tracks) walk(t, pName);
+            return;
+          }
+          if (Array.isArray(node.items) && (node.name || node.title)) {
+            const pName = node.name || node.title;
+            for (const t of node.items) walk(t, pName);
+            return;
+          }
+
+          const title = String(node.title || node.name || node.trackName || node['track description'] || node.song || node['track name'] || node['song name'] || '').trim();
+          const artist = String(node.artistName || node.artist || node.artist_name || node['artist name'] || node['track artist'] || '').trim();
+          const album = String(node.albumName || node.album || node.collectionName || node['container description'] || '').trim();
+          const durRaw = node.durationInMillis || node.duration || node.duration_ms || node.time || node.trackDuration;
+          const duration = parseAppleDuration(durRaw);
+
+          if (title) {
+            const track = { title, artist: artist || 'Unknown Artist', album, duration };
+            if (pl) {
+              if (!playlistsMap.has(pl)) playlistsMap.set(pl, []);
+              playlistsMap.get(pl).push(track);
+            } else {
+              likes.push(track);
+            }
+            return;
+          }
+          for (const k of Object.keys(node)) {
+            walk(node[k], pl);
+          }
+        }
+
+        walk(json);
+        const playlists = [];
+        for (const [name, tracks] of playlistsMap.entries()) {
+          playlists.push({ name, tracks });
+        }
+        if (playlists.length === 0 && likes.length > 0) {
+          playlists.push({ name: cleanFileName, tracks: likes });
+        }
+        return { likes, playlists };
+      } catch (_) {}
+    }
+
+    // 5. CSV Format (Comma / Semicolon separated)
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length > 0) {
+      const delim = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',');
+      function splitCsvRow(row) {
+        const res = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < row.length; i++) {
+          const c = row[i];
+          if (c === '"') {
+            if (inQuotes && row[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (c === delim && !inQuotes) {
+            res.push(cur.trim().replace(/^["']|["']$/g, ''));
+            cur = '';
+          } else cur += c;
+        }
+        res.push(cur.trim().replace(/^["']|["']$/g, ''));
+        return res;
+      }
+      const headers = splitCsvRow(lines[0]).map(h => h.toLowerCase().replace(/['"]/g, '').trim());
+      const titleCol = headers.find(h => /^(title|name|track\s*name|song(\s*name)?|track\s*description)$/i.test(h)) || headers.find(h => /(title|song|track)/i.test(h));
+      const artistCol = headers.find(h => /^(artist(\s*name)?|artist\(s\)|creator|uploader)$/i.test(h)) || headers.find(h => /artist/i.test(h));
+      const albumCol = headers.find(h => /^(album(\s*name)?|collection(\s*name)?|container(\s*description)?)$/i.test(h)) || headers.find(h => /album/i.test(h));
+      const durCol = headers.find(h => /(duration|time|length)/i.test(h));
+      const plCol = headers.find(h => /(playlist(\s*name)?|container(\s*description|\s*name)?)/i.test(h));
+
+      if (titleCol) {
+        const likes = [];
+        const playlistsMap = new Map();
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCsvRow(lines[i]);
+          const row = {};
+          for (let j = 0; j < headers.length; j++) row[headers[j]] = cols[j] || '';
+          const title = (row[titleCol] || '').trim();
+          const artist = (artistCol ? row[artistCol] : '') || 'Unknown Artist';
+          const album = albumCol ? (row[albumCol] || '').trim() : '';
+          const duration = durCol ? parseAppleDuration(row[durCol]) : undefined;
+          const pl = plCol ? (row[plCol] || '').trim() : '';
+          if (!title) continue;
+          const track = { title, artist: artist.trim(), album, duration };
+          if (pl) {
+            if (!playlistsMap.has(pl)) playlistsMap.set(pl, []);
+            playlistsMap.get(pl).push(track);
+          } else {
+            likes.push(track);
+          }
+        }
+        const playlists = [];
+        for (const [name, tracks] of playlistsMap.entries()) playlists.push({ name, tracks });
+        if (playlists.length === 0 && likes.length > 0) {
+          playlists.push({ name: cleanFileName, tracks: likes });
+        }
+        return { likes, playlists };
+      }
+    }
+
+    return { likes: [], playlists: [] };
+  }
+
+  window.parseAppleMusicFile = parseAppleMusicFile;
+  window.parseAppleExport = parseAppleMusicFile;
+  window.parseAppleExportFile = parseAppleMusicFile;
+  window.parseAppleExportCSV = (t) => parseAppleMusicFile(t, 'export.csv');
+  window.parseAppleExportJSON = (j) => parseAppleMusicFile(typeof j === 'string' ? j : JSON.stringify(j), 'export.json');
+
+  function setupAppleMusicFileImport() {
+    const appleFileInput = document.getElementById('apple-file-input');
+    if (appleFileInput) {
+      appleFileInput.setAttribute('accept', '.csv,.json,.txt,.xml,.plist,.m3u,.m3u8,text/csv,application/json,text/plain,text/xml,application/xml');
+    }
+  }
+  setupAppleMusicFileImport();
+  document.addEventListener('DOMContentLoaded', setupAppleMusicFileImport);
+
+  document.addEventListener('change', async (e) => {
+    if (e.target && e.target.id === 'apple-file-input') {
+      e.stopImmediatePropagation();
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const parsedAppleExport = { likes: [], playlists: [] };
+      const names = [];
+      for (const file of files) {
+        names.push(file.name);
+        try {
+          const text = await file.text();
+          const res = parseAppleMusicFile(text, file.name);
+          if (res.likes) parsedAppleExport.likes.push(...res.likes);
+          if (res.playlists) parsedAppleExport.playlists.push(...res.playlists);
+        } catch (err) {
+          console.warn('Failed to parse Apple file:', file.name, err);
+        }
+      }
+      window.parsedAppleExport = parsedAppleExport;
+
+      const appleFileInfo = document.getElementById('apple-file-info');
+      if (appleFileInfo) appleFileInfo.textContent = names.join(', ');
+
+      const appleChkContainer = document.getElementById('apple-chk-container');
+      const appleChkLikes = document.getElementById('apple-chk-likes');
+      const appleChkPlaylists = document.getElementById('apple-chk-playlists');
+      const appleFileSummary = document.getElementById('apple-file-summary');
+
+      const hasLikes = parsedAppleExport.likes.length > 0;
+      const hasPlaylists = parsedAppleExport.playlists.length > 0;
+
+      if (hasLikes && hasPlaylists) {
+        if (appleChkContainer) appleChkContainer.classList.remove('hidden');
+        if (appleChkLikes) { appleChkLikes.checked = true; appleChkLikes.disabled = false; }
+        if (appleChkPlaylists) { appleChkPlaylists.checked = true; appleChkPlaylists.disabled = false; }
+        if (appleFileSummary) {
+          appleFileSummary.classList.remove('hidden');
+          appleFileSummary.textContent = `Found ${parsedAppleExport.likes.length} liked songs and ${parsedAppleExport.playlists.length} playlists`;
+        }
+      } else {
+        if (appleChkContainer) appleChkContainer.classList.add('hidden');
+        if (appleFileSummary) {
+          appleFileSummary.classList.remove('hidden');
+          if (hasPlaylists) {
+            const totalTracks = parsedAppleExport.playlists.reduce((acc, p) => acc + (p.tracks ? p.tracks.length : 0), 0);
+            appleFileSummary.textContent = `Found ${parsedAppleExport.playlists.length} playlists (${totalTracks} tracks)`;
+          } else if (hasLikes) {
+            appleFileSummary.textContent = `Found ${parsedAppleExport.likes.length} liked tracks`;
+          } else {
+            appleFileSummary.textContent = 'No tracks found in selected files';
+          }
+        }
+      }
+    }
+  }, true);
 
 
   function openTrackRenameDialog() {

@@ -253,7 +253,7 @@ window.customThemes = customThemes;
                           currentAbortController: null,
                           presetToRenameId: null,
                           serverPort: 38472,
-                          discordRpcEnabled: safeJson('devsize_discord_rpc', true),
+                          discordRpcEnabled: (typeof state !== 'undefined' && state.discordRpcEnabled !== undefined) ? state.discordRpcEnabled : safeJson('riff_discord_rpc', safeJson('devsize_discord_rpc', true)),
                           lastBroadcastStateKey: null,
                           syncTimeout: null,
                           scrubberDragTargetTime: undefined,
