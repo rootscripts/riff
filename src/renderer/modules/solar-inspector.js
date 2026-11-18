@@ -572,6 +572,19 @@
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 12px rgba(0, 119, 255, 0.35);
         backdrop-filter: blur(12px);
         user-select: none;
+        cursor: grab;
+        touch-action: none;
+      }
+      #riff-solar-hud:active {
+        cursor: grabbing;
+      }
+      .riff-hud-drag-handle {
+        cursor: grab;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        color: #fff;
       }
       #riff-solar-hud-badge {
         background: #0077ff;
@@ -616,11 +629,75 @@
       const hud = document.createElement('div');
       hud.id = 'riff-solar-hud';
       hud.innerHTML = `
-        <span>🎯 Solar Inspector</span>
+        <div class="riff-hud-drag-handle" title="Зажми и тащи панель в любое место">
+          <span>⠿</span>
+          <span>🎯 Solar Inspector</span>
+        </div>
         <span id="riff-solar-hud-badge">0</span>
         <button type="button" class="riff-hud-btn" id="riff-hud-copy-btn" title="Скопировать все изменения в буфер">📋 Скопировать список</button>
         <button type="button" class="riff-hud-btn" id="riff-hud-toggle-btn" title="Включить/выключить синюю подсветку">👁 Подсветка: ВКЛ</button>
       `;
+
+      // Restore saved HUD position
+      try {
+        const savedPos = JSON.parse(localStorage.getItem('riff_solar_hud_pos') || 'null');
+        if (savedPos && typeof savedPos.x === 'number' && typeof savedPos.y === 'number') {
+          hud.style.left = savedPos.x + 'px';
+          hud.style.top = savedPos.y + 'px';
+          hud.style.bottom = 'auto';
+          hud.style.right = 'auto';
+        }
+      } catch (_) {}
+
+      // Draggable HUD functionality
+      let isDragging = false;
+      let startX = 0, startY = 0;
+      let initialLeft = 0, initialTop = 0;
+
+      hud.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, input, a')) return;
+        isDragging = true;
+        hud.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        const rect = hud.getBoundingClientRect();
+        initialLeft = rect.left;
+        initialTop = rect.top;
+        hud.style.bottom = 'auto';
+        hud.style.right = 'auto';
+        hud.style.left = initialLeft + 'px';
+        hud.style.top = initialTop + 'px';
+      });
+
+      hud.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        let newX = initialLeft + dx;
+        let newY = initialTop + dy;
+        const pad = 10;
+        const maxW = window.innerWidth - hud.offsetWidth - pad;
+        const maxH = window.innerHeight - hud.offsetHeight - pad;
+        newX = Math.max(pad, Math.min(newX, maxW));
+        newY = Math.max(pad, Math.min(newY, maxH));
+        hud.style.left = newX + 'px';
+        hud.style.top = newY + 'px';
+      });
+
+      const stopDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        try {
+          hud.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+        const rect = hud.getBoundingClientRect();
+        try {
+          localStorage.setItem('riff_solar_hud_pos', JSON.stringify({ x: rect.left, y: rect.top }));
+        } catch (_) {}
+      };
+
+      hud.addEventListener('pointerup', stopDrag);
+      hud.addEventListener('pointercancel', stopDrag);
       document.body.appendChild(hud);
 
       document.getElementById('riff-hud-copy-btn').addEventListener('click', (e) => {
