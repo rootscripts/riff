@@ -2771,9 +2771,16 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const containerH = container.clientHeight || container.parentElement?.clientHeight || 400;
     const a = activeIndex >= 0 ? Math.min(activeIndex, n - 1) : 0;
-    const anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
     const tvElement = el.tvKaraoke || document.getElementById('tv-karaoke');
     const isTvk = !!(state.isTvKaraokeOpen || (tvElement && tvElement.contains(container)));
+    let anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
+    if (isTvk && a >= 1 && a < 8) {
+      const startAnchorPct = 54;
+      const targetAnchorPct = CASCADE_CONFIG.anchorY;
+      const progress = (a - 1) / 7;
+      const anchorPct = startAnchorPct - progress * (startAnchorPct - targetAnchorPct);
+      anchor = containerH * (anchorPct / 100);
+    }
     let baseGap = 16;
     if (isTvk) {
       const tvkS = typeof getTvk === 'function' ? getTvk() : null;
@@ -2898,7 +2905,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       const activeLine = activeIndex >= 0 ? document.getElementById(`lyric-line-${activeIndex}`) : null;
 
       let skipAutoScroll = false;
-      const isStartOfSong = activeIndex >= 0 && activeIndex < 5;
+      const isStartOfSong = activeIndex >= 0 && activeIndex < 7;
 
       if (isTvk && activeLine && container && !shouldSnap && !state.forceLyricsScroll) {
         if (activeIndex <= 0) {
@@ -2907,7 +2914,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         if (isStartOfSong && !state.tvkLyricsAutoScrolled) {
           const containerRect = container.getBoundingClientRect();
           const activeLineRect = activeLine.getBoundingClientRect();
-          const bottomMargin = 100; // ~80–120px comfortable bottom margin
+          const bottomMargin = 28; // Keep active line comfortably within container bottom without premature scroll jump
           const isFullyVisible = (
             activeLineRect.top >= containerRect.top &&
             activeLineRect.bottom + bottomMargin <= containerRect.bottom
