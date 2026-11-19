@@ -20195,35 +20195,24 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       #sidebar #nav-favorites .nav-indicator > svg {
         display: block !important;
-        visibility: visible !important;
-        opacity: 1 !important;
       }
-      html body:not([data-icon-pack^="material"]) #sidebar #nav-favorites .nav-indicator > .ms-injected-icon {
+      #sidebar #nav-favorites .nav-indicator > .ms-injected-icon {
         display: none !important;
       }
       #sidebar #nav-favorites .nav-indicator > svg path {
         fill: currentColor !important;
-        fill-opacity: 1 !important;
-        stroke: none !important;
-        stroke-width: 0 !important;
-        transition: fill 220ms ease, color 200ms ease !important;
+        fill-opacity: 0 !important;
+        stroke: currentColor !important;
+        stroke-width: 2px !important;
+        transition: fill-opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), stroke 220ms ease !important;
       }
       #sidebar #nav-favorites.active .nav-indicator > svg path {
         fill: var(--md-sys-color-primary, currentColor) !important;
-        stroke: none !important;
+        stroke: var(--md-sys-color-primary, currentColor) !important;
         fill-opacity: 1 !important;
-      }
-      body:not(.sidebar-expanded) #sidebar #nav-favorites:not(.active) .nav-indicator > svg {
-        color: var(--md-sys-color-outline, #8e9099) !important;
-        opacity: 0.7 !important;
-      }
-      body:not(.sidebar-expanded) #sidebar #nav-favorites:hover:not(.active) .nav-indicator > svg {
-        color: var(--md-sys-color-on-surface, #ffffff) !important;
-        opacity: 0.95 !important;
       }
       body:not(.sidebar-expanded) #sidebar #nav-favorites.active .nav-indicator > svg {
         color: var(--md-sys-color-primary, #ffffff) !important;
-        opacity: 1 !important;
       }
 
       
@@ -20400,18 +20389,20 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         width: 22px !important;
         height: 22px !important;
         color: inherit !important;
+        stroke: currentColor !important;
+        stroke-width: 2px !important;
+        stroke-linecap: round !important;
+        stroke-linejoin: round !important;
       }
       html body:not([data-icon-pack^="material"]) #sidebar .sidebar-nav #nav-favorites .nav-indicator > svg path {
-        fill: currentColor !important;
-        fill-opacity: 1 !important;
-        stroke: none !important;
-        stroke-width: 0 !important;
+        fill: transparent !important;
+        stroke: currentColor !important;
+        stroke-width: 2px !important;
         transition: fill 180ms ease-in-out !important;
       }
       html body:not([data-icon-pack^="material"]) #sidebar .sidebar-nav #nav-favorites.active .nav-indicator > svg path {
         fill: currentColor !important;
-        stroke: none !important;
-        fill-opacity: 1 !important;
+        stroke: currentColor !important;
       }
       body:not(.sidebar-expanded):not(.mini) #sidebar :is(#btn-toggle-presets-drawer, #btn-toggle-playlists-drawer, #btn-rail-expand-lib, #nav-settings) {
         background: transparent !important;
@@ -21413,266 +21404,4 @@ document.addEventListener('DOMContentLoaded', () => {
 #btn-repeat:hover,
 #btn-rp-more:hover {
   transform: none !important;
-}
-
-/* ==========================================================================
-   UNIFIED SQUARE-CARD LIBRARY GRID (SIDEBAR)
-   ========================================================================== */
-
-#sidebar-library-feed,
-.sidebar-library-feed {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)) !important;
-  grid-auto-rows: max-content !important;
-  align-content: start !important;
-  gap: 12px 10px !important;
-  padding: 8px 6px 20px 6px !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  scrollbar-width: none !important;
-}
-
-#sidebar-library-feed::-webkit-scrollbar,
-.sidebar-library-feed::-webkit-scrollbar {
-  display: none !important;
-}
-
-/* Ensure legacy chips / horizontal tabs are completely hidden */
-#sidebar-lib-chips,
-.sb-horiz-tabs,
-#sb-lib-tabs-icons,
-.sb-lib-tabs-icons {
-  display: none !important;
-}
-
-/* Square Card Layout */
-.sb-lib-card,
-#sidebar-library-feed .sb-lib-row {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  padding: 6px !important;
-  margin: 0 !important;
-  border-radius: 12px !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  cursor: pointer !important;
-  user-select: none !important;
-  box-sizing: border-box !important;
-  position: relative !important;
-  touch-action: pan-y !important;
-  transition: background 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
-.sb-lib-card:hover,
-#sidebar-library-feed .sb-lib-row:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 7%, transparent) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-.sb-lib-card:active,
-#sidebar-library-feed .sb-lib-row:active {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 12%, transparent) !important;
-  transform: scale(0.97) !important;
-}
-
-.sb-lib-card.active,
-#sidebar-library-feed .sb-lib-row.active {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 10%, transparent) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-.sb-lib-card.is-dragging,
-#sidebar-library-feed .sb-lib-row.is-dragging {
-  opacity: 0.55 !important;
-  transform: scale(0.96) !important;
-  box-shadow: none !important;
-  border: none !important;
-  outline: none !important;
-}
-
-/* Card Cover: strictly square (1:1 aspect ratio) */
-.sb-lib-card .sb-card-cover,
-.sb-lib-card .sb-lib-cover,
-#sidebar-library-feed .sb-lib-row .sb-card-cover,
-#sidebar-library-feed .sb-lib-row .sb-lib-cover {
-  width: 100% !important;
-  aspect-ratio: 1 / 1 !important;
-  height: auto !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-width: 100% !important;
-  max-height: none !important;
-  border-radius: 10px !important;
-  overflow: hidden !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  position: relative !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.06)) !important;
-  flex: 0 0 auto !important;
-}
-
-.sb-lib-card .sb-card-cover img,
-.sb-lib-card .sb-lib-cover img,
-#sidebar-library-feed .sb-lib-row .sb-card-cover img,
-#sidebar-library-feed .sb-lib-row .sb-lib-cover img,
-#sidebar-library-feed .cover-single-img,
-#sidebar-library-feed .playlist-cover-art img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  border-radius: 10px !important;
-  display: block !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  user-select: none !important;
-  -webkit-user-drag: none !important;
-}
-
-/* Gradients for special cards */
-.sb-lib-card .sb-card-cover.liked-grad,
-#sidebar-library-feed .sb-lib-row .sb-lib-cover.liked-grad {
-  background: linear-gradient(135deg, #450af5 0%, #7c5cff 55%, #b8a5ff 100%) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.sb-lib-card .sb-card-cover.liked-grad svg,
-#sidebar-library-feed .sb-lib-row .sb-lib-cover.liked-grad svg {
-  display: block !important;
-  width: 38% !important;
-  height: 38% !important;
-  fill: #ffffff !important;
-  color: #ffffff !important;
-}
-
-.sb-lib-card .sb-card-cover.cached-grad,
-#sidebar-library-feed .sb-lib-row .sb-card-cover.cached-grad {
-  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.sb-lib-card .sb-card-cover.cached-grad svg,
-#sidebar-library-feed .sb-lib-row .sb-card-cover.cached-grad svg {
-  display: block !important;
-  width: 38% !important;
-  height: 38% !important;
-  fill: #ffffff !important;
-  color: #ffffff !important;
-}
-
-.sb-lib-card .sb-card-cover.local-grad,
-#sidebar-library-feed .sb-lib-row .sb-card-cover.local-grad {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.sb-lib-card .sb-card-cover.local-grad svg,
-#sidebar-library-feed .sb-lib-row .sb-card-cover.local-grad svg {
-  display: block !important;
-  width: 38% !important;
-  height: 38% !important;
-  fill: #ffffff !important;
-  color: #ffffff !important;
-}
-
-/* Card Info: title & subtitle */
-.sb-lib-card .sb-card-info,
-.sb-lib-card .sb-lib-info,
-#sidebar-library-feed .sb-lib-row .sb-card-info,
-#sidebar-library-feed .sb-lib-row .sb-lib-info {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-  margin-top: 6px !important;
-  padding: 0 2px !important;
-  min-width: 0 !important;
-  width: 100% !important;
-  overflow: hidden !important;
-  flex: 0 0 auto !important;
-}
-
-.sb-lib-card .sb-card-title,
-.sb-lib-card .sb-lib-title,
-#sidebar-library-feed .sb-lib-row .sb-card-title,
-#sidebar-library-feed .sb-lib-row .sb-lib-title {
-  font-size: calc(12.5px * var(--font-scale, 1)) !important;
-  font-weight: 600 !important;
-  color: var(--md-sys-color-on-surface, #ffffff) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  line-height: 1.25 !important;
-}
-
-.sb-lib-card.playing .sb-card-title,
-.sb-lib-card.playing .sb-lib-title,
-#sidebar-library-feed .sb-lib-row.playing .sb-card-title,
-#sidebar-library-feed .sb-lib-row.playing .sb-lib-title {
-  color: var(--md-sys-color-primary, #1ed760) !important;
-}
-
-.sb-lib-card .sb-card-sub,
-.sb-lib-card .sb-lib-sub,
-#sidebar-library-feed .sb-lib-row .sb-card-sub,
-#sidebar-library-feed .sb-lib-row .sb-lib-sub {
-  font-size: calc(11px * var(--font-scale, 1)) !important;
-  font-weight: 400 !important;
-  color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.6)) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  line-height: 1.2 !important;
-}
-
-.sb-lib-card .sb-lib-pin-icon,
-#sidebar-library-feed .sb-lib-row .sb-lib-pin-icon {
-  width: 11px !important;
-  height: 11px !important;
-  color: var(--md-sys-color-primary, #1ed760) !important;
-  flex-shrink: 0 !important;
-}
-
-/* Override sparse mode row height overrides */
-#sidebar-library-feed.sb-feed-sparse .sb-lib-row,
-#sidebar-library-feed.sb-feed-sparse .sb-lib-card {
-  min-height: 0 !important;
-  height: auto !important;
-  padding: 6px !important;
-}
-
-#sidebar-library-feed.sb-feed-sparse .sb-lib-cover,
-#sidebar-library-feed.sb-feed-sparse .sb-card-cover {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1 / 1 !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
 }

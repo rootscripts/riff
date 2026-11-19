@@ -10090,7 +10090,7 @@ function bindCoverHoldZoom(wrapEl) {
       initListReordering({
         container: feed,
         itemSelector: '.sb-lib-row[data-sb-group]',
-        isFilterActive: () => Boolean((document.getElementById('sb-lib-search-input')?.value || '').trim()),
+        isFilterActive: () => currentSidebarLibFilter !== 'playlists',
         setOrder: (fromIdx, toIdx) => {
           const rows = Array.from(feed.querySelectorAll('.sb-lib-row[data-sb-group]'));
 
@@ -10336,10 +10336,48 @@ function bindCoverHoldZoom(wrapEl) {
     const tabsWrap = document.getElementById('sidebar-lib-chips');
     if (tabsWrap) tabsWrap.style.display = 'none';
 
-    const iconTabsWrap = document.getElementById('sb-lib-tabs-icons');
-    if (iconTabsWrap) iconTabsWrap.style.display = 'none';
+    let iconTabsWrap = document.getElementById('sb-lib-tabs-icons');
+    if (!iconTabsWrap) {
+      const searchWrap = document.getElementById('sb-lib-search-wrap');
+      if (searchWrap) {
+        iconTabsWrap = document.createElement('div');
+        iconTabsWrap.id = 'sb-lib-tabs-icons';
+        iconTabsWrap.className = 'sb-lib-tabs-icons';
+        iconTabsWrap.innerHTML = `
+          <button type="button" class="sb-lib-icon-tab active" data-lib-filter="playlists" title="Playlists / Home" aria-label="Playlists">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>
+          </button>
+          <button type="button" class="sb-lib-icon-tab" data-lib-filter="albums" title="Albums" aria-label="Albums">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>
+          </button>
+          <button type="button" class="sb-lib-icon-tab" data-lib-filter="queue" title="Queue" aria-label="Queue">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z" clip-rule="evenodd"/><path d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>
+          </button>
+        `;
+        searchWrap.insertAdjacentElement('afterend', iconTabsWrap);
+      }
+    }
 
-    window.syncSidebarLibTabs = () => {};
+    const iconTabBtns = iconTabsWrap ? Array.from(iconTabsWrap.querySelectorAll('.sb-lib-icon-tab')) : [];
+    const syncActiveIconTabs = () => {
+      iconTabBtns.forEach((b) => {
+        b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter);
+      });
+      const legacyBtns = tabsWrap ? Array.from(tabsWrap.querySelectorAll('.sb-horiz-tab')) : [];
+      legacyBtns.forEach(b => b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter));
+    };
+    iconTabBtns.forEach((tabBtn) => {
+      tabBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        currentSidebarLibFilter = tabBtn.dataset.libFilter || 'playlists';
+        syncActiveIconTabs();
+        const f = document.getElementById('sidebar-library-feed');
+        if (f) f._lastSig = '';
+        renderSidebarLibraryFeed(true);
+      });
+    });
+    syncActiveIconTabs();
+    window.syncSidebarLibTabs = syncActiveIconTabs;
 
     window.applySidebarWidth = applySidebarWidth;
 
@@ -10454,15 +10492,15 @@ function bindCoverHoldZoom(wrapEl) {
       const q = (searchInput?.value || '').trim().toLowerCase();
       const f = document.getElementById('sidebar-library-feed');
       if (!f) return;
-      const rows = f.querySelectorAll('.sb-lib-card, .sb-lib-row');
+      const rows = f.querySelectorAll('.sb-lib-row');
       let visibleCount = 0;
       rows.forEach(r => {
         if (!q) {
           r.style.display = '';
           visibleCount++;
         } else {
-          const title = (r.querySelector('.sb-card-title, .sb-lib-title')?.textContent || '').toLowerCase();
-          const sub = (r.querySelector('.sb-card-sub, .sb-lib-sub')?.textContent || '').toLowerCase();
+          const title = r.querySelector('.sb-lib-title')?.textContent?.toLowerCase() || '';
+          const sub = r.querySelector('.sb-lib-sub')?.textContent?.toLowerCase() || '';
           const match = title.includes(q) || sub.includes(q);
           r.style.display = match ? '' : 'none';
           if (match) visibleCount++;
@@ -10897,14 +10935,17 @@ function bindCoverHoldZoom(wrapEl) {
       let svg = ind.querySelector('svg');
       if (!svg) {
         svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('width', '22');
-        svg.setAttribute('height', '22');
+        svg.setAttribute('width', '24');
+        svg.setAttribute('height', '24');
         svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'currentColor');
-        svg.innerHTML = '<path fill="currentColor" d="M2 9.1371C2 14 6.01943 16.5914 8.96173 18.9109C10 19.7294 11 20.5 12 20.5C13 20.5 14 19.7294 15.0383 18.9109C17.9806 16.5914 22 14 22 9.1371C22 4.27416 16.4998 0.825464 12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z"/>';
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.innerHTML = '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>';
         ind.prepend(svg);
       } else {
-        svg.setAttribute('fill', 'currentColor');
         ['opacity', 'visibility', 'transform', 'color'].forEach(p => svg.style.removeProperty(p));
       }
       const pack = document.body.getAttribute('data-icon-pack') || localStorage.getItem('riff_icon_pack') || 'solar';
