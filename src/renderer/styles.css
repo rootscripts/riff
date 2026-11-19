@@ -13343,7 +13343,7 @@ body.sidebar-expanded .sidebar-nav {
   align-items: stretch !important;
   gap: 8px !important;
 }
-body.sidebar-expanded .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, .rail-divider, .rail-action-group, #nav-settings, .sidebar-bottom-spacer, .nav-active-indicator) {
+body.sidebar-expanded .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, #btn-toggle-presets-drawer, .rail-divider, .rail-action-group, #nav-settings, .sidebar-bottom-spacer, .nav-active-indicator) {
   display: none !important;
 }
 body.sidebar-expanded .sidebar-library-wrap {
@@ -17622,15 +17622,15 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 
       
       /* Collapsed Rail Clean-up: Hide all clutter and secondary items in compact rail mode */
-      body:not(.sidebar-expanded) #sidebar :is(#nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, #btn-toggle-playlists-drawer, .rail-divider, .rail-action-group, .sidebar-library-wrap, #sidebar-library-feed, .sb-lib-row) {
+      body:not(.sidebar-expanded) #sidebar :is(#nav-discover, #nav-favorites, #nav-albums, #nav-local, #btn-toggle-playlists-drawer, .rail-divider, .rail-action-group, .sidebar-library-wrap, #sidebar-library-feed, .sb-lib-row) {
         display: none !important;
         visibility: hidden !important;
         opacity: 0 !important;
         pointer-events: none !important;
       }
 
-      /* Collapsed Rail Icons: Ensure expand button + 4 nav buttons (Home, Library, Presets, Settings) are permanently visible */
-      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings) {
+      /* Collapsed Rail Icons: Ensure expand button, library, queue, history, presets, settings are permanently visible */
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-queue, #nav-history, #btn-toggle-presets-drawer, #nav-settings) {
         display: flex !important;
         visibility: visible !important;
         opacity: 1 !important;
@@ -17649,7 +17649,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         position: relative !important;
         cursor: pointer !important;
       }
-      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings) .nav-indicator {
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-queue, #nav-history, #btn-toggle-presets-drawer, #nav-settings) .nav-indicator {
         display: flex !important;
         visibility: visible !important;
         opacity: 1 !important;
@@ -17660,16 +17660,20 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: transparent !important;
         border-radius: 50% !important;
       }
-      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings) :is(svg, img, .ms-injected-icon, [class*="material-symbols-"]) {
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-queue, #nav-history, #btn-toggle-presets-drawer, #nav-settings) :is(svg, img, .ms-injected-icon, [class*="material-symbols-"]) {
         display: block !important;
         visibility: visible !important;
-        opacity: 0.8 !important;
+        opacity: 0.85 !important;
         color: var(--md-sys-color-on-surface, #ffffff) !important;
         transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease !important;
       }
-      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings):is(:hover, .active) :is(svg, img, .ms-injected-icon, [class*="material-symbols-"]) {
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-queue, #nav-history, #btn-toggle-presets-drawer, #nav-settings):is(:hover, .active) :is(svg, img, .ms-injected-icon, [class*="material-symbols-"]) {
         opacity: 1 !important;
         color: var(--md-sys-color-on-surface, #ffffff) !important;
+      }
+      body:not(.sidebar-expanded) .sidebar-bottom-spacer {
+        flex: 1 1 auto !important;
+        display: block !important;
       }
 
       /* Unified Library View (#view-library) */
@@ -17684,18 +17688,18 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         flex-direction: column;
         width: 100%;
         min-height: 100%;
-        padding: 32px 36px 64px 36px;
+        padding: 20px 24px 64px 24px;
         box-sizing: border-box;
       }
       .unified-library-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 28px;
+        margin-bottom: 24px;
         flex-shrink: 0;
       }
       .unified-library-title {
-        font-size: calc(28px * var(--font-scale, 1));
+        font-size: calc(26px * var(--font-scale, 1));
         font-weight: 700;
         color: var(--md-sys-color-on-surface, #ffffff);
         margin: 0;
@@ -17708,90 +17712,34 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       .unified-library-grid {
         display: grid !important;
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
-        gap: 22px !important;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+        gap: 20px !important;
         width: 100% !important;
         box-sizing: border-box !important;
         overflow: visible !important;
       }
-      .lib-card {
-        display: flex;
-        flex-direction: column;
-        background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.04));
-        border-radius: 16px;
-        padding: 12px;
-        cursor: pointer;
-        transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s ease, box-shadow 0.2s ease;
-        user-select: none;
-        min-width: 0;
-        position: relative;
-        box-sizing: border-box;
+      .unified-library-grid .sp-card,
+      .unified-library-grid .sp-card-cover,
+      .unified-library-grid .sp-card:hover,
+      .unified-library-grid .sp-card:hover .sp-card-cover {
+        box-shadow: none !important;
+        -webkit-box-shadow: none !important;
+        outline: none !important;
       }
-      .lib-card:hover {
-        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.08));
-        transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      .unified-library-grid .sp-card-pin-icon {
+        width: 13px !important;
+        height: 13px !important;
+        color: var(--md-sys-color-primary, #a8c7fa) !important;
+        flex-shrink: 0 !important;
+        vertical-align: -1px !important;
+        margin-right: 4px !important;
       }
-      .lib-card:active {
-        transform: scale(0.98);
-      }
-      .lib-card-cover-box {
-        width: 100%;
-        aspect-ratio: 1 / 1 !important;
-        border-radius: 12px;
-        overflow: hidden;
-        position: relative;
-        background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.06));
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        margin-bottom: 12px;
-      }
-      .lib-card-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-        border-radius: inherit;
-      }
-      .lib-card-cover-box .playlist-cover-art,
-      .lib-card-cover-box .playlist-cover-grid {
+      .unified-library-grid .sp-card-cover .playlist-cover-art,
+      .unified-library-grid .sp-card-cover .playlist-cover-grid,
+      .unified-library-grid .sp-card-cover.playlist-cover-art {
         width: 100% !important;
         height: 100% !important;
         border-radius: inherit !important;
-      }
-      .lib-card-fallback-icon {
-        width: 48px;
-        height: 48px;
-        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.5));
-      }
-      .lib-card-info {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-      }
-      .lib-card-title {
-        font-size: calc(14px * var(--font-scale, 1));
-        font-weight: 600;
-        color: var(--md-sys-color-on-surface, #ffffff);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .lib-card-sub {
-        font-size: calc(12px * var(--font-scale, 1));
-        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.6));
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: flex;
-        align-items: center;
-      }
-      .lib-card-pin-icon {
-        color: var(--md-sys-color-primary, #a8c7fa);
-        flex-shrink: 0;
       }
       @media (max-width: 768px) {
         .unified-library-view {
@@ -17801,6 +17749,21 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
           grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
           gap: 14px !important;
         }
+      }
+
+      /* Dynamic hue-rotate filter for Liked Songs and Local files covers */
+      img[src*="liked.png"],
+      .favorites-heart-cover,
+      .sb-lib-cover.liked-grad,
+      .sp-card-liked .sp-card-cover {
+        filter: hue-rotate(var(--liked-hue-rotate, 0deg)) !important;
+      }
+
+      img[src*="local.png"],
+      .local-cloud-cover,
+      .sb-lib-cover.local-grad,
+      .sp-card-local .sp-card-cover {
+        filter: hue-rotate(var(--local-hue-rotate, 0deg)) !important;
       }
 
       

@@ -131,6 +131,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const s = hsl.s || 60;
     const intensityFactor = (typeof intensity === 'number' ? intensity : 100) / 100;
     const root = document.documentElement;
+    const likedHueDiff = Math.round((h - 252 + 360) % 360);
+    const localHueDiff = Math.round((h - 35 + 360) % 360);
+    root.style.setProperty('--liked-hue-rotate', `${likedHueDiff}deg`);
+    root.style.setProperty('--local-hue-rotate', `${localHueDiff}deg`);
     const applyBgIntensity = getAdv('intensity_bg', false);
 
     const setToken = (prop, val) => {
