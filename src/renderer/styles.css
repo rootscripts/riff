@@ -13304,11 +13304,8 @@ body:not(.sidebar-expanded):not(.mini) .sidebar-nav #nav-discover .nav-home-app-
   min-height: 46px !important;
   border-radius: 12px !important;
 }
-body:not(.sidebar-expanded):not(.mini) .sidebar-nav :is(#nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, .rail-divider, .rail-action-group, #nav-settings, .sidebar-bottom-spacer) {
+body:not(.sidebar-expanded):not(.mini) .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings, .sidebar-bottom-spacer) {
   display: flex !important;
-}
-body:not(.sidebar-expanded):not(.mini) .sidebar-nav .rail-divider {
-  display: block !important;
 }
 body:not(.sidebar-expanded):not(.mini) .sidebar-nav .sidebar-bottom-spacer {
   display: block !important;
@@ -13333,7 +13330,8 @@ body.hide-albums-tab:not(.sidebar-expanded) #nav-albums {
 }
 body:not(.sidebar-expanded) .sidebar-nav .nav-item > :not(.nav-indicator) { display: none !important; }
 .sidebar-nav .nav-indicator > svg ~ svg { display: none !important; }
-body:not(.sidebar-expanded) #btn-rail-expand-lib { display: none !important; }
+body:not(.sidebar-expanded):not(.mini) #btn-rail-expand-lib { display: flex !important; }
+body.sidebar-expanded #btn-rail-expand-lib { display: none !important; }
 
 
 body.sidebar-expanded:not(.mini) .sidebar {
@@ -13345,7 +13343,7 @@ body.sidebar-expanded .sidebar-nav {
   align-items: stretch !important;
   gap: 8px !important;
 }
-body.sidebar-expanded .sidebar-nav :is(#nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, .rail-divider, .rail-action-group, #nav-settings, .sidebar-bottom-spacer, .nav-active-indicator) {
+body.sidebar-expanded .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, .rail-divider, .rail-action-group, #nav-settings, .sidebar-bottom-spacer, .nav-active-indicator) {
   display: none !important;
 }
 body.sidebar-expanded .sidebar-library-wrap {
@@ -17623,78 +17621,186 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
       
-      body:not(.sidebar-expanded) #sidebar .sidebar-library-wrap,
-      body:not(.sidebar-expanded) .sidebar-library-wrap {
-        display: flex !important;
-        flex-direction: column !important;
-        flex: 1 1 auto !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-        padding: 4px 0 !important;
-        width: 100% !important;
-      }
-      body:not(.sidebar-expanded) #sidebar #sidebar-library-feed,
-      body:not(.sidebar-expanded) .sidebar-library-feed {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        gap: 8px !important;
-        padding: 4px 0 12px 0 !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        scrollbar-width: none !important;
-        width: 100% !important;
-      }
-      body:not(.sidebar-expanded) #sidebar-library-feed::-webkit-scrollbar {
+      /* Collapsed Rail Clean-up: Hide all clutter and secondary items in compact rail mode */
+      body:not(.sidebar-expanded) #sidebar :is(#nav-favorites, #nav-albums, #nav-local, #nav-history, #nav-queue, #btn-toggle-playlists-drawer, .rail-divider, .rail-action-group, .sidebar-library-wrap, #sidebar-library-feed, .sb-lib-row) {
         display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
-      body:not(.sidebar-expanded) :is(.sb-your-lib-header, .sb-horiz-tabs, .sb-import-promo-card, .sb-lib-toolbar, .sb-bottom-icon-bar, .sb-lib-row .sb-lib-info, .sb-lib-row .sb-lib-row-action, .sb-lib-section-label, .sb-lib-autoplay-bar, .empty-hint) {
-        display: none !important;
-      }
-      body:not(.sidebar-expanded) .sb-lib-row {
+
+      /* Collapsed Rail Icons: Ensure expand button + 4 nav buttons (Home, Library, Presets, Settings) are permanently visible */
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings) {
         display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
+        visibility: visible !important;
+        opacity: 1 !important;
         width: 48px !important;
-        min-width: 48px !important;
-        max-width: 48px !important;
         height: 48px !important;
+        min-width: 48px !important;
         min-height: 48px !important;
-        max-height: 48px !important;
-        padding: 0 !important;
         margin: 0 auto !important;
-        border-radius: 8px !important;
-        cursor: pointer !important;
-        transition: transform 0.15s ease, background 0.15s ease !important;
-      }
-      body:not(.sidebar-expanded) .sb-lib-row:hover {
-        background: rgba(255, 255, 255, 0.08) !important;
-        transform: scale(1.06) !important;
-      }
-      body:not(.sidebar-expanded) .sb-lib-row.active {
-        background: rgba(255, 255, 255, 0.14) !important;
-      }
-      body:not(.sidebar-expanded) .sb-lib-cover,
-      body:not(.sidebar-expanded) .sb-lib-cover img {
-        width: 44px !important;
-        height: 44px !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
-        max-width: 44px !important;
-        max-height: 44px !important;
-        border-radius: 6px !important;
-        object-fit: cover !important;
-      }
-      body:not(.sidebar-expanded) .sb-lib-cover.liked-grad {
-        display: flex !important;
+        padding: 0 !important;
         align-items: center !important;
         justify-content: center !important;
-        background: linear-gradient(135deg, #450af5, #c4efd9) !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 50% !important;
+        position: relative !important;
+        cursor: pointer !important;
       }
-      body:not(.sidebar-expanded) .sb-lib-cover.liked-grad svg {
-        width: 22px !important;
-        height: 22px !important;
-        fill: #ffffff !important;
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings) .nav-indicator {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: 48px !important;
+        height: 48px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: transparent !important;
+        border-radius: 50% !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings) :is(svg, img, .ms-injected-icon, [class*="material-symbols-"]) {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 0.8 !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease !important;
+      }
+      body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-discover, #nav-library, #btn-toggle-presets-drawer, #nav-settings):is(:hover, .active) :is(svg, img, .ms-injected-icon, [class*="material-symbols-"]) {
+        opacity: 1 !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+      }
+
+      /* Unified Library View (#view-library) */
+      #view-library {
+        width: 100% !important;
+        height: 100% !important;
+        box-sizing: border-box !important;
+        overflow-y: auto !important;
+      }
+      .unified-library-view {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-height: 100%;
+        padding: 32px 36px 64px 36px;
+        box-sizing: border-box;
+      }
+      .unified-library-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 28px;
+        flex-shrink: 0;
+      }
+      .unified-library-title {
+        font-size: calc(28px * var(--font-scale, 1));
+        font-weight: 700;
+        color: var(--md-sys-color-on-surface, #ffffff);
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .unified-library-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .unified-library-grid {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
+        gap: 22px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+      }
+      .lib-card {
+        display: flex;
+        flex-direction: column;
+        background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.04));
+        border-radius: 16px;
+        padding: 12px;
+        cursor: pointer;
+        transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+        user-select: none;
+        min-width: 0;
+        position: relative;
+        box-sizing: border-box;
+      }
+      .lib-card:hover {
+        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.08));
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      .lib-card:active {
+        transform: scale(0.98);
+      }
+      .lib-card-cover-box {
+        width: 100%;
+        aspect-ratio: 1 / 1 !important;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+        background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.06));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-bottom: 12px;
+      }
+      .lib-card-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border-radius: inherit;
+      }
+      .lib-card-cover-box .playlist-cover-art,
+      .lib-card-cover-box .playlist-cover-grid {
+        width: 100% !important;
+        height: 100% !important;
+        border-radius: inherit !important;
+      }
+      .lib-card-fallback-icon {
+        width: 48px;
+        height: 48px;
+        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.5));
+      }
+      .lib-card-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .lib-card-title {
+        font-size: calc(14px * var(--font-scale, 1));
+        font-weight: 600;
+        color: var(--md-sys-color-on-surface, #ffffff);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lib-card-sub {
+        font-size: calc(12px * var(--font-scale, 1));
+        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.6));
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: flex;
+        align-items: center;
+      }
+      .lib-card-pin-icon {
+        color: var(--md-sys-color-primary, #a8c7fa);
+        flex-shrink: 0;
+      }
+      @media (max-width: 768px) {
+        .unified-library-view {
+          padding: 16px 16px 80px 16px;
+        }
+        .unified-library-grid {
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
+          gap: 14px !important;
+        }
       }
 
       

@@ -3139,17 +3139,18 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       }
     }
 
-    [el.viewDiscover, el.viewFavorites, el.viewAlbums, el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist].forEach(v => {
+    [el.viewDiscover, el.viewLibrary, el.viewFavorites, el.viewAlbums, el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist].forEach(v => {
       if (v) v.classList.remove('active');
     });
 
     const nestedView = viewName === 'playlist-detail' || viewName === 'album' || viewName === 'artist';
     if (!nestedView) {
-      [el.navDiscover, el.navFavorites, el.navAlbums, el.navLocal, el.navHistory, el.navQueue, el.navSettings].forEach(n => {
+      [el.navDiscover, el.navLibrary, el.navFavorites, el.navAlbums, el.navLocal, el.navHistory, el.navQueue, el.navSettings].forEach(n => {
         if (n) n.classList.remove('active');
       });
       const navMap = {
         discover: el.navDiscover,
+        library: el.navLibrary,
         favorites: el.navFavorites,
         albums: el.navAlbums,
         local: el.navLocal,
@@ -3167,6 +3168,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       if (el.viewDiscover) el.viewDiscover.classList.add('active');
       restoreDiscoverHomeState(false);
       if (el.navDiscover) el.navDiscover.classList.add('active');
+    } else if (viewName === 'library') {
+      if (el.viewLibrary) el.viewLibrary.classList.add('active');
+      if (el.navLibrary) el.navLibrary.classList.add('active');
+      if (typeof renderUnifiedLibraryView === 'function') {
+        renderUnifiedLibraryView();
+      }
     } else if (viewName === 'favorites') {
       if (el.viewFavorites) el.viewFavorites.classList.add('active');
       if (el.navFavorites) el.navFavorites.classList.add('active');
@@ -3640,6 +3647,9 @@ function updateNavIndicator(animate) {
     }
   });
 
+  if (el.navLibrary) el.navLibrary.addEventListener('click', () => switchView('library'));
+  const btnNavLibFallback = document.getElementById('nav-library');
+  if (btnNavLibFallback && btnNavLibFallback !== el.navLibrary) btnNavLibFallback.addEventListener('click', () => switchView('library'));
   if (el.navFavorites) el.navFavorites.addEventListener('click', () => switchView('favorites'));
   if (el.navAlbums) el.navAlbums.addEventListener('click', () => switchView('albums'));
   if (el.navLocal) el.navLocal.addEventListener('click', () => switchView('local'));
@@ -4382,7 +4392,10 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
   }
-  if (el.btnBackPlaylists) el.btnBackPlaylists.addEventListener('click', () => switchView('discover'));
+  if (el.btnBackPlaylists) el.btnBackPlaylists.addEventListener('click', () => {
+    const target = (state.previousView && state.previousView !== 'playlist-detail') ? state.previousView : 'discover';
+    switchView(target);
+  });
 
   var deletePlaylistModal = document.getElementById('delete-playlist-modal');
   var deletePlaylistMsg = document.getElementById('delete-playlist-msg');

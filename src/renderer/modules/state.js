@@ -302,6 +302,7 @@ window.safeArray = safeArray;
 
                           navActiveIndicator: document.getElementById('nav-active-indicator'),
                           navDiscover: document.getElementById('nav-discover'),
+                          navLibrary: document.getElementById('nav-library'),
                           navFavorites: document.getElementById('nav-favorites'),
                           navAlbums: document.getElementById('nav-albums'),
                           navLocal: document.getElementById('nav-local'),
@@ -330,6 +331,7 @@ window.safeArray = safeArray;
                           btnNewPlaylist: document.getElementById('btn-new-playlist'),
 
                           viewDiscover: document.getElementById('view-discover'),
+                          viewLibrary: document.getElementById('view-library'),
                           viewFavorites: document.getElementById('view-favorites'),
                           viewAlbums: document.getElementById('view-albums'),
                           savedAlbumsGrid: document.getElementById('saved-albums-grid'),

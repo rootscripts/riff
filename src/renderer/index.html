@@ -520,6 +520,12 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       <nav class="sidebar-nav">
         <div class="nav-active-indicator" id="nav-active-indicator"></div>
 
+        <button class="rail-icon-btn" id="btn-rail-expand-lib" title="Expand Your Library" aria-label="Expand Your Library" type="button">
+          <div class="nav-indicator">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M9.75 3L14 3C17.7712 3 19.6566 3.0003 20.8281 4.17187C21.9997 5.34345 22 7.22876 22 11L22 13C22 16.7712 21.9997 18.6566 20.8281 19.8281C19.6566 20.9997 17.7712 21 14 21L9.75 21L9.75 3ZM13.7227 15.5693C14.037 15.8388 14.5106 15.8024 14.7803 15.4883L17.3525 12.4883C17.593 12.2075 17.593 11.7925 17.3525 11.5117L14.7813 8.51172C14.5117 8.19747 14.0381 8.1614 13.7236 8.43066C13.4093 8.70025 13.3731 9.17384 13.6426 9.48828L15.7949 12L13.6426 14.5117C13.3731 14.8261 13.4086 15.2997 13.7227 15.5693Z" clip-rule="evenodd"/><path fill="currentColor" d="M8.25 20.9941C5.61409 20.9665 4.14621 20.8025 3.17188 19.8281C2.0003 18.6566 2 16.7712 2 13L2 11C2 7.22876 2.0003 5.34345 3.17188 4.17187C4.14621 3.19754 5.61409 3.03347 8.25 3.00586L8.25 20.9941Z"/></svg>
+          </div>
+        </button>
+
         <button class="nav-item active" data-view="discover" id="nav-discover" title="Home">
           <div class="nav-indicator">
             <img id="nav-home-app-icon" class="nav-home-app-icon" src="../../assets/02-editor.svg" alt="Home" draggable="false" />
@@ -546,6 +552,20 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <span class="sb-home-float-logo f3"></span>
             <span class="sb-home-float-logo f4"></span>
           </div>
+        </button>
+
+        <button class="nav-item" data-view="library" id="nav-library" title="Library">
+          <div class="nav-indicator">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H7C8.10457 2 9 2.89543 9 4V20C9 21.1046 8.10457 22 7 22H5C3.89543 22 3 21.1046 3 20V4ZM5 4V20H7V4H5ZM10 4C10 2.89543 10.8954 2 12 2H14C15.1046 2 16 2.89543 16 4V20C16 21.1046 15.1046 22 14 22H12C10.8954 22 10 21.1046 10 20V4ZM12 4V20H14V4H12ZM17.1518 4.41706C17.7041 3.46049 18.9272 3.13274 19.8838 3.685L20.75 4.185C21.7065 4.73726 22.0343 5.96039 21.482 6.91696L14.482 19.0413C13.9298 19.9979 12.7066 20.3256 11.7501 19.7734L10.8838 19.2734C9.92728 18.7211 9.59953 17.498 10.1518 16.5414L17.1518 4.41706Z" clip-rule="evenodd"/></svg>
+          </div>
+          <span class="nav-item-label" data-i18n>Your Library</span>
+        </button>
+
+        <button class="nav-item rail-icon-btn" id="btn-toggle-presets-drawer" title="Audio presets" aria-label="Audio presets" type="button">
+          <div class="nav-indicator">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M16.959 9.75C16.5448 9.75 16.209 9.41421 16.209 9L16.209 2C16.209 1.58579 16.5448 1.25 16.959 1.25C17.3732 1.25 17.709 1.58579 17.709 2L17.709 9C17.709 9.41421 17.3732 9.75 16.959 9.75Z"/><path fill="currentColor" d="M7 12.5C5.34315 12.5 4 11.1569 4 9.5C4 7.84315 5.34315 6.5 7 6.5C8.65685 6.5 10 7.84315 10 9.5C10 11.1569 8.65685 12.5 7 12.5Z"/><path fill="currentColor" d="M17 11.5C15.3431 11.5 14 12.8431 14 14.5C14 16.1569 15.3431 17.5 17 17.5C18.6569 17.5 20 16.1569 20 14.5C20 12.8431 18.6569 11.5 17 11.5Z"/><path fill="currentColor" d="M6.20901 15C6.20901 14.5858 6.5448 14.25 6.95901 14.25C7.37322 14.25 7.70901 14.5858 7.70901 15V22C7.70901 22.4142 7.37322 22.75 6.95901 22.75C6.5448 22.75 6.20901 22.4142 6.20901 22V15Z"/><path fill="currentColor" d="M16.959 22.75C16.5448 22.75 16.209 22.4142 16.209 22V20C16.209 19.5858 16.5448 19.25 16.959 19.25C17.3732 19.25 17.709 19.5858 17.709 20V22C17.709 22.4142 17.3732 22.75 16.959 22.75Z"/><path fill="currentColor" d="M6.20901 2C6.20901 1.58579 6.5448 1.25 6.95901 1.25C7.37322 1.25 7.70901 1.58579 7.70901 2V4C7.70901 4.41421 7.37322 4.75 6.95901 4.75C6.5448 4.75 6.20901 4.41421 6.20901 4V2Z"/></svg>
+          </div>
+          <span class="nav-item-label" data-i18n>Presets</span>
         </button>
 
         <button class="nav-item" data-view="favorites" id="nav-favorites" title="Favorites">
@@ -590,9 +610,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <div class="rail-divider"></div>
 
         <div class="rail-action-group">
-          <button class="rail-icon-btn" id="btn-toggle-presets-drawer" title="Audio presets">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M16.959 9.75C16.5448 9.75 16.209 9.41421 16.209 9L16.209 2C16.209 1.58579 16.5448 1.25 16.959 1.25C17.3732 1.25 17.709 1.58579 17.709 2L17.709 9C17.709 9.41421 17.3732 9.75 16.959 9.75Z"/><path fill="currentColor" d="M7 12.5C5.34315 12.5 4 11.1569 4 9.5C4 7.84315 5.34315 6.5 7 6.5C8.65685 6.5 10 7.84315 10 9.5C10 11.1569 8.65685 12.5 7 12.5Z"/><path fill="currentColor" d="M17 11.5C15.3431 11.5 14 12.8431 14 14.5C14 16.1569 15.3431 17.5 17 17.5C18.6569 17.5 20 16.1569 20 14.5C20 12.8431 18.6569 11.5 17 11.5Z"/><path fill="currentColor" d="M6.20901 15C6.20901 14.5858 6.5448 14.25 6.95901 14.25C7.37322 14.25 7.70901 14.5858 7.70901 15V22C7.70901 22.4142 7.37322 22.75 6.95901 22.75C6.5448 22.75 6.20901 22.4142 6.20901 22V15Z"/><path fill="currentColor" d="M16.959 22.75C16.5448 22.75 16.209 22.4142 16.209 22V20C16.209 19.5858 16.5448 19.25 16.959 19.25C17.3732 19.25 17.709 19.5858 17.709 20V22C17.709 22.4142 17.3732 22.75 16.959 22.75Z"/><path fill="currentColor" d="M6.20901 2C6.20901 1.58579 6.5448 1.25 6.95901 1.25C7.37322 1.25 7.70901 1.58579 7.70901 2V4C7.70901 4.41421 7.37322 4.75 6.95901 4.75C6.5448 4.75 6.20901 4.41421 6.20901 4V2Z"/></svg>
-          </button>
           <button class="rail-icon-btn" id="btn-toggle-playlists-drawer" title="Playlists">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z" clip-rule="evenodd"/><path fill="currentColor" d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>
           </button>
@@ -827,6 +844,21 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
           <div id="search-albums-container"></div>
           <div id="search-playlists-container"></div>
           <div class="tracks-list" id="search-tracks-list"></div>
+        </div>
+      </section>
+
+      <section class="content-view" id="view-library">
+        <div class="unified-library-view" id="unified-library-view">
+          <div class="unified-library-header">
+            <h1 class="unified-library-title" data-i18n>Your Library</h1>
+            <div class="unified-library-actions">
+              <button type="button" class="btn-pill-primary" id="btn-unified-lib-create">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z" clip-rule="evenodd"/></svg>
+                <span data-i18n>Create playlist</span>
+              </button>
+            </div>
+          </div>
+          <div class="unified-library-grid" id="unified-library-grid"></div>
         </div>
       </section>
 

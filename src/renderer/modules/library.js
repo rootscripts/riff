@@ -2404,6 +2404,9 @@ window.HomeCache = HomeCache;
   function renderPlaylistsList() {
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
+    if (state.currentView === 'library' && typeof renderUnifiedLibraryView === 'function') {
+      renderUnifiedLibraryView();
+    }
     if (!el.playlistsList) return;
     const structureSig = (state.playlists || []).map(p => `${p.id}:${p.name}:${p.cover || ''}:${isPlaylistPinned(p.id)}:${p.tracks && p.tracks.length > 0 ? (p.tracks[0]?.id || '1') : '0'}`).join('|');
     if (structureSig === lastPlaylistsSig && el.playlistsList.children.length > 0) {
@@ -7111,6 +7114,158 @@ window.HomeCache = HomeCache;
       feed.classList.toggle('sb-feed-sparse', feed.querySelectorAll('.sb-lib-row').length <= 4);
     }
   }
+  function renderUnifiedLibraryView() {
+    const grid = document.getElementById('unified-library-grid');
+    if (!grid) return;
+
+    const btnCreate = document.getElementById('btn-unified-lib-create');
+    if (btnCreate && !btnCreate._bound) {
+      btnCreate._bound = true;
+      btnCreate.addEventListener('click', () => {
+        if (typeof setCpmTab === 'function') setCpmTab('new', false);
+        if (el.newPlaylistInput) el.newPlaylistInput.value = '';
+        if (el.createPlaylistModal && typeof openModal === 'function') {
+          openModal(el.createPlaylistModal);
+        } else if (el.createPlaylistModal) {
+          el.createPlaylistModal.classList.remove('hidden');
+        }
+        if (el.newPlaylistInput) el.newPlaylistInput.focus();
+      });
+    }
+
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const pinBadgeSvg = '<svg class="lib-card-pin-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align: -1px; margin-right: 4px;"><path fill="currentColor" d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>';
+
+    // 1) Liked Songs square card
+    const favCount = (state.favorites || []).length;
+    const likedCard = document.createElement('div');
+    likedCard.className = 'lib-card lib-card-liked';
+    likedCard.role = 'button';
+    likedCard.tabIndex = 0;
+    likedCard.title = t('Liked songs');
+    likedCard.innerHTML = `
+      <div class="lib-card-cover-box">
+        <img class="lib-card-img" src="../../assets/liked.png" alt="Liked songs" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/liked.png';}else{this.style.display='none';}" />
+      </div>
+      <div class="lib-card-info">
+        <span class="lib-card-title">${escapeHtml(t('Liked songs'))}</span>
+        <span class="lib-card-sub">${pinBadgeSvg}${favCount} ${favCount === 1 ? 'song' : 'songs'}</span>
+      </div>
+    `;
+    likedCard.addEventListener('click', () => switchView('favorites'));
+    frag.appendChild(likedCard);
+
+    // 2) Local Files square card
+    if (localStorage.getItem('riff_show_local') !== 'false') {
+      const localCount = (state.localTracks && state.localTracks.length) || 0;
+      const localCard = document.createElement('div');
+      localCard.className = 'lib-card lib-card-local';
+      localCard.role = 'button';
+      localCard.tabIndex = 0;
+      localCard.title = t('My files');
+      localCard.innerHTML = `
+        <div class="lib-card-cover-box">
+          <img class="lib-card-img" src="../../assets/local.png" alt="My files" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/local.png';}else{this.style.display='none';}" />
+        </div>
+        <div class="lib-card-info">
+          <span class="lib-card-title">${escapeHtml(t('My files'))}</span>
+          <span class="lib-card-sub">${localCount} ${localCount === 1 ? 'file' : 'files'}</span>
+        </div>
+      `;
+      localCard.addEventListener('click', () => switchView('local'));
+      frag.appendChild(localCard);
+    }
+
+    // 3) User Playlists square cards
+    const sortedPlaylists = [...(state.playlists || [])].sort((a, b) => {
+      const aPinned = isPlaylistPinned(a.id) ? 1 : 0;
+      const bPinned = isPlaylistPinned(b.id) ? 1 : 0;
+      if (bPinned !== aPinned) return bPinned - aPinned;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+    sortedPlaylists.forEach(pl => {
+      const plCard = document.createElement('div');
+      plCard.className = 'lib-card lib-card-playlist';
+      plCard.role = 'button';
+      plCard.tabIndex = 0;
+      const isPinned = isPlaylistPinned(pl.id);
+      const cnt = (pl.tracks || []).length;
+      plCard.title = `${pl.name || 'Untitled'} (${cnt})`;
+      plCard.dataset.playlistId = pl.id;
+
+      const coverBox = document.createElement('div');
+      coverBox.className = 'lib-card-cover-box';
+      renderPlaylistCover(coverBox, pl, 160);
+
+      const info = document.createElement('div');
+      info.className = 'lib-card-info';
+      info.innerHTML = `
+        <span class="lib-card-title">${escapeHtml(pl.name || 'Untitled')}</span>
+        <span class="lib-card-sub">${isPinned ? pinBadgeSvg : ''}${cnt} ${cnt === 1 ? 'track' : 'tracks'}</span>
+      `;
+      plCard.append(coverBox, info);
+      plCard.addEventListener('click', () => openPlaylistDetail(pl.id));
+      plCard.addEventListener('contextmenu', (e) => openPlaylistInAppMenu(e, pl.id));
+      frag.appendChild(plCard);
+    });
+
+    // 4) Saved Tracks / Albums square cards
+    const pinnedTracks = typeof getSidebarPinnedTracks === 'function' ? getSidebarPinnedTracks() : [];
+    pinnedTracks.forEach((tr, idx) => {
+      const trCard = document.createElement('div');
+      trCard.className = 'lib-card lib-card-track';
+      trCard.role = 'button';
+      trCard.tabIndex = 0;
+      trCard.title = `${tr.title || 'Untitled'} • ${tr.artist || 'Unknown artist'}`;
+      const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
+      trCard.innerHTML = `
+        <div class="lib-card-cover-box">
+          ${thumb ? `<img class="lib-card-img" src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<svg class="lib-card-fallback-icon" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg>'}
+        </div>
+        <div class="lib-card-info">
+          <span class="lib-card-title">${escapeHtml(tr.title || 'Untitled')}</span>
+          <span class="lib-card-sub">${pinBadgeSvg}${escapeHtml(tr.artist || 'Unknown artist')}</span>
+        </div>
+      `;
+      trCard.addEventListener('click', () => {
+        const matchFn = f => isSameTrack(f, tr) || (f.title && tr.title && getTrackNormalizedKey(f.artist, f.title) === getTrackNormalizedKey(tr.artist, tr.title));
+        const fullTrack = (state.favorites || []).find(matchFn) || (state.history || []).find(matchFn) || tr;
+        playTrack(fullTrack, [fullTrack], 0, 'library');
+      });
+      trCard.addEventListener('contextmenu', (e) => {
+        if (typeof openTrackContextMenu === 'function') openTrackContextMenu(e, tr, { row: trCard, index: idx });
+      });
+      frag.appendChild(trCard);
+    });
+
+    const albums = typeof getSavedAlbums === 'function' ? [...getSavedAlbums()] : [];
+    albums.forEach(alb => {
+      const albCard = document.createElement('div');
+      albCard.className = 'lib-card lib-card-album';
+      albCard.role = 'button';
+      albCard.tabIndex = 0;
+      const sub = [alb.type || 'Album', alb.artist || ''].filter(Boolean).join(' · ');
+      albCard.title = `${alb.title || 'Album'}${alb.artist ? ' • ' + alb.artist : ''}`;
+      albCard.innerHTML = `
+        <div class="lib-card-cover-box">
+          ${alb.cover ? `<img class="lib-card-img" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" onerror="this.style.display='none'">` : '<svg class="lib-card-fallback-icon" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>'}
+        </div>
+        <div class="lib-card-info">
+          <span class="lib-card-title">${escapeHtml(alb.title || 'Album')}</span>
+          <span class="lib-card-sub">${escapeHtml(sub)}</span>
+        </div>
+      `;
+      albCard.addEventListener('click', () => {
+        if (typeof openAlbum === 'function') openAlbum(alb);
+      });
+      frag.appendChild(albCard);
+    });
+
+    grid.appendChild(frag);
+  }
+  window.renderUnifiedLibraryView = renderUnifiedLibraryView;
+
   window.renderSidebarLibraryFeed = renderSidebarLibraryFeed;
 
 
