@@ -83,6 +83,24 @@ function register(getWindow) {
     }
     return added;
   });
+  ipcMain.handle('plugins-install-raw', (e, payload) => {
+    try {
+      ensureDir();
+      const p = payload || {};
+      const code = String(p.code || '');
+      if (!code || Buffer.byteLength(code, 'utf8') > MAX_BYTES) return null;
+      let name = String(p.file || 'plugin.js').replace(/[^a-zA-Z0-9._\- ]+/g, '-').replace(/\.{2,}/g, '.').trim();
+      if (!name.toLowerCase().endsWith('.js')) name += '.js';
+      if (!safeName(name)) name = `mkt-${Date.now().toString(36)}.js`;
+      fs.writeFileSync(path.join(PLUGINS_DIR, name), code, 'utf8');
+      const s = readState();
+      if (p.enabled) s[name] = true; else delete s[name];
+      writeState(s);
+      return { file: name, ...parseMeta(code, name.replace(/\.js$/i, '')), enabled: !!p.enabled, code };
+    } catch (err) {
+      return null;
+    }
+  });
 }
 
 module.exports = { register };

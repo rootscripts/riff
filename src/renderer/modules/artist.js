@@ -714,11 +714,7 @@
         if (e) e.stopPropagation();
         const list = album._tracks || [];
         if (!list.length) return;
-        const shuffled = [...list];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-        }
+        const shuffled = typeof window.smartShuffleList === 'function' ? window.smartShuffleList(list) : [...list];
         state.isRadioQueue = false;
         state.queueHistory = [];
         if (!state.isShuffle) {

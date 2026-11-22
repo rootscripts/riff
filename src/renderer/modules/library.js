@@ -1469,10 +1469,14 @@ window.HomeCache = HomeCache;
     if (!el.favIcon) return;
     if (!state.currentTrack) {
       el.favIcon.setAttribute('fill', 'none');
+      el.favIcon.classList.remove('is-liked');
+      if (el.btnToggleFav) el.btnToggleFav.classList.remove('active');
       return;
     }
     const isFav = state.favorites.some(f => isSameTrack(f, state.currentTrack));
     el.favIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
+    el.favIcon.classList.toggle('is-liked', isFav);
+    if (el.btnToggleFav) el.btnToggleFav.classList.toggle('active', isFav);
   }
 
   function updateRpSaveButton() {
@@ -1599,6 +1603,7 @@ window.HomeCache = HomeCache;
   }
 
   function renderFavoritesView() {
+    document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
     const query = el.favoritesSearchInput ? el.favoritesSearchInput.value.trim().toLowerCase() : '';
     let filtered = state.favorites;
     if (query) {
@@ -1864,11 +1869,7 @@ window.HomeCache = HomeCache;
     btnShuffleFavorites.addEventListener('click', () => {
       if (!state.favorites || !state.favorites.length) return;
       const list = sortTracksFor('favorites', state.favorites);
-      const shuffled = [...list];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
+      const shuffled = typeof window.smartShuffleList === 'function' ? window.smartShuffleList(list) : [...list];
       state.isRadioQueue = false;
       state.queueHistory = [];
       if (!state.isShuffle) {
@@ -2400,15 +2401,879 @@ window.HomeCache = HomeCache;
     renderFallback();
   }
 
+  var FOLDER_STORAGE_KEY = typeof PLAYLIST_FOLDERS_KEY !== 'undefined' ? PLAYLIST_FOLDERS_KEY : 'riff_playlist_folders';
+  var SOLAR_FOLDER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839Z"/></svg>';
+  var SOLAR_FOLDER_ADD_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839ZM12 11C12.4142 11 12.75 11.3358 12.75 11.75V13H14C14.4142 13 14.75 13.3358 14.75 13.75C14.75 14.1642 14.4142 14.5 14 14.5H12.75V15.75C12.75 16.1642 12.4142 16.5 12 16.5C11.5858 16.5 11.25 16.1642 11.25 15.75V14.5H10C9.58579 14.5 9.25 14.1642 9.25 13.75C9.25 13.3358 9.58579 13 10 13H11.25V11.75C11.25 11.3358 11.5858 11 12 11Z" clip-rule="evenodd"/></svg>';
+  var SOLAR_CHEVRON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.51192 4.43057C8.82641 4.161 9.29989 4.19743 9.56946 4.51192L15.5695 11.5119C15.8102 11.7928 15.8102 12.2072 15.5695 12.4881L9.56946 19.4881C9.29989 19.8026 8.82641 19.839 8.51192 19.5695C8.19743 19.2999 8.161 18.8264 8.43057 18.5119L14.0122 12L8.43057 5.48811C8.161 5.17361 8.19743 4.70014 8.51192 4.43057Z"/></svg>';
+  var SOLAR_CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4697 6.46967C18.7626 6.17678 19.2373 6.17678 19.5302 6.46967C19.8231 6.76256 19.8231 7.23732 19.5302 7.53022L9.53022 17.5302C9.23732 17.8231 8.76256 17.8231 8.46967 17.5302L4.46967 13.5302C4.17678 13.2373 4.17678 12.7626 4.46967 12.4697C4.76256 12.1768 5.23732 12.1768 5.53022 12.4697L8.99994 15.9394L18.4697 6.46967Z"/></svg>';
+  var SOLAR_PEN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M13.94 5L19 10.06L9.062 20a2.25 2.25 0 0 1-.999.58l-5.116 1.395a.75.75 0 0 1-.92-.921l1.395-5.116a2.25 2.25 0 0 1 .58-.999L13.938 5zm7.09-2.03a3.578 3.578 0 0 1 0 5.06l-.97.97L15 3.94l.97-.97a3.578 3.578 0 0 1 5.06 0z"/></svg>';
+  var SOLAR_TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M9.1709 4C9.58273 2.83481 10.694 2 12.0002 2C13.3064 2 14.4177 2.83481 14.8295 4H18.5002C18.9144 4 19.2502 4.33579 19.2502 4.75C19.2502 5.16421 18.9144 5.5 18.5002 5.5H5.5002C5.08598 5.5 4.7502 5.16421 4.7502 4.75C4.7502 4.33579 5.08598 4 5.5002 4H9.1709ZM6.5 7.5H17.5L16.7124 18.5262C16.5724 20.4868 14.9412 22 12.9756 22H11.0244C9.05882 22 7.42764 20.4868 7.2876 18.5262L6.5 7.5Z"/></svg>';
+  var SOLAR_PLAY_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M6.90588 4.53682C6.50592 4.2998 6 4.58808 6 5.05299V18.947C6 19.4119 6.50592 19.7002 6.90588 19.4632L18.629 12.5162C19.0211 12.2838 19.0211 11.7162 18.629 11.4838L6.90588 4.53682Z"/></svg>';
+  var SOLAR_CLOSE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>';
+  var SOLAR_GALLERY_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12ZM16 10C17.1046 10 18 9.10457 18 8C18 6.89543 17.1046 6 16 6C14.8954 6 14 6.89543 14 8C14 9.10457 14.8954 10 16 10ZM4.5 16.5C4.5 17.3284 5.17157 18 6 18H18C18.8284 18 19.5 17.3284 19.5 16.5C19.5 16.1211 19.357 15.756 19.0997 15.4777L16.3204 12.4706C15.7644 11.869 14.8286 11.8256 14.2194 12.3738L12.6604 13.7769C12.0637 14.3139 11.1476 14.2738 10.6003 13.6867L8.91827 11.882C8.32924 11.2499 7.33573 11.2244 6.71452 11.8256L4.95645 13.5269C4.66473 13.8092 4.5 14.1977 4.5 14.6036V16.5Z"/></svg>';
+  var pendingRenameFolderId = null;
+
+  (function injectPlaylistFolderStyles() {
+    if (document.getElementById('riff-playlist-folders-style')) return;
+    const style = document.createElement('style');
+    style.id = 'riff-playlist-folders-style';
+    style.textContent = [
+      '.pl-folder-group{display:flex;flex-direction:column;border-radius:10px;transition:background 160ms ease;font-family:"Inter","Google Sans",sans-serif;}',
+      '.pl-folder-group.pl-folder-drop-target{background:color-mix(in srgb,var(--md-sys-color-primary) 16%,transparent);}',
+      '.pl-folder-header{cursor:pointer;user-select:none;border-radius:10px;display:flex;align-items:center;transition:background 160ms ease;}',
+      '.pl-folder-header:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent);}',
+      '.pl-folder-drawer .pl-folder-header{gap:10px;padding:6px 8px;}',
+      '.pl-folder-icon-box{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:8px;background:color-mix(in srgb,var(--md-sys-color-primary) 14%,var(--md-sys-color-surface-container-high,rgba(255,255,255,0.06)));color:var(--md-sys-color-primary);flex-shrink:0;}',
+      '.pl-folder-icon-box.has-cover{background:var(--md-sys-color-surface-container-high,rgba(255,255,255,0.06));}',
+      '.pl-folder-icon-box.has-cover > svg{display:none;}',
+      '.pl-folder-cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;}',
+      '.pl-folder-chevron{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--md-sys-color-on-surface-variant);flex-shrink:0;transform:rotate(90deg);transition:transform 200ms cubic-bezier(0.2,0,0,1),color 160ms ease;}',
+      '.pl-folder-group.is-collapsed .pl-folder-chevron{transform:rotate(0deg);}',
+      '.pl-folder-collapse-wrap{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows 220ms cubic-bezier(0.2,0,0,1),opacity 180ms ease;}',
+      '.pl-folder-group.is-collapsed .pl-folder-collapse-wrap{grid-template-rows:0fr;opacity:0;pointer-events:none;}',
+      '.pl-folder-children{overflow:hidden;min-height:0;padding-left:14px;display:flex;flex-direction:column;gap:2px;}',
+      '.pl-folder-empty{padding:8px 10px;font-size:calc(12px * var(--font-scale,1));color:var(--md-sys-color-on-surface-variant);opacity:0.65;border-radius:8px;user-select:none;}',
+      '.pl-folder-rename-input{appearance:none;border:none;outline:none;width:100%;padding:2px 6px;margin:-2px -6px;border-radius:6px;background:color-mix(in srgb,var(--md-sys-color-on-surface) 11%,transparent);color:var(--md-sys-color-on-surface);font-family:"Inter","Google Sans",sans-serif;font-size:inherit;font-weight:500;line-height:1.3;}',
+      '.pl-dragging-item{opacity:0.45;}',
+      '.pl-root-drop-active{background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent);border-radius:10px;}',
+      '.pl-drag-ghost{position:fixed;z-index:99999;pointer-events:none;padding:7px 12px;border-radius:8px;background:var(--md-sys-color-surface-container-highest,#282a2e);color:var(--md-sys-color-on-surface,#fff);font-family:"Inter","Google Sans",sans-serif;font-size:13px;font-weight:500;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.pl-folder-edit-backdrop{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,0.52);backdrop-filter:blur(10px);opacity:0;transition:opacity 180ms ease;font-family:"Inter","Google Sans",sans-serif;}',
+      '.pl-folder-edit-backdrop.open{opacity:1;}',
+      '.pl-folder-edit-modal{width:100%;max-width:420px;border-radius:12px;background:var(--md-sys-color-surface-container-high,#1e1f24);color:var(--md-sys-color-on-surface,#fff);padding:18px;display:flex;flex-direction:column;gap:16px;transform:translateY(8px) scale(0.98);transition:transform 200ms cubic-bezier(0.2,0,0,1);}',
+      '.pl-folder-edit-backdrop.open .pl-folder-edit-modal{transform:translateY(0) scale(1);}',
+      '.pl-folder-edit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}',
+      '.pl-folder-edit-title{font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--md-sys-color-on-surface,#fff);}',
+      '.pl-folder-edit-close{appearance:none;border:none;outline:none;width:30px;height:30px;border-radius:8px;background:transparent;color:var(--md-sys-color-on-surface-variant);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background 150ms ease,color 150ms ease;}',
+      '.pl-folder-edit-close:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 9%,transparent);color:var(--md-sys-color-on-surface);}',
+      '.pl-folder-edit-body{display:flex;flex-direction:column;gap:14px;}',
+      '.pl-folder-edit-top{display:flex;align-items:flex-start;gap:14px;}',
+      '.pl-folder-edit-preview{position:relative;width:108px;height:108px;border-radius:10px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--md-sys-color-primary) 14%,var(--md-sys-color-surface-container-highest,rgba(255,255,255,0.06)));color:var(--md-sys-color-primary);cursor:pointer;user-select:none;}',
+      '.pl-folder-edit-preview > svg{width:38px;height:38px;}',
+      '.pl-folder-edit-preview.has-cover{background:var(--md-sys-color-surface-container-highest,rgba(255,255,255,0.06));}',
+      '.pl-folder-edit-preview.has-cover > svg{display:none;}',
+      '.pl-folder-edit-preview-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;}',
+      '.pl-folder-edit-preview.has-cover .pl-folder-edit-preview-img{display:block;}',
+      '.pl-folder-edit-preview-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.48);color:#fff;opacity:0;transition:opacity 160ms ease;}',
+      '.pl-folder-edit-preview:hover .pl-folder-edit-preview-overlay{opacity:1;}',
+      '.pl-folder-edit-fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}',
+      '.pl-folder-edit-label{font-size:11.5px;font-weight:500;color:var(--md-sys-color-on-surface-variant);margin-bottom:-4px;}',
+      '.pl-folder-edit-input{appearance:none;border:none;outline:none;width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;background:color-mix(in srgb,var(--md-sys-color-on-surface) 7%,var(--md-sys-color-surface-container,#16171b));color:var(--md-sys-color-on-surface,#fff);font-family:"Inter","Google Sans",sans-serif;font-size:13px;font-weight:500;transition:background 150ms ease;}',
+      '.pl-folder-edit-input:focus{background:color-mix(in srgb,var(--md-sys-color-on-surface) 11%,var(--md-sys-color-surface-container,#16171b));}',
+      '.pl-folder-edit-input::placeholder{color:var(--md-sys-color-on-surface-variant);opacity:0.6;}',
+      '.pl-folder-edit-cover-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+      '.pl-folder-edit-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px;}',
+      '.pl-folder-edit-btn{appearance:none;border:none;outline:none;height:34px;padding:0 14px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:"Inter","Google Sans",sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:background 150ms ease,color 150ms ease,opacity 150ms ease;}',
+      '.pl-folder-edit-btn:disabled{opacity:0.4;cursor:default;}',
+      '.pl-folder-edit-btn-subtle{background:color-mix(in srgb,var(--md-sys-color-on-surface) 7%,transparent);color:var(--md-sys-color-on-surface);}',
+      '.pl-folder-edit-btn-subtle:hover:not(:disabled){background:color-mix(in srgb,var(--md-sys-color-on-surface) 13%,transparent);}',
+      '.pl-folder-edit-btn-cancel{background:transparent;color:var(--md-sys-color-on-surface-variant);}',
+      '.pl-folder-edit-btn-cancel:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent);color:var(--md-sys-color-on-surface);}',
+      '.pl-folder-edit-btn-save{background:var(--md-sys-color-primary,#a8c7fa);color:var(--md-sys-color-on-primary,#000);font-weight:600;}',
+      '.pl-folder-edit-btn-save:hover{opacity:0.9;}'
+    ].join('');
+    document.head.appendChild(style);
+  })();
+
+  function renderFolderThumbHtml(folder) {
+    const cover = folder && typeof folder.cover === 'string' && folder.cover.trim() ? folder.cover.trim() : '';
+    if (cover) {
+      return `${SOLAR_FOLDER_SVG}<img class="pl-folder-cover-img" src="${escapeHtml(cover)}" alt="" loading="lazy" onerror="this.parentNode&&this.parentNode.classList.remove('has-cover');this.remove();">`;
+    }
+    return SOLAR_FOLDER_SVG;
+  }
+
+  function getPlaylistFolders() {
+    const raw = safeArray(FOLDER_STORAGE_KEY);
+    const normalized = raw
+      .filter(f => f && typeof f === 'object' && f.id)
+      .map(f => ({
+        id: String(f.id),
+        name: String(f.name || 'New Folder'),
+        cover: typeof f.cover === 'string' && f.cover.trim() ? f.cover.trim() : null,
+        collapsed: Boolean(f.collapsed),
+        playlistIds: Array.isArray(f.playlistIds) ? Array.from(new Set(f.playlistIds.map(String))) : []
+      }));
+    state.playlistFolders = normalized;
+    return normalized;
+  }
+
+  function getFoldersStructureSig(folders) {
+    return (folders || []).map(f => `${f.id}:${f.name}:${f.cover || ''}:${(f.playlistIds || []).join(',')}`).join(';');
+  }
+
+  function savePlaylistFolders(folders, rerender = true) {
+    const clean = (Array.isArray(folders) ? folders : []).map(f => ({
+      id: String(f.id),
+      name: String(f.name || 'New Folder').trim() || 'New Folder',
+      cover: typeof f.cover === 'string' && f.cover.trim() ? f.cover.trim() : null,
+      collapsed: Boolean(f.collapsed),
+      playlistIds: Array.isArray(f.playlistIds) ? Array.from(new Set(f.playlistIds.map(String))) : []
+    }));
+    state.playlistFolders = clean;
+    try {
+      localStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(clean));
+    } catch (_) {}
+    if (rerender) {
+      lastPlaylistsSig = '';
+      const feed = document.getElementById('sidebar-library-feed');
+      if (feed) feed._lastSig = '';
+      renderPlaylistsList();
+    }
+    return clean;
+  }
+
+  function getFolderForPlaylist(playlistId) {
+    if (!playlistId) return null;
+    const sid = String(playlistId);
+    return getPlaylistFolders().find(f => f.playlistIds.includes(sid)) || null;
+  }
+
+  function removePlaylistFromAllFoldersSilent(playlistId) {
+    if (!playlistId) return;
+    const sid = String(playlistId);
+    const folders = getPlaylistFolders();
+    let changed = false;
+    folders.forEach(f => {
+      const idx = f.playlistIds.indexOf(sid);
+      if (idx >= 0) {
+        f.playlistIds.splice(idx, 1);
+        changed = true;
+      }
+    });
+    if (changed) savePlaylistFolders(folders, false);
+  }
+
+  function createPlaylistFolder(name = '', initialPlaylistIds = [], autoRename = true) {
+    const folders = getPlaylistFolders();
+    let finalName = String(name || '').trim();
+    if (!finalName) {
+      const base = typeof t === 'function' ? t('New Folder') : 'New Folder';
+      finalName = base;
+      let n = 2;
+      const existingNames = new Set(folders.map(f => f.name.toLowerCase()));
+      while (existingNames.has(finalName.toLowerCase())) {
+        finalName = `${base} ${n++}`;
+      }
+    }
+    const cleanIds = Array.isArray(initialPlaylistIds) ? initialPlaylistIds.map(String).filter(Boolean) : [];
+    if (cleanIds.length > 0) {
+      const idSet = new Set(cleanIds);
+      folders.forEach(f => {
+        f.playlistIds = f.playlistIds.filter(id => !idSet.has(id));
+      });
+    }
+    const folder = {
+      id: 'fld_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: finalName,
+      cover: null,
+      collapsed: false,
+      playlistIds: cleanIds
+    };
+    folders.push(folder);
+    if (autoRename) pendingRenameFolderId = folder.id;
+    savePlaylistFolders(folders, true);
+    if (autoRename) {
+      requestAnimationFrame(() => startFolderInlineRename(folder.id));
+    }
+    return folder;
+  }
+
+  function updatePlaylistFolder(folderId, patch = {}) {
+    if (!folderId) return null;
+    const folders = getPlaylistFolders();
+    const target = folders.find(f => f.id === String(folderId));
+    if (!target) return null;
+    if (Object.prototype.hasOwnProperty.call(patch, 'name')) {
+      const trimmed = String(patch.name || '').trim();
+      if (trimmed) target.name = trimmed;
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'cover')) {
+      target.cover = typeof patch.cover === 'string' && patch.cover.trim() ? patch.cover.trim() : null;
+    }
+    savePlaylistFolders(folders, true);
+    return target;
+  }
+
+  function renamePlaylistFolder(folderId, newName) {
+    if (!folderId) return;
+    const folders = getPlaylistFolders();
+    const target = folders.find(f => f.id === String(folderId));
+    if (!target) return;
+    const trimmed = String(newName || '').trim();
+    if (trimmed && trimmed !== target.name) {
+      target.name = trimmed;
+      savePlaylistFolders(folders, true);
+    } else {
+      lastPlaylistsSig = '';
+      const feed = document.getElementById('sidebar-library-feed');
+      if (feed) feed._lastSig = '';
+      renderPlaylistsList();
+    }
+  }
+
+  function compressFolderCoverFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('Invalid image'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Read failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Decode failed'));
+        img.onload = () => {
+          const maxDim = 256;
+          let w = img.naturalWidth || img.width || maxDim;
+          let h = img.naturalHeight || img.height || maxDim;
+          if (w > maxDim || h > maxDim) {
+            const scale = Math.min(maxDim / w, maxDim / h);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          let out = '';
+          try {
+            out = canvas.toDataURL('image/webp', 0.84);
+          } catch (_) {}
+          if (!out || !out.startsWith('data:image/webp')) {
+            out = canvas.toDataURL('image/jpeg', 0.84);
+          }
+          resolve(out);
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openEditFolderModal(folderId) {
+    const folder = getPlaylistFolders().find(f => f.id === String(folderId));
+    if (!folder) return;
+    const existing = document.getElementById('pl-folder-edit-backdrop');
+    if (existing) existing.remove();
+
+    const tr = (s) => (typeof t === 'function' ? t(s) : s);
+    let draftCover = folder.cover || null;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'pl-folder-edit-backdrop';
+    backdrop.className = 'pl-folder-edit-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <div class="pl-folder-edit-modal">
+        <div class="pl-folder-edit-head">
+          <span class="pl-folder-edit-title">${escapeHtml(tr('Edit Folder'))}</span>
+          <button type="button" class="pl-folder-edit-close" aria-label="Close">${SOLAR_CLOSE_SVG}</button>
+        </div>
+        <div class="pl-folder-edit-body">
+          <div class="pl-folder-edit-top">
+            <div class="pl-folder-edit-preview" title="${escapeHtml(tr('Choose Image'))}">
+              ${SOLAR_FOLDER_SVG}
+              <img class="pl-folder-edit-preview-img" alt="">
+              <div class="pl-folder-edit-preview-overlay">${SOLAR_GALLERY_SVG}</div>
+            </div>
+            <div class="pl-folder-edit-fields">
+              <label class="pl-folder-edit-label">${escapeHtml(tr('Folder name'))}</label>
+              <input type="text" class="pl-folder-edit-input pl-folder-edit-name" placeholder="${escapeHtml(tr('Folder name'))}">
+              <label class="pl-folder-edit-label">${escapeHtml(tr('Cover image URL'))}</label>
+              <input type="text" class="pl-folder-edit-input pl-folder-edit-url" placeholder="https://...">
+            </div>
+          </div>
+          <div class="pl-folder-edit-cover-actions">
+            <input type="file" accept="image/*" class="pl-folder-edit-file" style="display:none">
+            <button type="button" class="pl-folder-edit-btn pl-folder-edit-btn-subtle pl-folder-edit-upload">${SOLAR_GALLERY_SVG}<span>${escapeHtml(tr('Choose Image'))}</span></button>
+            <button type="button" class="pl-folder-edit-btn pl-folder-edit-btn-subtle pl-folder-edit-reset">${SOLAR_CLOSE_SVG}<span>${escapeHtml(tr('Reset Cover'))}</span></button>
+          </div>
+        </div>
+        <div class="pl-folder-edit-footer">
+          <button type="button" class="pl-folder-edit-btn pl-folder-edit-btn-cancel">${escapeHtml(tr('Cancel'))}</button>
+          <button type="button" class="pl-folder-edit-btn pl-folder-edit-btn-save">${escapeHtml(tr('Save'))}</button>
+        </div>
+      </div>
+    `;
+
+    const previewBox = backdrop.querySelector('.pl-folder-edit-preview');
+    const previewImg = backdrop.querySelector('.pl-folder-edit-preview-img');
+    const nameInput = backdrop.querySelector('.pl-folder-edit-name');
+    const urlInput = backdrop.querySelector('.pl-folder-edit-url');
+    const fileInput = backdrop.querySelector('.pl-folder-edit-file');
+    const uploadBtn = backdrop.querySelector('.pl-folder-edit-upload');
+    const resetBtn = backdrop.querySelector('.pl-folder-edit-reset');
+    const closeBtn = backdrop.querySelector('.pl-folder-edit-close');
+    const cancelBtn = backdrop.querySelector('.pl-folder-edit-btn-cancel');
+    const saveBtn = backdrop.querySelector('.pl-folder-edit-btn-save');
+
+    nameInput.value = folder.name || 'New Folder';
+    if (draftCover && !draftCover.startsWith('data:')) {
+      urlInput.value = draftCover;
+    } else if (draftCover) {
+      urlInput.value = '';
+      urlInput.placeholder = tr('Custom image selected');
+    }
+
+    const syncPreview = () => {
+      if (draftCover) {
+        previewImg.src = draftCover;
+        previewBox.classList.add('has-cover');
+      } else {
+        previewImg.removeAttribute('src');
+        previewBox.classList.remove('has-cover');
+      }
+      resetBtn.disabled = !draftCover;
+    };
+
+    previewImg.addEventListener('error', () => {
+      previewBox.classList.remove('has-cover');
+    });
+
+    syncPreview();
+
+    let closed = false;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModalBox();
+      }
+    };
+
+    const closeModalBox = () => {
+      if (closed) return;
+      closed = true;
+      window.removeEventListener('keydown', onKeyDown, true);
+      backdrop.classList.remove('open');
+      setTimeout(() => {
+        if (backdrop.parentNode) backdrop.remove();
+      }, 190);
+    };
+
+    const commitSave = () => {
+      const nextName = nameInput.value.trim() || folder.name || 'New Folder';
+      updatePlaylistFolder(folder.id, { name: nextName, cover: draftCover });
+      closeModalBox();
+    };
+
+    [nameInput, urlInput].forEach(inp => {
+      inp.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitSave();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModalBox();
+        }
+      });
+    });
+
+    urlInput.addEventListener('input', () => {
+      const val = urlInput.value.trim();
+      draftCover = val || null;
+      urlInput.placeholder = 'https://...';
+      syncPreview();
+    });
+
+    const triggerFilePick = () => fileInput.click();
+    previewBox.addEventListener('click', triggerFilePick);
+    uploadBtn.addEventListener('click', triggerFilePick);
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (!file) return;
+      try {
+        const dataUrl = await compressFolderCoverFile(file);
+        draftCover = dataUrl;
+        urlInput.value = '';
+        urlInput.placeholder = tr('Custom image selected');
+        syncPreview();
+      } catch (_) {
+        if (typeof showToast === 'function') showToast(tr('Could not load image'), 'error');
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      draftCover = null;
+      urlInput.value = '';
+      urlInput.placeholder = 'https://...';
+      fileInput.value = '';
+      syncPreview();
+    });
+
+    closeBtn.addEventListener('click', closeModalBox);
+    cancelBtn.addEventListener('click', closeModalBox);
+    saveBtn.addEventListener('click', commitSave);
+    backdrop.addEventListener('mousedown', (e) => {
+      if (e.target === backdrop) closeModalBox();
+    });
+
+    window.addEventListener('keydown', onKeyDown, true);
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(() => {
+      backdrop.classList.add('open');
+      nameInput.focus();
+      nameInput.select();
+    });
+  }
+
+  function togglePlaylistFolderCollapsed(folderId) {
+    if (!folderId) return;
+    const folders = getPlaylistFolders();
+    const target = folders.find(f => f.id === String(folderId));
+    if (!target) return;
+    target.collapsed = !target.collapsed;
+    savePlaylistFolders(folders, false);
+    document.querySelectorAll(`.pl-folder-group[data-folder-id="${CSS.escape(target.id)}"]`).forEach(group => {
+      group.classList.toggle('is-collapsed', target.collapsed);
+    });
+  }
+
+  function deletePlaylistFolder(folderId) {
+    if (!folderId) return;
+    const folders = getPlaylistFolders();
+    const next = folders.filter(f => f.id !== String(folderId));
+    if (next.length === folders.length) return;
+    savePlaylistFolders(next, true);
+    showToast(typeof t === 'function' ? t('Folder deleted') : 'Folder deleted', 'info');
+  }
+
+  function movePlaylistToFolder(playlistId, targetFolderId) {
+    if (!playlistId) return false;
+    const sid = String(playlistId);
+    const folders = getPlaylistFolders();
+    const prevFolder = folders.find(f => f.playlistIds.includes(sid)) || null;
+    const targetId = targetFolderId ? String(targetFolderId) : '';
+    if (!targetId && !prevFolder) return false;
+    if (targetId && prevFolder && prevFolder.id === targetId) return false;
+    folders.forEach(f => {
+      f.playlistIds = f.playlistIds.filter(id => id !== sid);
+    });
+    let targetFolder = null;
+    if (targetId) {
+      targetFolder = folders.find(f => f.id === targetId) || null;
+      if (targetFolder) {
+        targetFolder.playlistIds.push(sid);
+        targetFolder.collapsed = false;
+      }
+    }
+    savePlaylistFolders(folders, true);
+    if (targetFolder) {
+      showToast(`Moved to "${targetFolder.name}"`, 'info');
+    } else if (prevFolder) {
+      showToast(typeof t === 'function' ? t('Removed from folder') : 'Removed from folder', 'info');
+    }
+    return true;
+  }
+
+  function startFolderInlineRename(folderId, preferredHeader = null) {
+    if (!folderId) return;
+    const folders = getPlaylistFolders();
+    const folder = folders.find(f => f.id === String(folderId));
+    if (!folder) return;
+    let header = preferredHeader;
+    if (!header || !header.isConnected) {
+      const sel = `.pl-folder-group[data-folder-id="${CSS.escape(folder.id)}"] > .pl-folder-header`;
+      const expandedFeed = document.getElementById('sidebar-library-feed');
+      if (document.body.classList.contains('sidebar-expanded') && expandedFeed) {
+        header = expandedFeed.querySelector(sel);
+      }
+      if (!header && el.playlistsList) {
+        header = el.playlistsList.querySelector(sel);
+      }
+      if (!header) header = document.querySelector(sel);
+    }
+    if (!header) return;
+    const nameEl = header.querySelector('.pl-folder-name');
+    if (!nameEl || nameEl.querySelector('.pl-folder-rename-input')) return;
+    pendingRenameFolderId = null;
+
+    const origName = folder.name || 'New Folder';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'pl-folder-rename-input';
+    input.value = origName;
+    nameEl.textContent = '';
+    nameEl.appendChild(input);
+
+    let finished = false;
+    const finish = (commit) => {
+      if (finished) return;
+      finished = true;
+      const val = commit ? (input.value.trim() || origName) : origName;
+      if (commit && val !== origName) {
+        renamePlaylistFolder(folder.id, val);
+      } else {
+        nameEl.textContent = origName;
+      }
+    };
+
+    ['click', 'dblclick', 'mousedown', 'pointerdown'].forEach(evName => {
+      input.addEventListener(evName, (ev) => ev.stopPropagation());
+    });
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        finish(true);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        finish(false);
+      }
+    });
+    input.addEventListener('blur', () => finish(true));
+    input.focus();
+    input.select();
+  }
+
+  function openFolderInAppMenu(e, folderId, headerEl) {
+    const folder = getPlaylistFolders().find(f => f.id === String(folderId));
+    if (!folder || typeof showInAppContextMenu !== 'function') return;
+    const byId = new Map((state.playlists || []).map(p => [String(p.id), p]));
+    const folderPlaylists = folder.playlistIds.map(id => byId.get(id)).filter(Boolean);
+    const allTracks = folderPlaylists.reduce((acc, pl) => acc.concat(pl.tracks || []), []);
+    const items = [];
+    if (allTracks.length > 0) {
+      items.push({
+        id: 'folder-play-all',
+        label: typeof t === 'function' ? t('Play') : 'Play',
+        icon: SOLAR_PLAY_SVG,
+        action: () => {
+          state.isRadioQueue = false;
+          state.queueHistory = [];
+          playTrack(allTracks[0], allTracks, 0, 'playlist');
+        }
+      });
+    }
+    items.push({
+      id: 'folder-edit',
+      label: typeof t === 'function' ? t('Edit Folder') : 'Edit Folder',
+      icon: SOLAR_PEN_SVG,
+      action: () => setTimeout(() => openEditFolderModal(folder.id), 10)
+    });
+    items.push({
+      id: 'folder-toggle',
+      label: folder.collapsed ? (typeof t === 'function' ? t('Expand') : 'Expand') : (typeof t === 'function' ? t('Collapse') : 'Collapse'),
+      icon: SOLAR_CHEVRON_SVG,
+      action: () => togglePlaylistFolderCollapsed(folder.id)
+    });
+    items.push({
+      id: 'folder-delete',
+      label: typeof t === 'function' ? t('Delete folder') : 'Delete folder',
+      icon: SOLAR_TRASH_SVG,
+      action: () => deletePlaylistFolder(folder.id)
+    });
+    showInAppContextMenu(e, items);
+  }
+
+  function openMoveToFolderPicker(plId, anchorEv) {
+    let ax = typeof anchorEv?.clientX === 'number' ? anchorEv.clientX : 0;
+    let ay = typeof anchorEv?.clientY === 'number' ? anchorEv.clientY : 0;
+    if (!ax && !ay && anchorEv?.currentTarget?.getBoundingClientRect) {
+      const r = anchorEv.currentTarget.getBoundingClientRect();
+      ax = Math.round(r.left + r.width / 2);
+      ay = Math.round(r.bottom + 4);
+    }
+    if (!ax && !ay) {
+      ax = 180;
+      ay = 180;
+    }
+    setTimeout(() => {
+      const folders = getPlaylistFolders();
+      const currentFolder = getFolderForPlaylist(plId);
+      const subItems = folders.map(f => ({
+        id: 'folder-pick-' + f.id,
+        label: f.name || 'New Folder',
+        icon: currentFolder && currentFolder.id === f.id ? SOLAR_CHECK_SVG : SOLAR_FOLDER_SVG,
+        action: () => movePlaylistToFolder(plId, f.id)
+      }));
+      if (currentFolder) {
+        subItems.push({
+          id: 'folder-pick-root',
+          label: typeof t === 'function' ? t('Remove from folder') : 'Remove from folder',
+          icon: SOLAR_CLOSE_SVG,
+          action: () => movePlaylistToFolder(plId, null)
+        });
+      }
+      subItems.push({
+        id: 'folder-pick-new',
+        label: typeof t === 'function' ? t('New Folder') : 'New Folder',
+        icon: SOLAR_FOLDER_ADD_SVG,
+        action: () => createPlaylistFolder('', [plId], true)
+      });
+      const synEv = {
+        clientX: ax,
+        clientY: ay,
+        pageX: ax,
+        pageY: ay,
+        target: anchorEv?.target || document.body,
+        currentTarget: anchorEv?.currentTarget || document.body,
+        preventDefault() {},
+        stopPropagation() {}
+      };
+      if (typeof showInAppContextMenu === 'function') {
+        showInAppContextMenu(synEv, subItems);
+      }
+    }, 20);
+  }
+
+  function appendFolderItemsToPlaylistMenu(items, plId, ev) {
+    if (!Array.isArray(items) || !plId) return items;
+    if (items.some(it => it && it.id === 'move-to-folder')) return items;
+    const out = items.slice();
+    const currentFolder = getFolderForPlaylist(plId);
+    const delIdx = out.findIndex(it => it && (it.id === 'delete' || it.id === 'delete-playlist'));
+    const folderActions = [
+      {
+        id: 'move-to-folder',
+        label: typeof t === 'function' ? t('Move to folder') : 'Move to folder',
+        icon: SOLAR_FOLDER_SVG,
+        action: () => openMoveToFolderPicker(plId, ev)
+      }
+    ];
+    if (currentFolder) {
+      folderActions.push({
+        id: 'remove-from-folder',
+        label: typeof t === 'function' ? t('Remove from folder') : 'Remove from folder',
+        icon: SOLAR_CLOSE_SVG,
+        action: () => movePlaylistToFolder(plId, null)
+      });
+    }
+    if (delIdx >= 0) {
+      out.splice(delIdx, 0, ...folderActions);
+    } else {
+      out.push(...folderActions);
+    }
+    return out;
+  }
+
+  function installPlaylistFolderContextMenuHook() {
+    if (typeof window.openPlaylistInAppMenu !== 'function' || window.openPlaylistInAppMenu._riffFolderWrapped) return;
+    const origOpen = window.openPlaylistInAppMenu;
+    const wrapped = function(e, plId) {
+      const origShow = window.showInAppContextMenu;
+      let intercepted = false;
+      if (typeof origShow === 'function') {
+        window.showInAppContextMenu = function(ev, items, ...rest) {
+          intercepted = true;
+          window.showInAppContextMenu = origShow;
+          const nextItems = appendFolderItemsToPlaylistMenu(items, plId, ev || e);
+          return origShow.call(this, ev, nextItems, ...rest);
+        };
+      }
+      try {
+        return origOpen.apply(this, arguments);
+      } finally {
+        if (typeof origShow === 'function' && !intercepted) {
+          window.showInAppContextMenu = origShow;
+        }
+      }
+    };
+    wrapped._riffFolderWrapped = true;
+    window.openPlaylistInAppMenu = wrapped;
+  }
+
+  function ensureNewFolderButtons() {
+    const leakedDrawerBtn = document.getElementById('btn-new-playlist-folder');
+    if (leakedDrawerBtn) leakedDrawerBtn.remove();
+    const leakedBottomBtn = document.getElementById('btn-sb-new-folder');
+    if (leakedBottomBtn) leakedBottomBtn.remove();
+
+    const btnPopoverFolder = document.getElementById('btn-popover-folder');
+    if (btnPopoverFolder && !btnPopoverFolder._riffFolderBound) {
+      btnPopoverFolder._riffFolderBound = true;
+      btnPopoverFolder.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const popover = document.getElementById('sb-create-popover');
+        if (popover) popover.classList.add('hidden');
+        if (currentSidebarLibFilter !== 'playlists') {
+          const plIconTab = document.querySelector('#sb-lib-tabs-icons .sb-lib-icon-tab[data-lib-filter="playlists"]');
+          if (plIconTab) {
+            plIconTab.click();
+          } else {
+            currentSidebarLibFilter = 'playlists';
+          }
+        }
+        createPlaylistFolder('', [], true);
+      });
+    }
+  }
+
+  function bindFolderHtml5Drop(groupEl, folderId) {
+    groupEl.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      groupEl.classList.add('pl-folder-drop-target');
+    });
+    groupEl.addEventListener('dragleave', (e) => {
+      if (!groupEl.contains(e.relatedTarget)) {
+        groupEl.classList.remove('pl-folder-drop-target');
+      }
+    });
+    groupEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      groupEl.classList.remove('pl-folder-drop-target');
+      const pid = (e.dataTransfer && (e.dataTransfer.getData('application/x-riff-playlist') || e.dataTransfer.getData('text/plain'))) || '';
+      if (pid && (state.playlists || []).some(p => String(p.id) === String(pid))) {
+        movePlaylistToFolder(pid, folderId);
+      }
+    });
+  }
+
+  (function initSidebarFolderPointerDnd() {
+    if (window.__riffFolderDndInstalled) return;
+    window.__riffFolderDndInstalled = true;
+    let dragCtx = null;
+    let suppressNextClick = false;
+
+    const clearHighlights = () => {
+      document.querySelectorAll('.pl-folder-drop-target').forEach(n => n.classList.remove('pl-folder-drop-target'));
+      document.querySelectorAll('.pl-root-drop-active').forEach(n => n.classList.remove('pl-root-drop-active'));
+    };
+
+    const cleanupGhost = () => {
+      if (dragCtx && dragCtx.ghost && dragCtx.ghost.parentNode) {
+        dragCtx.ghost.remove();
+      }
+      if (dragCtx && dragCtx.sourceEl) {
+        dragCtx.sourceEl.classList.remove('pl-dragging-item');
+      }
+    };
+
+    window.addEventListener('click', (e) => {
+      if (suppressNextClick) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        suppressNextClick = false;
+      }
+    }, true);
+
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, input, textarea, select')) return;
+      const plRow = e.target.closest('.sb-lib-row[data-playlist-id], .playlist-item[data-playlist-id]');
+      if (!plRow) return;
+      const container = plRow.closest('#sidebar-library-feed, #playlists-list');
+      if (!container) return;
+      const parentFolder = plRow.closest('.pl-folder-group[data-folder-id]');
+      const titleNode = plRow.querySelector('.sb-lib-title, .playlist-item-name');
+      dragCtx = {
+        playlistId: String(plRow.dataset.playlistId),
+        sourceFolderId: parentFolder ? String(parentFolder.dataset.folderId) : '',
+        sourceEl: plRow,
+        container,
+        label: titleNode ? titleNode.textContent.trim() : 'Playlist',
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        ghost: null,
+        hoveredFolderId: '',
+        dropToRoot: false
+      };
+    }, true);
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragCtx) return;
+      if (!dragCtx.active) {
+        if (Math.hypot(e.clientX - dragCtx.startX, e.clientY - dragCtx.startY) <= 7) return;
+        dragCtx.active = true;
+        if (dragCtx.sourceFolderId) {
+          suppressNextClick = true;
+          dragCtx.sourceEl.classList.add('pl-dragging-item');
+          const ghost = document.createElement('div');
+          ghost.className = 'pl-drag-ghost';
+          ghost.textContent = dragCtx.label;
+          document.body.appendChild(ghost);
+          dragCtx.ghost = ghost;
+        }
+      }
+      if (dragCtx.ghost) {
+        dragCtx.ghost.style.left = `${e.clientX + 12}px`;
+        dragCtx.ghost.style.top = `${e.clientY - 14}px`;
+      }
+      clearHighlights();
+      dragCtx.hoveredFolderId = '';
+      dragCtx.dropToRoot = false;
+      const stack = document.elementsFromPoint(e.clientX, e.clientY);
+      const folderEl = stack.find(elNode => elNode && elNode.classList && elNode.classList.contains('pl-folder-group') && elNode.dataset.folderId);
+      if (folderEl) {
+        const fid = String(folderEl.dataset.folderId);
+        if (fid !== dragCtx.sourceFolderId) {
+          dragCtx.hoveredFolderId = fid;
+          folderEl.classList.add('pl-folder-drop-target');
+        }
+        return;
+      }
+      if (dragCtx.sourceFolderId) {
+        const overRoot = stack.find(elNode => elNode === dragCtx.container || (elNode && elNode.id && (elNode.id === 'sidebar-library-feed' || elNode.id === 'playlists-list')));
+        if (overRoot) {
+          dragCtx.dropToRoot = true;
+          overRoot.classList.add('pl-root-drop-active');
+        }
+      }
+    }, true);
+
+    const endDrag = () => {
+      if (!dragCtx) return;
+      const ctx = dragCtx;
+      dragCtx = null;
+      clearHighlights();
+      cleanupGhost();
+      if (!ctx.active) return;
+      if (ctx.hoveredFolderId && ctx.hoveredFolderId !== ctx.sourceFolderId) {
+        window.__riffFolderDropHandledAt = Date.now();
+        suppressNextClick = true;
+        movePlaylistToFolder(ctx.playlistId, ctx.hoveredFolderId);
+        setTimeout(() => {
+          lastPlaylistsSig = '';
+          const feed = document.getElementById('sidebar-library-feed');
+          if (feed) feed._lastSig = '';
+          renderPlaylistsList();
+          suppressNextClick = false;
+        }, 190);
+      } else if (ctx.sourceFolderId && ctx.dropToRoot) {
+        window.__riffFolderDropHandledAt = Date.now();
+        suppressNextClick = true;
+        movePlaylistToFolder(ctx.playlistId, null);
+        setTimeout(() => { suppressNextClick = false; }, 100);
+      } else {
+        setTimeout(() => { suppressNextClick = false; }, 60);
+      }
+    };
+
+    window.addEventListener('pointerup', endDrag, true);
+    window.addEventListener('pointercancel', endDrag, true);
+  })();
+
+  installPlaylistFolderContextMenuHook();
+  document.addEventListener('DOMContentLoaded', () => {
+    installPlaylistFolderContextMenuHook();
+    ensureNewFolderButtons();
+  });
+  window.addEventListener('load', () => {
+    installPlaylistFolderContextMenuHook();
+    ensureNewFolderButtons();
+  });
+
   var lastPlaylistsSig = '';
   function renderPlaylistsList() {
+    installPlaylistFolderContextMenuHook();
+    ensureNewFolderButtons();
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
     if (state.currentView === 'library' && typeof renderUnifiedLibraryView === 'function') {
       renderUnifiedLibraryView();
     }
     if (!el.playlistsList) return;
-    const structureSig = (state.playlists || []).map(p => `${p.id}:${p.name}:${p.cover || ''}:${isPlaylistPinned(p.id)}:${p.tracks && p.tracks.length > 0 ? (p.tracks[0]?.id || '1') : '0'}`).join('|');
+    const folders = getPlaylistFolders();
+    const structureSig = [
+      getFoldersStructureSig(folders),
+      (state.playlists || []).map(p => `${p.id}:${p.name}:${p.cover || ''}:${isPlaylistPinned(p.id)}:${p.tracks && p.tracks.length > 0 ? (p.tracks[0]?.id || '1') : '0'}`).join('|')
+    ].join('##');
     if (structureSig === lastPlaylistsSig && el.playlistsList.children.length > 0) {
       const pinSvg = '<svg class="sb-lib-pin-icon" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>';
       el.playlistsList.querySelectorAll('.playlist-item').forEach(item => {
@@ -2429,7 +3294,7 @@ window.HomeCache = HomeCache;
     lastPlaylistsSig = structureSig;
     const prevListScrollTop = el.playlistsList.scrollTop;
     el.playlistsList.innerHTML = '';
-    if (!state.playlists || state.playlists.length === 0) {
+    if ((!state.playlists || state.playlists.length === 0) && folders.length === 0) {
       const emptyMsg = document.createElement('div');
       emptyMsg.className = 'playlists-empty-note';
       emptyMsg.style.cssText = 'padding: 24px 12px; text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: calc(13px * var(--font-scale, 1));';
@@ -2438,15 +3303,11 @@ window.HomeCache = HomeCache;
       return;
     }
     const pinSvg = '<svg class="sb-lib-pin-icon" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>';
-    const sortedPlaylists = [...state.playlists].sort((a, b) => {
-      const aPinned = isPlaylistPinned(a.id) ? 1 : 0;
-      const bPinned = isPlaylistPinned(b.id) ? 1 : 0;
-      return bPinned - aPinned;
-    });
-    sortedPlaylists.forEach(pl => {
+    const makeDrawerPlaylistEl = (pl, folderId = '') => {
       const item = document.createElement('div');
       item.className = 'playlist-item';
       item.dataset.playlistId = pl.id;
+      if (folderId) item.dataset.folderId = folderId;
       if (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id) {
         item.classList.add('active');
       }
@@ -2471,12 +3332,74 @@ window.HomeCache = HomeCache;
         openPlaylistDetail(pl.id);
       });
       item.addEventListener('contextmenu', (e) => {
+        installPlaylistFolderContextMenuHook();
         openPlaylistInAppMenu(e, pl.id);
       });
-      el.playlistsList.appendChild(item);
+      return item;
+    };
+
+    const byId = new Map((state.playlists || []).map(p => [String(p.id), p]));
+    const folderedIds = new Set();
+
+    folders.forEach(folder => {
+      const folderPlaylists = folder.playlistIds.map(id => byId.get(id)).filter(Boolean);
+      folderPlaylists.forEach(pl => folderedIds.add(String(pl.id)));
+
+      const group = document.createElement('div');
+      group.className = 'pl-folder-group pl-folder-drawer' + (folder.collapsed ? ' is-collapsed' : '');
+      group.dataset.folderId = folder.id;
+
+      const header = document.createElement('div');
+      header.className = 'pl-folder-header';
+      header.innerHTML = `
+        <div class="playlist-item-thumb pl-folder-icon-box${folder.cover ? ' has-cover' : ''}">${renderFolderThumbHtml(folder)}</div>
+        <div class="playlist-item-info">
+          <span class="playlist-item-name pl-folder-name">${escapeHtml(folder.name || 'New Folder')}</span>
+          <span class="playlist-item-count">${folderPlaylists.length} playlist${folderPlaylists.length === 1 ? '' : 's'}</span>
+        </div>
+        <span class="pl-folder-chevron">${SOLAR_CHEVRON_SVG}</span>
+      `;
+      header.addEventListener('click', () => togglePlaylistFolderCollapsed(folder.id));
+      header.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        openEditFolderModal(folder.id);
+      });
+      header.addEventListener('contextmenu', (e) => openFolderInAppMenu(e, folder.id, header));
+
+      const collapseWrap = document.createElement('div');
+      collapseWrap.className = 'pl-folder-collapse-wrap';
+      const children = document.createElement('div');
+      children.className = 'pl-folder-children';
+      if (folderPlaylists.length === 0) {
+        const emptyHint = document.createElement('div');
+        emptyHint.className = 'pl-folder-empty';
+        emptyHint.textContent = typeof t === 'function' ? t('Drop playlists here') : 'Drop playlists here';
+        children.appendChild(emptyHint);
+      } else {
+        folderPlaylists.forEach(pl => children.appendChild(makeDrawerPlaylistEl(pl, folder.id)));
+      }
+      collapseWrap.appendChild(children);
+      group.append(header, collapseWrap);
+      bindFolderHtml5Drop(group, folder.id);
+      el.playlistsList.appendChild(group);
+    });
+
+    const sortedPlaylists = [...(state.playlists || [])]
+      .filter(pl => !folderedIds.has(String(pl.id)))
+      .sort((a, b) => {
+        const aPinned = isPlaylistPinned(a.id) ? 1 : 0;
+        const bPinned = isPlaylistPinned(b.id) ? 1 : 0;
+        return bPinned - aPinned;
+      });
+    sortedPlaylists.forEach(pl => {
+      el.playlistsList.appendChild(makeDrawerPlaylistEl(pl));
     });
     if (prevListScrollTop > 0) el.playlistsList.scrollTop = prevListScrollTop;
     refreshOverflowFades(el.playlistsList);
+    if (pendingRenameFolderId) {
+      const targetId = pendingRenameFolderId;
+      requestAnimationFrame(() => startFolderInlineRename(targetId));
+    }
   }
 
   function getPlaylistCurrentSort(plId) {
@@ -2698,6 +3621,20 @@ window.HomeCache = HomeCache;
       } catch (e) {}
 
       if (isDragging) {
+        if (Date.now() - (window.__riffFolderDropHandledAt || 0) < 250) {
+          item.classList.remove('is-dragging');
+          item.style.removeProperty('transform');
+          item.style.transition = '';
+          item.style.willChange = '';
+          items.forEach(el => {
+            el.style.removeProperty('transform');
+            el.style.transition = '';
+          });
+          container.style.userSelect = '';
+          container._isDraggingReorder = false;
+          setTimeout(() => { suppressClick = false; }, 80);
+          return;
+        }
         let targetSlotDy = 0;
         if (targetIndex >= 0 && targetIndex < itemMetrics.length && targetIndex !== startIndex) {
           const currentTop = item.getBoundingClientRect().top - draggedDy;
@@ -2754,10 +3691,19 @@ window.HomeCache = HomeCache;
   initListReordering({
     container: el.playlistsList,
     itemSelector: '.playlist-item',
-    setOrder: (fromIdx, toIdx) => {
-      const [moved] = state.playlists.splice(fromIdx, 1);
-      state.playlists.splice(toIdx, 0, moved);
-      localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    setOrder: () => {
+      const orderedRootIds = Array.from(el.playlistsList.querySelectorAll(':scope > .playlist-item'))
+        .map(n => n.dataset.playlistId)
+        .filter(Boolean);
+      if (orderedRootIds.length > 0) {
+        const rootSet = new Set(orderedRootIds.map(String));
+        const byId = new Map(state.playlists.map(p => [String(p.id), p]));
+        const reorderedRoots = orderedRootIds.map(id => byId.get(String(id))).filter(Boolean);
+        const others = state.playlists.filter(p => !rootSet.has(String(p.id)));
+        state.playlists = [...reorderedRoots, ...others];
+        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        lastPlaylistsSig = '';
+      }
     }
   });
 
@@ -3261,14 +4207,168 @@ window.HomeCache = HomeCache;
     }
   });
 
+  function getPlaylistById(playlistId) {
+    if (!playlistId) return null;
+    const saved = (state.playlists || []).find(p => p.id === playlistId);
+    if (saved) return saved;
+    if (state.previewPlaylists && state.previewPlaylists[playlistId]) {
+      return state.previewPlaylists[playlistId];
+    }
+    if (state.currentPlaylist && state.currentPlaylist.id === playlistId) {
+      return state.currentPlaylist;
+    }
+    return null;
+  }
+  window.getPlaylistById = getPlaylistById;
+
+  async function openCommunityPlaylist(item) {
+    if (!item || (!item.browseId && !item.playlistId)) return;
+    const rawBrowse = String(item.browseId || '').trim();
+    const rawPlId = String(item.playlistId || '').trim();
+    const playlistId = rawPlId || (rawBrowse.startsWith('VL') ? rawBrowse.slice(2) : rawBrowse);
+    const browseId = rawBrowse.startsWith('VL') ? rawBrowse : ('VL' + playlistId);
+    const syncUrl = 'https://music.youtube.com/playlist?list=' + encodeURIComponent(playlistId);
+
+    const existingSaved = (state.playlists || []).find(p =>
+      (p.communityBrowseId && p.communityBrowseId === browseId) ||
+      (p.communityPlaylistId && p.communityPlaylistId === playlistId) ||
+      (p.syncUrl && p.syncUrl.includes(playlistId))
+    );
+    if (existingSaved && Array.isArray(existingSaved.tracks) && existingSaved.tracks.length > 0) {
+      openPlaylistDetail(existingSaved.id);
+      return;
+    }
+
+    if (!state.previewPlaylists) state.previewPlaylists = {};
+    const previewId = 'comm_' + playlistId;
+    const cacheKey = 'comm_pl_tracks_v1_' + playlistId;
+    const cachedTracks = window.HomeCache && window.HomeCache.get(cacheKey, 18 * 3600 * 1000);
+    const hasCached = Array.isArray(cachedTracks) && cachedTracks.length > 0;
+
+    state.previewPlaylists[previewId] = {
+      id: previewId,
+      isCommunityPreview: true,
+      communityBrowseId: browseId,
+      communityPlaylistId: playlistId,
+      name: item.title || 'Community Playlist',
+      author: item.author || '',
+      views: item.views || '',
+      cover: item.thumbnail || (Array.isArray(item.thumbnails) && item.thumbnails[0]) || '',
+      syncUrl,
+      importedPlatform: 'ytmusic',
+      tracks: hasCached ? cachedTracks : [],
+      _loadingTracks: !hasCached
+    };
+
+    openPlaylistDetail(previewId);
+    if (hasCached) return;
+
+    try {
+      const port = state.serverPort || 38472;
+      const res = await fetch(`http://127.0.0.1:${port}/api/community-playlist-tracks?id=${encodeURIComponent(browseId)}`);
+      const data = await res.json();
+      const target = state.previewPlaylists && state.previewPlaylists[previewId];
+      if (!target) return;
+      target._loadingTracks = false;
+      if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
+        target.tracks = data.tracks;
+        if (!target.cover && data.cover) target.cover = data.cover;
+        if ((!target.name || target.name === 'Community Playlist') && data.name) target.name = data.name;
+        if (!target.author && data.author) target.author = data.author;
+        if (window.HomeCache) window.HomeCache.set(cacheKey, data.tracks);
+      } else {
+        showToast(typeof t === 'function' ? t('No tracks found') : 'No tracks found', 'error');
+      }
+      if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
+        openPlaylistDetail(previewId);
+      }
+    } catch (_) {
+      const target = state.previewPlaylists && state.previewPlaylists[previewId];
+      if (target) {
+        target._loadingTracks = false;
+        if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
+          openPlaylistDetail(previewId);
+        }
+      }
+      showToast(typeof t === 'function' ? t('Could not load playlist') : 'Could not load playlist', 'error');
+    }
+  }
+  window.openCommunityPlaylist = openCommunityPlaylist;
+
   function openPlaylistDetail(playlistId) {
-    const pl = state.playlists.find(p => p.id === playlistId);
+    const pl = getPlaylistById(playlistId);
     if (!pl) return;
+    const isPreview = Boolean(pl.isCommunityPreview);
     state.currentPlaylistId = playlistId;
     state.currentPlaylist = pl;
     pl.lastOpenedAt = Date.now();
     if (Array.isArray(pl.tracks)) {
       pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
+    }
+    const detailRoot = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
+    const detailActionsBar = detailRoot ? detailRoot.querySelector('.action-bar.playlist-actions') : null;
+    document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
+    const btnAddLocalPl = document.getElementById('btn-playlist-add-local');
+    if (btnAddLocalPl) btnAddLocalPl.style.display = isPreview ? 'none' : '';
+    const btnMorePl = document.getElementById('btn-playlist-more');
+    if (btnMorePl) btnMorePl.style.display = isPreview ? 'none' : '';
+    const existingSaveCommBtn = detailRoot ? detailRoot.querySelector('#btn-save-community-playlist') : null;
+    if (isPreview) {
+      const shuffleBtn = detailRoot ? detailRoot.querySelector('#btn-play-playlist-shuffle') : null;
+      let saveBtn = existingSaveCommBtn;
+      if (saveBtn && detailActionsBar && saveBtn.parentNode !== detailActionsBar) {
+        saveBtn.remove();
+        saveBtn = null;
+      }
+      if (!saveBtn && detailActionsBar) {
+        saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.id = 'btn-save-community-playlist';
+        saveBtn.className = 'comm-save-lib-btn';
+        if (shuffleBtn && shuffleBtn.parentNode === detailActionsBar) {
+          detailActionsBar.insertBefore(saveBtn, shuffleBtn.nextSibling);
+        } else {
+          detailActionsBar.appendChild(saveBtn);
+        }
+      }
+      if (saveBtn) {
+        const isAlreadySaved = Boolean((state.playlists || []).some(p =>
+          (pl.communityBrowseId && p.communityBrowseId === pl.communityBrowseId) ||
+          (pl.communityPlaylistId && p.communityPlaylistId === pl.communityPlaylistId) ||
+          (pl.syncUrl && p.syncUrl === pl.syncUrl)
+        ));
+        saveBtn.classList.toggle('is-saved', isAlreadySaved);
+        saveBtn.disabled = isAlreadySaved;
+        const lbl = typeof t === 'function'
+          ? t(isAlreadySaved ? 'Added to library' : 'Add to library')
+          : (isAlreadySaved ? 'Added to library' : 'Add to library');
+        saveBtn.innerHTML = isAlreadySaved
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>${escapeHtml(lbl)}</span>`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>${escapeHtml(lbl)}</span>`;
+        saveBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (isAlreadySaved) return;
+          if (pl._loadingTracks || !Array.isArray(pl.tracks) || pl.tracks.length === 0) {
+            showToast(typeof t === 'function' ? t('Loading playlist...') : 'Loading playlist...', 'info');
+            return;
+          }
+          const savedPl = createPlaylist(pl.name || 'Community Playlist', pl.tracks, pl.cover || '', {
+            importedPlatform: 'ytmusic',
+            importedAt: Date.now(),
+            syncUrl: pl.syncUrl || '',
+            communityBrowseId: pl.communityBrowseId || '',
+            communityPlaylistId: pl.communityPlaylistId || '',
+            skipOpen: true
+          });
+          if (savedPl) {
+            if (state.previewPlaylists) delete state.previewPlaylists[pl.id];
+            showToast(typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library', 'success');
+            openPlaylistDetail(savedPl.id);
+          }
+        };
+      }
+    } else {
+      document.querySelectorAll('#btn-save-community-playlist, .comm-save-lib-btn').forEach(node => node.remove());
     }
     if (el.playlistDetailTitle) {
       el.playlistDetailTitle.textContent = pl.name || 'Untitled';
@@ -3277,7 +4377,8 @@ window.HomeCache = HomeCache;
       updatePlaylistTitleFit();
       const editBtn = el.btnEditPlaylistTitle || document.getElementById('btn-edit-playlist-title');
       if (editBtn) {
-        editBtn.onclick = (e) => {
+        editBtn.style.display = isPreview ? 'none' : '';
+        editBtn.onclick = isPreview ? null : (e) => {
           e.stopPropagation();
           el.playlistDetailTitle.contentEditable = 'plaintext-only';
           el.playlistDetailTitle.classList.add('playlist-inline-editable', 'is-editing');
@@ -3293,13 +4394,13 @@ window.HomeCache = HomeCache;
           } catch (_) {}
         };
       }
-      el.playlistDetailTitle.onkeydown = (e) => {
+      el.playlistDetailTitle.onkeydown = isPreview ? null : (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           el.playlistDetailTitle.blur();
         }
       };
-      el.playlistDetailTitle.onblur = () => {
+      el.playlistDetailTitle.onblur = isPreview ? null : () => {
         const newName = el.playlistDetailTitle.textContent.trim() || pl.name || 'Untitled';
         if (pl.name !== newName) {
           pl.name = newName;
@@ -3389,9 +4490,9 @@ window.HomeCache = HomeCache;
       importBadge.classList.remove('hidden');
       importBadge.style.display = 'inline-flex';
 
-      const shuffleBtn = document.getElementById('btn-play-playlist-shuffle');
-      const moreBtn = document.getElementById('btn-playlist-more');
-      const actionsContainer = document.querySelector('.action-bar.playlist-actions');
+      const shuffleBtn = detailRoot ? detailRoot.querySelector('#btn-play-playlist-shuffle') : document.getElementById('btn-play-playlist-shuffle');
+      const moreBtn = detailRoot ? detailRoot.querySelector('#btn-playlist-more') : document.getElementById('btn-playlist-more');
+      const actionsContainer = detailActionsBar;
       if (shuffleBtn && shuffleBtn.parentNode) {
         if (importBadge.previousElementSibling !== shuffleBtn) {
           shuffleBtn.parentNode.insertBefore(importBadge, shuffleBtn.nextSibling);
@@ -3410,27 +4511,34 @@ window.HomeCache = HomeCache;
     const descEl = document.getElementById('playlist-detail-desc');
     if (descEl) {
       descEl.textContent = pl.description || '';
-      descEl.contentEditable = 'plaintext-only';
-      descEl.classList.add('playlist-inline-editable');
-      descEl.onkeydown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          descEl.blur();
-        }
-      };
-      descEl.onblur = () => {
-        const newDesc = descEl.textContent.trim();
-        if ((pl.description || '') !== newDesc) {
-          pl.description = newDesc;
-          localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-        }
-        descEl.textContent = pl.description || '';
-      };
+      if (isPreview) {
+        descEl.contentEditable = 'false';
+        descEl.classList.remove('playlist-inline-editable');
+        descEl.onkeydown = null;
+        descEl.onblur = null;
+      } else {
+        descEl.contentEditable = 'plaintext-only';
+        descEl.classList.add('playlist-inline-editable');
+        descEl.onkeydown = (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            descEl.blur();
+          }
+        };
+        descEl.onblur = () => {
+          const newDesc = descEl.textContent.trim();
+          if ((pl.description || '') !== newDesc) {
+            pl.description = newDesc;
+            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+          }
+          descEl.textContent = pl.description || '';
+        };
+      }
     }
     const query = el.playlistSearchInput ? el.playlistSearchInput.value.trim().toLowerCase() : '';
-    let filtered = pl.tracks;
+    let filtered = pl.tracks || [];
     if (query) {
-      filtered = pl.tracks.filter(t =>
+      filtered = filtered.filter(t =>
       (t.title && t.title.toLowerCase().includes(query)) ||
       (t.artist && t.artist.toLowerCase().includes(query))
       );
@@ -3450,22 +4558,34 @@ window.HomeCache = HomeCache;
     }
     const totalSec = (pl.tracks || []).reduce((acc, t) => acc + (t.duration || 0), 0);
     const durStr = totalSec > 0 ? ` • ${formatPlaylistDuration(totalSec)}` : '';
-    if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query ? `${filtered.length} of ${pl.tracks.length} tracks` : `${pl.tracks.length} tracks`) + durStr;
+    const authorPrefix = (isPreview && pl.author) ? `${pl.author} • ` : '';
+    if (el.playlistDetailCount) {
+      if (isPreview && pl._loadingTracks) {
+        el.playlistDetailCount.textContent = [pl.author, pl.views].filter(Boolean).join(' • ') || (typeof t === 'function' ? t('Loading...') : 'Loading...');
+      } else {
+        el.playlistDetailCount.textContent = authorPrefix + (query ? `${filtered.length} of ${(pl.tracks || []).length} tracks` : `${(pl.tracks || []).length} tracks`) + durStr;
+      }
+    }
     const detailCover = document.getElementById('playlist-detail-cover');
     if (detailCover) {
       renderPlaylistCover(detailCover, pl, 204);
-      detailCover.style.cursor = 'pointer';
-      detailCover.onclick = async () => {
-        if (detailCover._zoomedFlag) return;
-        if (window.electronAPI && window.electronAPI.pickMedia) {
-          const url = await window.electronAPI.pickMedia();
-          if (url) {
-            pl.cover = url;
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-            openPlaylistDetail(playlistId);
+      if (isPreview) {
+        detailCover.style.cursor = 'default';
+        detailCover.onclick = null;
+      } else {
+        detailCover.style.cursor = 'pointer';
+        detailCover.onclick = async () => {
+          if (detailCover._zoomedFlag) return;
+          if (window.electronAPI && window.electronAPI.pickMedia) {
+            const url = await window.electronAPI.pickMedia();
+            if (url) {
+              pl.cover = url;
+              localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+              openPlaylistDetail(playlistId);
+            }
           }
-        }
-      };
+        };
+      }
       if (typeof bindCoverHoldZoom === 'function') bindCoverHoldZoom(detailCover);
     }
     const coverSrc = (pl && pl.cover) ? proxiedThumb(pl.cover) : ((pl.tracks && pl.tracks[0]) ? getTrackThumbUrl(pl.tracks[0]) : '');
@@ -3491,10 +4611,23 @@ window.HomeCache = HomeCache;
       if (headerEl) headerEl.style.setProperty('--playlist-accent-color', 'var(--md-sys-color-primary)');
       document.documentElement.style.removeProperty('--playlist-accent-color');
     }
-    if (el.playlistTracksList) renderTracks(el.playlistTracksList, filtered, 'playlist');
+    if (el.playlistTracksList) {
+      if (isPreview && pl._loadingTracks) {
+        el.playlistTracksList.style.paddingTop = '0px';
+        el.playlistTracksList.style.paddingBottom = '0px';
+        el.playlistTracksList.innerHTML = '<div class="m3-spinner-container" style="margin: 40px auto;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      } else {
+        renderTracks(el.playlistTracksList, filtered, 'playlist');
+      }
+    }
     switchView('playlist-detail');
     renderPlaylistsList();
-    loadPlaylistRecommendations(pl, false);
+    if (!isPreview) {
+      loadPlaylistRecommendations(pl, false);
+    } else {
+      const recsSec = document.getElementById('playlist-recs-section');
+      if (recsSec) recsSec.classList.add('hidden');
+    }
     refreshOverflowFades();
   }
 
@@ -3639,8 +4772,10 @@ window.HomeCache = HomeCache;
 
   function deleteCurrentPlaylist() {
     if (!state.currentPlaylistId) return;
+    const deletedId = String(state.currentPlaylistId);
     state.playlists = state.playlists.filter(p => p.id !== state.currentPlaylistId);
     localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    removePlaylistFromAllFoldersSilent(deletedId);
     state.currentPlaylistId = null;
     renderPlaylistsList();
     switchView('discover');
@@ -5136,7 +6271,7 @@ window.HomeCache = HomeCache;
   var btnDownloadPlaylist = document.getElementById('btn-download-playlist');
   if (btnDownloadPlaylist) {
     btnDownloadPlaylist.addEventListener('click', () => {
-      const pl = (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+      const pl = getPlaylistById(state.currentPlaylistId);
       openDownloadAllModal(pl);
     });
   }
@@ -5144,14 +6279,10 @@ window.HomeCache = HomeCache;
   var btnPlayPlaylistShuffle = document.getElementById('btn-play-playlist-shuffle');
   if (btnPlayPlaylistShuffle) {
     btnPlayPlaylistShuffle.addEventListener('click', () => {
-      const pl = (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+      const pl = getPlaylistById(state.currentPlaylistId);
       if (!pl || !pl.tracks || pl.tracks.length === 0) return;
       const list = sortTracksFor('playlist', pl.tracks, pl.id);
-      const shuffled = [...list];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
+      const shuffled = typeof window.smartShuffleList === 'function' ? window.smartShuffleList(list) : [...list];
       state.isRadioQueue = false;
       state.queueHistory = [];
       if (!state.isShuffle) {
@@ -5166,7 +6297,7 @@ window.HomeCache = HomeCache;
   var btnPlayPlaylist = el.btnPlayPlaylist || document.getElementById('btn-play-playlist');
   if (btnPlayPlaylist) {
     btnPlayPlaylist.addEventListener('click', () => {
-      const pl = (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+      const pl = getPlaylistById(state.currentPlaylistId);
       if (!pl || !pl.tracks?.length) return;
       const list = sortTracksFor('playlist', pl.tracks, pl.id);
       state.isRadioQueue = false;
@@ -6674,6 +7805,7 @@ window.HomeCache = HomeCache;
     }
     try { localStorage.setItem(SIDEBAR_PINNED_TRACKS_KEY, JSON.stringify(list.slice(0, 50))); } catch (_) {}
     renderSidebarLibraryFeed();
+    if (state.currentView === 'library' && typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
     showToast(pinned ? 'Pinned to sidebar' : 'Unpinned from sidebar', 'info');
     return pinned;
   }
@@ -6714,9 +7846,160 @@ window.HomeCache = HomeCache;
     }
     try { localStorage.setItem(SIDEBAR_LIBRARY_TRACKS_KEY, JSON.stringify(list.slice(0, 200))); } catch (_) {}
     renderSidebarLibraryFeed();
+    if (state.currentView === 'library' && typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
     showToast(added ? t('Added to library') : t('Removed from library'), 'info');
     return added;
   }
+
+  (function initThemedCoverTinter() {
+    let lastTintSig = '';
+    let tintDebounce = null;
+    const loadedBaseImgs = {};
+
+    function parseCssColorRgb(raw) {
+      const s = String(raw || '').trim();
+      const hex = s.match(/^#([0-9a-f]{6})$/i);
+      if (hex) {
+        const n = parseInt(hex[1], 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+      const rgb = s.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (rgb) return { r: +rgb[1], g: +rgb[2], b: +rgb[3] };
+      return { r: 82, g: 71, b: 209 };
+    }
+
+    function toHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0;
+      const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (max === g) h = ((b - r) / d + 2) / 6;
+        else h = ((r - g) / d + 4) / 6;
+      }
+      return [h * 360, s, l];
+    }
+
+    function toRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360 / 360;
+      if (s === 0) {
+        const v = Math.round(l * 255);
+        return [v, v, v];
+      }
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      const hue2rgb = (t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      return [Math.round(hue2rgb(h + 1 / 3) * 255), Math.round(hue2rgb(h) * 255), Math.round(hue2rgb(h - 1 / 3) * 255)];
+    }
+
+    function loadBaseImage(paths) {
+      const key = paths[0];
+      if (loadedBaseImgs[key]) return Promise.resolve(loadedBaseImgs[key]);
+      return new Promise((resolve) => {
+        let idx = 0;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const tryNext = () => {
+          if (idx >= paths.length) { resolve(null); return; }
+          img.src = paths[idx++];
+        };
+        img.onload = () => { loadedBaseImgs[key] = img; resolve(img); };
+        img.onerror = tryNext;
+        tryNext();
+      });
+    }
+
+    async function tintCover(paths, cssVarName, accentVarName, targetH, targetS, isGray) {
+      const img = await loadBaseImage(paths);
+      if (!img) return;
+      try {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, size, size);
+        const imgData = ctx.getImageData(0, 0, size, size);
+        const d = imgData.data;
+
+        let sinSum = 0, cosSum = 0, satCount = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 40) continue;
+          const [h, s, l] = toHsl(d[i], d[i + 1], d[i + 2]);
+          if (s > 0.14 && l > 0.06 && l < 0.92) {
+            const rad = (h * Math.PI) / 180;
+            sinSum += Math.sin(rad) * s;
+            cosSum += Math.cos(rad) * s;
+            satCount++;
+          }
+        }
+        const hasColor = satCount > 60;
+        const srcH = hasColor ? ((Math.atan2(sinSum, cosSum) * 180 / Math.PI) + 360) % 360 : 0;
+        const deltaH = targetH - srcH;
+
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 10) continue;
+          const [h, s, l] = toHsl(d[i], d[i + 1], d[i + 2]);
+          if (l > 0.90 && s < 0.2) continue;
+          if (l < 0.03) continue;
+          let nh = h, ns = s;
+          if (hasColor) {
+            if (s > 0.06) {
+              nh = (h + deltaH + 360) % 360;
+              ns = isGray ? 0 : Math.min(1, s * (0.55 + 0.55 * targetS));
+            }
+          } else {
+            nh = targetH;
+            ns = isGray ? 0 : Math.min(0.85, targetS * 0.78);
+          }
+          const [nr, ng, nb] = toRgb(nh, ns, l);
+          d[i] = nr;
+          d[i + 1] = ng;
+          d[i + 2] = nb;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        const url = canvas.toDataURL('image/png');
+        document.documentElement.style.setProperty(cssVarName, `url("${url}")`);
+        if (accentVarName) {
+          const [ar, ag, ab] = toRgb(targetH, isGray ? 0 : Math.min(0.75, Math.max(0.35, targetS)), 0.36);
+          document.documentElement.style.setProperty(accentVarName, `rgb(${ar}, ${ag}, ${ab})`);
+        }
+      } catch (_) {}
+    }
+
+    function syncThemedCoverAssets(force = false) {
+      const cs = getComputedStyle(document.documentElement);
+      const primary = cs.getPropertyValue('--md-sys-color-primary').trim() || (state && state.themeAccent) || '#5247d1';
+      const intensity = (typeof state !== 'undefined' && state && typeof state.themeIntensity === 'number')
+        ? state.themeIntensity
+        : parseInt(localStorage.getItem('riff_theme_intensity') || '85', 10);
+      const sig = `${primary}|${intensity}`;
+      if (!force && sig === lastTintSig) return;
+      lastTintSig = sig;
+      const rgb = parseCssColorRgb(primary);
+      const [targetH, targetS] = toHsl(rgb.r, rgb.g, rgb.b);
+      const isGray = intensity < 5 || targetS < 0.05;
+      tintCover(['../../assets/local.png', '/assets/local.png'], '--local-cover-img', '--local-hero-accent', targetH, targetS, isGray);
+    }
+
+    window.syncThemedCoverAssets = syncThemedCoverAssets;
+    const obs = new MutationObserver(() => {
+      if (tintDebounce) clearTimeout(tintDebounce);
+      tintDebounce = setTimeout(() => syncThemedCoverAssets(false), 60);
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    setTimeout(() => syncThemedCoverAssets(true), 80);
+  })();
   window.getSidebarLibraryTracks = getSidebarLibraryTracks;
   window.isTrackInSidebarLibrary = isTrackInSidebarLibrary;
   window.toggleTrackInSidebarLibrary = toggleTrackInSidebarLibrary;
@@ -6730,11 +8013,15 @@ window.HomeCache = HomeCache;
     if (!feed) return;
     feed.dataset.tab = currentSidebarLibFilter;
 
+    installPlaylistFolderContextMenuHook();
+    ensureNewFolderButtons();
+    const sbFolders = getPlaylistFolders();
     const sbSortMode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
     const structureSig = [
       currentSidebarLibFilter,
       sbSortMode,
       localStorage.getItem('riff_sidebar_custom_order') || '',
+      getFoldersStructureSig(sbFolders),
       getSidebarPinnedTracks().map(t => t.id || t.title).join(','),
       getSidebarLibraryTracks().map(t => t.id || t.title).join(','),
       (state.playlists || []).map(p => `${p.id}:${p.name}:${p.cover || ''}:${isPlaylistPinned(p.id)}:${p.tracks && p.tracks.length > 0 ? (p.tracks[0]?.id || '1') : '0'}`).join('|'),
@@ -6902,14 +8189,15 @@ window.HomeCache = HomeCache;
         if (!aScore && bScore) return 1;
         return (state.playlists.indexOf(b) - state.playlists.indexOf(a));
       });
-      sortedSidebarPlaylists.forEach(pl => {
+      const makeSidebarPlaylistRow = (pl, folderId = '') => {
         const row = document.createElement('div');
         row.className = 'sb-lib-row' + (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id ? ' active' : '');
         if (!forceAnim) row.classList.add('no-sb-anim');
         row.title = `${pl.name || 'Untitled'} (${(pl.tracks || []).length})`;
         const isPinned = isPlaylistPinned(pl.id);
-        row.dataset.sbGroup = isPinned ? 'pinned-pl' : 'unpinned-pl';
+        row.dataset.sbGroup = folderId ? 'folder-pl' : (isPinned ? 'pinned-pl' : 'unpinned-pl');
         row.dataset.playlistId = pl.id;
+        if (folderId) row.dataset.folderId = folderId;
         const coverBox = document.createElement('div');
         coverBox.className = 'sb-lib-cover';
         renderPlaylistCover(coverBox, pl, 60);
@@ -6923,10 +8211,64 @@ window.HomeCache = HomeCache;
         row.append(coverBox, info);
         row.addEventListener('click', () => openPlaylistDetail(pl.id));
         row.addEventListener('contextmenu', (e) => {
+          installPlaylistFolderContextMenuHook();
           openPlaylistInAppMenu(e, pl.id);
         });
-        frag.appendChild(row);
+        return row;
+      };
+
+      const sbPlById = new Map((state.playlists || []).map(p => [String(p.id), p]));
+      const sbFolderedIds = new Set();
+
+      sbFolders.forEach(folder => {
+        const folderPlaylists = folder.playlistIds.map(id => sbPlById.get(id)).filter(Boolean);
+        folderPlaylists.forEach(pl => sbFolderedIds.add(String(pl.id)));
+
+        const group = document.createElement('div');
+        group.className = 'pl-folder-group' + (folder.collapsed ? ' is-collapsed' : '');
+        group.dataset.folderId = folder.id;
+
+        const header = document.createElement('div');
+        header.className = 'sb-lib-row pl-folder-header' + (!forceAnim ? ' no-sb-anim' : '');
+        header.title = `${folder.name || 'New Folder'} (${folderPlaylists.length})`;
+        header.innerHTML = `
+          <div class="sb-lib-cover pl-folder-icon-box${folder.cover ? ' has-cover' : ''}">${renderFolderThumbHtml(folder)}</div>
+          <div class="sb-lib-info">
+            <span class="sb-lib-title pl-folder-name">${escapeHtml(folder.name || 'New Folder')}</span>
+            <span class="sb-lib-sub">${folderPlaylists.length} ${folderPlaylists.length === 1 ? 'playlist' : 'playlists'}</span>
+          </div>
+          <span class="pl-folder-chevron">${SOLAR_CHEVRON_SVG}</span>
+        `;
+        header.addEventListener('click', () => togglePlaylistFolderCollapsed(folder.id));
+        header.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          openEditFolderModal(folder.id);
+        });
+        header.addEventListener('contextmenu', (e) => openFolderInAppMenu(e, folder.id, header));
+
+        const collapseWrap = document.createElement('div');
+        collapseWrap.className = 'pl-folder-collapse-wrap';
+        const children = document.createElement('div');
+        children.className = 'pl-folder-children';
+        if (folderPlaylists.length === 0) {
+          const emptyHint = document.createElement('div');
+          emptyHint.className = 'pl-folder-empty';
+          emptyHint.textContent = typeof t === 'function' ? t('Drop playlists here') : 'Drop playlists here';
+          children.appendChild(emptyHint);
+        } else {
+          folderPlaylists.forEach(pl => children.appendChild(makeSidebarPlaylistRow(pl, folder.id)));
+        }
+        collapseWrap.appendChild(children);
+        group.append(header, collapseWrap);
+        bindFolderHtml5Drop(group, folder.id);
+        frag.appendChild(group);
       });
+
+      sortedSidebarPlaylists
+        .filter(pl => !sbFolderedIds.has(String(pl.id)))
+        .forEach(pl => {
+          frag.appendChild(makeSidebarPlaylistRow(pl));
+        });
 
       const libTracks = getSidebarLibraryTracks().filter(tr => {
         const cid = getTrackCanonicalId(tr);
@@ -7145,9 +8487,7 @@ window.HomeCache = HomeCache;
     likedCard.tabIndex = 0;
     likedCard.title = t('Liked songs');
     likedCard.innerHTML = `
-      <div class="sp-card-cover">
-        <img src="../../assets/liked.png" alt="Liked songs" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/liked.png';}else{this.style.display='none';}" />
-      </div>
+      <div class="sp-card-cover favorites-heart-cover"></div>
       <div class="sp-card-title sp-fade">${escapeHtml(t('Liked songs'))}</div>
       <div class="sp-card-sub sp-fade">${pinBadgeSvg}${favCount} ${favCount === 1 ? 'song' : 'songs'}</div>
     `;
@@ -7163,9 +8503,7 @@ window.HomeCache = HomeCache;
       localCard.tabIndex = 0;
       localCard.title = t('My files');
       localCard.innerHTML = `
-        <div class="sp-card-cover">
-          <img src="../../assets/local.png" alt="My files" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/local.png';}else{this.style.display='none';}" />
-        </div>
+        <div class="sp-card-cover local-cloud-cover"></div>
         <div class="sp-card-title sp-fade">${escapeHtml(t('My files'))}</div>
         <div class="sp-card-sub sp-fade">${localCount} ${localCount === 1 ? 'file' : 'files'}</div>
       `;
@@ -7180,6 +8518,7 @@ window.HomeCache = HomeCache;
       if (bPinned !== aPinned) return bPinned - aPinned;
       return (a.name || '').localeCompare(b.name || '');
     });
+    const emptyPlNoteSvg = '<div class="sp-card-cover-empty"><svg viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg></div>';
     sortedPlaylists.forEach(pl => {
       const plCard = document.createElement('div');
       plCard.className = 'sp-card sp-card-playlist';
@@ -7190,9 +8529,37 @@ window.HomeCache = HomeCache;
       plCard.title = `${pl.name || 'Untitled'} (${cnt})`;
       plCard.dataset.playlistId = pl.id;
 
+      let trackCover = '';
+      if (pl && Array.isArray(pl.tracks)) {
+        for (const tr of pl.tracks) {
+          const src = getTrackThumbUrl(tr);
+          if (src) {
+            trackCover = src;
+            break;
+          }
+        }
+      }
+      const plCover = (pl && typeof pl.cover === 'string' && pl.cover.trim()) ? pl.cover.trim() : trackCover;
+
       const coverDiv = document.createElement('div');
       coverDiv.className = 'sp-card-cover';
-      renderPlaylistCover(coverDiv, pl, 160);
+      if (plCover) {
+        const img = document.createElement('img');
+        img.src = plCover;
+        img.alt = pl.name || '';
+        img.loading = 'lazy';
+        img.onerror = () => {
+          if (trackCover && img.src !== trackCover && !img.dataset.triedTrack) {
+            img.dataset.triedTrack = '1';
+            img.src = trackCover;
+          } else {
+            coverDiv.innerHTML = emptyPlNoteSvg;
+          }
+        };
+        coverDiv.appendChild(img);
+      } else {
+        coverDiv.innerHTML = emptyPlNoteSvg;
+      }
 
       const titleDiv = document.createElement('div');
       titleDiv.className = 'sp-card-title sp-fade';
@@ -7208,9 +8575,15 @@ window.HomeCache = HomeCache;
       frag.appendChild(plCard);
     });
 
-    // 4) Saved Tracks / Albums cards (.sp-card)
+    // 4) Saved Tracks (Pinned + Added to Library via context menu) / Albums cards (.sp-card)
     const pinnedTracks = typeof getSidebarPinnedTracks === 'function' ? getSidebarPinnedTracks() : [];
-    pinnedTracks.forEach((tr, idx) => {
+    const savedLibTracks = typeof getSidebarLibraryTracks === 'function'
+      ? getSidebarLibraryTracks().filter(tr => {
+          const cid = getTrackCanonicalId(tr);
+          return !pinnedTracks.some(p => (cid && getTrackCanonicalId(p) === cid) || isSameTrack(p, tr));
+        })
+      : [];
+    const appendLibraryTrackCard = (tr, idx, isPinnedTrack) => {
       const trCard = document.createElement('div');
       trCard.className = 'sp-card sp-card-track';
       trCard.role = 'button';
@@ -7222,7 +8595,7 @@ window.HomeCache = HomeCache;
           ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<div class="sp-card-cover-empty"><svg viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg></div>'}
         </div>
         <div class="sp-card-title sp-fade">${escapeHtml(tr.title || 'Untitled')}</div>
-        <div class="sp-card-sub sp-fade">${pinBadgeSvg}${escapeHtml(tr.artist || 'Unknown artist')}</div>
+        <div class="sp-card-sub sp-fade">${isPinnedTrack ? pinBadgeSvg : ''}${escapeHtml(tr.artist || 'Unknown artist')}</div>
       `;
       trCard.addEventListener('click', () => {
         const matchFn = f => isSameTrack(f, tr) || (f.title && tr.title && getTrackNormalizedKey(f.artist, f.title) === getTrackNormalizedKey(tr.artist, tr.title));
@@ -7233,7 +8606,9 @@ window.HomeCache = HomeCache;
         if (typeof openTrackContextMenu === 'function') openTrackContextMenu(e, tr, { row: trCard, index: idx });
       });
       frag.appendChild(trCard);
-    });
+    };
+    pinnedTracks.forEach((tr, idx) => appendLibraryTrackCard(tr, idx, true));
+    savedLibTracks.forEach((tr, idx) => appendLibraryTrackCard(tr, pinnedTracks.length + idx, false));
 
     const albums = typeof getSavedAlbums === 'function' ? [...getSavedAlbums()] : [];
     albums.forEach(alb => {
@@ -7279,4 +8654,12 @@ window.openDownloadModal = openDownloadModal;
 window.applyTrackRenames = applyTrackRenames;
 window.getTrackRenames = getTrackRenames;
 window.getTrackCanonicalId = getTrackCanonicalId;
+window.getPlaylistFolders = getPlaylistFolders;
+window.createPlaylistFolder = createPlaylistFolder;
+window.renamePlaylistFolder = renamePlaylistFolder;
+window.updatePlaylistFolder = updatePlaylistFolder;
+window.openEditFolderModal = openEditFolderModal;
+window.deletePlaylistFolder = deletePlaylistFolder;
+window.movePlaylistToFolder = movePlaylistToFolder;
+window.togglePlaylistFolderCollapsed = togglePlaylistFolderCollapsed;
 

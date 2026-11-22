@@ -129,6 +129,9 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
   var SIDEBAR_PINNED_TRACKS_KEY = 'riff_sidebar_pinned_tracks';
   var SIDEBAR_LIBRARY_TRACKS_KEY = 'riff_sidebar_library_tracks';
   var PINNED_PLAYLISTS_KEY = 'riff_pinned_playlists';
+  var PLAYLIST_FOLDERS_KEY = 'riff_playlist_folders';
+  var HOME_DISCOVERY_CACHE_KEY = 'riff_home_discovery_cache';
+  var HOME_DISCOVERY_TTL_MS = 12 * 60 * 60 * 1000;
   var playlistRecsCache = new Map();
   var manualLyricsOffset = 0, manualLyricsTargetOffset = 0, wheelRafId = 0, wheelReturnTimer = null;
   var cachedActiveGapEl = null, cachedTvkScrubber = null, cachedLyricsValidLines = null, cachedLyricsRef = null;
@@ -142,11 +145,17 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
     audioSettings: { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     hqSettings: { engine: 'hqmusic-3', preset: 'studio', vocal: 0, air: 0, bass: 0 },
     playlists: [],
+    playlistFolders: [],
     favorites: [],
     localTracks: [],
     history: [],
     queue: [],
     queueIndex: 0,
+    recentShuffledIds: [],
+    recentShuffledArtists: [],
+    _shuffleOrder: [],
+    _shuffleOrderPos: -1,
+    homeDiscovery: null,
     currentTrack: null,
     isPlaying: false
   };
@@ -253,6 +262,9 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
 window.normalizePreset = normalizePreset;
 window.safeJson = safeJson;
 window.safeArray = safeArray;
+window.HOME_DISCOVERY_CACHE_KEY = HOME_DISCOVERY_CACHE_KEY;
+window.HOME_DISCOVERY_TTL_MS = HOME_DISCOVERY_TTL_MS;
+state.homeDiscovery = safeJson(HOME_DISCOVERY_CACHE_KEY, null);
 
   var savedVolumeRaw = parseFloat(localStorage.getItem('riff_volume'));
   var savedVolume = Number.isFinite(savedVolumeRaw) ? Math.max(0, Math.min(1, savedVolumeRaw)) : 0.85;
@@ -296,6 +308,12 @@ window.safeArray = safeArray;
                           searchInput: document.getElementById('search-input'),
                           searchClearBtn: document.getElementById('search-clear-btn'),
                           searchIconBtn: document.getElementById('search-icon-btn'),
+                          quickSearchOverlay: document.getElementById('quick-search-overlay'),
+                          quickSearchDialog: document.getElementById('quick-search-dialog'),
+                          quickSearchInput: document.getElementById('quick-search-input'),
+                          quickSearchClearBtn: document.getElementById('quick-search-clear-btn'),
+                          quickSearchIconBtn: document.getElementById('quick-search-icon-btn'),
+                          quickSearchHistory: document.getElementById('quick-search-history'),
                           platformYt: document.getElementById('platform-yt'),
                           platformYtm: document.getElementById('platform-ytm'),
                           platformSc: document.getElementById('platform-sc'),
@@ -404,6 +422,7 @@ window.safeArray = safeArray;
                           btnToggleLyricsPanel: document.getElementById('btn-toggle-lyrics-panel'),
                           btnPlaybarKaraoke: document.getElementById('btn-playbar-karaoke'),
                           btnLyricsMode: document.getElementById('btn-lyrics-mode'),
+                          btnTvkLyricsMode: document.getElementById('btn-tvk-lyrics-mode'),
                           coverContainer: document.getElementById('cover-container'),
                           rightPanelArtworkBox: document.getElementById('right-panel-artwork-box'),
                           rightPanelCover: document.getElementById('right-panel-cover'),
@@ -594,6 +613,7 @@ window.safeArray = safeArray;
 state.audioSettings = state.audioSettings || { ...DEFAULT_AUDIO_SETTINGS };
 state.hqSettings = state.hqSettings || { ...DEFAULT_HQ_SETTINGS };
 state.playlists = Array.isArray(state.playlists) ? state.playlists : [];
+state.playlistFolders = Array.isArray(state.playlistFolders) && state.playlistFolders.length > 0 ? state.playlistFolders : safeArray(PLAYLIST_FOLDERS_KEY);
 state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
 state.localTracks = Array.isArray(state.localTracks) ? state.localTracks : [];
 state.history = Array.isArray(state.history) ? state.history : [];

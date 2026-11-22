@@ -1,4 +1,4 @@
-const { dialog, ipcMain } = require('electron');
+const { dialog, ipcMain, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('../shared/platform');
@@ -73,6 +73,49 @@ function register(getWindow) {
   });
   ipcMain.handle('read-app-css', () => {
     try { return fs.readFileSync(path.join(__dirname, '../renderer/styles.css'), 'utf8'); } catch (e) { return ''; }
+  });
+  ipcMain.handle('themes-install-raw', (e, payload) => {
+    try {
+      const p = payload || {};
+      const css = String(p.css || '');
+      if (!css || Buffer.byteLength(css, 'utf8') > MAX_BYTES) return null;
+      const themes = readIndex();
+      let id = p.id && safeId(p.id) ? String(p.id) : '';
+      const existingIdx = id ? themes.findIndex((t) => t.id === id) : -1;
+      if (existingIdx < 0) {
+        id = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      }
+      fs.mkdirSync(THEMES_DIR, { recursive: true });
+      fs.writeFileSync(path.join(THEMES_DIR, `${id}.css`), css);
+      const parsed = parseMeta(css, p.name || 'Theme');
+      const entry = {
+        id,
+        name: p.name || parsed.name,
+        author: p.author || parsed.author,
+        description: p.description || parsed.description,
+        enabled: !!p.enabled
+      };
+      if (p.marketId) entry.marketId = String(p.marketId);
+      if (existingIdx >= 0) themes[existingIdx] = entry;
+      else themes.push(entry);
+      writeIndex(themes);
+      return { ...entry, css };
+    } catch (err) {
+      return null;
+    }
+  });
+  ipcMain.handle('mkt-fetch', async (e, url) => {
+    try {
+      const u = String(url || '');
+      if (!/^https?:\/\//i.test(u)) return { ok: false, status: 0, text: '' };
+      const fn = (net && typeof net.fetch === 'function') ? net.fetch.bind(net) : global.fetch;
+      if (!fn) return { ok: false, status: 0, text: '' };
+      const res = await fn(u, { redirect: 'follow' });
+      const text = await res.text();
+      return { ok: res.ok, status: res.status, text };
+    } catch (err) {
+      return { ok: false, status: 0, text: '' };
+    }
   });
 }
 

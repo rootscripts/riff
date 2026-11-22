@@ -658,7 +658,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   async function preloadNextTrackStream() {
     if (!state.queue || state.queueIndex < 0) return;
-    const nextTrack = state.queue[state.queueIndex + 1];
+    const nextIdx = getSmartPeekNextIndex(1);
+    const nextTrack = (nextIdx >= 0 && nextIdx < state.queue.length) ? state.queue[nextIdx] : null;
     if (!nextTrack || nextTrack.isCached || nextTrack.platform === 'local' || isStaticTikTokTrack(nextTrack)) return;
     const curQuality = localStorage.getItem('riff_audio_quality') || 'medium';
     if (nextTrack._preloadedStreamUrl && nextTrack._preloadedStreamQuality === curQuality) {
@@ -696,7 +697,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   function prefetchUpcomingQueueStreams() {
     if (!state.queue || state.queueIndex < 0) return;
     preloadNextTrackStream();
-    const secondNext = state.queue[state.queueIndex + 2];
+    const secondIdx = getSmartPeekNextIndex(2);
+    const secondNext = (secondIdx >= 0 && secondIdx < state.queue.length) ? state.queue[secondIdx] : null;
     if (secondNext && !secondNext._preloadedStreamUrl && secondNext.platform !== 'local' && !isStaticTikTokTrack(secondNext)) {
       if (typeof enqueueStreamPrefetch === 'function') {
         enqueueStreamPrefetch(secondNext);
@@ -974,9 +976,19 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state._shufflePlayedIndices = new Set();
       state._shufflePlayedIds = new Set();
     }
+    if (isFreshQueue) {
+      state._shuffleOrder = [];
+      state._shuffleOrderPos = -1;
+    }
     if (state.queueIndex >= 0) state._shufflePlayedIndices.add(state.queueIndex);
-    const curCanIdForShuffle = getTrackCanonicalId(track);
+    const curCanIdForShuffle = getShuffleTrackId(track, state.queueIndex);
     if (curCanIdForShuffle) state._shufflePlayedIds.add(curCanIdForShuffle);
+    if (!navigatingBack) {
+      recordSmartShuffleTrack(track, state.queueIndex);
+    }
+    if (state.isShuffle && state.queue.length > 0 && state.queueIndex >= 0) {
+      syncSmartShuffleAfterPlay(state.queueIndex, isFreshQueue);
+    }
 
     if (track && !track._isAutoplay) {
       if (isFreshQueue || isAutoplayContext) {
@@ -1838,6 +1850,430 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     return true;
   }
 
+  function getShuffleTrackId(track, fallbackIdx) {
+    if (!track) return typeof fallbackIdx === 'number' && fallbackIdx >= 0 ? String(fallbackIdx) : '';
+    const cid = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '';
+    if (cid) return String(cid);
+    if (track.id) return String(track.id);
+    if (track.url) return String(track.url);
+    const title = String(track.title || '').trim().toLowerCase();
+    const artist = String(track.artist || '').trim().toLowerCase();
+    if (title || artist) return `${artist}::${title}`;
+    return typeof fallbackIdx === 'number' && fallbackIdx >= 0 ? String(fallbackIdx) : '';
+  }
+
+  function getShuffleArtistKey(track) {
+    if (!track) return '';
+    const raw = String(track.artist || track.albumArtist || track.uploader || '').trim().toLowerCase();
+    if (!raw) return '';
+    const cleaned = raw
+      .replace(/\s*-\s*topic$/i, '')
+      .replace(/\b(vevo|official|records)\b/gi, '')
+      .split(/[,;&\/×]|\s+(?:feat\.?|ft\.?|featuring|with|x)\s+/i)[0]
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleaned || raw;
+  }
+
+  function getShuffleCooldownWindowSize(queueLength) {
+    return Math.min(Math.floor((queueLength || 0) * 0.6), 25);
+  }
+
+  function ensureSmartShuffleState() {
+    if (!Array.isArray(state.recentShuffledIds)) state.recentShuffledIds = [];
+    if (!Array.isArray(state.recentShuffledArtists)) state.recentShuffledArtists = [];
+    if (!Array.isArray(state._shuffleOrder)) state._shuffleOrder = [];
+    if (typeof state._shuffleOrderPos !== 'number') state._shuffleOrderPos = -1;
+    if (!(state._shufflePlayedIndices instanceof Set)) state._shufflePlayedIndices = new Set();
+    if (!(state._shufflePlayedIds instanceof Set)) state._shufflePlayedIds = new Set();
+  }
+
+  function recordSmartShuffleTrack(track, fallbackIdx) {
+    if (!track) return;
+    ensureSmartShuffleState();
+    const tid = getShuffleTrackId(track, fallbackIdx);
+    const art = getShuffleArtistKey(track);
+    const maxWin = Math.max(1, getShuffleCooldownWindowSize(state.queue ? state.queue.length : 0));
+    if (tid) {
+      const existingAt = state.recentShuffledIds.indexOf(tid);
+      if (existingAt >= 0) state.recentShuffledIds.splice(existingAt, 1);
+      state.recentShuffledIds.push(tid);
+      while (state.recentShuffledIds.length > maxWin) {
+        state.recentShuffledIds.shift();
+      }
+    }
+    if (art) {
+      state.recentShuffledArtists.push(art);
+      while (state.recentShuffledArtists.length > 2) {
+        state.recentShuffledArtists.shift();
+      }
+    }
+  }
+
+  function isShuffleEligibleIndex(index, list) {
+    const q = list || state.queue;
+    if (!Array.isArray(q) || index < 0 || index >= q.length) return false;
+    const tr = q[index];
+    if (!tr) return false;
+    if (typeof isTrackBlocked === 'function' && isTrackBlocked(tr)) return false;
+    if (typeof isArtistBlocked === 'function' && isArtistBlocked(tr.artist)) return false;
+    return true;
+  }
+
+  function pickWeightedShuffleCandidate(candidates, artistByIdx, remainingArtistCounts) {
+    if (candidates.length === 1) return candidates[0];
+    let totalWeight = 0;
+    const weights = new Array(candidates.length);
+    for (let i = 0; i < candidates.length; i++) {
+      const idx = candidates[i];
+      const art = artistByIdx[idx] || '';
+      const count = art ? (remainingArtistCounts.get(art) || 1) : 1;
+      const w = (1 + count * 0.5) * (0.6 + Math.random() * 0.8);
+      weights[i] = w;
+      totalWeight += w;
+    }
+    let r = Math.random() * totalWeight;
+    for (let i = 0; i < candidates.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return candidates[i];
+    }
+    return candidates[candidates.length - 1];
+  }
+
+  function buildSmartShuffleBatch(list, candidateIndices, initialRecentIds, initialRecentArtists, lastIdx, maxCount) {
+    if (!Array.isArray(candidateIndices) || candidateIndices.length === 0) {
+      return { picked: [], relaxedFirst: false };
+    }
+    const pool = candidateIndices.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const idByIdx = {};
+    const artistByIdx = {};
+    const remainingArtistCounts = new Map();
+    for (let i = 0; i < pool.length; i++) {
+      const idx = pool[i];
+      idByIdx[idx] = getShuffleTrackId(list[idx], idx);
+      const art = getShuffleArtistKey(list[idx]);
+      artistByIdx[idx] = art;
+      if (art) remainingArtistCounts.set(art, (remainingArtistCounts.get(art) || 0) + 1);
+    }
+    const cooldownSize = getShuffleCooldownWindowSize(list.length);
+    let simRecentIds = initialRecentIds.slice(-Math.max(1, cooldownSize));
+    const simRecentArtists = initialRecentArtists.slice(-2);
+    let prevIdx = lastIdx;
+    let prevId = (prevIdx >= 0 && list[prevIdx]) ? getShuffleTrackId(list[prevIdx], prevIdx) : (simRecentIds[simRecentIds.length - 1] || '');
+    const picked = [];
+    const targetCount = Math.min(pool.length, maxCount || pool.length);
+    let relaxedFirst = false;
+
+    while (picked.length < targetCount && pool.length > 0) {
+      const cooldownSet = new Set(cooldownSize > 0 ? simRecentIds.slice(-cooldownSize) : []);
+      let eligible = [];
+      for (let i = 0; i < pool.length; i++) {
+        const idx = pool[i];
+        const tid = idByIdx[idx];
+        if (!tid || !cooldownSet.has(tid)) {
+          eligible.push(idx);
+        }
+      }
+      if (eligible.length === 0) {
+        if (picked.length === 0) relaxedFirst = true;
+        simRecentIds = prevId ? [prevId] : [];
+        for (let i = 0; i < pool.length; i++) {
+          const idx = pool[i];
+          if (idx !== prevIdx && (!prevId || idByIdx[idx] !== prevId)) {
+            eligible.push(idx);
+          }
+        }
+        if (eligible.length === 0) {
+          eligible = pool.slice();
+        }
+      }
+      const curArtist = simRecentArtists.length > 0 ? simRecentArtists[simRecentArtists.length - 1] : '';
+      const prevArtist = simRecentArtists.length > 1 ? simRecentArtists[simRecentArtists.length - 2] : '';
+      let tier = [];
+      if (curArtist || prevArtist) {
+        for (let i = 0; i < eligible.length; i++) {
+          const art = artistByIdx[eligible[i]];
+          if (!art || (art !== curArtist && art !== prevArtist)) {
+            tier.push(eligible[i]);
+          }
+        }
+      }
+      if (tier.length === 0 && curArtist) {
+        for (let i = 0; i < eligible.length; i++) {
+          const art = artistByIdx[eligible[i]];
+          if (!art || art !== curArtist) {
+            tier.push(eligible[i]);
+          }
+        }
+      }
+      if (tier.length === 0) {
+        tier = eligible;
+      }
+      const chosen = pickWeightedShuffleCandidate(tier, artistByIdx, remainingArtistCounts);
+      picked.push(chosen);
+      const posInPool = pool.indexOf(chosen);
+      if (posInPool >= 0) pool.splice(posInPool, 1);
+      const chosenId = idByIdx[chosen];
+      const chosenArt = artistByIdx[chosen];
+      if (chosenArt) {
+        const nextCnt = (remainingArtistCounts.get(chosenArt) || 1) - 1;
+        if (nextCnt <= 0) remainingArtistCounts.delete(chosenArt);
+        else remainingArtistCounts.set(chosenArt, nextCnt);
+      }
+      prevIdx = chosen;
+      prevId = chosenId;
+      if (chosenId) {
+        const ex = simRecentIds.indexOf(chosenId);
+        if (ex >= 0) simRecentIds.splice(ex, 1);
+        simRecentIds.push(chosenId);
+        const maxWin = Math.max(1, cooldownSize);
+        while (simRecentIds.length > maxWin) simRecentIds.shift();
+      }
+      if (chosenArt) {
+        simRecentArtists.push(chosenArt);
+        while (simRecentArtists.length > 2) simRecentArtists.shift();
+      }
+    }
+    return { picked, relaxedFirst };
+  }
+
+  function smartShuffleList(tracks) {
+    if (!Array.isArray(tracks) || tracks.length <= 1) return Array.isArray(tracks) ? tracks.slice() : [];
+    ensureSmartShuffleState();
+    const indices = [];
+    for (let i = 0; i < tracks.length; i++) {
+      if (isShuffleEligibleIndex(i, tracks)) indices.push(i);
+    }
+    if (indices.length <= 1) return tracks.slice();
+    const { picked } = buildSmartShuffleBatch(
+      tracks,
+      indices,
+      state.recentShuffledIds,
+      state.recentShuffledArtists,
+      -1,
+      indices.length
+    );
+    const pickedSet = new Set(picked);
+    const result = picked.map(i => tracks[i]);
+    for (let i = 0; i < tracks.length; i++) {
+      if (!pickedSet.has(i)) result.push(tracks[i]);
+    }
+    return result;
+  }
+  window.smartShuffleList = smartShuffleList;
+
+  function extendSmartShuffleOrder(resetCycleIfExhausted = false) {
+    ensureSmartShuffleState();
+    const q = state.queue;
+    if (!Array.isArray(q) || q.length === 0) return 0;
+    const eligible = [];
+    for (let i = 0; i < q.length; i++) {
+      if (isShuffleEligibleIndex(i, q)) eligible.push(i);
+    }
+    if (eligible.length === 0) return 0;
+
+    const scheduledFuture = new Set();
+    const scheduledFutureIds = new Set();
+    for (let i = Math.max(0, state._shuffleOrderPos + 1); i < state._shuffleOrder.length; i++) {
+      const idx = state._shuffleOrder[i];
+      if (idx >= 0 && idx < q.length) {
+        scheduledFuture.add(idx);
+        const sid = getShuffleTrackId(q[idx], idx);
+        if (sid) scheduledFutureIds.add(sid);
+      }
+    }
+
+    let unplayed = eligible.filter(idx => {
+      if (state._shufflePlayedIndices.has(idx) || scheduledFuture.has(idx)) return false;
+      const cid = getShuffleTrackId(q[idx], idx);
+      if (cid && (state._shufflePlayedIds.has(cid) || scheduledFutureIds.has(cid))) return false;
+      return true;
+    });
+
+    if (unplayed.length === 0) {
+      if (!resetCycleIfExhausted) return 0;
+      state._shufflePlayedIndices.clear();
+      state._shufflePlayedIds.clear();
+      unplayed = eligible.slice();
+    }
+
+    const tailRecentIds = state.recentShuffledIds.slice();
+    const tailRecentArtists = state.recentShuffledArtists.slice();
+    let anchorIdx = state.queueIndex;
+    const cooldownSize = getShuffleCooldownWindowSize(q.length);
+    for (let i = Math.max(0, state._shuffleOrderPos + 1); i < state._shuffleOrder.length; i++) {
+      const idx = state._shuffleOrder[i];
+      if (idx >= 0 && idx < q.length && q[idx]) {
+        anchorIdx = idx;
+        const tid = getShuffleTrackId(q[idx], idx);
+        const art = getShuffleArtistKey(q[idx]);
+        if (tid) {
+          const ex = tailRecentIds.indexOf(tid);
+          if (ex >= 0) tailRecentIds.splice(ex, 1);
+          tailRecentIds.push(tid);
+          const maxWin = Math.max(1, cooldownSize);
+          while (tailRecentIds.length > maxWin) tailRecentIds.shift();
+        }
+        if (art) {
+          tailRecentArtists.push(art);
+          while (tailRecentArtists.length > 2) tailRecentArtists.shift();
+        }
+      }
+    }
+
+    const chunkLimit = Math.min(unplayed.length, 60);
+    const { picked, relaxedFirst } = buildSmartShuffleBatch(q, unplayed, tailRecentIds, tailRecentArtists, anchorIdx, chunkLimit);
+    if (relaxedFirst && state._shuffleOrderPos >= state._shuffleOrder.length - 1) {
+      const prevId = (anchorIdx >= 0 && q[anchorIdx]) ? getShuffleTrackId(q[anchorIdx], anchorIdx) : '';
+      state.recentShuffledIds = prevId ? [prevId] : [];
+    }
+    if (picked.length > 0) {
+      state._shuffleOrder.push(...picked);
+    }
+    return picked.length;
+  }
+
+  function syncSmartShuffleAfterPlay(currentIdx, isFreshQueue) {
+    if (navigatingBack) return;
+    ensureSmartShuffleState();
+    if (isFreshQueue || state._shuffleOrder.length === 0 || state._shuffleOrderPos < 0) {
+      state._shuffleOrder = currentIdx >= 0 ? [currentIdx] : [];
+      state._shuffleOrderPos = state._shuffleOrder.length - 1;
+      extendSmartShuffleOrder(false);
+      return;
+    }
+    if (state._shuffleOrder[state._shuffleOrderPos] === currentIdx) {
+      if (state._shuffleOrderPos > 100) {
+        const trim = state._shuffleOrderPos - 50;
+        state._shuffleOrder.splice(0, trim);
+        state._shuffleOrderPos -= trim;
+      }
+      if (state._shuffleOrder.length - 1 - state._shuffleOrderPos < 3) {
+        extendSmartShuffleOrder(false);
+      }
+      return;
+    }
+    const future = state._shuffleOrder.slice(state._shuffleOrderPos + 1).filter(i => i !== currentIdx);
+    state._shuffleOrder = state._shuffleOrder.slice(0, state._shuffleOrderPos + 1);
+    state._shuffleOrder.push(currentIdx);
+    state._shuffleOrderPos = state._shuffleOrder.length - 1;
+    const curArt = state.queue[currentIdx] ? getShuffleArtistKey(state.queue[currentIdx]) : '';
+    const nextArt = future.length > 0 && state.queue[future[0]] ? getShuffleArtistKey(state.queue[future[0]]) : '';
+    if (future.length > 0 && (!curArt || nextArt !== curArt)) {
+      state._shuffleOrder.push(...future);
+    }
+    if (state._shuffleOrder.length - 1 - state._shuffleOrderPos < 3) {
+      extendSmartShuffleOrder(false);
+    }
+  }
+
+  function onShuffleModeChanged(enabled) {
+    ensureSmartShuffleState();
+    if (!enabled) {
+      state._shuffleOrder = [];
+      state._shuffleOrderPos = -1;
+      return;
+    }
+    state._shufflePlayedIndices.clear();
+    state._shufflePlayedIds.clear();
+    state._shuffleOrder = [];
+    state._shuffleOrderPos = -1;
+    if (state.queue && state.queue.length > 0 && state.queueIndex >= 0 && state.queueIndex < state.queue.length) {
+      const cur = state.queue[state.queueIndex];
+      state._shufflePlayedIndices.add(state.queueIndex);
+      const cid = getShuffleTrackId(cur, state.queueIndex);
+      if (cid) state._shufflePlayedIds.add(cid);
+      if (state.recentShuffledIds[state.recentShuffledIds.length - 1] !== cid) {
+        recordSmartShuffleTrack(cur, state.queueIndex);
+      }
+      state._shuffleOrder = [state.queueIndex];
+      state._shuffleOrderPos = 0;
+      extendSmartShuffleOrder(false);
+      if (typeof prefetchUpcomingQueueStreams === 'function') {
+        prefetchUpcomingQueueStreams();
+      }
+    }
+  }
+  window.onShuffleModeChanged = onShuffleModeChanged;
+
+  function advanceSmartShuffleOrder() {
+    ensureSmartShuffleState();
+    const q = state.queue;
+    if (!Array.isArray(q) || q.length === 0) return -1;
+    if (state.queueIndex >= 0 && state.queueIndex < q.length) {
+      state._shufflePlayedIndices.add(state.queueIndex);
+      const curCid = getShuffleTrackId(q[state.queueIndex], state.queueIndex);
+      if (curCid) state._shufflePlayedIds.add(curCid);
+    }
+    if (state._shuffleOrder.length === 0 || state._shuffleOrderPos < 0 || state._shuffleOrder[state._shuffleOrderPos] !== state.queueIndex) {
+      const foundPos = state._shuffleOrder.lastIndexOf(state.queueIndex);
+      if (foundPos >= 0) {
+        state._shuffleOrderPos = foundPos;
+      } else {
+        state._shuffleOrder = state.queueIndex >= 0 ? [state.queueIndex] : [];
+        state._shuffleOrderPos = state._shuffleOrder.length - 1;
+      }
+    }
+
+    const pickNextFromOrder = () => {
+      for (let pos = state._shuffleOrderPos + 1; pos < state._shuffleOrder.length; pos++) {
+        const candIdx = state._shuffleOrder[pos];
+        if (!isShuffleEligibleIndex(candIdx, q)) continue;
+        if (q.length > 1 && candIdx === state.queueIndex) continue;
+        state._shuffleOrderPos = pos;
+        return candIdx;
+      }
+      return -1;
+    };
+
+    let nextIdx = pickNextFromOrder();
+    if (nextIdx < 0) {
+      extendSmartShuffleOrder(true);
+      nextIdx = pickNextFromOrder();
+    }
+    if (nextIdx < 0) {
+      for (let i = 0; i < q.length; i++) {
+        if (isShuffleEligibleIndex(i, q)) {
+          nextIdx = i;
+          state._shuffleOrder.push(i);
+          state._shuffleOrderPos = state._shuffleOrder.length - 1;
+          break;
+        }
+      }
+    }
+    if (nextIdx >= 0) {
+      state._shufflePlayedIndices.add(nextIdx);
+      const nextCid = getShuffleTrackId(q[nextIdx], nextIdx);
+      if (nextCid) state._shufflePlayedIds.add(nextCid);
+      if (state._shuffleOrder.length - 1 - state._shuffleOrderPos < 3) {
+        extendSmartShuffleOrder(false);
+      }
+    }
+    return nextIdx;
+  }
+
+  function getSmartPeekNextIndex(offset = 1) {
+    if (!state.queue || state.queueIndex < 0) return -1;
+    if (state.isShuffle) {
+      if (offset === 1 && state.queueIndex + 1 < state.queue.length && state.queue[state.queueIndex + 1]?._playNextPriority) {
+        return state.queueIndex + 1;
+      }
+      if (Array.isArray(state._shuffleOrder) && state._shuffleOrderPos >= 0) {
+        const targetPos = state._shuffleOrderPos + offset;
+        if (targetPos >= 0 && targetPos < state._shuffleOrder.length) {
+          const idx = state._shuffleOrder[targetPos];
+          if (isShuffleEligibleIndex(idx, state.queue)) return idx;
+        }
+      }
+      return -1;
+    }
+    return state.queueIndex + offset;
+  }
+
   var _isSkippingNext = false;
   async function playNext() {
     if (_isSkippingNext) return;
@@ -1903,31 +2339,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         }
         if (state.queue.length === 0) return;
         if (nextIdx < 0) {
-          const eligible = state.queue.map((track, index) => index)
-            .filter(index => !isTrackBlocked(state.queue[index]) && !isArtistBlocked(state.queue[index]?.artist));
-          if (eligible.length === 0) return;
-          if (!state._shufflePlayedIndices) state._shufflePlayedIndices = new Set();
-          if (!state._shufflePlayedIds) state._shufflePlayedIds = new Set();
-          if (state.queueIndex >= 0) state._shufflePlayedIndices.add(state.queueIndex);
-          if (state.currentTrack) {
-            const curCid = getTrackCanonicalId(state.currentTrack);
-            if (curCid) state._shufflePlayedIds.add(curCid);
-          }
-          let pool = eligible.filter(index => {
-            if (state._shufflePlayedIndices.has(index)) return false;
-            const cid = getTrackCanonicalId(state.queue[index]);
-            if (cid && state._shufflePlayedIds.has(cid)) return false;
-            return true;
-          });
-          if (pool.length === 0) {
-            state._shufflePlayedIndices.clear();
-            state._shufflePlayedIds.clear();
-            pool = eligible.length > 1 ? eligible.filter(index => index !== state.queueIndex) : eligible;
-          }
-          nextIdx = pool[Math.floor(Math.random() * pool.length)];
-          state._shufflePlayedIndices.add(nextIdx);
-          const nextCid = getTrackCanonicalId(state.queue[nextIdx]);
-          if (nextCid) state._shufflePlayedIds.add(nextCid);
+          nextIdx = advanceSmartShuffleOrder();
+          if (nextIdx < 0) return;
         }
         state.queueIndex = nextIdx;
         recordPlayedIndex(nextIdx);
@@ -1974,6 +2387,31 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (el.nativeAudio && el.nativeAudio.currentTime > 3) {
       el.nativeAudio.currentTime = 0;
       return;
+    }
+    if (state.isShuffle && Array.isArray(state._shuffleOrder) && state._shuffleOrderPos > 0) {
+      let prevPos = state._shuffleOrderPos - 1;
+      while (prevPos >= 0 && !isShuffleEligibleIndex(state._shuffleOrder[prevPos], state.queue)) {
+        prevPos--;
+      }
+      if (prevPos >= 0) {
+        const prevIdx = state._shuffleOrder[prevPos];
+        state._shuffleOrderPos = prevPos;
+        const ph = state.playHistory || [];
+        if (ph.length && isSameTrack(ph[ph.length - 1], state.queue[prevIdx])) {
+          ph.pop();
+        }
+        if (Array.isArray(state.queueHistory) && state.queueHistory.length > 1) {
+          state.queueHistory.pop();
+        }
+        state.queueIndex = prevIdx;
+        navigatingBack = true;
+        try {
+          playTrack(state.queue[prevIdx], state.queue, prevIdx, state.currentTrackContext);
+        } finally {
+          navigatingBack = false;
+        }
+        return;
+      }
     }
     {
       const h = state.playHistory || [];
@@ -2429,6 +2867,13 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       return;
     }
     state.queue.push(cloned);
+    if (state.isShuffle && Array.isArray(state._shuffleOrder) && state._shuffleOrder.length > 0) {
+      const newIdx = state.queue.length - 1;
+      const minInsert = Math.max(0, state._shuffleOrderPos + 1);
+      const span = Math.max(1, state._shuffleOrder.length - minInsert + 1);
+      const insertAt = Math.min(state._shuffleOrder.length, minInsert + Math.floor(Math.random() * span));
+      state._shuffleOrder.splice(insertAt, 0, newIdx);
+    }
     if (el.queueCount) el.queueCount.textContent = String(state.queue.length);
     updateQueueBadge();
     if (state.currentView === 'queue' && el.queueTracksList) {
@@ -2496,6 +2941,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         updated.add(idx >= insertIndex ? idx + 1 : idx);
       }
       state._shufflePlayedIndices = updated;
+    }
+    if (Array.isArray(state._shuffleOrder) && state._shuffleOrder.length > 0) {
+      state._shuffleOrder = state._shuffleOrder.map(idx => (idx >= insertIndex ? idx + 1 : idx));
     }
     if (typeof state.queueIndex === 'number' && state.queueIndex >= insertIndex) {
       state.queueIndex++;
@@ -2676,6 +3124,29 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       .map(remapIndex)
       .filter(index => index >= 0 && index < state.queue.length);
 
+    if (state._shufflePlayedIndices && state._shufflePlayedIndices instanceof Set) {
+      const updatedPlayed = new Set();
+      for (const idx of state._shufflePlayedIndices) {
+        const mapped = remapIndex(idx);
+        if (mapped >= 0 && mapped < state.queue.length) updatedPlayed.add(mapped);
+      }
+      state._shufflePlayedIndices = updatedPlayed;
+    }
+    if (Array.isArray(state._shuffleOrder) && state._shuffleOrder.length > 0) {
+      let removedBeforePos = 0;
+      const nextOrder = [];
+      for (let i = 0; i < state._shuffleOrder.length; i++) {
+        const mapped = remapIndex(state._shuffleOrder[i]);
+        if (mapped >= 0 && mapped < state.queue.length) {
+          nextOrder.push(mapped);
+        } else if (i <= state._shuffleOrderPos) {
+          removedBeforePos++;
+        }
+      }
+      state._shuffleOrder = nextOrder;
+      state._shuffleOrderPos = Math.max(-1, Math.min(state._shuffleOrder.length - 1, state._shuffleOrderPos - removedBeforePos));
+    }
+
     updateQueueBadge();
 
     if (state.currentView === 'queue' && el.queueTracksList) {
@@ -2761,6 +3232,12 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           };
           state.queueIndex = remapIndex(state.queueIndex);
           state.queueHistory = state.queueHistory.map(remapIndex);
+          if (state._shufflePlayedIndices && state._shufflePlayedIndices instanceof Set) {
+            state._shufflePlayedIndices = new Set(Array.from(state._shufflePlayedIndices).map(remapIndex));
+          }
+          if (Array.isArray(state._shuffleOrder) && state._shuffleOrder.length > 0) {
+            state._shuffleOrder = state._shuffleOrder.map(remapIndex);
+          }
           renderQueueView();
         });
       }
