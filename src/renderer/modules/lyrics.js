@@ -2618,7 +2618,16 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!Array.isArray(lines) || idx < 0 || idx >= lines.length) return -1;
     const line = lines[idx];
     if (!line || typeof line.time !== 'number' || !Number.isFinite(line.time) || line.time < 0) return -1;
-    return line.time;
+    const raw = line.time;
+    if (!state.isCustomLyrics) return raw;
+    if (line.isGap && raw === 0) return 0;
+    for (let j = idx - 1; j >= 0; j--) {
+      if (lines[j] && typeof lines[j].time === 'number' && lines[j].time >= 0) {
+        if (lines[j].isGap && lines[j].time === 0) continue;
+        return lines[j].time;
+      }
+    }
+    return Math.max(0, raw - CUSTOM_SHIFT_LEAD_SECONDS);
   }
 
   function getLineEndTime(idx) {
@@ -2656,7 +2665,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const start = getLineStartTime(lineIdx);
     const end = getGapEndTime(lineIdx);
     const dur = Math.max(0.1, end - start);
-    const lookAhead = getCurrentTrackLyricsOffset();
+    const lookAhead = (state.isCustomLyrics ? 0.25 : 0.0) + getCurrentTrackLyricsOffset();
     const effectiveTime = (state.isPlaying && typeof getSmoothAudioTime === 'function')
       ? (getSmoothAudioTime() + lookAhead)
       : ((time !== undefined && time !== null) ? time : ((el.nativeAudio ? el.nativeAudio.currentTime : 0) + lookAhead));
@@ -2868,7 +2877,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (state.syncedLyrics && state.syncedLyrics[idx]?.isGap) return;
     const start = getLineStartTime(idx);
     const dur = getEffectiveLineDuration(idx);
-    const t = el.nativeAudio.currentTime + getCurrentTrackLyricsOffset();
+    const t = el.nativeAudio.currentTime + (state.isCustomLyrics ? 0.25 : 0) + getCurrentTrackLyricsOffset();
     const tau = Math.min(1, Math.max(0, (t - start) / dur));
 
     const mainStr = fillMain.textContent || '';
@@ -3153,10 +3162,12 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   var _timedLinesRef = null;
+  var _timedLinesCustom = null;
   var _timedLinesList = null;
 
   function getAllTimedLyricEntries() {
-    if (_timedLinesRef === state.syncedLyrics && Array.isArray(_timedLinesList)) {
+    const isCustom = !!state.isCustomLyrics;
+    if (_timedLinesRef === state.syncedLyrics && _timedLinesCustom === isCustom && Array.isArray(_timedLinesList)) {
       return _timedLinesList;
     }
     const entries = [];
@@ -3167,6 +3178,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
     entries.sort((a, b) => (a.time !== b.time ? a.time - b.time : a.idx - b.idx));
     _timedLinesRef = state.syncedLyrics;
+    _timedLinesCustom = isCustom;
     _timedLinesList = entries;
     return entries;
   }
@@ -3194,7 +3206,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const timedEntries = getAllTimedLyricEntries();
     const offset = getCurrentTrackLyricsOffset();
-    const lookAhead = offset;
+    const lookAhead = (state.isCustomLyrics ? 0.25 : 0.0) + offset;
     const matchTime = currentTime + lookAhead;
     const wordTime = currentTime + offset;
     const activeIndex = findActiveTimedLineIndex(timedEntries, matchTime);
