@@ -1059,10 +1059,12 @@ function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3) {
         }).then((r) => done(r.status === 200 || r.status === 206)).catch(() => done(false));
         return;
       }
+      const isIpv6Stream = /ip=[^&]*(?:%3A|:)/i.test(streamUrl);
+      const streamFamily = isIpv6Stream ? 6 : 4;
       const req = https.request(streamUrl, {
         method: 'GET',
-        agent: keepAliveHttpsAgent,
-        family: 4,
+        agent: isIpv6Stream ? undefined : keepAliveHttpsAgent,
+        family: streamFamily,
         timeout: 5000,
         headers: {
           'Host': parsed.host,
@@ -1252,9 +1254,7 @@ async function getVr(videoId, quality = 'medium') {
         hostname: 'www.youtube.com',
         path: '/youtubei/v1/player?prettyPrint=false',
         method: 'POST',
-        agent: keepAliveHttpsAgent,
-        family: 4,
-        timeout: 4500,
+        timeout: 2500,
         headers: reqHeaders
       }, (res) => {
         let raw = '';
@@ -5986,15 +5986,6 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
           platform: directPlatform
         });
       }
-      if (exact) {
-        resolveInflight(null);
-        streamInfoInflight.delete(cacheKey);
-        if (!res.writableEnded) {
-          res.writeHead(502, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, exact: true, needAuth: needYtAuth, error: 'could not extract exact audio stream' }));
-        }
-        return;
-      }
       failedIds.add(ytExactId);
     }
 
@@ -7430,7 +7421,8 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
     } else {
       headers['Range'] = `bytes=${pos}-${end}`;
     }
-    const r = https.request(u, { method: 'GET', family: 4, agent: keepAliveHttpsAgent, headers, timeout: 20000 }, (pr) => {
+    const isIpv6Chunk = /ip=[^&]*(?:%3A|:)/i.test(u);
+    const r = https.request(u, { method: 'GET', family: isIpv6Chunk ? 6 : 4, agent: isIpv6Chunk ? undefined : keepAliveHttpsAgent, headers, timeout: 20000 }, (pr) => {
       if ([301, 302, 303, 307, 308].includes(pr.statusCode) && pr.headers.location) {
         pr.resume();
         return resolve({ redirect: new URL(pr.headers.location, u).toString() });
@@ -7573,10 +7565,11 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       forward['user-agent'] = req.headers['user-agent'] || GV_UA.WEB;
     }
 
+    const isIpv6Proxy = /ip=[^&]*(?:%3A|:)/i.test(targetUrl);
     const proxyReq = client.request(targetUrl, {
       method: req.method,
-      family: 4,
-      agent: parsed.protocol === 'https:' ? keepAliveHttpsAgent : undefined,
+      family: isIpv6Proxy ? 6 : 4,
+      agent: (parsed.protocol === 'https:' && !isIpv6Proxy) ? keepAliveHttpsAgent : undefined,
       headers: forward
     }, (proxyRes) => {
       if (res.writableEnded) {

@@ -3,6 +3,12 @@
 
 var REVERSE_TO_EN = window.REVERSE_TO_EN || {};
 window.REVERSE_TO_EN = REVERSE_TO_EN;
+if (typeof window.refreshOverflowFades !== 'function') {
+  window._earlyOverflowRoots = window._earlyOverflowRoots || [];
+  window.refreshOverflowFades = function(root) {
+    window._earlyOverflowRoots.push(root || document);
+  };
+}
 
 
 window.addEventListener('error', (e) => {
@@ -378,9 +384,16 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (!str || typeof str !== 'string') return str;
     if (str === 'Plays') return '▶';
     const lang = localStorage.getItem('riff_ui_lang') || 'en';
-    if (lang === 'en') return str;
-    if (typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT[lang] && BUILTIN_UI_DICT[lang][str]) {
-      return BUILTIN_UI_DICT[lang][str];
+    if (!lang || lang === 'en') return str;
+    const dictSrc = (typeof window !== 'undefined' && window.BUILTIN_UI_DICT && typeof window.BUILTIN_UI_DICT === 'object')
+      ? window.BUILTIN_UI_DICT
+      : ((typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT && typeof BUILTIN_UI_DICT === 'object') ? BUILTIN_UI_DICT : null);
+    if (dictSrc && dictSrc[lang] && dictSrc[lang][str]) {
+      return dictSrc[lang][str];
+    }
+    const sessionDict = i18nSessionMap.get(lang);
+    if (sessionDict && sessionDict.has(str)) {
+      return sessionDict.get(str);
     }
     return str;
   }
@@ -828,13 +841,23 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   window.getReliableTrackDuration = getReliableTrackDuration;
 
 
+  function getAutoI18nSelectorStr() {
+    const raw = (typeof window !== 'undefined' && window.AUTO_I18N_SELECTORS) || (typeof AUTO_I18N_SELECTORS !== 'undefined' ? AUTO_I18N_SELECTORS : null);
+    if (Array.isArray(raw) && raw.length > 0) return raw.join(', ');
+    if (typeof raw === 'string' && raw.trim()) return raw;
+    return '[data-i18n]';
+  }
+
   function collectI18n() {
     const list = new Set();
-    document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
+    const selStr = getAutoI18nSelectorStr();
+    const rev = (typeof window !== 'undefined' && window.REVERSE_TO_EN && typeof window.REVERSE_TO_EN === 'object')
+      ? window.REVERSE_TO_EN
+      : ((typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN && typeof REVERSE_TO_EN === 'object') ? REVERSE_TO_EN : {});
+    document.querySelectorAll(selStr).forEach(elNode => {
       if (isI18nFixed(elNode)) return;
       if (!elNode.dataset.i18nEn) {
         const raw = elNode.textContent.trim();
-        const rev = (typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN) ? REVERSE_TO_EN : {};
         elNode.dataset.i18nEn = rev[raw] || raw;
       }
       elNode.dataset.i18nOrig = elNode.dataset.i18nEn;
@@ -844,7 +867,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (isI18nFixed(input)) return;
       if (!input.dataset.i18nEnPlaceholder) {
         const raw = input.placeholder.trim();
-        const rev = (typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN) ? REVERSE_TO_EN : {};
         input.dataset.i18nEnPlaceholder = rev[raw] || raw;
       }
       input.dataset.origPlaceholder = input.dataset.i18nEnPlaceholder;
@@ -856,16 +878,19 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   var i18nApplyVersion = 0;
   async function applyI18n(lang) {
     const applyVersion = ++i18nApplyVersion;
-    lang = String(lang || localStorage.getItem('riff_ui_lang') || 'en').trim();
-    syncDocumentDirection(lang);
+    lang = String(lang || localStorage.getItem('riff_ui_lang') || 'en').trim() || 'en';
+    if (typeof syncDocumentDirection === 'function') syncDocumentDirection(lang);
     localStorage.setItem('riff_ui_lang', lang);
 
-    const found = TRANSLATION_LANGUAGES.find(l => l.code === lang);
+    const found = (typeof TRANSLATION_LANGUAGES !== 'undefined' && Array.isArray(TRANSLATION_LANGUAGES))
+      ? TRANSLATION_LANGUAGES.find(l => l.code === lang)
+      : null;
     const uiLangLabel = document.getElementById('ui-lang-label');
     if (uiLangLabel && found) {
       uiLangLabel.textContent = `${found.flag} ${found.name} (${found.code})`;
     }
 
+    const selStr = getAutoI18nSelectorStr();
     const texts = collectI18n();
 
     if (!state.currentTrack) {
@@ -881,7 +906,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
 
     if (lang === 'en') {
-      document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
+      document.querySelectorAll(selStr).forEach(elNode => {
         if (isI18nFixed(elNode)) return;
         const enKey = elNode.dataset.i18nEn;
         if (enKey && elNode.textContent !== enKey) elNode.textContent = enKey;
@@ -903,7 +928,10 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     if (!i18nSessionMap.has(lang)) i18nSessionMap.set(lang, new Map());
     const dict = i18nSessionMap.get(lang);
-    const staticDict = BUILTIN_UI_DICT[lang] || {};
+    const builtinSource = (typeof window !== 'undefined' && window.BUILTIN_UI_DICT && typeof window.BUILTIN_UI_DICT === 'object')
+      ? window.BUILTIN_UI_DICT
+      : ((typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT && typeof BUILTIN_UI_DICT === 'object') ? BUILTIN_UI_DICT : {});
+    const staticDict = (builtinSource && builtinSource[lang] && typeof builtinSource[lang] === 'object') ? builtinSource[lang] : {};
     for (const [k, v] of Object.entries(staticDict)) {
       dict.set(k, v);
     }
@@ -917,8 +945,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
     } catch (_) {}
 
+    const revMap = (typeof window !== 'undefined' && window.REVERSE_TO_EN && typeof window.REVERSE_TO_EN === 'object')
+      ? window.REVERSE_TO_EN
+      : ((typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN && typeof REVERSE_TO_EN === 'object') ? REVERSE_TO_EN : {});
+
     const renderDictToDom = () => {
-      document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
+      document.querySelectorAll(selStr).forEach(elNode => {
         if (isI18nFixed(elNode)) return;
         const enKey = elNode.dataset.i18nEn;
         if (!enKey) return;
@@ -934,7 +966,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       document.querySelectorAll('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search, #btn-edit-playlist-title, #favorites-sort-trigger, #playlist-sort-trigger').forEach(btn => {
         if (!btn.dataset.i18nEnTitle) {
           const raw = (btn.getAttribute('title') || '').trim();
-          if (raw) btn.dataset.i18nEnTitle = REVERSE_TO_EN[raw] || raw;
+          if (raw) btn.dataset.i18nEnTitle = revMap[raw] || raw;
         }
         if (btn.dataset.i18nEnTitle) {
           const next = dict.get(btn.dataset.i18nEnTitle) || btn.dataset.i18nEnTitle;
@@ -987,7 +1019,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   }
   window.collectI18n = collectI18n;
   window.applyI18n = applyI18n;
-  window.BUILTIN_UI_DICT = BUILTIN_UI_DICT;
+  window.BUILTIN_UI_DICT = window.BUILTIN_UI_DICT || BUILTIN_UI_DICT || {};
   function scheduleI18nApply() {}
 
   collectI18n();

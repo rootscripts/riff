@@ -109,7 +109,13 @@ function setEnabled(enabled) {
 
   if (isEnabled) {
     if (!rpcClient) {
-      initRPC();
+      if (isDestroying) {
+        setTimeout(() => {
+          if (isEnabled && !rpcClient) initRPC();
+        }, 550);
+      } else {
+        initRPC();
+      }
     } else if (lastTrackInfo) {
       _setActivity(lastTrackInfo);
     }

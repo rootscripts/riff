@@ -438,6 +438,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
           railDrawerCloseTimeout = null;
         }
         railDrawer.classList.remove('open');
+        document.body.classList.remove('rail-drawer-open');
         railDrawerCloseTimeout = setTimeout(() => {
           railDrawer.classList.add('hidden');
           railDrawerCloseTimeout = null;
@@ -460,6 +461,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         railDrawer.classList.remove('hidden');
         void railDrawer.offsetWidth;
         railDrawer.classList.add('open');
+        document.body.classList.add('rail-drawer-open');
         if (sectionPresets) sectionPresets.style.display = isPresets ? 'flex' : 'none';
         if (sectionPlaylists) sectionPlaylists.style.display = isPresets ? 'none' : 'flex';
         if (drawerTitle) drawerTitle.textContent = isPresets ? 'Presets' : 'Playlists';
@@ -3224,6 +3226,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       state.previousView = state.currentView;
     }
     state.currentView = viewName;
+    const mainContentEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+    if (mainContentEl) {
+      mainContentEl.setAttribute('data-active-view', viewName);
+    }
 
     if (pageNavHistory && !pageNavHistory.isNavigating && viewName !== 'settings') {
       if (viewName === 'playlist-detail') {
@@ -4116,7 +4122,12 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   if (el.searchIconBtn) {
-    el.searchIconBtn.addEventListener('click', () => {
+    el.searchIconBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (typeof openQuickSearch === 'function') {
+        openQuickSearch();
+        return;
+      }
       const val = el.searchInput ? el.searchInput.value.trim() : '';
       if (val) performSearch(val);
     });
@@ -5493,6 +5504,7 @@ function bindCoverHoldZoom(wrapEl) {
         ind.className = 'theme-toggle-indicator';
         group.prepend(ind);
       }
+      group.classList.add('has-indicator');
       const activeBtn = group.querySelector('.theme-mode-btn.active');
       if (!activeBtn) {
         ind.style.opacity = '0';
@@ -6174,16 +6186,14 @@ function bindCoverHoldZoom(wrapEl) {
   if (sliderBannerBlur) {
     sliderBannerBlur.value = savedBannerBlur;
     if (valBannerBlur) valBannerBlur.textContent = `${savedBannerBlur}px`;
-    sliderBannerBlur.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valBannerBlur) valBannerBlur.textContent = `${v}px`;
-    });
-    sliderBannerBlur.addEventListener('change', (e) => {
+    const onBannerBlur = (e) => {
       const v = parseInt(e.target.value, 10);
       document.documentElement.style.setProperty('--banner-blur', `${v}px`);
       if (valBannerBlur) valBannerBlur.textContent = `${v}px`;
       localStorage.setItem('riff_banner_blur', v.toString());
-    });
+    };
+    sliderBannerBlur.addEventListener('input', onBannerBlur);
+    sliderBannerBlur.addEventListener('change', onBannerBlur);
   }
 
   var sliderBannerOpacity = document.getElementById('slider-banner-opacity');
@@ -6191,16 +6201,14 @@ function bindCoverHoldZoom(wrapEl) {
   if (sliderBannerOpacity) {
     sliderBannerOpacity.value = savedBannerOpacity;
     if (valBannerOpacity) valBannerOpacity.textContent = `${savedBannerOpacity}%`;
-    sliderBannerOpacity.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valBannerOpacity) valBannerOpacity.textContent = `${v}%`;
-    });
-    sliderBannerOpacity.addEventListener('change', (e) => {
+    const onBannerOpacity = (e) => {
       const v = parseInt(e.target.value, 10);
       document.documentElement.style.setProperty('--banner-opacity', `${v / 100}`);
       if (valBannerOpacity) valBannerOpacity.textContent = `${v}%`;
       localStorage.setItem('riff_banner_opacity', v.toString());
-    });
+    };
+    sliderBannerOpacity.addEventListener('input', onBannerOpacity);
+    sliderBannerOpacity.addEventListener('change', onBannerOpacity);
   }
 
   var sliderBannerFade = document.getElementById('slider-banner-fade');
@@ -6208,11 +6216,7 @@ function bindCoverHoldZoom(wrapEl) {
   if (sliderBannerFade) {
     sliderBannerFade.value = savedBannerFade;
     if (valBannerFade) valBannerFade.textContent = `${savedBannerFade}%`;
-    sliderBannerFade.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valBannerFade) valBannerFade.textContent = `${v}%`;
-    });
-    sliderBannerFade.addEventListener('change', (e) => {
+    const onBannerFade = (e) => {
       const v = parseInt(e.target.value, 10);
       document.documentElement.style.setProperty('--banner-fade-base', `${v}%`);
       document.documentElement.style.setProperty('--banner-fade-end', `${v}%`);
@@ -6223,7 +6227,9 @@ function bindCoverHoldZoom(wrapEl) {
       }
       if (valBannerFade) valBannerFade.textContent = `${v}%`;
       localStorage.setItem('riff_banner_fade', v.toString());
-    });
+    };
+    sliderBannerFade.addEventListener('input', onBannerFade);
+    sliderBannerFade.addEventListener('change', onBannerFade);
   }
 
   function applyBannerFit(fit) {
@@ -7674,6 +7680,30 @@ function bindCoverHoldZoom(wrapEl) {
 
   var btnDiscordRpc = document.getElementById('btn-discord-rpc');
   var badgeDiscordRpc = document.getElementById('badge-discord-rpc');
+  if (btnDiscordRpc && !btnDiscordRpc._riffDiscordBound) {
+    btnDiscordRpc._riffDiscordBound = true;
+    const syncDiscordRpcUI = (enabled) => {
+      state.discordRpcEnabled = !!enabled;
+      btnDiscordRpc.classList.toggle('active', !!enabled);
+      if (badgeDiscordRpc) {
+        badgeDiscordRpc.classList.toggle('active', !!enabled);
+      }
+    };
+    syncDiscordRpcUI(state.discordRpcEnabled !== false);
+    if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
+      window.electronAPI.discordRpcSetEnabled(state.discordRpcEnabled !== false);
+    }
+    btnDiscordRpc.addEventListener('click', () => {
+      const next = !btnDiscordRpc.classList.contains('active');
+      syncDiscordRpcUI(next);
+      localStorage.setItem('riff_discord_rpc', JSON.stringify(next));
+      localStorage.setItem('devsize_discord_rpc', JSON.stringify(next));
+      if (typeof window.flushSync === 'function') window.flushSync();
+      if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
+        window.electronAPI.discordRpcSetEnabled(next);
+      }
+    });
+  }
 
 
   function showTopAppMenu(e) {
@@ -7918,6 +7948,12 @@ function bindCoverHoldZoom(wrapEl) {
     } catch (_) {}
   }
   window.refreshOverflowFades = refreshOverflowFades;
+  if (Array.isArray(window._earlyOverflowRoots) && window._earlyOverflowRoots.length > 0) {
+    const queuedRoots = window._earlyOverflowRoots.splice(0);
+    for (let i = 0; i < queuedRoots.length; i++) {
+      refreshOverflowFades(queuedRoots[i]);
+    }
+  }
 
   function observeTitlesUnder(root) {
     refreshOverflowFades(root);
@@ -8587,6 +8623,7 @@ function bindCoverHoldZoom(wrapEl) {
         window.HomeCache.set('home_vibe', uniqueTracks);
       }
       currentWaveFocusedIndex = 0;
+      if (typeof renderMadeForYou === 'function') renderMadeForYou();
       if (homeMode === 'wave') {
         if (vibeGrid) {
           vibeGrid.style.transition = 'none';
@@ -8783,6 +8820,9 @@ function bindCoverHoldZoom(wrapEl) {
         }
       }
     }
+    while (covers.length > 0 && covers.length < 4) {
+      covers.push(covers[covers.length - 1]);
+    }
     return covers;
   }
 
@@ -8863,7 +8903,46 @@ function bindCoverHoldZoom(wrapEl) {
     return img;
   }
 
-  function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false }) {
+  function attachDailyMixOverlay(coverWrap, coverSources, mixNum) {
+    if (!coverWrap || !mixNum) return;
+    if (typeof ensureInterFontLoaded === 'function') ensureInterFontLoaded();
+    coverWrap.classList.add('dm-cover-wrap');
+    const prev = coverWrap.querySelector('.dm-cover-overlay');
+    if (prev) prev.remove();
+    const overlay = document.createElement('div');
+    overlay.className = 'dm-cover-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.innerHTML = '<div class="dm-cover-gradient"></div>' +
+      '<div class="dm-cover-logo"></div>' +
+      '<div class="dm-cover-footer">' +
+      '<span class="dm-cover-label">MIX</span>' +
+      '<span class="dm-cover-num">' + escapeHtml(String(mixNum)) + '</span>' +
+      '</div>';
+    coverWrap.appendChild(overlay);
+    const firstCover = Array.isArray(coverSources) ? coverSources.find(u => typeof u === 'string' && u.trim()) : coverSources;
+    if (firstCover && typeof getCoverDominantColors === 'function') {
+      getCoverDominantColors(firstCover).then((colors) => {
+        const c1 = colors && colors[0];
+        if (!c1 || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') return;
+        const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+        if (!m) return;
+        let r = parseInt(m[1], 10);
+        let g = parseInt(m[2], 10);
+        let b = parseInt(m[3], 10);
+        const lum = (r * 299 + g * 587 + b * 114) / 1000;
+        if (lum > 160) {
+          const f = 160 / lum;
+          r = Math.round(r * f);
+          g = Math.round(g * f);
+          b = Math.round(b * f);
+        }
+        coverWrap.style.setProperty('--dm-accent', `rgb(${r}, ${g}, ${b})`);
+        coverWrap.style.setProperty('--dm-accent-rgba', `rgba(${r}, ${g}, ${b}, 0.92)`);
+      }).catch(() => {});
+    }
+  }
+
+  function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false, mixIndex }) {
     const card = document.createElement('div');
     card.className = 'sp-card';
     applyCoverTintToCard(card, (gridCovers && gridCovers[0]) || cover);
@@ -8881,6 +8960,11 @@ function bindCoverHoldZoom(wrapEl) {
         grid.appendChild(gImg);
       });
       coverWrap.appendChild(grid);
+      const numMatch = typeof title === 'string' ? (title.match(/(\d+)\s*$/) || title.match(/\b(\d+)\b/)) : null;
+      const mixNum = mixIndex != null ? String(mixIndex) : (numMatch ? numMatch[1] : '');
+      if (mixNum) {
+        attachDailyMixOverlay(coverWrap, gridCovers, mixNum);
+      }
     } else {
       appendCoverImage(coverWrap, cover);
     }
@@ -13309,6 +13393,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   var quickSearchState = {
     open: false,
+    syncingHistory: false,
     panel: null,
     origParent: null,
     origNext: null
@@ -13346,15 +13431,25 @@ function bindCoverHoldZoom(wrapEl) {
     const historyHost = el.quickSearchHistory || document.getElementById('quick-search-history');
     if (!overlay || !input) return;
 
+    if (quickSearchState.open) {
+      input.focus();
+      return;
+    }
+
     const currentVal = el.searchInput ? el.searchInput.value : '';
     input.value = currentVal;
     if (clearBtn) clearBtn.classList.toggle('hidden', !currentVal);
 
     if (el.searchInput) {
       const savedVal = el.searchInput.value;
-      el.searchInput.value = '';
-      el.searchInput.dispatchEvent(new Event('focus'));
-      el.searchInput.value = savedVal;
+      quickSearchState.syncingHistory = true;
+      try {
+        el.searchInput.value = '';
+        el.searchInput.dispatchEvent(new Event('focus'));
+        el.searchInput.value = savedVal;
+      } finally {
+        quickSearchState.syncingHistory = false;
+      }
     }
 
     const panel = document.querySelector('.search-history-panel');
@@ -13442,6 +13537,27 @@ function bindCoverHoldZoom(wrapEl) {
     const iconBtn = el.quickSearchIconBtn || document.getElementById('quick-search-icon-btn');
     const historyHost = el.quickSearchHistory || document.getElementById('quick-search-history');
     if (!overlay || !input) return;
+
+    const topSearchBox = el.searchInput ? el.searchInput.closest('.search-box') : document.querySelector('.top-nav .search-box');
+    if (topSearchBox) {
+      topSearchBox.addEventListener('mousedown', (e) => {
+        if (e.target.closest('#search-clear-btn')) return;
+        e.preventDefault();
+        openQuickSearch();
+      });
+      topSearchBox.addEventListener('click', (e) => {
+        if (e.target.closest('#search-clear-btn')) return;
+        if (!quickSearchState.open) openQuickSearch();
+      });
+    }
+
+    if (el.searchInput) {
+      el.searchInput.addEventListener('focus', () => {
+        if (quickSearchState.open || quickSearchState.syncingHistory) return;
+        el.searchInput.blur();
+        openQuickSearch();
+      });
+    }
 
     overlay.addEventListener('mousedown', (e) => {
       if (e.target === overlay) {

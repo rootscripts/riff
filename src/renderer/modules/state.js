@@ -50,14 +50,19 @@ function flushAsync() {
     window.electronAPI.storageSaveBatch(diskMap);
   }, 200);
 }
-window.flushAsync = flushAsync;
-window.flushSync = flushAsync;
-window.addEventListener('beforeunload', () => {
+function flushSyncNow() {
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = null;
-    try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
   }
+  try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
+}
+window.flushAsync = flushAsync;
+window.flushSync = flushSyncNow;
+window.addEventListener('beforeunload', flushSyncNow);
+window.addEventListener('pagehide', flushSyncNow);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && flushTimer) flushSyncNow();
 });
 
 Storage.prototype.getItem = function(key) {

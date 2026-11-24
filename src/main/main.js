@@ -195,17 +195,20 @@ function runGUI() {
   }
 
   function readStorageDiskSync() {
-    const file = getActiveStorageFile();
-    try {
-      if (fs.existsSync(file)) {
-        const raw = fs.readFileSync(file, 'utf8').trim();
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+    const primary = getActiveStorageFile();
+    const candidates = primary === FALLBACK_STORAGE_FILE ? [primary] : [primary, FALLBACK_STORAGE_FILE];
+    for (const file of candidates) {
+      try {
+        if (fs.existsSync(file)) {
+          const raw = fs.readFileSync(file, 'utf8').trim();
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+          }
         }
+      } catch (e) {
+        console.warn('[riff] storage.json read warning:', e.message);
       }
-    } catch (e) {
-      console.warn('[riff] storage.json read warning:', e.message);
     }
     return null;
   }
@@ -214,12 +217,20 @@ function runGUI() {
     if (!data || typeof data !== 'object') return;
     const file = getActiveStorageFile();
     const tmpFile = file + '.tmp';
+    const serialized = JSON.stringify(data, null, 2);
     try {
-      fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
-      fs.renameSync(tmpFile, file);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(tmpFile, serialized, 'utf8');
+      try {
+        fs.renameSync(tmpFile, file);
+      } catch (_) {
+        fs.writeFileSync(file, serialized, 'utf8');
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
+      }
     } catch (_) {
       try {
-        fs.writeFileSync(FALLBACK_STORAGE_FILE, JSON.stringify(data, null, 2), 'utf8');
+        fs.mkdirSync(path.dirname(FALLBACK_STORAGE_FILE), { recursive: true });
+        fs.writeFileSync(FALLBACK_STORAGE_FILE, serialized, 'utf8');
       } catch (_) {}
     }
   }
@@ -227,6 +238,17 @@ function runGUI() {
   let storageFlushTimer = null;
   let latestStorageSnapshot = null;
   let storageDirty = false;
+
+  function flushPendingStorageSync() {
+    if (storageFlushTimer) {
+      clearTimeout(storageFlushTimer);
+      storageFlushTimer = null;
+    }
+    if (storageDirty && latestStorageSnapshot) {
+      storageDirty = false;
+      writeStorageDiskSync(latestStorageSnapshot);
+    }
+  }
 
   ipcMain.on('storage-get-all-sync', (event) => {
     event.returnValue = latestStorageSnapshot || readStorageDiskSync();
@@ -255,14 +277,7 @@ function runGUI() {
   });
 
   app.on('before-quit', () => {
-    if (storageFlushTimer) {
-      clearTimeout(storageFlushTimer);
-      storageFlushTimer = null;
-    }
-    if (storageDirty && latestStorageSnapshot) {
-      storageDirty = false;
-      writeStorageDiskSync(latestStorageSnapshot);
-    }
+    flushPendingStorageSync();
   });
 
   ipcMain.handle('cache-read', async () => {
@@ -530,6 +545,7 @@ function runGUI() {
     mainWindow.on('leave-full-screen', persistWindowState);
     mainWindow.on('close', (e) => {
       persistWindowState();
+      flushPendingStorageSync();
       if (trayOnClose && tray && !isQuitting) {
         e.preventDefault();
         mainWindow.hide();
@@ -765,8 +781,18 @@ function runGUI() {
         if (enabled === undefined || enabled === null) {
           enabled = isDiscordRpcConfiguredEnabled();
         }
-        discordRPC.setEnabled(!!enabled);
-        if (enabled) {
+        const nextEnabled = !!enabled;
+        try { writeStartupConfig({ discordRpc: nextEnabled }); } catch (_) {}
+        const snapshot = (latestStorageSnapshot && typeof latestStorageSnapshot === 'object')
+          ? latestStorageSnapshot
+          : (readStorageDiskSync() || {});
+        snapshot['riff_discord_rpc'] = JSON.stringify(nextEnabled);
+        snapshot['devsize_discord_rpc'] = JSON.stringify(nextEnabled);
+        latestStorageSnapshot = snapshot;
+        storageDirty = false;
+        writeStorageDiskSync(latestStorageSnapshot);
+        discordRPC.setEnabled(nextEnabled);
+        if (nextEnabled) {
           discordRPC.initRPC();
           startDiscordRetryLoop();
         } else if (discordRetryInterval) {
@@ -1373,6 +1399,7 @@ function runGUI() {
       });
 
       ipcMain.on('restart-app', () => {
+        flushPendingStorageSync();
         app.relaunch();
         app.exit(0);
       });
@@ -2649,6 +2676,7 @@ function runGUI() {
       });
 
       app.on('window-all-closed', () => {
+        flushPendingStorageSync();
         discordRPC.destroyRPC();
         if (process.platform !== 'darwin') app.quit();
       });
