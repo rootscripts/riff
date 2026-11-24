@@ -12998,8 +12998,8 @@ function bindCoverHoldZoom(wrapEl) {
     syncTvkSaveButton();
   }
 
-  var MKT_BASE = 'https://riffmarketplace.pythonanywhere.com';
-  var MKT_API = MKT_BASE + '/api/items';
+  var MKT_BASE = 'https://rootscripts.github.io/riff-marketplace/';
+  var MKT_API = 'https://rootscripts.github.io/riff-marketplace/items.json';
   var mktState = { tab: 'themes', items: [], themes: [], loaded: false, loading: false, error: '', busy: new Set() };
   var mktSnap = null;
   var mktTimer = null;
@@ -13009,9 +13009,12 @@ function bindCoverHoldZoom(wrapEl) {
     if (!u || typeof u !== 'string') return '';
     const s = u.trim();
     if (!s) return '';
-    if (/^https?:\/\//i.test(s)) return s;
-    if (s.startsWith('/')) return MKT_BASE + s;
-    return MKT_BASE + '/' + s;
+    if (s.startsWith('data:')) return s;
+    try {
+      return new URL(s, MKT_BASE).href;
+    } catch (_) {
+      return '';
+    }
   }
 
   async function mktFetch(url) {
