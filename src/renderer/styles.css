@@ -11573,6 +11573,7 @@ body[data-icon-pack="lucide"] svg[stroke="currentColor"] {
 body[data-icon-pack="solar"] svg[stroke="currentColor"]:not(.riff-heart-icon),
 body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke="currentColor"],
 body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke]:not([stroke="none"]),
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon) g[stroke]:not([stroke="none"]) :is(path, circle, rect, line, polyline, polygon, ellipse),
 svg[data-icon-style="linear"]:not(.riff-heart-icon),
 svg[data-icon-style="linear"] [stroke]:not([stroke="none"]),
 svg:not(.riff-heart-icon) [stroke="currentColor"] {
@@ -11583,9 +11584,9 @@ svg:not(.riff-heart-icon) [stroke="currentColor"] {
   stroke-linejoin: round !important;
 }
 
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]):not(:has(g[stroke]:not([stroke="none"]))) path:not([stroke]):not(.morph-path-1):not(.morph-path-2),
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]):not(:has(g[stroke]:not([stroke="none"]))) circle:not([stroke]),
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]):not(:has(g[stroke]:not([stroke="none"]))) rect:not([stroke]) {
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]) > path:not([stroke]):not(.morph-path-1):not(.morph-path-2),
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]) > circle:not([stroke]),
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]) > rect:not([stroke]) {
   stroke: none !important;
   stroke-width: 0 !important;
 }
