@@ -11572,8 +11572,9 @@ body[data-icon-pack="lucide"] svg[stroke="currentColor"] {
 }
 body[data-icon-pack="solar"] svg[stroke="currentColor"]:not(.riff-heart-icon),
 body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke="currentColor"],
-body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke],
-svg[data-icon-style="linear"] [stroke],
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke]:not([stroke="none"]),
+svg[data-icon-style="linear"]:not(.riff-heart-icon),
+svg[data-icon-style="linear"] [stroke]:not([stroke="none"]),
 svg:not(.riff-heart-icon) [stroke="currentColor"] {
   fill: none !important;
   stroke: currentColor !important;
@@ -11582,9 +11583,9 @@ svg:not(.riff-heart-icon) [stroke="currentColor"] {
   stroke-linejoin: round !important;
 }
 
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]) path:not([stroke]):not(.morph-path-1):not(.morph-path-2),
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]) circle:not([stroke]),
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]) rect:not([stroke]) {
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]):not(:has(g[stroke]:not([stroke="none"]))) path:not([stroke]):not(.morph-path-1):not(.morph-path-2),
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]):not(:has(g[stroke]:not([stroke="none"]))) circle:not([stroke]),
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]):not(:has(g[stroke]:not([stroke="none"]))) rect:not([stroke]) {
   stroke: none !important;
   stroke-width: 0 !important;
 }

@@ -9266,6 +9266,7 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/spotify-logout',
   '/api/prefetch',
   '/api/check-cache',
+  '/api/cache-track',
   '/api/stream-info',
   '/api/track-analysis',
   '/api/tools-status',
@@ -13842,6 +13843,88 @@ async function requestHandler(req, res) {
     const meta = trackMetadataIndex[cleanId] || {};
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true, analysis: meta.analysis || null }));
+  }
+
+  if (parsedUrl.pathname === '/api/cache-track' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => {
+      if (res.writableEnded) return;
+      body += chunk;
+      if (body.length > MAX_BODY_BYTES) {
+        body = '';
+        req.removeAllListeners('data');
+        req.removeAllListeners('end');
+        res.writeHead(413, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'payload too large' }));
+        req.resume();
+      }
+    });
+    req.on('end', async () => {
+      if (res.writableEnded) return;
+      try {
+        const payload = safeJsonParse(body, {});
+        const rawId = String(payload.id || '').trim();
+        const resolvedId = String(payload.resolvedId || '').trim();
+        const platform = String(payload.platform || 'ytmusic').trim();
+        const title = String(payload.title || '').trim();
+        const artist = String(payload.artist || '').trim();
+        const duration = Number(payload.duration) || 0;
+        const thumbnail = String(payload.thumbnail || '').trim();
+        const sourceMeta = (payload.sourceMeta && typeof payload.sourceMeta === 'object') ? payload.sourceMeta : null;
+        const rawStreamUrl = typeof payload.rawStreamUrl === 'string' ? payload.rawStreamUrl.trim() : '';
+        const shouldCache = Boolean(payload.shouldCache);
+
+        const cleanId = cleanTrackId(rawId);
+        const resolvedCleanId = cleanTrackId(resolvedId);
+        const metaId = getMetaCacheId(artist, title);
+
+        let existingFile = null;
+        for (const cid of [cleanId, resolvedCleanId, metaId]) {
+          if (!cid) continue;
+          existingFile = await findCachedFile(cid);
+          if (existingFile) break;
+        }
+        if (!existingFile && (title || artist)) {
+          existingFile = findCachedFileByMeta(title, artist);
+        }
+
+        if (existingFile) {
+          const existingId = path.basename(existingFile, path.extname(existingFile));
+          const now = new Date();
+          if (existingId) {
+            saveTrackMetadata(existingId, { lastPlayed: now.getTime() });
+          }
+          fs.promises.utimes(existingFile, now, now).catch(() => {});
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: true, cached: true, id: existingId }));
+        }
+
+        if (shouldCache && rawStreamUrl && /^https?:\/\//i.test(rawStreamUrl)) {
+          const primaryId = cleanId || metaId || resolvedCleanId;
+          const secondaryId = resolvedCleanId || metaId || cleanId;
+          if (primaryId) {
+            cacheResolvedStreamToDisk(
+              rawStreamUrl,
+              primaryId,
+              secondaryId,
+              (sourceMeta && sourceMeta.platform) || platform,
+              { title, artist, duration, thumbnail, sourceMeta, lastPlayed: Date.now() }
+            ).catch(() => {});
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, queued: true, id: primaryId }));
+          }
+        }
+
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true, queued: false }));
+      } catch (err) {
+        if (!res.writableEnded) {
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: err && err.message ? err.message : 'cache error' }));
+        }
+      }
+    });
+    return;
   }
 
   if (parsedUrl.pathname === '/api/save-track-source' && req.method === 'POST') {
