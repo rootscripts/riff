@@ -11331,12 +11331,14 @@ body.hide-albums-tab #nav-albums {
 #btn-play-album svg,
 .sp-hero-play-btn svg {
   width: 24px !important;
-  height: 22px !important;
-  transform: scaleX(1.16) !important;
+  height: 24px !important;
+  transform: none !important;
   margin: 0 !important;
   padding: 0 !important;
   display: block !important;
   fill: currentColor !important;
+  stroke: none !important;
+  stroke-width: 0 !important;
 }
 
 .sp-quiet-icon-btn,
@@ -19047,12 +19049,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 
       
       #btn-shuffle svg,
-      #btn-repeat svg,
-      #btn-tvk-shuffle svg,
-      #btn-tvk-repeat svg {
+      #btn-tvk-shuffle svg {
         fill: none !important;
         stroke: currentColor !important;
-        stroke-width: 2.2px !important;
+        stroke-width: 1.5 !important;
         stroke-linecap: round !important;
         stroke-linejoin: round !important;
         width: 20px !important;
@@ -19061,17 +19061,27 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       #btn-shuffle svg path,
       #btn-shuffle svg polyline,
       #btn-shuffle svg line,
-      #btn-repeat svg path,
-      #btn-repeat svg polyline,
-      #btn-repeat svg line,
       #btn-tvk-shuffle svg path,
       #btn-tvk-shuffle svg polyline,
-      #btn-tvk-shuffle svg line,
-      #btn-tvk-repeat svg path,
-      #btn-tvk-repeat svg polyline,
-      #btn-tvk-repeat svg line {
+      #btn-tvk-shuffle svg line {
         fill: none !important;
         stroke: currentColor !important;
+      }
+      #btn-repeat svg,
+      #btn-tvk-repeat svg {
+        fill: currentColor !important;
+        stroke: none !important;
+        stroke-width: 0 !important;
+        width: 20px !important;
+        height: 20px !important;
+      }
+      #btn-repeat svg path,
+      #btn-tvk-repeat svg path,
+      svg.solar-repeat-bold,
+      svg.solar-repeat-bold path {
+        fill: currentColor !important;
+        stroke: none !important;
+        stroke-width: 0 !important;
       }
 
       #btn-next svg,
@@ -23006,4 +23016,38 @@ body.perf .hd-artist-card {
 .sp-card-cover .dm-cover-num {
   font-size: 22px;
   font-variant-numeric: tabular-nums;
+}
+
+html body svg.solar[class*="-linear"] {
+  fill: none !important;
+}
+
+html body svg.solar[class*="-linear"] path {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+
+html body svg.solar[class*="-bold"],
+html body svg.solar[class*="-bold"] path,
+html body svg.solar.solar-repeat-bold,
+html body svg.solar.solar-repeat-bold path,
+html body svg.solar.solar-play-bold,
+html body svg.solar.solar-play-bold path,
+html body svg.solar.solar-pause-bold,
+html body svg.solar.solar-pause-bold path,
+html body svg.solar.solar-tuning-2-bold,
+html body svg.solar.solar-tuning-2-bold path,
+html body #btn-repeat svg.solar-repeat-bold,
+html body #btn-repeat svg.solar-repeat-bold path,
+html body #btn-tvk-repeat svg.solar-repeat-bold,
+html body #btn-tvk-repeat svg.solar-repeat-bold path {
+  fill: currentColor !important;
+  stroke: none !important;
+  stroke-width: 0 !important;
+}
+
+body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#nav-queue, #btn-toggle-presets-drawer) svg.solar {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
