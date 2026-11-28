@@ -3838,11 +3838,10 @@ body.m3-cover-on .artwork-wrapper {
   color: var(--md-sys-color-on-surface, #ffffff);
   transition: transform 120ms ease !important;
 }
-.playback-controls .btn-play-pause svg.play-pause-morph,
-.playback-controls .btn-play-pause #play-icon {
+.playback-controls .btn-play-pause #play-icon,
+.playback-controls .btn-play-pause #pause-icon {
   width: 28px !important;
   height: 28px !important;
-  transform: none !important;
 }
 .playback-controls .btn-play-pause:hover,
 .playback-controls .btn-play-pause:focus-visible {
@@ -3872,49 +3871,36 @@ body.m3-cover-on .artwork-wrapper {
 .btn-play-pause #playbar-spinner,
 .btn-play-pause .play-icon,
 .btn-play-pause .pause-icon,
-.btn-play-pause .play-spinner,
-.btn-play-pause .play-pause-morph {
+.btn-play-pause .play-spinner {
   position: absolute;
   inset: 0;
   margin: auto;
   pointer-events: none;
 }
+.btn-play-pause #play-icon,
+.btn-play-pause .play-icon {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1) !important;
+  pointer-events: none;
+}
 .btn-play-pause #pause-icon,
 .btn-play-pause .pause-icon {
-  display: none !important;
+  display: block !important;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1) !important;
+  pointer-events: none;
 }
-.play-pause-morph {
-  overflow: visible;
+.btn-play-pause.playing #play-icon,
+.btn-play-pause.playing .play-icon {
+  opacity: 0;
+  transform: scale(0.75);
+}
+.btn-play-pause.playing #pause-icon,
+.btn-play-pause.playing .pause-icon {
   opacity: 1;
-  transition: opacity 200ms ease;
-}
-.play-pause-morph path {
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 2px;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  transition: d 400ms cubic-bezier(0.2, 0, 0, 1) !important;
-}
-.play-pause-morph .morph-path-1 {
-  d: path("M 8.8 5.8 L 13.5 8.8 L 13.5 15.2 L 8.8 18.2 Z");
-}
-.play-pause-morph .morph-path-2 {
-  d: path("M 13.5 8.8 L 18 12 L 18 12 L 13.5 15.2 Z");
-}
-.btn-play-pause.playing .play-pause-morph .morph-path-1 {
-  d: path("M 6.0 5.6 L 9.8 5.6 L 9.8 18.4 L 6.0 18.4 Z");
-}
-.btn-play-pause.playing .play-pause-morph .morph-path-2 {
-  d: path("M 14.2 5.6 L 18.0 5.6 L 18.0 18.4 L 14.2 18.4 Z");
-}
-.btn-play-pause #play-icon {
-  position: absolute;
-  inset: 0;
-  margin: auto;
   transform: scale(1);
-  opacity: 1;
-  transition: opacity 260ms cubic-bezier(0.2, 0, 0, 1), transform 260ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 .btn-play-pause #playbar-spinner,
 .btn-play-pause .play-spinner {
@@ -3972,10 +3958,10 @@ body.m3-cover-on .artwork-wrapper {
     transform: translateY(-4px);
   }
 }
-.btn-play-pause :is(#play-icon, #tvk-play-icon, .play-pause-morph) {
+.btn-play-pause :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon) {
   transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
-.btn-play-pause:is(.is-loading, .buffering) :is(#play-icon, #tvk-play-icon, .play-pause-morph) {
+.btn-play-pause:is(.is-loading, .buffering) :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon) {
   opacity: 0 !important;
   transform: scale(0.45) !important;
   visibility: visible !important;
@@ -7942,11 +7928,10 @@ body.perf .tvk-ambient-blob {
 }
 
 .tvk-controls .btn-play-pause svg,
-.tvk-controls .btn-play-pause svg.play-pause-morph,
-.tvk-controls .btn-play-pause #tvk-play-icon {
+.tvk-controls .btn-play-pause #tvk-play-icon,
+.tvk-controls .btn-play-pause #tvk-pause-icon {
   width: 28px !important;
   height: 28px !important;
-  transform: none !important;
 }
 
 #tvk-output,
@@ -11584,9 +11569,9 @@ svg:not(.riff-heart-icon) [stroke="currentColor"] {
   stroke-linejoin: round !important;
 }
 
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]) > path:not([stroke]):not(.morph-path-1):not(.morph-path-2),
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]) > circle:not([stroke]),
-body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not([stroke]):not([data-icon-style="linear"]) > rect:not([stroke]) {
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon):not([stroke]):not([data-icon-style="linear"]) > path:not([stroke]),
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon):not([stroke]):not([data-icon-style="linear"]) > circle:not([stroke]),
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon):not([stroke]):not([data-icon-style="linear"]) > rect:not([stroke]) {
   stroke: none !important;
   stroke-width: 0 !important;
 }
@@ -11616,12 +11601,9 @@ svg.riff-heart-icon.is-liked path,
 }
 
 /* Strictly preserve playbar playback controls morphology, rounding and stroke */
-.play-pause-morph path,
-.btn-play-pause svg path {
-  stroke: currentColor !important;
-  stroke-width: 2px !important;
-  stroke-linejoin: round !important;
-  stroke-linecap: round !important;
+.btn-play-pause svg:not([stroke]) path:not([stroke]) {
+  stroke: none !important;
+  stroke-width: 0 !important;
 }
 
 
@@ -21230,7 +21212,7 @@ document.addEventListener('DOMContentLoaded', () => {
   height: 26px !important;
 }
 
-.tv-karaoke .tvk-controls #btn-tvk-play svg.play-pause-morph {
+.tv-karaoke .tvk-controls #btn-tvk-play :is(#tvk-play-icon, #tvk-pause-icon, svg) {
   width: 34px !important;
   height: 34px !important;
 }

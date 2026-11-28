@@ -184,14 +184,15 @@ attachRiffStorageDaemon();
     localTracks: [],
     history: [],
     queue: [],
-    queueIndex: 0,
+    queueIndex: -1,
     recentShuffledIds: [],
     recentShuffledArtists: [],
     _shuffleOrder: [],
     _shuffleOrderPos: -1,
     homeDiscovery: null,
     currentTrack: null,
-    isPlaying: false
+    isPlaying: false,
+    isShuffle: false
   };
   var myWaveCurrentTracks = [];
   var maybeShowYtAuthSheet = async function() {};

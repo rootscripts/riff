@@ -4324,9 +4324,9 @@ window.updateLyricsBadge = updateLyricsBadge;
 
   if (btnTvkShuffle && el.btnShuffle) {
     btnTvkShuffle.addEventListener('click', () => el.btnShuffle.click());
-    btnTvkShuffle.classList.toggle('active', el.btnShuffle.classList.contains('active'));
+    btnTvkShuffle.classList.toggle('active', !!state.isShuffle || el.btnShuffle.classList.contains('active'));
     const obsShuffle = new MutationObserver(() => {
-      btnTvkShuffle.classList.toggle('active', el.btnShuffle.classList.contains('active'));
+      btnTvkShuffle.classList.toggle('active', !!state.isShuffle || el.btnShuffle.classList.contains('active'));
     });
     obsShuffle.observe(el.btnShuffle, { attributes: true, attributeFilter: ['class'] });
   }

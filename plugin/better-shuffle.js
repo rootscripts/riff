@@ -144,7 +144,9 @@ function syncSession(ctx) {
     const k = tkey(t);
     if (S.pool.has(k)) return;
     S.pool.set(k, t);
-    S.upcoming.splice(Math.floor(rand() * (S.upcoming.length + 1)), 0, t);
+    if (!S.played.has(k) && !t._userQueued && !t._playNext && !t._playNextPriority) {
+      S.upcoming.splice(Math.floor(rand() * (S.upcoming.length + 1)), 0, t);
+    }
   });
 }
 
@@ -237,6 +239,8 @@ function takeUser() {
 
 async function pick(ctx) {
   if (mode === 'classic' || !ctx.queue.length) return null;
+  const queuedIdx = ctx.queue.findIndex((t, i) => i > ctx.queueIndex && t && (t._userQueued || t._playNext || t._playNextPriority));
+  if (queuedIdx >= 0) return ctx.queue[queuedIdx];
   if (ctx.queue.length === 1) return ctx.queue[0];
   if (!sessionValid(ctx)) newSession(ctx); else syncSession(ctx);
   if (!S.upcoming.length && !S.smartPool.length) refill(ctx);

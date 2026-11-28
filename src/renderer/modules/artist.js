@@ -703,6 +703,8 @@
           state.isShuffle = false;
           localStorage.setItem('riff_shuffle', '0');
           if (el.btnShuffle) el.btnShuffle.classList.remove('active');
+          const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+          if (btnTvkShuffle) btnTvkShuffle.classList.remove('active');
         }
         playTrack(list[0], list, 0, 'album');
       };
@@ -721,6 +723,8 @@
           state.isShuffle = true;
           localStorage.setItem('riff_shuffle', '1');
           if (el.btnShuffle) el.btnShuffle.classList.add('active');
+          const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+          if (btnTvkShuffle) btnTvkShuffle.classList.add('active');
         }
         playTrack(shuffled[0], shuffled, 0, 'album');
       };

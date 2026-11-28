@@ -2593,7 +2593,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             <span class="bar b3"></span>
             <span class="bar b4"></span>
           </div>
-          <svg class="sp-row-play-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 4 20 12 6 20"></polygon></svg>
+          <svg class="sp-row-play-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6.90588 4.53682C6.50592 4.2998 6 4.58808 6 5.05299V18.947C6 19.4119 6.50592 19.7002 6.90588 19.4632L18.629 12.5162C19.0211 12.2838 19.0211 11.7162 18.629 11.4838L6.90588 4.53682Z"/></svg>
         </div>
         <span class="tg-select-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
       </div>
@@ -2700,12 +2700,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             row.blur();
             return;
           }
-          if (typeof autoplayEnabled === 'function' && autoplayEnabled() && context === 'history') {
-            setExact(null);
-            playTrack(track, [track], 0, context);
-            row.blur();
-            return;
-          }
           if (context === 'search') {
             const fromSearch = container && (container.id === 'search-tracks-list' || container.id === 'search-top-songs-list');
             const list = fromSearch ? tracks.map(x => ({ ...x, exact: true, source: x.platform || state.platform })) : tracks;
@@ -2738,7 +2732,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           } else if (context === 'queue') {
             state.queueIndex = idx;
             if (typeof recordPlayedIndex === 'function') recordPlayedIndex(idx);
-            playTrack(state.queue[idx]);
+            playTrack(state.queue[idx], state.queue, idx, 'queue');
             row.blur();
             return;
           }
@@ -3791,6 +3785,8 @@ function updateNavIndicator(animate) {
         state.isShuffle = false;
         localStorage.setItem('riff_shuffle', '0');
         if (el.btnShuffle) el.btnShuffle.classList.remove('active');
+        const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (btnTvkShuffle) btnTvkShuffle.classList.remove('active');
       }
       playTrack(tracks[0], tracks, 0, 'local');
     });
@@ -3808,6 +3804,8 @@ function updateNavIndicator(animate) {
         state.isShuffle = true;
         localStorage.setItem('riff_shuffle', '1');
         if (el.btnShuffle) el.btnShuffle.classList.add('active');
+        const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (btnTvkShuffle) btnTvkShuffle.classList.add('active');
       }
       playTrack(shuffled[0], shuffled, 0, 'local');
     });
@@ -4329,11 +4327,15 @@ function bindCoverHoldZoom(wrapEl) {
   if (el.btnPrev) setupSeekOrSkipButton(el.btnPrev, playPrev, -5);
 
   if (el.btnShuffle) {
-    el.btnShuffle.classList.toggle('active', state.isShuffle);
+    el.btnShuffle.classList.toggle('active', !!state.isShuffle);
+    const btnTvkShuffleInit = document.getElementById('btn-tvk-shuffle');
+    if (btnTvkShuffleInit) btnTvkShuffleInit.classList.toggle('active', !!state.isShuffle);
     el.btnShuffle.addEventListener('click', () => {
       state.isShuffle = !state.isShuffle;
       localStorage.setItem('riff_shuffle', state.isShuffle ? '1' : '0');
       el.btnShuffle.classList.toggle('active', state.isShuffle);
+      const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+      if (btnTvkShuffle) btnTvkShuffle.classList.toggle('active', state.isShuffle);
       if (typeof window.onShuffleModeChanged === 'function') {
         window.onShuffleModeChanged(state.isShuffle);
       }
@@ -4483,6 +4485,8 @@ function bindCoverHoldZoom(wrapEl) {
       state._shuffleOrderPos = -1;
       if (state._shufflePlayedIndices) state._shufflePlayedIndices.clear();
       if (state._shufflePlayedIds) state._shufflePlayedIds.clear();
+      state._autoplayPool = [];
+      state._autoplayAnchorSeeds = null;
       updateQueueBadge();
       renderQueueView();
     });
@@ -5612,10 +5616,12 @@ function bindCoverHoldZoom(wrapEl) {
   updateTrackRowStyleUI(trackRowStyle);
 
   var PLAYBAR_HARDCODED_SVGS = {
-    shuffle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="20px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>',
-    repeat: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="20px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+    shuffle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="20px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H21V8"/><path d="M4 20L21 3"/><path d="M21 16V21H16"/><path d="M15 15L21 21"/><path d="M4 4L9 9"/></svg>',
+    repeat: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="20px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12C4 7.58172 7.58172 4 12 4C14.7788 4 17.2185 5.41687 18.636 7.5M20 12C20 16.4183 16.4183 20 12 20C9.22116 20 6.78147 18.5831 5.36396 16.5"/><path d="M19 3V8H14"/><path d="M5 21V16H10"/></svg>',
     skipNext: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="22px" width="22px" fill="currentColor"><path d="M3.2 6.2c0-.85.92-1.39 1.66-.96l7.8 4.5c.74.43.74 1.5 0 1.92l-7.8 4.5c-.74.43-1.66-.11-1.66-.96V6.2zm9.5 0c0-.85.92-1.39 1.66-.96l7.8 4.5c.74.43.74 1.5 0 1.92l-7.8 4.5c-.74.43-1.66-.11-1.66-.96V6.2z"/></svg>',
-    skipPrev: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="22px" width="22px" fill="currentColor"><path d="M20.8 6.2c0-.85-.92-1.39-1.66-.96l-7.8 4.5c-.74.43-.74 1.5 0 1.92l7.8 4.5c.74.43 1.66-.11 1.66-.96V6.2zm-9.5 0c0-.85-.92-1.39-1.66-.96l-7.8 4.5c-.74.43-.74 1.5 0 1.92l7.8 4.5c.74.43 1.66-.11 1.66-.96V6.2z"/></svg>'
+    skipPrev: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="22px" width="22px" fill="currentColor"><path d="M20.8 6.2c0-.85-.92-1.39-1.66-.96l-7.8 4.5c-.74.43-.74 1.5 0 1.92l7.8 4.5c.74.43 1.66-.11 1.66-.96V6.2zm-9.5 0c0-.85-.92-1.39-1.66-.96l-7.8 4.5c-.74.43-.74 1.5 0 1.92l7.8 4.5c.74.43 1.66-.11 1.66-.96V6.2z"/></svg>',
+    presets: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="20px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 5C4 4.44772 4.44772 4 5 4H7C7.55228 4 8 4.44772 8 5V7C8 7.55228 7.55228 8 7 8H5C4.44772 8 4 7.55228 4 5Z"/><path d="M12 6H20"/><path d="M16 11C16 10.4477 16.4477 10 17 10H19C19.5523 10 20 10.4477 20 11V13C20 13.5523 19.5523 14 19 14H17C16.4477 14 16 13.5523 16 11Z"/><path d="M4 12H12"/><path d="M8 17C8 16.4477 8.44772 16 9 16H11C11.5523 16 12 16.4477 12 17V19C12 19.5523 11.5523 20 11 20H9C8.44772 20 8 19.5523 8 17Z"/><path d="M16 18H20"/><path d="M4 18H5"/></svg>',
+    queue: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="20px" fill="currentColor"><path d="M15 6H3C2.44772 6 2 5.55228 2 5C2 4.44772 2.44772 4 3 4H15C15.5523 4 16 4.44772 16 5C16 5.55228 15.5523 6 15 6Z"/><path d="M15 10H3C2.44772 10 2 9.55228 2 9C2 8.44772 2.44772 8 3 8H15C15.5523 8 16 8.44772 16 9C16 9.55228 15.5523 10 15 10Z"/><path d="M11 14H3C2.44772 14 2 13.5523 2 13C2 12.4477 2.44772 12 3 12H11C11.5523 12 12 12.4477 12 13C12 13.5523 11.5523 14 11 14Z"/><path d="M11 18H3C2.44772 18 2 17.5523 2 17C2 16.4477 2.44772 16 3 16H11C11.5523 16 12 16.4477 12 17C12 17.5523 11.5523 18 11 18Z"/><path d="M18.7071 8.29289C18.8946 8.10536 19.149 8 19.4142 8H19.5858C19.851 8 20.1054 8.10536 20.2929 8.29289L21.7071 9.70711C22.0976 10.0976 22.0976 10.7308 21.7071 11.1213L20.2929 12.5355C20.1054 12.7231 19.851 12.8284 19.5858 12.8284H19.4142C19.149 12.8284 18.8946 12.7231 18.7071 12.5355L17.2929 11.1213C16.9024 10.7308 16.9024 10.0976 17.2929 9.70711L18.7071 8.29289Z" opacity="0.35"/><path d="M19 11V16.75C19 18.5449 17.5449 20 15.75 20C13.9551 20 12.5 18.5449 12.5 16.75C12.5 14.9551 13.9551 13.5 15.75 13.5C16.3943 13.5 16.9949 13.6875 17.5 14.0109V9.5C17.5 9.08579 17.8358 8.75 18.25 8.75C18.6642 8.75 19 9.08579 19 9.5V11Z"/></svg>'
   };
 
   function applyPlaybarHardcodedIcons() {
@@ -5658,6 +5664,21 @@ function bindCoverHoldZoom(wrapEl) {
     if (tpBtn) {
       tpBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
       tpBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.skipPrev;
+    }
+    const presetsBtn = document.getElementById('btn-toggle-presets-drawer');
+    if (presetsBtn) {
+      presetsBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      presetsBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.presets;
+    }
+    const queueBtn = document.getElementById('btn-toggle-queue-panel');
+    if (queueBtn) {
+      queueBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      queueBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.queue;
+    }
+    const playlistsBtn = document.getElementById('btn-toggle-playlists-drawer');
+    if (playlistsBtn) {
+      playlistsBtn.querySelectorAll('.ms-injected-icon').forEach(n => n.remove());
+      playlistsBtn.innerHTML = PLAYBAR_HARDCODED_SVGS.queue;
     }
 
     const volIcon = document.getElementById('volume-icon');
@@ -5739,6 +5760,12 @@ function bindCoverHoldZoom(wrapEl) {
     }
   };
 
+  var PROTECTED_SOLAR_ICON_SELECTORS = new Set([
+    '#btn-toggle-presets-drawer svg',
+    '#btn-toggle-playlists-drawer svg',
+    '#btn-toggle-queue-panel svg'
+  ]);
+
   var MATERIAL_SYMBOL_NAMES = {
     '#nav-library svg': 'library_music',
     '#nav-favorites svg': 'favorite',
@@ -5752,10 +5779,7 @@ function bindCoverHoldZoom(wrapEl) {
     '#btn-sb-collapse svg': 'dock_to_left',
     '#btn-rail-expand-lib svg': 'dock_to_right',
     '#btn-sb-create-pill svg': 'add',
-    '#btn-toggle-presets-drawer svg': 'tune',
-    '#btn-toggle-playlists-drawer svg': 'queue_music',
     '#btn-toggle-lyrics-panel svg': 'dock_to_left',
-    '#btn-toggle-queue-panel svg': 'queue_music',
     '#btn-open-settings svg': 'tune',
     '#btn-sb-lib-search svg': 'search',
     '#btn-sb-lib-sort svg': 'sort',
@@ -5805,6 +5829,7 @@ function bindCoverHoldZoom(wrapEl) {
     ]);
 
     allSelectors.forEach(sel => {
+      if (PROTECTED_SOLAR_ICON_SELECTORS.has(sel)) return;
       const elSvg = document.querySelector(sel);
       if (!elSvg) return;
       if (!elSvg.dataset.origSvg) {
@@ -5844,6 +5869,7 @@ function bindCoverHoldZoom(wrapEl) {
 
     if (isMaterialSymbol) {
       Object.entries(MATERIAL_SYMBOL_NAMES).forEach(([sel, ligature]) => {
+        if (PROTECTED_SOLAR_ICON_SELECTORS.has(sel)) return;
         const svg = document.querySelector(sel);
         if (!svg) return;
         svg.style.setProperty('display', 'none', 'important');
@@ -11685,9 +11711,8 @@ function bindCoverHoldZoom(wrapEl) {
 
     var HD_CACHE_KEY = window.HOME_DISCOVERY_CACHE_KEY || 'riff_home_discovery_cache';
     var HD_TTL_MS = window.HOME_DISCOVERY_TTL_MS || 43200000;
-    var HD_REQ_TIMEOUT_MS = 5000;
-    var HD_PLAY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.25C7 4.22 8.13 3.59 9.01 4.14L18.8 10.89C19.6 11.39 19.6 12.61 18.8 13.11L9.01 19.86C8.13 20.41 7 19.78 7 18.75V5.25Z"/></svg>';
-    var HD_PAUSE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.75C6.5 4.33579 6.83579 4 7.25 4H9.75C10.1642 4 10.5 4.33579 10.5 4.75V19.25C10.5 19.6642 10.1642 20 9.75 20H7.25C6.83579 20 6.5 19.6642 6.5 19.25V4.75ZM13.5 4.75C13.5 4.33579 13.8358 4 14.25 4H16.75C17.1642 4 17.5 4.33579 17.5 4.75V19.25C17.5 19.6642 17.1642 20 16.75 20H14.25C13.8358 20 13.5 19.6642 13.5 19.25V4.75Z"/></svg>';
+    var HD_PLAY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.90588 4.53682C6.50592 4.2998 6 4.58808 6 5.05299V18.947C6 19.4119 6.50592 19.7002 6.90588 19.4632L18.629 12.5162C19.0211 12.2838 19.0211 11.7162 18.629 11.4838L6.90588 4.53682Z"/></svg>';
+    var HD_PAUSE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.25C6 4.55964 6.55964 4 7.25 4H8.75C9.44036 4 10 4.55964 10 5.25V18.75C10 19.4404 9.44036 20 8.75 20H7.25C6.55964 20 6 19.4404 6 18.75V5.25ZM14 5.25C14 4.55964 14.5596 4 15.25 4H16.75C17.4404 4 18 4.55964 18 5.25V18.75C18 19.4404 17.4404 20 16.75 20H15.25C14.5596 20 14 19.4404 14 18.75V5.25Z"/></svg>';
     var HD_ADD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.75 6C12.75 5.58579 12.4142 5.25 12 5.25C11.5858 5.25 11.25 5.58579 11.25 6V11.25H6C5.58579 11.25 5.25 11.5858 5.25 12C5.25 12.4142 5.58579 12.75 6 12.75H11.25V18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V12.75H18C18.4142 12.75 18.75 12.4142 18.75 12C18.75 11.5858 18.4142 11.25 18 11.25H12.75V6Z"/></svg>';
 
     var hdFetchJson = (url, options = {}, timeoutMs = HD_REQ_TIMEOUT_MS) => {
