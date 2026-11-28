@@ -1139,42 +1139,57 @@ window.scrubProgress = scrubProgress;
           const dimColor = cachedDimColor;
 
           const centerY = sh / 2;
+          const isLightTheme = document.body.classList.contains('light') || document.body.classList.contains('theme-light') || document.body.getAttribute('data-theme') === 'light';
+          const trackBgColor = isLightTheme ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.20)';
+          const activeFillColor = isLightTheme ? '#111111' : '#ffffff';
+          const halfH = currentLineWidth / 2;
+          const trackLeft = padLeft - halfH;
+          const trackRight = bgEndX + halfH;
+          const trackTotalW = Math.max(0, trackRight - trackLeft);
+          const topY = centerY - halfH;
 
           const showProgressBg = cachedProgressBgEnabled;
           sCtx.shadowBlur = 0;
           sCtx.shadowColor = 'transparent';
 
-          if (showProgressBg && padLeft < bgEndX - 1) {
+          if (showProgressBg && trackTotalW > 1) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
-            sCtx.globalAlpha = 0.20;
             sCtx.beginPath();
-            sCtx.lineWidth = currentLineWidth;
-            sCtx.lineCap = 'round';
-            sCtx.strokeStyle = '#ffffff';
-            sCtx.moveTo(padLeft, centerY);
-            sCtx.lineTo(bgEndX, centerY);
-            sCtx.stroke();
+            sCtx.roundRect(trackLeft, topY, trackTotalW, currentLineWidth, halfH);
+            sCtx.fillStyle = trackBgColor;
+            sCtx.fill();
             sCtx.restore();
           }
 
-          if (waveEnd > waveStart) {
+          if (scrubProgress > 0 && trackTotalW > 0) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
-            sCtx.beginPath();
-            sCtx.lineWidth = currentLineWidth;
-            sCtx.lineCap = 'round';
-            sCtx.lineJoin = 'round';
-            sCtx.strokeStyle = '#ffffff';
 
             const isWavy = !document.body.classList.contains('no-wavy') && cachedWavyProgress;
             if (!isWavy) {
-              sCtx.moveTo(waveStart, centerY);
-              sCtx.lineTo(waveEnd, centerY);
-              sCtx.stroke();
-            } else {
+              const fillW = Math.max(0, Math.min(trackTotalW, scrubProgress * trackTotalW));
+              sCtx.beginPath();
+              sCtx.roundRect(trackLeft, topY, trackTotalW, currentLineWidth, halfH);
+              sCtx.clip();
+              sCtx.beginPath();
+              sCtx.roundRect(trackLeft, topY, fillW, currentLineWidth, [halfH, 0, 0, halfH]);
+              sCtx.fillStyle = activeFillColor;
+              sCtx.fill();
+            } else if (waveEnd > waveStart) {
+              const startY = centerY + Math.sin(scrubPhase) * 3;
+              sCtx.beginPath();
+              sCtx.arc(waveStart, startY, halfH, 0, Math.PI * 2);
+              sCtx.fillStyle = activeFillColor;
+              sCtx.fill();
+
+              sCtx.beginPath();
+              sCtx.lineWidth = currentLineWidth;
+              sCtx.lineCap = 'butt';
+              sCtx.lineJoin = 'round';
+              sCtx.strokeStyle = activeFillColor;
               const step = 2;
               for (let x = waveStart; x <= waveEnd; x += step) {
                 const angle = (x - waveStart) * k + scrubPhase;
@@ -1219,7 +1234,7 @@ window.scrubProgress = scrubProgress;
           if (showKnob) {
             sCtx.beginPath();
             sCtx.arc(knobCenterX, centerY, 6.5, 0, Math.PI * 2);
-            sCtx.fillStyle = '#ffffff';
+            sCtx.fillStyle = activeFillColor;
             sCtx.fill();
           }
         } else {
@@ -1283,36 +1298,50 @@ window.scrubProgress = scrubProgress;
 
             const centerY = th / 2;
             const tvkFgColor = (state && state.tvkFg) || '#ffffff';
+            const tvkHalfH = currentTvkLineWidth / 2;
+            const tvkTrackLeft = padLeft - tvkHalfH;
+            const tvkTrackRight = bgEndX + tvkHalfH;
+            const tvkTrackTotalW = Math.max(0, tvkTrackRight - tvkTrackLeft);
+            const tvkTopY = centerY - tvkHalfH;
 
-            tCtx.save();
-            tCtx.shadowBlur = 0;
-            tCtx.shadowColor = 'transparent';
-            tCtx.globalAlpha = 0.20;
-            tCtx.beginPath();
-            tCtx.lineWidth = currentTvkLineWidth;
-            tCtx.lineCap = 'round';
-            tCtx.strokeStyle = '#ffffff';
-            tCtx.moveTo(padLeft, centerY);
-            tCtx.lineTo(bgEndX, centerY);
-            tCtx.stroke();
-            tCtx.restore();
-
-            if (waveEnd > waveStart) {
+            if (tvkTrackTotalW > 1) {
               tCtx.save();
               tCtx.shadowBlur = 0;
               tCtx.shadowColor = 'transparent';
               tCtx.beginPath();
-              tCtx.lineWidth = currentTvkLineWidth;
-              tCtx.lineCap = 'round';
-              tCtx.lineJoin = 'round';
-              tCtx.strokeStyle = '#ffffff';
+              tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkTrackTotalW, currentTvkLineWidth, tvkHalfH);
+              tCtx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+              tCtx.fill();
+              tCtx.restore();
+            }
+
+            if (scrubProgress > 0 && tvkTrackTotalW > 0) {
+              tCtx.save();
+              tCtx.shadowBlur = 0;
+              tCtx.shadowColor = 'transparent';
 
               const isTvkWavy = !document.body.classList.contains('no-wavy') && cachedWavyProgress;
               if (!isTvkWavy) {
-                tCtx.moveTo(waveStart, centerY);
-                tCtx.lineTo(waveEnd, centerY);
-                tCtx.stroke();
-              } else {
+                const tvkFillW = Math.max(0, Math.min(tvkTrackTotalW, scrubProgress * tvkTrackTotalW));
+                tCtx.beginPath();
+                tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkTrackTotalW, currentTvkLineWidth, tvkHalfH);
+                tCtx.clip();
+                tCtx.beginPath();
+                tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkFillW, currentTvkLineWidth, [tvkHalfH, 0, 0, tvkHalfH]);
+                tCtx.fillStyle = '#ffffff';
+                tCtx.fill();
+              } else if (waveEnd > waveStart) {
+                const tvkStartY = centerY + Math.sin(scrubPhase) * 3;
+                tCtx.beginPath();
+                tCtx.arc(waveStart, tvkStartY, tvkHalfH, 0, Math.PI * 2);
+                tCtx.fillStyle = '#ffffff';
+                tCtx.fill();
+
+                tCtx.beginPath();
+                tCtx.lineWidth = currentTvkLineWidth;
+                tCtx.lineCap = 'butt';
+                tCtx.lineJoin = 'round';
+                tCtx.strokeStyle = '#ffffff';
                 const step = 2;
                 for (let x = waveStart; x <= waveEnd; x += step) {
                   const angle = (x - waveStart) * k + scrubPhase;

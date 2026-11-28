@@ -4571,6 +4571,11 @@ function bindCoverHoldZoom(wrapEl) {
       volIcon.classList.toggle('muted', isMuted);
       volIcon.classList.toggle('is-muted', isMuted);
     }
+    const volPopupIcon = document.getElementById('volume-popup-icon');
+    if (volPopupIcon) {
+      volPopupIcon.classList.toggle('muted', isMuted);
+      volPopupIcon.classList.toggle('is-muted', isMuted);
+    }
     const volMutedIcon = (el && el.volumeMutedIcon) || document.getElementById('volume-muted-icon');
     if (volMutedIcon) {
       volMutedIcon.classList.add('hidden');
@@ -4596,6 +4601,10 @@ function bindCoverHoldZoom(wrapEl) {
       const slBox = slider.closest('.sl') || slider.parentElement;
       if (slBox && slBox.classList.contains('sl')) slBox.style.setProperty('--v', String(v));
       slider.style.setProperty('--v', String(v));
+    }
+    const volPopupPct = document.getElementById('volume-popup-pct');
+    if (volPopupPct) {
+      volPopupPct.textContent = `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
     }
     const tvkSlider = document.getElementById('tvk-volume-slider');
     if (tvkSlider) {
@@ -4638,9 +4647,40 @@ function bindCoverHoldZoom(wrapEl) {
     updateVolumeSliderFill();
     syncVolumeMuteUI();
     const volGroup = el.volumeSlider.closest('.volume-control-group') || el.volumeSlider;
+    let volPopupTimer = null;
+    let isDraggingVolPopup = false;
+    const openVolPopup = () => {
+      if (volPopupTimer) {
+        clearTimeout(volPopupTimer);
+        volPopupTimer = null;
+      }
+      volGroup.classList.add('open');
+    };
+    const scheduleCloseVolPopup = () => {
+      if (isDraggingVolPopup) return;
+      if (volPopupTimer) clearTimeout(volPopupTimer);
+      volPopupTimer = setTimeout(() => {
+        volPopupTimer = null;
+        if (!isDraggingVolPopup) volGroup.classList.remove('open');
+      }, 140);
+    };
+    volGroup.addEventListener('mouseenter', openVolPopup);
+    volGroup.addEventListener('mouseleave', scheduleCloseVolPopup);
+    el.volumeSlider.addEventListener('pointerdown', () => {
+      isDraggingVolPopup = true;
+      openVolPopup();
+    });
+    const finishVolDrag = () => {
+      if (!isDraggingVolPopup) return;
+      isDraggingVolPopup = false;
+      if (!volGroup.matches(':hover')) scheduleCloseVolPopup();
+    };
+    window.addEventListener('pointerup', finishVolDrag);
+    window.addEventListener('pointercancel', finishVolDrag);
     volGroup.addEventListener('wheel', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      openVolPopup();
       const step = e.deltaY < 0 ? 0.05 : -0.05;
       state.volume = Math.max(0, Math.min(1, Math.round((state.volume + step) * 100) / 100));
       if (state.volume > 0 && state.isMuted) state.isMuted = false;
