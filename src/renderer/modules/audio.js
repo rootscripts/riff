@@ -207,6 +207,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function sendDiscordRpcUpdate(track, isPlaying) {
     if (!window.electronAPI || !window.electronAPI.discordRpcUpdate) return;
+    if (!state.discordRpcEnabled) return;
     if (!track || !isPlaying) {
       if (window.electronAPI.discordRpcClear) window.electronAPI.discordRpcClear();
       return;
@@ -4071,36 +4072,44 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   function syncDiscordRpcUI() {
     btnDiscordRpc = btnDiscordRpc || document.getElementById('btn-discord-rpc');
     badgeDiscordRpc = badgeDiscordRpc || document.getElementById('badge-discord-rpc');
+    const enabled = state.discordRpcEnabled !== false;
     if (btnDiscordRpc) {
-      btnDiscordRpc.classList.toggle('active', state.discordRpcEnabled);
-      
+      btnDiscordRpc.classList.toggle('active', enabled);
     }
     if (badgeDiscordRpc) {
-      badgeDiscordRpc.textContent = state.discordRpcEnabled ? 'on' : 'off';
+      badgeDiscordRpc.textContent = enabled ? 'on' : 'off';
+      badgeDiscordRpc.classList.toggle('active', enabled);
     }
     const card = document.getElementById('card-discord-rpc');
-    if (card) card.classList.toggle('enabled', state.discordRpcEnabled);
+    if (card) card.classList.toggle('enabled', enabled);
   }
+  window.syncDiscordRpcUI = syncDiscordRpcUI;
 
-  if (btnDiscordRpc) {
+  if (btnDiscordRpc && !btnDiscordRpc._riffDiscordBound) {
+    btnDiscordRpc._riffDiscordBound = true;
     btnDiscordRpc.addEventListener('click', () => {
-      state.discordRpcEnabled = !state.discordRpcEnabled;
-      localStorage.setItem('devsize_discord_rpc', JSON.stringify(state.discordRpcEnabled));
+      const next = !state.discordRpcEnabled;
+      state.discordRpcEnabled = next;
+      syncDiscordRpcUI();
+      localStorage.setItem('riff_discord_rpc', JSON.stringify(next));
+      localStorage.setItem('devsize_discord_rpc', JSON.stringify(next));
+      if (typeof window.flushSync === 'function') window.flushSync();
       if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
-        window.electronAPI.discordRpcSetEnabled(state.discordRpcEnabled);
+        window.electronAPI.discordRpcSetEnabled(next);
       }
-      if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
+      if (next && state.isPlaying && state.currentTrack) {
         sendDiscordRpcUpdate(state.currentTrack, true);
       }
-      syncDiscordRpcUI();
     });
   }
 
   var btnDiscordReconnect = document.getElementById('btn-discord-reconnect');
   if (btnDiscordReconnect) {
     btnDiscordReconnect.addEventListener('click', async () => {
+      if (!state.discordRpcEnabled) return;
       if (window.electronAPI && window.electronAPI.discordRpcReconnect) {
-        await window.electronAPI.discordRpcReconnect();
+        const ok = await window.electronAPI.discordRpcReconnect();
+        if (!ok) return;
         if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
           sendDiscordRpcUpdate(state.currentTrack, true);
         }

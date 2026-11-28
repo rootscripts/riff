@@ -403,26 +403,6 @@ function runGUI() {
     return true;
   }
 
-  let discordRetryInterval = null;
-  function startDiscordRetryLoop() {
-    if (discordRetryInterval) return;
-    discordRetryInterval = setInterval(() => {
-      try {
-        if (discordRPC && typeof discordRPC.getEnabled === 'function' && discordRPC.getEnabled()) {
-          if (typeof discordRPC.getConnected === 'function' && !discordRPC.getConnected()) {
-            discordRPC.initRPC();
-          } else if (typeof discordRPC.getConnected === 'function' && discordRPC.getConnected()) {
-            clearInterval(discordRetryInterval);
-            discordRetryInterval = null;
-          }
-        } else {
-          clearInterval(discordRetryInterval);
-          discordRetryInterval = null;
-        }
-      } catch (_) {}
-    }, 5000);
-  }
-
   async function createWindow() {
     serverPort = await startServer(PORT);
     const firstRun = !tutorialDone();
@@ -554,10 +534,6 @@ function runGUI() {
 
     const rpcEnabled = isDiscordRpcConfiguredEnabled();
     discordRPC.setEnabled(rpcEnabled);
-    if (rpcEnabled) {
-      discordRPC.initRPC();
-      startDiscordRetryLoop();
-    }
   }
 
   ipcMain.removeHandler('get-server-port');
@@ -782,6 +758,7 @@ function runGUI() {
           enabled = isDiscordRpcConfiguredEnabled();
         }
         const nextEnabled = !!enabled;
+        discordRPC.setEnabled(nextEnabled);
         try { writeStartupConfig({ discordRpc: nextEnabled }); } catch (_) {}
         const snapshot = (latestStorageSnapshot && typeof latestStorageSnapshot === 'object')
           ? latestStorageSnapshot
@@ -791,26 +768,21 @@ function runGUI() {
         latestStorageSnapshot = snapshot;
         storageDirty = false;
         writeStorageDiskSync(latestStorageSnapshot);
-        discordRPC.setEnabled(nextEnabled);
-        if (nextEnabled) {
-          discordRPC.initRPC();
-          startDiscordRetryLoop();
-        } else if (discordRetryInterval) {
-          clearInterval(discordRetryInterval);
-          discordRetryInterval = null;
-        }
       });
 
       ipcMain.handle('discord-rpc-get-enabled', () => discordRPC.getEnabled());
       ipcMain.handle('discord-rpc-get-connected', () => discordRPC.getConnected());
       ipcMain.handle('discord-rpc-reconnect', () => {
-        if (discordRPC && discordRPC.reconnectRPC) discordRPC.reconnectRPC();
-        startDiscordRetryLoop();
-        return true;
+        if (discordRPC && discordRPC.getEnabled() && discordRPC.reconnectRPC) {
+          discordRPC.reconnectRPC();
+          return true;
+        }
+        return false;
       });
       ipcMain.on('discord-rpc-reconnect', () => {
-        if (discordRPC && discordRPC.reconnectRPC) discordRPC.reconnectRPC();
-        startDiscordRetryLoop();
+        if (discordRPC && discordRPC.getEnabled() && discordRPC.reconnectRPC) {
+          discordRPC.reconnectRPC();
+        }
       });
 
       ipcMain.handle('get-cache-size', async () => {
@@ -2591,6 +2563,7 @@ function runGUI() {
 
       app.on('before-quit', () => {
         isQuitting = true;
+        discordRPC.destroyRPC();
       });
 
       app.whenReady().then(() => {

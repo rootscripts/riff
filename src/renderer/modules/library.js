@@ -141,6 +141,7 @@ window.HomeCache = HomeCache;
     }
   })();
   state.discordRpcEnabled = rpcEnabled;
+  if (typeof window.syncDiscordRpcUI === 'function') window.syncDiscordRpcUI();
   if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
     window.electronAPI.discordRpcSetEnabled(rpcEnabled);
   }

@@ -7936,34 +7936,6 @@ function bindCoverHoldZoom(wrapEl) {
 
   }, true);
 
-  var btnDiscordRpc = document.getElementById('btn-discord-rpc');
-  var badgeDiscordRpc = document.getElementById('badge-discord-rpc');
-  if (btnDiscordRpc && !btnDiscordRpc._riffDiscordBound) {
-    btnDiscordRpc._riffDiscordBound = true;
-    const syncDiscordRpcUI = (enabled) => {
-      state.discordRpcEnabled = !!enabled;
-      btnDiscordRpc.classList.toggle('active', !!enabled);
-      if (badgeDiscordRpc) {
-        badgeDiscordRpc.classList.toggle('active', !!enabled);
-      }
-    };
-    syncDiscordRpcUI(state.discordRpcEnabled !== false);
-    if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
-      window.electronAPI.discordRpcSetEnabled(state.discordRpcEnabled !== false);
-    }
-    btnDiscordRpc.addEventListener('click', () => {
-      const next = !btnDiscordRpc.classList.contains('active');
-      syncDiscordRpcUI(next);
-      localStorage.setItem('riff_discord_rpc', JSON.stringify(next));
-      localStorage.setItem('devsize_discord_rpc', JSON.stringify(next));
-      if (typeof window.flushSync === 'function') window.flushSync();
-      if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
-        window.electronAPI.discordRpcSetEnabled(next);
-      }
-    });
-  }
-
-
   function showTopAppMenu(e) {
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
     showInAppContextMenu(e, [
