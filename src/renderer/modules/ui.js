@@ -1382,6 +1382,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
 
 
+  function getSearchTopResultPlayMarkup() {
+    const playLabel = typeof t === 'function' ? t('Play') : 'Play';
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg><span data-i18n>${escapeHtml(playLabel)}</span>`;
+  }
+
   function ensureSearchLayoutDOM() {
     const root = document.getElementById('search-results-container');
     if (!root) return null;
@@ -1398,6 +1403,22 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <div class="search-top-songs-list" id="search-top-songs-list"></div>
         </div>
       `;
+    }
+
+    const topResultCol = spotifyTop.querySelector('#search-top-result-col');
+    if (topResultCol && !topResultCol._riffTopPlayObserver) {
+      const syncPlayBtn = () => {
+        const playBtn = topResultCol.querySelector('.search-top-result-play-btn');
+        if (playBtn && playBtn.dataset.riffPlayUpgraded !== '1') {
+          playBtn.dataset.riffPlayUpgraded = '1';
+          playBtn.innerHTML = getSearchTopResultPlayMarkup();
+        }
+      };
+      const obs = new MutationObserver(() => {
+        syncPlayBtn();
+      });
+      obs.observe(topResultCol, { childList: true, subtree: true });
+      topResultCol._riffTopPlayObserver = obs;
     }
 
     const chips = document.getElementById('search-filter-chips');
@@ -1451,9 +1472,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <div class="search-top-result-meta">
             <span>Song \u2022 ${escapeHtml(topTrack.artist || 'Unknown Artist')}</span>
           </div>
-          <button type="button" class="search-top-result-play-btn" aria-label="Play">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="#000000"><path d="M8 5.25C7 4.22 8.13 3.59 9.01 4.14L18.8 10.89C19.6 11.39 19.6 12.61 18.8 13.11L9.01 19.86C8.13 20.41 7 19.78 7 18.75V5.25Z" fill="#000000"/></svg>
-          </button>
+          <button type="button" class="search-top-result-play-btn" data-riff-play-upgraded="1" aria-label="Play">${getSearchTopResultPlayMarkup()}</button>
         </div>
       `;
       const card = document.getElementById('search-top-result-card');
@@ -10307,7 +10326,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   function applySearchFilter(filter) {
     if (filter) currentSearchFilter = filter;
-    const chips = document.querySelectorAll('#search-filter-chips .search-chip');
+    const chips = document.querySelectorAll('#search-filter-chips .search-chip[data-filter]');
     chips.forEach(chip => {
       chip.classList.toggle('active', chip.getAttribute('data-filter') === currentSearchFilter);
     });
