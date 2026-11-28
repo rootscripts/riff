@@ -3566,12 +3566,13 @@ body.perf .lyric-gap-bars .gap-bar {
 #bottom-visualizer,
 .playbar-bg-visualizer {
   position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  top: 0 !important;
+  inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   pointer-events: none !important;
   z-index: 0 !important;
   border-radius: inherit !important;

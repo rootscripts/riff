@@ -29,6 +29,8 @@ window.scrubProgress = scrubProgress;
   var cachedTvkWidth = 0;
   var cachedTvkHeight = 0;
   var cachedTvkProgWidth = 320;
+  var cachedBarBgWidth = 0;
+  var cachedBarBgHeight = 0;
   var tvkSmoothedHeights = null;
   var barBgSmoothedHeights = null;
   var vizPrev = null;
@@ -59,6 +61,44 @@ window.scrubProgress = scrubProgress;
       resizeCanvasesRaf = 0;
       resizeCanvases();
     });
+  }
+
+  function syncBarBgCanvasSize(barBgCanvas) {
+    if (!barBgCanvas) return null;
+    const dpr = window.devicePixelRatio || 1;
+    if (barBgCanvas.style.width) barBgCanvas.style.width = '';
+    if (barBgCanvas.style.height) barBgCanvas.style.height = '';
+    let rect = barBgCanvas.getBoundingClientRect();
+    if ((!rect || rect.width < 1 || rect.height < 1) && el.playbar) {
+      rect = el.playbar.getBoundingClientRect();
+    }
+    if (!rect || rect.width < 1 || rect.height < 1) return null;
+    const bw = rect.width;
+    const bh = rect.height;
+    const targetW = Math.max(1, Math.round(bw * dpr));
+    const targetH = Math.max(1, Math.round(bh * dpr));
+    cachedBarBgWidth = bw;
+    cachedBarBgHeight = bh;
+    if (barBgCanvas.width !== targetW || barBgCanvas.height !== targetH || barBgCanvas._dpr !== dpr) {
+      barBgCanvas.width = targetW;
+      barBgCanvas.height = targetH;
+      barBgCanvas._dpr = dpr;
+    }
+    const bctx = barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'));
+    if (bctx) bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { bw, bh, bctx };
+  }
+
+  function observeBarBgCanvas(barBgCanvas) {
+    if (!barBgCanvas || !window.ResizeObserver) return;
+    if (!barBgCanvas._roBound) {
+      barBgCanvas._roBound = true;
+      new ResizeObserver(scheduleResizeCanvases).observe(barBgCanvas);
+    }
+    if (el.playbar && !el.playbar._vizRoBound) {
+      el.playbar._vizRoBound = true;
+      new ResizeObserver(scheduleResizeCanvases).observe(el.playbar);
+    }
   }
 
   function resizeCanvases() {
@@ -144,20 +184,9 @@ window.scrubProgress = scrubProgress;
       }
     }
     const barBgCanvas = document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer');
-    if (barBgCanvas && el.playbar && el.playbar.offsetParent !== null) {
-      const bw = el.playbar.clientWidth;
-      const bh = el.playbar.clientHeight || 88;
-      const targetW = Math.round(bw * dpr);
-      const targetH = Math.round(bh * dpr);
-      if (barBgCanvas.width !== targetW || barBgCanvas.height !== targetH || barBgCanvas._dpr !== dpr) {
-        barBgCanvas.width = targetW;
-        barBgCanvas.height = targetH;
-        barBgCanvas._dpr = dpr;
-        barBgCanvas.style.width = `${bw}px`;
-        barBgCanvas.style.height = `${bh}px`;
-        const bctx = barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'));
-        if (bctx) bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
+    if (barBgCanvas) {
+      observeBarBgCanvas(barBgCanvas);
+      syncBarBgCanvasSize(barBgCanvas);
     }
     const npCanvas = document.getElementById('np-visualizer-canvas');
     if (npCanvas && el.rightPanel && el.rightPanel.offsetParent !== null) {
@@ -531,7 +560,11 @@ window.scrubProgress = scrubProgress;
     const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
     const tvkCtx = tvkCanvas ? tvkCanvas.getContext('2d') : null;
     const barBgCanvas = document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer');
-    const barBgCtx = barBgCanvas ? barBgCanvas.getContext('2d') : null;
+    const barBgCtx = barBgCanvas ? (barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'))) : null;
+    if (barBgCanvas) {
+      observeBarBgCanvas(barBgCanvas);
+      syncBarBgCanvasSize(barBgCanvas);
+    }
     const npCanvas = document.getElementById('np-visualizer-canvas');
     const npCtx = npCanvas ? npCanvas.getContext('2d') : null;
 
@@ -792,95 +825,123 @@ window.scrubProgress = scrubProgress;
 
           try {
             if (barBgCtx && barBgCanvas && isBehindVizVisible && !state.isTvKaraokeOpen) {
-              barBgCanvasHasDrawn = true;
-              const bw = (barBgCanvas.width / (window.devicePixelRatio || 1)) || 200;
-              const bh = (barBgCanvas.height / (window.devicePixelRatio || 1)) || 88;
-              barBgCtx.clearRect(0, 0, bw, bh);
+              const curDpr = window.devicePixelRatio || 1;
+              const expectedW = Math.max(1, Math.round(cachedBarBgWidth * curDpr));
+              const expectedH = Math.max(1, Math.round(cachedBarBgHeight * curDpr));
+              if (!barBgCanvasHasDrawn || !cachedBarBgWidth || !cachedBarBgHeight || barBgCanvas.width !== expectedW || barBgCanvas.height !== expectedH || barBgCanvas._dpr !== curDpr) {
+                observeBarBgCanvas(barBgCanvas);
+                syncBarBgCanvasSize(barBgCanvas);
+              }
+              const bw = cachedBarBgWidth || (barBgCanvas.width / curDpr) || 0;
+              const bh = cachedBarBgHeight || (barBgCanvas.height / curDpr) || 0;
+              if (bw > 0 && bh > 0) {
+                barBgCanvasHasDrawn = true;
+                barBgCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+                barBgCtx.clearRect(0, 0, bw, bh);
 
-              const vizStyle = getVizStyle();
-              const color = cachedPrimaryColor || '#ffffff';
-              if (vizStyle === 'swift') {
-                drawSwiftVisualizer(barBgCtx, bw, bh, (state.isPlaying ? freqData : null), color);
-              } else if (state.isPlaying && freqData) {
-                const { smooth, sens } = vizSettings();
-                const halfCount = 26;
-                if (!barBgSmoothedHeights || barBgSmoothedHeights.length !== halfCount) {
-                  barBgSmoothedHeights = new Float32Array(halfCount);
-                }
-                const usableHeight = bh - 6;
-                const minHeight = 3;
-                for (let i = 0; i < halfCount; i++) {
-                  const b0 = i * 2;
-                  const b1 = Math.min(freqData.length - 1, b0 + 1);
-                  const raw = (((freqData[b0] || 0) + (freqData[b1] || 0)) * 0.5) * sens;
-                  const norm = Math.min(1, Math.max(0, raw / 255));
-                  const targetH = minHeight + Math.pow(norm, 1.25) * usableHeight;
-                  barBgSmoothedHeights[i] = barBgSmoothedHeights[i] * smooth + targetH * (1 - smooth);
-                }
-
-                const symCount = halfCount * 2;
-                const symHeights = barBgSymHeights;
-                for (let i = 0; i < halfCount; i++) {
-                  const hVal = barBgSmoothedHeights[i];
-                  symHeights[halfCount - 1 - i] = hVal;
-                  symHeights[halfCount + i] = hVal;
-                }
-
-                const isConn = isVizConnectedMode();
-                barBgCtx.fillStyle = color;
-                if (isConn) {
-                  drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
-                } else {
-                  const gap = 2;
-                  const totalGap = gap * (symCount - 1);
-                  const barW = Math.max(2, (bw - totalGap) / symCount);
-                  const actualTotal = symCount * barW + totalGap;
-                  const startX = Math.max(0, (bw - actualTotal) / 2);
-                  for (let i = 0; i < symCount; i++) {
-                    const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
-                    const x = startX + i * (barW + gap);
-                    barBgCtx.beginPath();
-                    barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), 3);
-                    barBgCtx.fill();
+                const vizStyle = getVizStyle();
+                const color = cachedPrimaryColor || '#ffffff';
+                if (vizStyle === 'swift') {
+                  drawSwiftVisualizer(barBgCtx, bw, bh, (state.isPlaying ? freqData : null), color);
+                } else if (state.isPlaying && freqData) {
+                  const { smooth, sens } = vizSettings();
+                  const isConn = isVizConnectedMode();
+                  const halfCount = isConn ? 26 : Math.min(80, Math.max(20, Math.floor(bw / 22)));
+                  const symCount = halfCount * 2;
+                  if (!barBgSmoothedHeights || barBgSmoothedHeights.length !== halfCount) {
+                    barBgSmoothedHeights = new Float32Array(halfCount);
                   }
-                }
-              } else if (barBgSmoothedHeights) {
-                let anyActive = false;
-                const halfCount = 26;
-                const minHeight = 3;
-                for (let i = 0; i < halfCount; i++) {
-                  barBgSmoothedHeights[i] += (minHeight - barBgSmoothedHeights[i]) * 0.15;
-                  if (barBgSmoothedHeights[i] > minHeight + 0.5) anyActive = true;
-                }
-                const symCount = halfCount * 2;
-                const symHeights = barBgSymHeights;
-                for (let i = 0; i < halfCount; i++) {
-                  const hVal = barBgSmoothedHeights[i];
-                  symHeights[halfCount - 1 - i] = hVal;
-                  symHeights[halfCount + i] = hVal;
-                }
-                const isConn = isVizConnectedMode();
-                barBgCtx.fillStyle = color;
-                if (isConn) {
-                  drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
-                } else {
-                  const gap = 2;
-                  const totalGap = gap * (symCount - 1);
-                  const barW = Math.max(2, (bw - totalGap) / symCount);
-                  const actualTotal = symCount * barW + totalGap;
-                  const startX = Math.max(0, (bw - actualTotal) / 2);
-                  for (let i = 0; i < symCount; i++) {
-                    const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
-                    const x = startX + i * (barW + gap);
-                    barBgCtx.beginPath();
-                    barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), 3);
-                    barBgCtx.fill();
+                  if (!barBgSymHeights || barBgSymHeights.length !== symCount) {
+                    barBgSymHeights = new Float32Array(symCount);
                   }
-                }
-                if (!anyActive) {
-                  barBgSmoothedHeights = null;
+                  const usableHeight = bh - 6;
+                  const minHeight = 3;
+                  const maxBin = Math.min(freqData.length - 1, 52);
+                  for (let i = 0; i < halfCount; i++) {
+                    const pos = halfCount > 1 ? (i / (halfCount - 1)) * maxBin : 0;
+                    const b0 = Math.floor(pos);
+                    const b1 = Math.min(freqData.length - 1, b0 + 1);
+                    const frac = pos - b0;
+                    const raw = ((freqData[b0] || 0) * (1 - frac) + (freqData[b1] || 0) * frac) * sens;
+                    const norm = Math.min(1, Math.max(0, raw / 255));
+                    const targetH = minHeight + Math.pow(norm, 1.25) * usableHeight;
+                    barBgSmoothedHeights[i] = barBgSmoothedHeights[i] * smooth + targetH * (1 - smooth);
+                  }
+
+                  const symHeights = barBgSymHeights;
+                  for (let i = 0; i < halfCount; i++) {
+                    const hVal = barBgSmoothedHeights[i];
+                    symHeights[halfCount - 1 - i] = hVal;
+                    symHeights[halfCount + i] = hVal;
+                  }
+
+                  barBgCtx.fillStyle = color;
+                  if (isConn) {
+                    drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
+                  } else {
+                    const gap = Math.max(3, Math.min(5, Math.round(bw / 320)));
+                    const totalGap = gap * (symCount - 1);
+                    const barW = Math.max(2, (bw - totalGap) / symCount);
+                    const radius = Math.min(barW * 0.5, 3);
+                    const actualTotal = symCount * barW + totalGap;
+                    const startX = Math.max(0, (bw - actualTotal) / 2);
+                    for (let i = 0; i < symCount; i++) {
+                      const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
+                      const x = startX + i * (barW + gap);
+                      barBgCtx.beginPath();
+                      barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), radius);
+                      barBgCtx.fill();
+                    }
+                  }
+                } else if (barBgSmoothedHeights) {
+                  let anyActive = false;
+                  const halfCount = barBgSmoothedHeights.length;
+                  const symCount = halfCount * 2;
+                  if (!barBgSymHeights || barBgSymHeights.length !== symCount) {
+                    barBgSymHeights = new Float32Array(symCount);
+                  }
+                  const minHeight = 3;
+                  for (let i = 0; i < halfCount; i++) {
+                    barBgSmoothedHeights[i] += (minHeight - barBgSmoothedHeights[i]) * 0.15;
+                    if (barBgSmoothedHeights[i] > minHeight + 0.5) anyActive = true;
+                  }
+                  const symHeights = barBgSymHeights;
+                  for (let i = 0; i < halfCount; i++) {
+                    const hVal = barBgSmoothedHeights[i];
+                    symHeights[halfCount - 1 - i] = hVal;
+                    symHeights[halfCount + i] = hVal;
+                  }
+                  const isConn = isVizConnectedMode();
+                  barBgCtx.fillStyle = color;
+                  if (isConn) {
+                    drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
+                  } else {
+                    const gap = Math.max(3, Math.min(5, Math.round(bw / 320)));
+                    const totalGap = gap * (symCount - 1);
+                    const barW = Math.max(2, (bw - totalGap) / symCount);
+                    const radius = Math.min(barW * 0.5, 3);
+                    const actualTotal = symCount * barW + totalGap;
+                    const startX = Math.max(0, (bw - actualTotal) / 2);
+                    for (let i = 0; i < symCount; i++) {
+                      const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
+                      const x = startX + i * (barW + gap);
+                      barBgCtx.beginPath();
+                      barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), radius);
+                      barBgCtx.fill();
+                    }
+                  }
+                  if (!anyActive) {
+                    barBgSmoothedHeights = null;
+                  }
                 }
               }
+            } else if (barBgCtx && barBgCanvas && barBgCanvasHasDrawn) {
+              const curDpr = window.devicePixelRatio || 1;
+              const bw = cachedBarBgWidth || (barBgCanvas.width / curDpr) || 200;
+              const bh = cachedBarBgHeight || (barBgCanvas.height / curDpr) || 88;
+              barBgCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+              barBgCtx.clearRect(0, 0, bw, bh);
+              barBgCanvasHasDrawn = false;
             }
           } catch (_) {}
 
@@ -971,8 +1032,10 @@ window.scrubProgress = scrubProgress;
         } catch (_) {}
         try {
           if (barBgCtx && barBgCanvas && barBgCanvasHasDrawn) {
-            const bw = (barBgCanvas.width / (window.devicePixelRatio || 1)) || 200;
-            const bh = (barBgCanvas.height / (window.devicePixelRatio || 1)) || 88;
+            const curDpr = window.devicePixelRatio || 1;
+            const bw = cachedBarBgWidth || (barBgCanvas.width / curDpr) || 200;
+            const bh = cachedBarBgHeight || (barBgCanvas.height / curDpr) || 88;
+            barBgCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
             barBgCtx.clearRect(0, 0, bw, bh);
             barBgCanvasHasDrawn = false;
           }
