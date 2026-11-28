@@ -1,15 +1,120 @@
-const TRACK_SORT_MODES = ['manual', 'added-desc', 'added-asc'];
+const TRACK_SORT_MODES = [
+  'manual',
+  'added-desc',
+  'added-asc',
+  'title-asc',
+  'title-desc',
+  'album-asc',
+  'album-desc',
+  'plays-desc',
+  'plays-asc',
+  'duration-asc',
+  'duration-desc'
+];
+
+function parsePlaysNumber(raw) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  if (!raw) return 0;
+  const s = String(raw).trim().toUpperCase().replace(/\s+/g, '');
+  const m = s.match(/^([\d.,]+)([KMB])?$/);
+  if (m) {
+    const num = parseFloat(m[1].replace(/,/g, ''));
+    if (!Number.isFinite(num)) return 0;
+    if (m[2] === 'B') return Math.round(num * 1000000000);
+    if (m[2] === 'M') return Math.round(num * 1000000);
+    if (m[2] === 'K') return Math.round(num * 1000);
+    return Math.round(num);
+  }
+  const digits = s.replace(/[^\d]/g, '');
+  return digits ? parseInt(digits, 10) || 0 : 0;
+}
+
+function getTrackPlaysValue(t) {
+  if (!t || typeof t !== 'object') return 0;
+  let best = Math.max(
+    Number(t.playCount || 0) || 0,
+    Number(t.plays || 0) || 0,
+    Number(t.listeners || 0) || 0
+  );
+  if (typeof window !== 'undefined' && window.globalPlayCountCache && typeof window.globalPlayCountCache.get === 'function') {
+    const rawKey = ((t.artist || '') + ':::' + (t.title || '')).toLowerCase().trim();
+    const rawCached = Number(window.globalPlayCountCache.get(rawKey) || 0) || 0;
+    if (rawCached > best) best = rawCached;
+    const cleanTitle = (t.title || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/official\s*(music)?\s*video|official\s*audio|lyrics|hd|4k|remastered|visualizer/gi, '').trim();
+    const cleanArtist = (t.artist || '').replace(/\[.*?\]|\(.*?\)/g, '').replace(/- topic|vevo|records|official/gi, '').trim();
+    const cleanKey = (cleanArtist + ':::' + cleanTitle).toLowerCase();
+    const cleanCached = Number(window.globalPlayCountCache.get(cleanKey) || 0) || 0;
+    if (cleanCached > best) best = cleanCached;
+  }
+  if (!best && (t.listenersText || t.playsText)) {
+    best = parsePlaysNumber(t.listenersText || t.playsText);
+  }
+  return best;
+}
 
 function sortTracks(tracks, mode) {
   const list = Array.isArray(tracks) ? tracks.slice() : [];
-  if (mode !== 'added-desc' && mode !== 'added-asc') return list;
-  const dir = mode === 'added-desc' ? -1 : 1;
-  return list.sort((a, b) => {
-    const at = a && typeof a.addedAt === 'number' ? a.addedAt : 0;
-    const bt = b && typeof b.addedAt === 'number' ? b.addedAt : 0;
-    if (at === bt) return 0;
-    return at < bt ? -dir : dir;
-  });
+  if (!mode || mode === 'manual' || !TRACK_SORT_MODES.includes(mode)) return list;
+
+  if (mode === 'added-desc' || mode === 'added-asc') {
+    const dir = mode === 'added-desc' ? -1 : 1;
+    return list.sort((a, b) => {
+      const at = a && typeof a.addedAt === 'number' ? a.addedAt : 0;
+      const bt = b && typeof b.addedAt === 'number' ? b.addedAt : 0;
+      if (at === bt) return 0;
+      return at < bt ? -dir : dir;
+    });
+  }
+
+  if (mode === 'title-asc' || mode === 'title-desc') {
+    const dir = mode === 'title-asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const av = (a && a.title ? String(a.title) : '').trim();
+      const bv = (b && b.title ? String(b.title) : '').trim();
+      if (!av && !bv) return 0;
+      if (!av) return 1;
+      if (!bv) return -1;
+      return av.localeCompare(bv, undefined, { sensitivity: 'base', numeric: true }) * dir;
+    });
+  }
+
+  if (mode === 'album-asc' || mode === 'album-desc') {
+    const dir = mode === 'album-asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const av = (a && a.album ? String(a.album) : '').trim();
+      const bv = (b && b.album ? String(b.album) : '').trim();
+      if (!av && !bv) return 0;
+      if (!av) return 1;
+      if (!bv) return -1;
+      return av.localeCompare(bv, undefined, { sensitivity: 'base', numeric: true }) * dir;
+    });
+  }
+
+  if (mode === 'plays-desc' || mode === 'plays-asc') {
+    const dir = mode === 'plays-desc' ? -1 : 1;
+    return list.sort((a, b) => {
+      const av = getTrackPlaysValue(a);
+      const bv = getTrackPlaysValue(b);
+      if (av === bv) return 0;
+      if (!av) return 1;
+      if (!bv) return -1;
+      return av < bv ? -dir : dir;
+    });
+  }
+
+  if (mode === 'duration-asc' || mode === 'duration-desc') {
+    const dir = mode === 'duration-asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const av = Number(a && a.duration) || 0;
+      const bv = Number(b && b.duration) || 0;
+      if (av === bv) return 0;
+      if (!av) return 1;
+      if (!bv) return -1;
+      return av < bv ? -dir : dir;
+    });
+  }
+
+  return list;
 }
 
 function backfillAddedAt(tracks, newestFirst) {

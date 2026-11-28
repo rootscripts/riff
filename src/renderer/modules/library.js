@@ -1620,18 +1620,20 @@ window.HomeCache = HomeCache;
       );
     }
     filtered = sortTracksFor('favorites', filtered);
+    const favSortMode = getTrackSortMode('favorites');
     if (el.favoritesSort) {
-      el.favoritesSort.value = getTrackSortMode('favorites');
+      el.favoritesSort.value = favSortMode;
       const favLabel = document.getElementById('favorites-sort-label');
       const favMenu = document.getElementById('favorites-sort-menu');
       if (favMenu) {
         favMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-          const isSel = opt.dataset.value === el.favoritesSort.value;
+          const isSel = opt.dataset.value === favSortMode;
           opt.classList.toggle('selected', isSel);
           if (isSel && favLabel) favLabel.textContent = opt.textContent;
         });
       }
     }
+    if (typeof syncTableSortHeaders === 'function') syncTableSortHeaders('favorites', favSortMode);
     const totalSec = (state.favorites || []).reduce((acc, t) => acc + (Number(t && t.duration) || 0), 0);
     const totalMin = Math.round(totalSec / 60);
     const hrs = Math.floor(totalSec / 3600);
@@ -1723,6 +1725,255 @@ window.HomeCache = HomeCache;
     });
     setupSortDropdown('favorites-sort-dropdown', 'favorites-sort-trigger', 'favorites-sort-menu', 'favorites-sort-label', el.favoritesSort);
   }
+
+  var COL_SORT_PAIRS = {
+    title: ['title-asc', 'title-desc'],
+    album: ['album-asc', 'album-desc'],
+    plays: ['plays-desc', 'plays-asc'],
+    date: ['added-desc', 'added-asc'],
+    duration: ['duration-asc', 'duration-desc']
+  };
+
+  function getSortMetaForMode(mode) {
+    if (mode === 'title-asc') return { col: 'title', dir: 'asc' };
+    if (mode === 'title-desc') return { col: 'title', dir: 'desc' };
+    if (mode === 'album-asc') return { col: 'album', dir: 'asc' };
+    if (mode === 'album-desc') return { col: 'album', dir: 'desc' };
+    if (mode === 'plays-asc') return { col: 'plays', dir: 'asc' };
+    if (mode === 'plays-desc') return { col: 'plays', dir: 'desc' };
+    if (mode === 'added-asc') return { col: 'date', dir: 'asc' };
+    if (mode === 'added-desc') return { col: 'date', dir: 'desc' };
+    if (mode === 'duration-asc') return { col: 'duration', dir: 'asc' };
+    if (mode === 'duration-desc') return { col: 'duration', dir: 'desc' };
+    return { col: '', dir: '' };
+  }
+
+  function syncTableSortHeaders(kind, mode) {
+    const head = document.querySelector(`.sp-tracks-table-head[data-sort-kind="${kind}"]`);
+    if (!head) return;
+    const meta = getSortMetaForMode(mode);
+    head.querySelectorAll('.sp-th-sortable').forEach(cell => {
+      const isMatch = Boolean(meta.col && cell.dataset.sortCol === meta.col);
+      cell.classList.toggle('is-sorted', isMatch);
+      cell.classList.toggle('is-sorted-asc', isMatch && meta.dir === 'asc');
+      cell.classList.toggle('is-sorted-desc', isMatch && meta.dir === 'desc');
+    });
+  }
+
+  var TABLE_COL_STORAGE_KEY = 'riff_table_col_widths';
+  var TABLE_COL_DEFAULTS = { title: 2.2, album: 1.05, plays: 0.58, date: 0.9, dur: 54 };
+  var TABLE_COL_MINS = { title: 130, album: 88, plays: 64, date: 112, dur: 46 };
+  var TABLE_COL_MAXS = { title: 820, album: 480, plays: 240, date: 280, dur: 110 };
+  var tableColState = { ...TABLE_COL_DEFAULTS };
+  var lastColResizeAt = 0;
+
+  function applyTableColWidths(cfg) {
+    const root = document.documentElement;
+    if (!root || !cfg) return;
+    root.style.setProperty('--col-title', `${Number(cfg.title) || TABLE_COL_DEFAULTS.title}fr`);
+    root.style.setProperty('--col-album', `${Number(cfg.album) || TABLE_COL_DEFAULTS.album}fr`);
+    root.style.setProperty('--col-plays', `${Number(cfg.plays) || TABLE_COL_DEFAULTS.plays}fr`);
+    root.style.setProperty('--col-date', `${Number(cfg.date) || TABLE_COL_DEFAULTS.date}fr`);
+    root.style.setProperty('--col-dur', `${Math.round(Number(cfg.dur) || TABLE_COL_DEFAULTS.dur)}px`);
+  }
+
+  function loadTableColWidths() {
+    try {
+      const raw = localStorage.getItem(TABLE_COL_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        ['title', 'album', 'plays', 'date'].forEach(k => {
+          const v = Number(parsed[k]);
+          if (Number.isFinite(v) && v >= 0.15 && v <= 12) tableColState[k] = v;
+        });
+        const dv = Number(parsed.dur);
+        if (Number.isFinite(dv) && dv >= TABLE_COL_MINS.dur && dv <= TABLE_COL_MAXS.dur) {
+          tableColState.dur = Math.round(dv);
+        }
+        applyTableColWidths(tableColState);
+      }
+    } catch (_) {}
+  }
+
+  function saveTableColWidths() {
+    try {
+      localStorage.setItem(TABLE_COL_STORAGE_KEY, JSON.stringify(tableColState));
+    } catch (_) {}
+  }
+
+  function resetTableColWidths() {
+    tableColState = { ...TABLE_COL_DEFAULTS };
+    const root = document.documentElement;
+    if (root) {
+      root.style.removeProperty('--col-title');
+      root.style.removeProperty('--col-album');
+      root.style.removeProperty('--col-plays');
+      root.style.removeProperty('--col-date');
+      root.style.removeProperty('--col-dur');
+    }
+    try {
+      localStorage.removeItem(TABLE_COL_STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  function initTrackTableHeaderInteractions() {
+    if (window.__riffTableHeadInit) return;
+    window.__riffTableHeadInit = true;
+    loadTableColWidths();
+
+    const triggerColumnSort = (cell) => {
+      if (!cell || Date.now() - lastColResizeAt < 250) return;
+      const head = cell.closest('.sp-tracks-table-head[data-sort-kind]');
+      if (!head) return;
+      const kind = head.dataset.sortKind;
+      const col = cell.dataset.sortCol;
+      const pair = COL_SORT_PAIRS[col];
+      if (!kind || !pair) return;
+      const current = getTrackSortMode(kind);
+      const next = current === pair[0] ? pair[1] : pair[0];
+      setTrackSortMode(kind, next);
+      if (kind === 'favorites') {
+        if (el.favoritesSort) el.favoritesSort.value = next;
+        renderFavoritesView();
+      } else if (kind === 'playlist' && state.currentPlaylistId) {
+        if (el.playlistSort) el.playlistSort.value = next;
+        openPlaylistDetail(state.currentPlaylistId);
+      }
+    };
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.sp-col-resizer')) return;
+      const cell = e.target.closest('.sp-tracks-table-head[data-sort-kind] .sp-th-sortable');
+      if (!cell) return;
+      e.stopPropagation();
+      triggerColumnSort(cell);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const cell = e.target.closest('.sp-tracks-table-head[data-sort-kind] .sp-th-sortable');
+      if (!cell) return;
+      e.preventDefault();
+      e.stopPropagation();
+      triggerColumnSort(cell);
+    });
+
+    document.addEventListener('dblclick', (e) => {
+      const resizer = e.target.closest('.sp-col-resizer');
+      if (!resizer) return;
+      e.preventDefault();
+      e.stopPropagation();
+      lastColResizeAt = Date.now();
+      resetTableColWidths();
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const resizer = e.target.closest('.sp-col-resizer');
+      if (!resizer) return;
+      const head = resizer.closest('.sp-tracks-table-head');
+      const col = resizer.dataset.resizeCol;
+      if (!head || !col) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      resizer.classList.add('is-resizing');
+      document.body.classList.add('is-col-resizing');
+
+      if (col === 'dur') {
+        const durEl = head.querySelector('.sp-th-dur');
+        const startW = durEl ? durEl.getBoundingClientRect().width : tableColState.dur;
+        const onMove = (ev) => {
+          const nextW = Math.round(Math.max(TABLE_COL_MINS.dur, Math.min(TABLE_COL_MAXS.dur, startW + (ev.clientX - startX))));
+          tableColState.dur = nextW;
+          document.documentElement.style.setProperty('--col-dur', `${nextW}px`);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          resizer.classList.remove('is-resizing');
+          document.body.classList.remove('is-col-resizing');
+          lastColResizeAt = Date.now();
+          saveTableColWidths();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        return;
+      }
+
+      const flexOrder = ['title', 'album', 'plays', 'date'];
+      const colEls = {
+        title: head.querySelector('.sp-th-title'),
+        album: head.querySelector('.sp-th-album'),
+        plays: head.querySelector('.sp-th-plays'),
+        date: head.querySelector('.sp-th-date')
+      };
+      const visibleCols = flexOrder.filter(k => colEls[k] && colEls[k].offsetWidth > 0);
+      const colIdx = visibleCols.indexOf(col);
+      if (colIdx < 0 || visibleCols.length < 2) {
+        resizer.classList.remove('is-resizing');
+        document.body.classList.remove('is-col-resizing');
+        return;
+      }
+
+      const startWidths = {};
+      let totalVisW = 0;
+      let sumFr = 0;
+      visibleCols.forEach(k => {
+        const w = colEls[k].getBoundingClientRect().width;
+        startWidths[k] = w;
+        totalVisW += w;
+        sumFr += Number(tableColState[k]) || TABLE_COL_DEFAULTS[k];
+      });
+      if (totalVisW <= 0) totalVisW = 1;
+      if (sumFr <= 0) sumFr = 4.73;
+
+      const partnerKey = colIdx < visibleCols.length - 1 ? visibleCols[colIdx + 1] : visibleCols[0];
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const minA = TABLE_COL_MINS[col] || 64;
+        const maxA = TABLE_COL_MAXS[col] || 500;
+        const minB = TABLE_COL_MINS[partnerKey] || 64;
+        const maxB = TABLE_COL_MAXS[partnerKey] || 500;
+        const minDx = Math.max(minA - startWidths[col], startWidths[partnerKey] - maxB);
+        const maxDx = Math.min(maxA - startWidths[col], startWidths[partnerKey] - minB);
+        const clampedDx = Math.max(minDx, Math.min(maxDx, dx));
+
+        const nextWidths = { ...startWidths };
+        nextWidths[col] = startWidths[col] + clampedDx;
+        nextWidths[partnerKey] = startWidths[partnerKey] - clampedDx;
+
+        visibleCols.forEach(k => {
+          const fr = Number(((nextWidths[k] / totalVisW) * sumFr).toFixed(4));
+          tableColState[k] = Math.max(0.2, fr);
+          document.documentElement.style.setProperty(`--col-${k}`, `${tableColState[k]}fr`);
+        });
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        resizer.classList.remove('is-resizing');
+        document.body.classList.remove('is-col-resizing');
+        lastColResizeAt = Date.now();
+        saveTableColWidths();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+  }
+
+  initTrackTableHeaderInteractions();
+  syncTableSortHeaders('favorites', getTrackSortMode('favorites'));
+  syncTableSortHeaders('playlist', getTrackSortMode('playlist'));
 
   var favoritesRecsCached = null;
   var isAddingFavRec = false;
@@ -3748,13 +3999,14 @@ window.HomeCache = HomeCache;
         el.favoritesSort.value = 'manual';
         setTrackSortMode('favorites', 'manual');
         const favLabel = document.getElementById('favorites-sort-label');
-        if (favLabel) favLabel.textContent = 'Manual order';
+        if (favLabel) favLabel.textContent = 'Custom order';
         const favMenu = document.getElementById('favorites-sort-menu');
         if (favMenu) {
           favMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
             opt.classList.toggle('selected', opt.dataset.value === 'manual');
           });
         }
+        if (typeof syncTableSortHeaders === 'function') syncTableSortHeaders('favorites', 'manual');
       }
       const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
       const displayed = Array.isArray(el.favoritesTracksList._virtualTracks) ? el.favoritesTracksList._virtualTracks : state.favorites;
@@ -3785,13 +4037,14 @@ window.HomeCache = HomeCache;
         el.playlistSort.value = 'manual';
         setTrackSortMode('playlist', 'manual');
         const plLabel = document.getElementById('playlist-sort-label');
-        if (plLabel) plLabel.textContent = 'Manual order';
+        if (plLabel) plLabel.textContent = 'Custom order';
         const plMenu = document.getElementById('playlist-sort-menu');
         if (plMenu) {
           plMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
             opt.classList.toggle('selected', opt.dataset.value === 'manual');
           });
         }
+        if (typeof syncTableSortHeaders === 'function') syncTableSortHeaders('playlist', 'manual');
       }
       const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
       const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
@@ -4574,18 +4827,20 @@ window.HomeCache = HomeCache;
       );
     }
     filtered = sortTracksFor('playlist', filtered, pl.id);
+    const plSortMode = getTrackSortMode('playlist');
     if (el.playlistSort) {
-      el.playlistSort.value = getTrackSortMode('playlist');
+      el.playlistSort.value = plSortMode;
       const plLabel = document.getElementById('playlist-sort-label');
       const plMenu = document.getElementById('playlist-sort-menu');
       if (plMenu) {
         plMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-          const isSel = opt.dataset.value === el.playlistSort.value;
+          const isSel = opt.dataset.value === plSortMode;
           opt.classList.toggle('selected', isSel);
           if (isSel && plLabel) plLabel.textContent = opt.textContent;
         });
       }
     }
+    if (typeof syncTableSortHeaders === 'function') syncTableSortHeaders('playlist', plSortMode);
     const totalSec = safeTracks.reduce((acc, t) => acc + (Number(t && t.duration) || 0), 0);
     const durStr = totalSec > 0 ? ` • ${formatPlaylistDuration(totalSec)}` : '';
     const authorPrefix = (isPreview && pl.author) ? `${pl.author} • ` : '';

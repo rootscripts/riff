@@ -23324,3 +23324,279 @@ body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#nav-queue, #bt
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+:root {
+  --col-title: 2.2fr;
+  --col-album: 1.05fr;
+  --col-plays: 0.58fr;
+  --col-date: 0.9fr;
+  --col-dur: 54px;
+}
+
+body:not(.hide-sp-table-cols) .sp-tracks-table-head,
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
+  display: grid !important;
+  grid-template-columns: 28px var(--riff-track-cover-size, 46px) minmax(130px, var(--col-title, 2.2fr)) minmax(88px, var(--col-album, 1.05fr)) minmax(64px, var(--col-plays, 0.58fr)) minmax(112px, var(--col-date, 0.9fr)) 106px var(--col-dur, 54px) !important;
+  column-gap: 12px !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+  box-sizing: border-box !important;
+}
+
+body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-num { grid-column: 1 !important; text-align: center !important; }
+body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-title { grid-column: 3 !important; }
+body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-album { grid-column: 4 !important; padding-right: 8px !important; }
+body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-plays { grid-column: 5 !important; padding-right: 8px !important; }
+body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-date { grid-column: 6 !important; padding-left: 4px !important; padding-right: 6px !important; }
+body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur { grid-column: 8 !important; justify-self: end !important; padding-right: 4px !important; }
+
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-num { grid-column: 1 !important; }
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-thumb-wrap { grid-column: 2 !important; }
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-info { grid-column: 3 !important; min-width: 0 !important; overflow: hidden !important; }
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-album { grid-column: 4 !important; min-width: 0 !important; padding-right: 8px !important; }
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-plays { grid-column: 5 !important; min-width: 0 !important; text-align: right !important; padding-right: 8px !important; }
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-date {
+  grid-column: 6 !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  padding-left: 4px !important;
+  padding-right: 6px !important;
+}
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions {
+  grid-column: 7 !important;
+  order: 7 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  justify-self: end !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 130ms ease !important;
+}
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row:hover .track-row-actions {
+  display: inline-flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions button::after {
+  inset: 0 !important;
+}
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-duration {
+  grid-column: 8 !important;
+  order: 8 !important;
+  justify-self: end !important;
+  text-align: right !important;
+  padding-right: 4px !important;
+  white-space: nowrap !important;
+}
+
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
+  grid-template-columns: var(--riff-track-cover-size, 46px) minmax(130px, var(--col-title, 2.2fr)) minmax(88px, var(--col-album, 1.05fr)) minmax(64px, var(--col-plays, 0.58fr)) minmax(112px, var(--col-date, 0.9fr)) 106px var(--col-dur, 54px) !important;
+}
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-title { grid-column: 2 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-album { grid-column: 3 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-plays { grid-column: 4 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-date { grid-column: 5 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur { grid-column: 7 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-thumb-wrap { grid-column: 1 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-info { grid-column: 2 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-album { grid-column: 3 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-plays { grid-column: 4 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-date { grid-column: 5 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions { grid-column: 6 !important; order: 6 !important; }
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-duration { grid-column: 7 !important; order: 7 !important; }
+
+@container tracks-pane (max-width: 720px) {
+  body:not(.hide-sp-table-cols) .sp-tracks-table-head,
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
+    grid-template-columns: 28px var(--riff-track-cover-size, 46px) minmax(120px, var(--col-title, 2.2fr)) minmax(80px, var(--col-album, 1.05fr)) minmax(108px, var(--col-date, 0.95fr)) 104px var(--col-dur, 52px) !important;
+    column-gap: 10px !important;
+  }
+  body:not(.hide-sp-table-cols) :is(.sp-th-plays, .track-row-col-plays) { display: none !important; }
+  body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-date { grid-column: 5 !important; }
+  body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur { grid-column: 7 !important; }
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-date { grid-column: 5 !important; }
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions { grid-column: 6 !important; order: 6 !important; }
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-duration { grid-column: 7 !important; order: 7 !important; }
+
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
+    grid-template-columns: var(--riff-track-cover-size, 46px) minmax(120px, var(--col-title, 2.2fr)) minmax(80px, var(--col-album, 1.05fr)) minmax(108px, var(--col-date, 0.95fr)) 104px var(--col-dur, 52px) !important;
+  }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-date { grid-column: 4 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur { grid-column: 6 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-date { grid-column: 4 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions { grid-column: 5 !important; order: 5 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-duration { grid-column: 6 !important; order: 6 !important; }
+}
+
+@container tracks-pane (max-width: 560px) {
+  body:not(.hide-sp-table-cols) .sp-tracks-table-head,
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
+    grid-template-columns: 28px var(--riff-track-cover-size, 46px) minmax(110px, var(--col-title, 1.8fr)) minmax(104px, var(--col-date, 0.95fr)) 102px var(--col-dur, 50px) !important;
+    column-gap: 10px !important;
+  }
+  body:not(.hide-sp-table-cols) :is(.sp-th-album, .track-row-col-album, .sp-th-plays, .track-row-col-plays) { display: none !important; }
+  body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-date { grid-column: 4 !important; }
+  body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur { grid-column: 6 !important; }
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-date { grid-column: 4 !important; }
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions { grid-column: 5 !important; order: 5 !important; }
+  body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-duration { grid-column: 6 !important; order: 6 !important; }
+
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
+    grid-template-columns: var(--riff-track-cover-size, 46px) minmax(110px, var(--col-title, 1.8fr)) minmax(104px, var(--col-date, 0.95fr)) 102px var(--col-dur, 50px) !important;
+  }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-date { grid-column: 3 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur { grid-column: 5 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-col-date { grid-column: 3 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions { grid-column: 4 !important; order: 4 !important; }
+  body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-duration { grid-column: 5 !important; order: 5 !important; }
+}
+
+body:not(.hide-sp-table-cols) .sp-tracks-table-head > span.sp-th-sortable {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: color 130ms ease !important;
+}
+
+body:not(.hide-sp-table-cols) .sp-tracks-table-head > span.sp-th-sortable:hover,
+body:not(.hide-sp-table-cols) .sp-tracks-table-head > span.sp-th-sortable.is-sorted {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+body:not(.hide-sp-table-cols) .sp-tracks-table-head > span.sp-th-plays.sp-th-sortable,
+body:not(.hide-sp-table-cols) .sp-tracks-table-head > span.sp-th-dur.sp-th-sortable {
+  justify-content: flex-end !important;
+}
+
+.sp-tracks-table-head .sp-th-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-tracks-table-head .sp-th-sort-arrow {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--md-sys-color-primary);
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sp-tracks-table-head .sp-th-sortable.is-sorted .sp-th-sort-arrow {
+  display: inline-flex !important;
+}
+
+.sp-tracks-table-head .sp-th-sortable.is-sorted-desc .sp-th-sort-arrow {
+  transform: rotate(180deg);
+}
+
+.sp-tracks-table-head .sp-col-resizer {
+  position: absolute !important;
+  top: -4px !important;
+  bottom: -8px !important;
+  right: -10px !important;
+  width: 12px !important;
+  cursor: col-resize !important;
+  z-index: 12 !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  touch-action: none !important;
+}
+
+.sp-tracks-table-head .sp-th-dur .sp-col-resizer {
+  right: -6px !important;
+}
+
+.sp-tracks-table-head .sp-col-resizer::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 2px !important;
+  height: 14px !important;
+  transform: translate(-50%, -50%) !important;
+  border-radius: 1px !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  transition: background-color 120ms ease !important;
+}
+
+.sp-tracks-table-head .sp-col-resizer:hover::before,
+.sp-tracks-table-head .sp-col-resizer.is-resizing::before {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 32%, transparent) !important;
+}
+
+body.is-col-resizing,
+body.is-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+#view-favorites,
+#view-playlist-detail,
+#view-local {
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+  overflow: hidden !important;
+  min-height: 100%;
+}
+
+#favorites-playlist-header,
+#playlist-detail-header,
+#local-playlist-header,
+.playlist-detail-header {
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+}
+
+#favorites-hero-fx,
+#playlist-hero-fx,
+#local-hero-fx,
+#album-hero-fx,
+.playlist-detail-header .hero-fx,
+.favorites-hero-header .hero-fx,
+.local-hero-header .hero-fx {
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+  overflow: hidden !important;
+}
+
+body.perf .sp-tracks-table-head > span.sp-th-sortable,
+body.perf .sp-tracks-table-head .sp-th-sort-arrow,
+body.perf .sp-tracks-table-head .sp-col-resizer::before,
+body.perf :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions {
+  transition: none !important;
+}
