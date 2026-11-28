@@ -3884,8 +3884,13 @@ body.m3-cover-on .artwork-wrapper {
 .btn-play-pause .play-morph-svg {
   opacity: 1;
   transform: scale(1);
+  overflow: visible;
   transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1) !important;
   pointer-events: none;
+}
+.btn-play-pause .play-morph-svg .play-morph-group,
+.btn-play-pause .play-morph-svg path {
+  transition: none !important;
 }
 .btn-play-pause #pause-icon,
 .btn-play-pause .pause-icon {

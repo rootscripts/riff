@@ -3639,7 +3639,7 @@ function updateNavIndicator(animate) {
   function playMorphBezier(x) {
     if (x <= 0) return 0;
     if (x >= 1) return 1;
-    const x1 = 0.22, y1 = 1, x2 = 0.36, y2 = 1;
+    const x1 = 0.4, y1 = 0, x2 = 0.2, y2 = 1;
     const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
     const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
     let t = x;
@@ -3703,6 +3703,7 @@ function updateNavIndicator(animate) {
   function applyPlayMorphFrame(els, p, angle) {
     els.p1.setAttribute('d', buildPlayMorphPath(PLAY_MORPH_PLAY_1, PLAY_MORPH_PAUSE_1, p));
     els.p2.setAttribute('d', buildPlayMorphPath(PLAY_MORPH_PLAY_2, PLAY_MORPH_PAUSE_2, p));
+    els.g.style.transform = '';
     els.g.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' 12 12)');
   }
 
@@ -3726,7 +3727,7 @@ function updateNavIndicator(animate) {
       };
     }
     const ms = button._playMorph;
-    const reduced = !animate || document.body.classList.contains('force-reduced-motion');
+    const reduced = !animate || document.body.classList.contains('perf');
     if (!ms.initialized) {
       ms.initialized = true;
       if (reduced || ms.progress === target) {
@@ -3770,11 +3771,21 @@ function updateNavIndicator(animate) {
     ms.startProgress = ms.progress;
     ms.startAngle = ms.angle;
     ms.targetAngle = targetAngle;
-    ms.duration = Math.max(120, Math.round(280 * Math.abs(target - ms.startProgress)));
-    ms.startTime = performance.now();
+    ms.duration = Math.max(160, Math.round(280 * Math.abs(target - ms.startProgress)));
+    ms.startTime = 0;
 
     const step = (now) => {
-      const raw = Math.min(1, (now - ms.startTime) / ms.duration);
+      if (!els.svg.isConnected) {
+        ms.rafId = 0;
+        return;
+      }
+      if (!ms.startTime) {
+        ms.startTime = now;
+        applyPlayMorphFrame(els, ms.startProgress, ms.startAngle);
+        ms.rafId = requestAnimationFrame(step);
+        return;
+      }
+      const raw = Math.max(0, Math.min(1, (now - ms.startTime) / ms.duration));
       const eased = playMorphBezier(raw);
       ms.progress = ms.startProgress + (ms.target - ms.startProgress) * eased;
       ms.angle = ms.startAngle + (ms.targetAngle - ms.startAngle) * eased;
@@ -3794,11 +3805,12 @@ function updateNavIndicator(animate) {
   function setPlayPauseState(playing, animate = true) {
     if (typeof setCoverRotationRate === 'function') setCoverRotationRate(playing);
     const isPlaying = !!playing;
-    const buttons = [
+    const buttons = Array.from(new Set([
+      document.getElementById('btn-play-pause'),
       el.btnPlayPause,
       document.getElementById('btn-tvk-play'),
       document.getElementById('btn-mini-play')
-    ].filter(Boolean);
+    ].filter(Boolean)));
 
     buttons.forEach(b => {
       if (b._morphAnim) {
