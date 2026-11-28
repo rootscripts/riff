@@ -23681,11 +23681,11 @@ body.perf :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-r
 
 body:not(.hide-sp-table-cols) .sp-tracks-table-head,
 body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
-  --riff-track-cover-size: 46px;
+  --riff-track-cover-size: 45px;
 }
 
 body .track-row {
-  min-height: max(58px, var(--riff-track-row-height, 58px)) !important;
+  min-height: max(57px, var(--riff-track-row-height, 57px)) !important;
   height: auto !important;
   padding-top: 6px !important;
   padding-bottom: 6px !important;
@@ -23695,13 +23695,13 @@ body .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
 body:not(.track-rows-compact) .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
 body.track-rows-compact .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
 body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row :is(.track-row-thumb-wrap, .track-row-thumb) {
-  width: 46px !important;
-  height: 46px !important;
-  min-width: 46px !important;
-  min-height: 46px !important;
-  max-width: 46px !important;
-  max-height: 46px !important;
-  border-radius: 2px !important;
+  width: 45px !important;
+  height: 45px !important;
+  min-width: 45px !important;
+  min-height: 45px !important;
+  max-width: 45px !important;
+  max-height: 45px !important;
+  border-radius: 3px !important;
   object-fit: cover !important;
   box-shadow: none !important;
   border: none !important;
