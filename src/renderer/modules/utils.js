@@ -93,8 +93,25 @@ var EXCLUDED_PERSONAL_KEYS = new Set([
   'riff_track_art', 'riff_welcome_bg', 'riff_track_renames',
   'riff_last_playback_state', 'riff_sidebar_library_tracks',
   'riff_blocked_tracks', 'riff_top_moments', 'riff_blocked_audio_sources',
-  'riff_lottie_lib_cache'
+  'riff_lottie_lib_cache', 'riff_track_stats',
+  'riff_playlist_folders', 'riff_blocked_artists', 'riff_custom_css',
+  'riff_custom_css_backup', 'riff_removed_local_paths',
+  'riff_sidebar_custom_order', 'riff_rejected_lyrics', 'riff_lyrics_offsets',
+  'riff_mobile_themes', 'riff_solar_hud_pos', 'riff_defaults_hash',
+  'riff_artist_profile_cache_v1', 'riff_home_discovery_cache',
+  'riff_trending_region', 'undefined', 'null'
 ]);
+
+function isExcludedPersonalKey(key) {
+  if (!key || typeof key !== 'string') return true;
+  const k = key.trim();
+  if (!k || k === 'undefined' || k === 'null') return true;
+  if (EXCLUDED_PERSONAL_KEYS.has(k)) return true;
+  if (k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_search_history_') || k.startsWith('riff_wave_') || k.startsWith('riff_community_playlists_cache_')) return true;
+  return false;
+}
+window.EXCLUDED_PERSONAL_KEYS = EXCLUDED_PERSONAL_KEYS;
+window.isExcludedPersonalKey = isExcludedPersonalKey;
 
 function getDefaultsJsonSync() {
   const paths = ['./defaults.json', 'defaults.json', '../../src/renderer/defaults.json'];
@@ -116,7 +133,7 @@ try {
     const defs = getDefaultsJsonSync();
     if (defs && typeof defs === 'object') {
       for (const [k, v] of Object.entries(defs)) {
-        if (EXCLUDED_PERSONAL_KEYS.has(k)) continue;
+        if (isExcludedPersonalKey(k)) continue;
         if (localStorage.getItem(k) === null) {
           localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
         }

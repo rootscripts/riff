@@ -12900,8 +12900,38 @@ async function requestHandler(req, res) {
     req.on('end', () => {
       try {
         const payload = safeJsonParse(body, {});
-        const defaults = payload && typeof payload.defaults === 'object' && payload.defaults !== null ? payload.defaults : {};
-        fs.writeFileSync(DEFAULTS_FILE, JSON.stringify(defaults, null, 2), 'utf8');
+        const rawDefaults = payload && typeof payload.defaults === 'object' && payload.defaults !== null ? payload.defaults : {};
+        const serverExcludedKeys = new Set([
+          'devsize_favorites', 'devsize_history', 'devsize_playlists',
+          'riff_local_tracks', 'riff_local_files', 'devsize_local_tracks', 'devsize_local_files',
+          'riff_saved_albums', 'riff_search_history_v2', 'riff_favorite_artists',
+          'riff_unfollowed_artists', 'riff_artist_meta_cache', 'riff_daily_mixes',
+          'riff_my_wave_cache', 'riff_trending_cache', 'riff_wave_skips',
+          'riff_failed_tracks', 'riff_mix_feedback', 'riff_pinned_tracks',
+          'riff_sidebar_pinned_tracks', 'riff_pinned_playlists', 'riff_user_nickname',
+          'riff_user_avatar', 'riff_lastfm_sk', 'riff_lastfm_user',
+          'riff_spotify_client_id', 'riff_owner_profile_backup',
+          'devsize_custom_presets', 'riff_track_trims', 'riff_queue_state',
+          'riff_track_art', 'riff_welcome_bg', 'riff_track_renames',
+          'riff_last_playback_state', 'riff_sidebar_library_tracks',
+          'riff_blocked_tracks', 'riff_top_moments', 'riff_blocked_audio_sources',
+          'riff_lottie_lib_cache', 'riff_track_stats',
+          'riff_playlist_folders', 'riff_blocked_artists', 'riff_custom_css',
+          'riff_custom_css_backup', 'riff_removed_local_paths',
+          'riff_sidebar_custom_order', 'riff_rejected_lyrics', 'riff_lyrics_offsets',
+          'riff_mobile_themes', 'riff_solar_hud_pos', 'riff_defaults_hash',
+          'riff_artist_profile_cache_v1', 'riff_home_discovery_cache',
+          'riff_trending_region', 'undefined', 'null'
+        ]);
+        const cleanDefaults = {};
+        for (const [k, v] of Object.entries(rawDefaults)) {
+          if (!k || k === 'undefined' || k === 'null') continue;
+          if (serverExcludedKeys.has(k)) continue;
+          if (k.startsWith('riff_i18n_') || k.startsWith('riff_audio_analysis_') || k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_search_history_') || k.startsWith('riff_wave_') || k.startsWith('riff_community_playlists_cache_')) continue;
+          if (typeof v === 'string' && (v.includes('/home/') || v.includes('/Users/') || v.includes('C:\\Users\\') || v.includes('D:\\Users\\'))) continue;
+          cleanDefaults[k] = v;
+        }
+        fs.writeFileSync(DEFAULTS_FILE, JSON.stringify(cleanDefaults, null, 2), 'utf8');
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: true }));
       } catch (err) {

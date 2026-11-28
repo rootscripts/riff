@@ -1,134 +1,163 @@
 
 'use strict';
 
-(function initRiffDiskStorageDaemon() {
-if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
-const origGet = Storage.prototype.getItem;
-const origSet = Storage.prototype.setItem;
-const origRemove = Storage.prototype.removeItem;
-const origClear = Storage.prototype.clear;
-const origKey = Storage.prototype.key;
+function attachRiffStorageDaemon() {
+  if (window.__riffStorageDaemonAttached) return;
+  if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
+  window.__riffStorageDaemonAttached = true;
 
-let diskMap = window.electronAPI.storageInitSync();
-let migrated = false;
+  const origGet = Storage.prototype.getItem;
+  const origSet = Storage.prototype.setItem;
+  const origRemove = Storage.prototype.removeItem;
+  const origClear = Storage.prototype.clear;
+  const origKey = Storage.prototype.key;
 
-if (!diskMap || typeof diskMap !== 'object' || Object.keys(diskMap).length === 0) {
-diskMap = {};
-try {
-const len = window.localStorage.length;
-for (let i = 0; i < len; i++) {
-const k = origKey.call(window.localStorage, i);
-if (k) diskMap[k] = origGet.call(window.localStorage, k);
-}
-if (Object.keys(diskMap).length > 0) migrated = true;
-} catch (_) {}
-} else {
-try {
-const len = window.localStorage.length;
-for (let i = 0; i < len; i++) {
-const k = origKey.call(window.localStorage, i);
-if (k && !Object.prototype.hasOwnProperty.call(diskMap, k)) {
-diskMap[k] = origGet.call(window.localStorage, k);
-migrated = true;
-}
-}
-} catch (_) {}
-}
+  let diskMap = window.electronAPI.storageInitSync();
+  let migrated = false;
 
-try { origClear.call(window.localStorage); } catch (_) {}
-window.__RIFF_STORAGE_MAP__ = diskMap;
-
-if (migrated) {
-window.electronAPI.storageSaveSync(diskMap);
-}
-
-let flushTimer = null;
-function flushAsync() {
-  if (flushTimer) return;
-  flushTimer = setTimeout(() => {
-    flushTimer = null;
-    window.electronAPI.storageSaveBatch(diskMap);
-  }, 200);
-}
-function flushSyncNow() {
-  if (flushTimer) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
+  if (!diskMap || typeof diskMap !== 'object' || Object.keys(diskMap).length === 0) {
+    diskMap = {};
+    try {
+      const len = window.localStorage.length;
+      for (let i = 0; i < len; i++) {
+        const k = origKey.call(window.localStorage, i);
+        if (k) diskMap[k] = origGet.call(window.localStorage, k);
+      }
+      if (Object.keys(diskMap).length > 0) migrated = true;
+    } catch (_) {}
+  } else {
+    try {
+      const len = window.localStorage.length;
+      for (let i = 0; i < len; i++) {
+        const k = origKey.call(window.localStorage, i);
+        if (k && !Object.prototype.hasOwnProperty.call(diskMap, k)) {
+          diskMap[k] = origGet.call(window.localStorage, k);
+          migrated = true;
+        }
+      }
+    } catch (_) {}
   }
-  try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
-}
-window.flushAsync = flushAsync;
-window.flushSync = flushSyncNow;
-window.addEventListener('beforeunload', flushSyncNow);
-window.addEventListener('pagehide', flushSyncNow);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && flushTimer) flushSyncNow();
-});
 
-Storage.prototype.getItem = function(key) {
-if (this === window.localStorage) {
-const k = String(key);
-return Object.prototype.hasOwnProperty.call(diskMap, k) ? diskMap[k] : null;
-}
-return origGet.call(this, key);
-};
+  if (diskMap['undefined']) {
+    try {
+      const brokenData = JSON.parse(diskMap['undefined']);
+      if (Array.isArray(brokenData) && brokenData.length > 0) {
+        let existingSkips = [];
+        try { existingSkips = JSON.parse(diskMap['riff_wave_skips'] || '[]'); } catch (_) {}
+        const merged = Array.from(new Set([...existingSkips, ...brokenData]));
+        diskMap['riff_wave_skips'] = JSON.stringify(merged);
+      }
+    } catch (_) {}
+    delete diskMap['undefined'];
+    migrated = true;
+  }
+  if (diskMap['null']) {
+    delete diskMap['null'];
+    migrated = true;
+  }
 
-Storage.prototype.setItem = function(key, val) {
-if (this === window.localStorage) {
-const k = String(key);
-const v = String(val);
-if (diskMap[k] === v) return;
-diskMap[k] = v;
-flushAsync();
-return;
-}
-origSet.call(this, key, val);
-};
+  try { origClear.call(window.localStorage); } catch (_) {}
+  window.__RIFF_STORAGE_MAP__ = diskMap;
 
-Storage.prototype.removeItem = function(key) {
-if (this === window.localStorage) {
-const k = String(key);
-if (Object.prototype.hasOwnProperty.call(diskMap, k)) {
-delete diskMap[k];
-flushAsync();
-}
-return;
-}
-origRemove.call(this, key);
-};
+  if (migrated) {
+    window.electronAPI.storageSaveSync(diskMap);
+  }
 
-Storage.prototype.clear = function() {
-if (this === window.localStorage) {
-diskMap = {};
-window.__RIFF_STORAGE_MAP__ = diskMap;
-flushAsync();
-return;
-}
-origClear.call(this);
-};
+  let flushTimer = null;
+  function flushAsync() {
+    if (flushTimer) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      if (window.electronAPI && typeof window.electronAPI.storageSaveBatch === 'function') {
+        window.electronAPI.storageSaveBatch(diskMap);
+      }
+    }, 200);
+  }
 
-Storage.prototype.key = function(index) {
-if (this === window.localStorage) {
-const keys = Object.keys(diskMap);
-return keys[index] !== undefined ? keys[index] : null;
-}
-return origKey.call(this, index);
-};
+  function flushSync() {
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    try {
+      if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
+        window.electronAPI.storageSaveSync(diskMap);
+      }
+    } catch (_) {}
+  }
 
-try {
-Object.defineProperty(Storage.prototype, 'length', {
-configurable: true,
-get: function() {
-if (this === window.localStorage) return Object.keys(diskMap).length;
-return 0;
-}
-});
-} catch (_) {}
+  window.flushAsync = flushAsync;
+  window.flushSync = flushSync;
 
-window.addEventListener('beforeunload', () => {
-try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
-});
-})();
+  window.addEventListener('beforeunload', flushSync);
+  window.addEventListener('pagehide', flushSync);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSync();
+  });
+
+  Storage.prototype.getItem = function(key) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      return Object.prototype.hasOwnProperty.call(diskMap, k) ? diskMap[k] : null;
+    }
+    return origGet.call(this, key);
+  };
+
+  Storage.prototype.setItem = function(key, val) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      const v = String(val);
+      if (diskMap[k] === v) return;
+      diskMap[k] = v;
+      flushAsync();
+      return;
+    }
+    origSet.call(this, key, val);
+  };
+
+  Storage.prototype.removeItem = function(key) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      if (Object.prototype.hasOwnProperty.call(diskMap, k)) {
+        delete diskMap[k];
+        flushAsync();
+      }
+      return;
+    }
+    origRemove.call(this, key);
+  };
+
+  Storage.prototype.clear = function() {
+    if (this === window.localStorage) {
+      diskMap = {};
+      window.__RIFF_STORAGE_MAP__ = diskMap;
+      flushAsync();
+      return;
+    }
+    origClear.call(this);
+  };
+
+  Storage.prototype.key = function(index) {
+    if (this === window.localStorage) {
+      const keys = Object.keys(diskMap);
+      return keys[index] !== undefined ? keys[index] : null;
+    }
+    return origKey.call(this, index);
+  };
+
+  try {
+    Object.defineProperty(Storage.prototype, 'length', {
+      configurable: true,
+      get: function() {
+        if (this === window.localStorage) return Object.keys(diskMap).length;
+        return 0;
+      }
+    });
+  } catch (_) {}
+}
+
+window.__attachRiffStorageDaemon = attachRiffStorageDaemon;
+attachRiffStorageDaemon();
 
   var currentSidebarLibFilter = 'playlists';
   var SIDEBAR_PINNED_TRACKS_KEY = 'riff_sidebar_pinned_tracks';
