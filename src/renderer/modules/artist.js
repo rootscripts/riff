@@ -759,6 +759,10 @@
     const resolvedAlbumCover = Array.isArray(album.cover)
       ? (album.cover.find(u => typeof u === 'string' && u.trim()) || '')
       : (typeof album.cover === 'string' ? album.cover.trim() : '');
+    const albMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+    if (albMainScrollEl) albMainScrollEl.scrollTop = 0;
+    const albViewScrollEl = document.getElementById('view-album');
+    if (albViewScrollEl) albViewScrollEl.scrollTop = 0;
     const coverEl = document.getElementById('album-detail-cover');
     if (coverEl) {
       if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
@@ -880,6 +884,12 @@
         listEl.innerHTML = '';
         listEl.appendChild(frag);
         highlightPlayingRow();
+        if (resetScroll) {
+          const mcEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+          if (mcEl) mcEl.scrollTop = 0;
+          const vAlbEl = document.getElementById('view-album');
+          if (vAlbEl) vAlbEl.scrollTop = 0;
+        }
         const albumTracksCol = document.querySelector('#view-album .album-tracks-col');
         if (albumTracksCol) {
           if (resetScroll) albumTracksCol.scrollTop = 0;
@@ -2133,6 +2143,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     state.currentArtist = cleanName;
     state.previousView = state.currentView;
     switchView('artist');
+    const artistMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+    if (artistMainScrollEl) artistMainScrollEl.scrollTop = 0;
+    const artistViewScrollEl = el.viewArtist || document.getElementById('view-artist');
+    if (artistViewScrollEl) artistViewScrollEl.scrollTop = 0;
 
     closeArtistCategory();
 

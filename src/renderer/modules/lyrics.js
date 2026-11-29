@@ -1452,12 +1452,16 @@ window.updateLyricsBadge = updateLyricsBadge;
         div.innerHTML = `
           <div class="lyric-gap-wrap">
             <div class="lyric-gap-note-wrap">
-              <svg class="lyric-gap-note-bg" width="28" height="28" viewBox="0 0 24 24">
-                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+              <svg class="lyric-gap-note-bg" width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <path d="M9.6 17.2V6.8C9.6 5.95 10.22 5.22 11.06 5.06L18.16 3.72C19.16 3.53 20.1 4.3 20.1 5.32V15.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse cx="6.8" cy="17.6" rx="3.3" ry="2.6" transform="rotate(-15 6.8 17.6)" fill="currentColor" stroke="none"/>
+                <ellipse cx="17.2" cy="15.6" rx="3.3" ry="2.6" transform="rotate(-15 17.2 15.6)" fill="currentColor" stroke="none"/>
               </svg>
               <div class="lyric-gap-note-fill">
-                <svg width="28" height="28" viewBox="0 0 24 24">
-                  <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                  <path d="M9.6 17.2V6.8C9.6 5.95 10.22 5.22 11.06 5.06L18.16 3.72C19.16 3.53 20.1 4.3 20.1 5.32V15.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <ellipse cx="6.8" cy="17.6" rx="3.3" ry="2.6" transform="rotate(-15 6.8 17.6)" fill="currentColor" stroke="none"/>
+                  <ellipse cx="17.2" cy="15.6" rx="3.3" ry="2.6" transform="rotate(-15 17.2 15.6)" fill="currentColor" stroke="none"/>
                 </svg>
               </div>
             </div>
@@ -1596,6 +1600,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     state.forceLyricsScroll = true;
     state.forceSnapLyrics = true;
     if (typeof layoutLyricsCascade === 'function') layoutLyricsCascade(-1, true);
+    if (typeof updateAdaptiveGradientFeathers === 'function') updateAdaptiveGradientFeathers(el.lyricsContainer);
     if (el.nativeAudio) updateSyncedLyricsHighlight(el.nativeAudio.currentTime || 0);
     renderMiniLyrics();
     tagWrappedLyricRows(el.lyricsContainer);
@@ -1783,12 +1788,44 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
   }
 
+  function updateAdaptiveLineFeather(fillEl, containerW) {
+    if (!fillEl || !containerW) return;
+    if (fillEl._fwContainerW === containerW && fillEl._fwApplied) return;
+    let renderedWidth = 0;
+    const rects = fillEl.getClientRects ? fillEl.getClientRects() : null;
+    if (rects && rects.length > 0) {
+      for (let i = 0; i < rects.length; i++) {
+        renderedWidth += rects[i].width;
+      }
+    }
+    if (renderedWidth <= 1) {
+      const box = fillEl.getBoundingClientRect ? fillEl.getBoundingClientRect() : null;
+      renderedWidth = box ? box.width : 0;
+    }
+    if (renderedWidth <= 4) return;
+    const featherPx = Math.max(14, Math.min(24, renderedWidth * 0.05));
+    const fwPct = Math.max(0.8, Math.min(40, (featherPx / renderedWidth) * 100));
+    fillEl.style.setProperty('--lyric-fw', fwPct.toFixed(2) + '%');
+    fillEl._fwContainerW = containerW;
+    fillEl._fwApplied = true;
+  }
+
+  function updateAdaptiveGradientFeathers(container) {
+    if (!container || !container.clientWidth) return;
+    const containerW = container.clientWidth;
+    const fills = container.querySelectorAll('.lyric-line.gradient-line .lyric-fill');
+    for (let i = 0; i < fills.length; i++) {
+      updateAdaptiveLineFeather(fills[i], containerW);
+    }
+  }
+
   function updateLyricsPadding() {
     const c = el.lyricsContainer;
     if (!c) return;
     c.style.paddingTop = '0px';
     c.style.paddingBottom = '0px';
     tagWrappedLyricRows(c);
+    updateAdaptiveGradientFeathers(c);
     if (typeof layoutLyricsCascade === 'function') layoutLyricsCascade(state.lastActiveLyricIdx, true);
   }
   window.addEventListener('resize', () => {
@@ -2933,6 +2970,16 @@ window.updateLyricsBadge = updateLyricsBadge;
       lineEl._kwEl.classList.toggle('keyword-active', isKwActive);
     }
 
+    const containerW = el.lyricsContainer ? el.lyricsContainer.clientWidth : 0;
+    if (containerW > 0) {
+      if (fillMain._fwContainerW !== containerW || !fillMain._fwApplied) {
+        updateAdaptiveLineFeather(fillMain, containerW);
+      }
+      if (fillParen && (fillParen._fwContainerW !== containerW || !fillParen._fwApplied)) {
+        updateAdaptiveLineFeather(fillParen, containerW);
+      }
+    }
+
     if (Math.abs(k - (lineEl._lastK ?? -1)) < 0.0015) return;
     lineEl._lastK = k;
 
@@ -3096,23 +3143,27 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const desiredAnchor = containerH * (CASCADE_CONFIG.anchorY / 100);
     let anchor = desiredAnchor;
+    let isStaticTop = false;
     if (isTvk) {
       const topAnchor = Math.max(40, Math.round(containerH * 0.08));
       let sumAbove = 0;
       for (let i = 0; i < a; i++) {
         sumAbove += heights[i] + baseGap;
       }
-      anchor = Math.min(desiredAnchor, topAnchor + sumAbove);
+      const targetScrollTop = (topAnchor + sumAbove) - desiredAnchor;
+      isStaticTop = targetScrollTop <= 0;
+      anchor = isStaticTop ? (topAnchor + sumAbove) : desiredAnchor;
     }
+    container.classList.toggle('tvk-static-top', isStaticTop);
+    const activeExtraMargin = isStaticTop ? 0 : extraMargin;
 
-                         
     const targets = new Array(n);
 
     let y = anchor;
     for (let i = a; i < n; i++) {
       const dist = activeIndex >= 0 ? (i - a) : i;
       targets[i] = { y, dist, past: false };
-      y += heights[i] + baseGap + (i === a ? extraMargin : 0);
+      y += heights[i] + baseGap + (i === a ? activeExtraMargin : 0);
     }
 
     y = anchor;
@@ -5399,7 +5450,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (line.isGap || line.text === '[Instrumental]') {
         div.classList.add('sync-line-gap');
-        div.innerHTML = `<span class="sync-gap-tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:middle;margin-right:4px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>[Instrumental]</span>`;
+        div.innerHTML = `<span class="sync-gap-tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;margin-right:4px;"><path d="M9.6 17.2V6.8C9.6 5.95 10.22 5.22 11.06 5.06L18.16 3.72C19.16 3.53 20.1 4.3 20.1 5.32V15.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.8" cy="17.6" rx="3.3" ry="2.6" transform="rotate(-15 6.8 17.6)" fill="currentColor" stroke="none"/><ellipse cx="17.2" cy="15.6" rx="3.3" ry="2.6" transform="rotate(-15 17.2 15.6)" fill="currentColor" stroke="none"/></svg>[Instrumental]</span>`;
       }
 
       if (line.time !== null) {

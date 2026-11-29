@@ -3898,39 +3898,44 @@ body.m3-cover-on .artwork-wrapper {
 }
 .btn-play-pause #play-icon,
 .btn-play-pause #pause-icon,
+.btn-play-pause #tvk-play-icon,
+.btn-play-pause #tvk-pause-icon,
 .btn-play-pause #playbar-spinner,
 .btn-play-pause .play-icon,
 .btn-play-pause .pause-icon,
+.btn-play-pause .play-morph-layer,
 .btn-play-pause .play-spinner {
   position: absolute;
   inset: 0;
   margin: auto;
   pointer-events: none;
 }
-.btn-play-pause #play-icon,
-.btn-play-pause .play-icon,
-.btn-play-pause .play-morph-svg {
-  opacity: 1;
-  transform: scale(1);
+.btn-play-pause .play-morph-layer {
+  display: block !important;
   overflow: visible;
-  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1) !important;
-  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
 }
-.btn-play-pause .play-morph-svg .play-morph-group,
-.btn-play-pause .play-morph-svg path {
-  transition: none !important;
-}
-.btn-play-pause #pause-icon,
-.btn-play-pause .pause-icon {
-  display: none !important;
-  opacity: 0;
-  pointer-events: none;
-}
-.btn-play-pause.playing #play-icon,
-.btn-play-pause.playing .play-icon,
-.btn-play-pause.playing .play-morph-svg {
+.btn-play-pause .play-morph-play {
   opacity: 1;
-  transform: scale(1);
+  transform: rotate(0deg) scale(1);
+}
+.btn-play-pause .play-morph-pause {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.55);
+}
+.btn-play-pause.playing .play-morph-play {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.55);
+}
+.btn-play-pause.playing .play-morph-pause {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+.btn-play-pause.no-morph-anim .play-morph-layer,
+body.perf .btn-play-pause .play-morph-layer {
+  transition: none !important;
 }
 .btn-play-pause #playbar-spinner,
 .btn-play-pause .play-spinner {
@@ -27550,6 +27555,114 @@ html body :is(#sp-home, #view-discover, .sp-section, .sp-sec-head, .hd-sec-head)
 html body :is(#sp-home, #view-discover, .sp-section, .sp-sec-head, .hd-sec-head) h2 span {
   font-weight: var(--app-font-weight-bold, 700) !important;
   font-variation-settings: 'wght' var(--app-font-weight-bold, 700);
+}
+
+html body:not(.mini) .playbar .playback-controls {
+  transform: translateY(2px);
+}
+
+html body:not(.mini) .playbar .playback-controls .control-btn,
+html body:not(.mini) .playbar .playback-controls #btn-shuffle,
+html body:not(.mini) .playbar .playback-controls #btn-repeat,
+html body:not(.mini) .playbar .playback-controls #btn-prev,
+html body:not(.mini) .playbar .playback-controls #btn-next {
+  width: 39px;
+  height: 39px;
+}
+
+html body:not(.mini) .playbar .playback-controls :is(#btn-shuffle, #btn-repeat) svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+html body:not(.mini) .playbar .playback-controls :is(#btn-prev, #btn-next) svg {
+  width: 26px !important;
+  height: 26px !important;
+}
+
+html body:not(.mini) .playbar .playback-controls .play-pause-wrapper,
+html body:not(.mini) .playbar .playback-controls .btn-play-pause,
+html body:not(.mini) .playbar .playback-controls .btn-play-pause.playing {
+  width: 50px;
+  height: 50px;
+  min-height: 50px;
+  max-height: 50px;
+}
+
+html body:not(.mini) .playbar .playback-controls .btn-play-pause:is(:active, .pressed),
+html body:not(.mini) .playbar .playback-controls .btn-play-pause.playing:is(:active, .pressed) {
+  width: 50px !important;
+}
+
+html body:not(.mini) .playbar .playback-controls .btn-play-pause :is(#play-icon, #pause-icon, .play-morph-layer) {
+  width: 31px !important;
+  height: 31px !important;
+}
+
+.btn-play-pause :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon, .play-morph-layer) {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
+}
+
+.btn-play-pause:is(.is-loading, .buffering) :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon, .play-morph-layer) {
+  opacity: 0 !important;
+  transform: scale(0.45) !important;
+}
+
+.btn-play-pause.no-morph-anim .play-morph-layer,
+body.perf .btn-play-pause .play-morph-layer {
+  transition: none !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content,
+html body #tv-karaoke .tv-karaoke-content .lyric-line,
+html body #tv-karaoke .tv-karaoke-content .lyric-line .lyric-fill,
+html body #tv-karaoke .tv-karaoke-content .lyric-line .lyric-word,
+html body #tv-karaoke .tvk-line {
+  --app-font-weight: 600;
+  --app-font-weight-medium: 600;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 700;
+  font-weight: 600 !important;
+  font-variation-settings: 'wght' 600 !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active,
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active .lyric-fill,
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active .lyric-word,
+html body #tv-karaoke .tvk-line.active {
+  font-weight: 700 !important;
+  font-variation-settings: 'wght' 700 !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content .lyric-translation {
+  font-weight: 500 !important;
+  font-variation-settings: 'wght' 500 !important;
+}
+
+.lyric-gap-note-bg {
+  color: rgba(255, 255, 255, 0.28) !important;
+  fill: none !important;
+}
+
+.lyric-gap-note-fill svg {
+  color: #ffffff !important;
+  fill: none !important;
+}
+
+.tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line {
+  animation: none !important;
+}
+
+.tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line .lyric-word,
+.tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line .lyric-subline {
+  transform: none !important;
 }
 
 

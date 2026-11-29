@@ -1646,6 +1646,12 @@ window.HomeCache = HomeCache;
   function renderFavoritesView() {
     document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
     const query = el.favoritesSearchInput ? el.favoritesSearchInput.value.trim().toLowerCase() : '';
+    if (!query && !(el.favoritesTracksList && el.favoritesTracksList._isDraggingReorder)) {
+      const favMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+      if (favMainScrollEl) favMainScrollEl.scrollTop = 0;
+      const favViewScrollEl = el.viewFavorites || document.getElementById('view-favorites');
+      if (favViewScrollEl) favViewScrollEl.scrollTop = 0;
+    }
     let filtered = state.favorites;
     if (query) {
       filtered = state.favorites.filter(t =>
@@ -4610,8 +4616,15 @@ window.HomeCache = HomeCache;
     const pl = getPlaylistById(playlistId);
     if (!pl) return;
     const isPreview = Boolean(pl.isCommunityPreview);
+    const isSwitchingPlaylist = state.currentView !== 'playlist-detail' || state.currentPlaylistId !== playlistId;
     state.currentPlaylistId = playlistId;
     state.currentPlaylist = pl;
+    if (isSwitchingPlaylist) {
+      const plMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+      if (plMainScrollEl) plMainScrollEl.scrollTop = 0;
+      const plViewScrollEl = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
+      if (plViewScrollEl) plViewScrollEl.scrollTop = 0;
+    }
     pl.lastOpenedAt = Date.now();
     if (!Array.isArray(pl.tracks)) {
       pl.tracks = [];
