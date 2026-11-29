@@ -3898,44 +3898,39 @@ body.m3-cover-on .artwork-wrapper {
 }
 .btn-play-pause #play-icon,
 .btn-play-pause #pause-icon,
-.btn-play-pause #tvk-play-icon,
-.btn-play-pause #tvk-pause-icon,
 .btn-play-pause #playbar-spinner,
 .btn-play-pause .play-icon,
 .btn-play-pause .pause-icon,
-.btn-play-pause .play-morph-layer,
 .btn-play-pause .play-spinner {
   position: absolute;
   inset: 0;
   margin: auto;
   pointer-events: none;
 }
-.btn-play-pause .play-morph-layer {
-  display: block !important;
+.btn-play-pause #play-icon,
+.btn-play-pause .play-icon,
+.btn-play-pause .play-morph-svg {
+  opacity: 1;
+  transform: scale(1);
   overflow: visible;
-  transform-origin: center center;
-  will-change: transform, opacity;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
+  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1) !important;
+  pointer-events: none;
 }
-.btn-play-pause .play-morph-play {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-}
-.btn-play-pause .play-morph-pause {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.55);
-}
-.btn-play-pause.playing .play-morph-play {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.55);
-}
-.btn-play-pause.playing .play-morph-pause {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-}
-.btn-play-pause.no-morph-anim .play-morph-layer,
-body.perf .btn-play-pause .play-morph-layer {
+.btn-play-pause .play-morph-svg .play-morph-group,
+.btn-play-pause .play-morph-svg path {
   transition: none !important;
+}
+.btn-play-pause #pause-icon,
+.btn-play-pause .pause-icon {
+  display: none !important;
+  opacity: 0;
+  pointer-events: none;
+}
+.btn-play-pause.playing #play-icon,
+.btn-play-pause.playing .play-icon,
+.btn-play-pause.playing .play-morph-svg {
+  opacity: 1;
+  transform: scale(1);
 }
 .btn-play-pause #playbar-spinner,
 .btn-play-pause .play-spinner {
@@ -27594,49 +27589,24 @@ html body:not(.mini) .playbar .playback-controls .btn-play-pause.playing:is(:act
   width: 50px !important;
 }
 
-html body:not(.mini) .playbar .playback-controls .btn-play-pause :is(#play-icon, #pause-icon, .play-morph-layer) {
+html body:not(.mini) .playbar .playback-controls .btn-play-pause :is(#play-icon, #pause-icon, .play-morph-svg) {
   width: 31px !important;
   height: 31px !important;
-}
-
-.btn-play-pause :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon, .play-morph-layer) {
-  display: block !important;
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  pointer-events: none;
-  will-change: transform, opacity;
-  transform-origin: center center;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
-}
-
-.btn-play-pause:is(.is-loading, .buffering) :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon, .play-morph-layer) {
-  opacity: 0 !important;
-  transform: scale(0.45) !important;
-}
-
-.btn-play-pause.no-morph-anim .play-morph-layer,
-body.perf .btn-play-pause .play-morph-layer {
-  transition: none !important;
 }
 
 html body #tv-karaoke .tv-karaoke-content,
 html body #tv-karaoke .tv-karaoke-content .lyric-line,
 html body #tv-karaoke .tv-karaoke-content .lyric-line .lyric-fill,
 html body #tv-karaoke .tv-karaoke-content .lyric-line .lyric-word,
-html body #tv-karaoke .tvk-line {
-  --app-font-weight: 600;
-  --app-font-weight-medium: 600;
-  --app-font-weight-semibold: 600;
-  --app-font-weight-bold: 700;
-  font-weight: 600 !important;
-  font-variation-settings: 'wght' 600 !important;
-}
-
 html body #tv-karaoke .tv-karaoke-content .lyric-line.active,
 html body #tv-karaoke .tv-karaoke-content .lyric-line.active .lyric-fill,
 html body #tv-karaoke .tv-karaoke-content .lyric-line.active .lyric-word,
+html body #tv-karaoke .tvk-line,
 html body #tv-karaoke .tvk-line.active {
+  --app-font-weight: 700;
+  --app-font-weight-medium: 700;
+  --app-font-weight-semibold: 700;
+  --app-font-weight-bold: 700;
   font-weight: 700 !important;
   font-variation-settings: 'wght' 700 !important;
 }
@@ -27648,21 +27618,49 @@ html body #tv-karaoke .tv-karaoke-content .lyric-translation {
 
 .lyric-gap-note-bg {
   color: rgba(255, 255, 255, 0.28) !important;
-  fill: none !important;
+  fill: currentColor !important;
 }
 
 .lyric-gap-note-fill svg {
   color: #ffffff !important;
-  fill: none !important;
+  fill: currentColor !important;
 }
 
-.tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line {
+.lyric-gap-note-bg path,
+.lyric-gap-note-fill svg path {
+  fill: currentColor !important;
+  opacity: 1 !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content .lyric-line,
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active {
   animation: none !important;
+  transform: translateY(var(--y, 0px)) !important;
+  transition: transform var(--duration, 1.15s) var(--bezier, cubic-bezier(0.22, 1, 0.36, 1)), opacity 240ms ease, color 240ms ease, filter 240ms ease !important;
 }
 
-.tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line .lyric-word,
-.tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line .lyric-subline {
+html body #tv-karaoke .tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line,
+html body #tv-karaoke .tv-karaoke-content .lyrics-container.tvk-static-top .lyric-line.active {
+  animation: none !important;
+  transform: translateY(var(--y, 0px)) !important;
+  transition: opacity 240ms ease, color 240ms ease, filter 240ms ease !important;
+  transition-delay: 0ms !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content .lyric-line .lyric-word,
+html body #tv-karaoke .tv-karaoke-content .lyric-line .lyric-subline,
+html body #tv-karaoke .tv-karaoke-content .lyric-line:not(.active) .lyric-word,
+html body #tv-karaoke .tv-karaoke-content .lyric-line:not(.active) .lyric-subline,
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active .lyric-word,
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active .lyric-subline {
   transform: none !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content .lyrics-container.no-transition .lyric-line,
+html body #tv-karaoke .tv-karaoke-content .lyrics-container.lyrics-wheeling .lyric-line,
+html body.perf #tv-karaoke .tv-karaoke-content .lyric-line {
+  transition: none !important;
+  transition-delay: 0ms !important;
 }
 
 

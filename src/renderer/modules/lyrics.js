@@ -1452,16 +1452,12 @@ window.updateLyricsBadge = updateLyricsBadge;
         div.innerHTML = `
           <div class="lyric-gap-wrap">
             <div class="lyric-gap-note-wrap">
-              <svg class="lyric-gap-note-bg" width="28" height="28" viewBox="0 0 24 24" fill="none">
-                <path d="M9.6 17.2V6.8C9.6 5.95 10.22 5.22 11.06 5.06L18.16 3.72C19.16 3.53 20.1 4.3 20.1 5.32V15.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                <ellipse cx="6.8" cy="17.6" rx="3.3" ry="2.6" transform="rotate(-15 6.8 17.6)" fill="currentColor" stroke="none"/>
-                <ellipse cx="17.2" cy="15.6" rx="3.3" ry="2.6" transform="rotate(-15 17.2 15.6)" fill="currentColor" stroke="none"/>
+              <svg class="lyric-gap-note-bg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11 4.4C11 3.35 11.9 2.65 12.9 2.95C15.9 3.85 18.6 5.65 19.35 8.55C19.6 9.5 18.95 10.45 17.95 10.5C17.25 10.55 16.65 10.1 16.4 9.45C15.85 8.05 14.75 7.25 13.5 6.85V16.8C13.5 19.25 11.45 21 8.85 21C6.35 21 4.5 19.4 4.5 17.25C4.5 15.1 6.35 13.5 8.85 13.5C9.65 13.5 10.4 13.68 11 14V4.4Z" fill="currentColor" opacity="1"/>
               </svg>
               <div class="lyric-gap-note-fill">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                  <path d="M9.6 17.2V6.8C9.6 5.95 10.22 5.22 11.06 5.06L18.16 3.72C19.16 3.53 20.1 4.3 20.1 5.32V15.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  <ellipse cx="6.8" cy="17.6" rx="3.3" ry="2.6" transform="rotate(-15 6.8 17.6)" fill="currentColor" stroke="none"/>
-                  <ellipse cx="17.2" cy="15.6" rx="3.3" ry="2.6" transform="rotate(-15 17.2 15.6)" fill="currentColor" stroke="none"/>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M11 4.4C11 3.35 11.9 2.65 12.9 2.95C15.9 3.85 18.6 5.65 19.35 8.55C19.6 9.5 18.95 10.45 17.95 10.5C17.25 10.55 16.65 10.1 16.4 9.45C15.85 8.05 14.75 7.25 13.5 6.85V16.8C13.5 19.25 11.45 21 8.85 21C6.35 21 4.5 19.4 4.5 17.25C4.5 15.1 6.35 13.5 8.85 13.5C9.65 13.5 10.4 13.68 11 14V4.4Z" fill="currentColor" opacity="1"/>
                 </svg>
               </div>
             </div>
@@ -3185,7 +3181,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       const t = targets[i];
       line._baseY = t.y;
       const finalY = Math.round(t.y + manualLyricsOffset);
-      const delay = isPerf ? 0 : Math.min(t.dist * CASCADE_CONFIG.delayStep, CASCADE_CONFIG.maxDelay);
+      const delay = (isPerf || isStaticTop) ? 0 : Math.min(t.dist * CASCADE_CONFIG.delayStep, CASCADE_CONFIG.maxDelay);
       const blur = (isPerf || t.dist === 0) ? 0 : Math.min(t.dist * CASCADE_CONFIG.blurStep, CASCADE_CONFIG.maxBlur);
       const opacity = t.dist === 0 ? 1 : (t.past ? CASCADE_CONFIG.pastOpacity : Math.max(0.45 - t.dist * 0.1, 0.08));
 
@@ -5450,7 +5446,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (line.isGap || line.text === '[Instrumental]') {
         div.classList.add('sync-line-gap');
-        div.innerHTML = `<span class="sync-gap-tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;margin-right:4px;"><path d="M9.6 17.2V6.8C9.6 5.95 10.22 5.22 11.06 5.06L18.16 3.72C19.16 3.53 20.1 4.3 20.1 5.32V15.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.8" cy="17.6" rx="3.3" ry="2.6" transform="rotate(-15 6.8 17.6)" fill="currentColor" stroke="none"/><ellipse cx="17.2" cy="15.6" rx="3.3" ry="2.6" transform="rotate(-15 17.2 15.6)" fill="currentColor" stroke="none"/></svg>[Instrumental]</span>`;
+        div.innerHTML = `<span class="sync-gap-tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:middle;margin-right:4px;"><path d="M11 4.4C11 3.35 11.9 2.65 12.9 2.95C15.9 3.85 18.6 5.65 19.35 8.55C19.6 9.5 18.95 10.45 17.95 10.5C17.25 10.55 16.65 10.1 16.4 9.45C15.85 8.05 14.75 7.25 13.5 6.85V16.8C13.5 19.25 11.45 21 8.85 21C6.35 21 4.5 19.4 4.5 17.25C4.5 15.1 6.35 13.5 8.85 13.5C9.65 13.5 10.4 13.68 11 14V4.4Z" fill="currentColor" opacity="1"/></svg>[Instrumental]</span>`;
       }
 
       if (line.time !== null) {
