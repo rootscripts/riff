@@ -11852,6 +11852,7 @@ function bindCoverHoldZoom(wrapEl) {
   initSearchHistory();
   initQuickSearch();
   initQueuePanel();
+  if (typeof initLanSync === 'function') initLanSync();
   initSpotifyPromo();
   initMouseNavInterceptor();
   initDesktopShortcutSetting();

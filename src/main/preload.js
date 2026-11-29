@@ -125,4 +125,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   storageSaveSync: (data) => ipcRenderer.sendSync('storage-save-sync', data),
   readCacheFile: () => ipcRenderer.invoke('cache-read'),
   writeCacheFile: (data) => ipcRenderer.send('cache-write', data),
+  lanSync: {
+    getInfo: () => ipcRenderer.invoke('lanSync:getInfo'),
+    scanDevices: () => ipcRenderer.invoke('lanSync:scanDevices'),
+    connectIp: (ipOrHost) => ipcRenderer.invoke('lanSync:connectIp', ipOrHost),
+    handoffToDevice: (payload) => ipcRenderer.invoke('lanSync:handoffToDevice', payload),
+    pullFromDevice: (payload) => ipcRenderer.invoke('lanSync:pullFromDevice', payload),
+    mergeWithDevice: (payload) => ipcRenderer.invoke('lanSync:mergeWithDevice', payload),
+    updatePlaybackState: (payload) => ipcRenderer.send('lanSync:updatePlaybackState', payload),
+    replyState: (requestId, stateData) => ipcRenderer.send('lanSync:stateReply', { requestId, state: stateData }),
+    replyMerge: (requestId, result) => ipcRenderer.send('lanSync:mergeReply', { requestId, result }),
+    onRemoteHandoff: (cb) => ipcRenderer.on('lanSync:remoteHandoff', (_e, data) => cb(data)),
+    onMergeRequest: (cb) => ipcRenderer.on('lanSync:mergeRequest', (_e, data) => cb(data)),
+    onStateRequest: (cb) => ipcRenderer.on('lanSync:stateRequest', (_e, data) => cb(data))
+  },
 });

@@ -742,6 +742,7 @@ function runGUI() {
       ipcMain.handle('get-audio-output-info', async () => getSystemAudioOutputInfo());
       require('./themes').register(() => mainWindow);
       require('./plugins').register(() => mainWindow);
+      require('./lan-sync').register(() => mainWindow);
 
       ipcMain.on('discord-rpc-update', (event, trackInfo) => {
         discordRPC.updatePresence(trackInfo);
@@ -2595,6 +2596,7 @@ function runGUI() {
       app.on('before-quit', () => {
         isQuitting = true;
         discordRPC.destroyRPC();
+        try { require('./lan-sync').stop(); } catch (_) {}
       });
 
       app.whenReady().then(() => {
