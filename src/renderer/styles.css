@@ -3949,39 +3949,86 @@ body.m3-cover-on .artwork-wrapper {
   box-shadow: none !important;
 }
 
+@keyframes riffGoogleSpin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes riffGoogleDash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 44, 150;
+    stroke-dashoffset: -16;
+  }
+  100% {
+    stroke-dasharray: 44, 150;
+    stroke-dashoffset: -59;
+  }
+}
+.riff-g-spinner {
+  display: inline-block !important;
+  width: 24px !important;
+  height: 24px !important;
+  flex-shrink: 0 !important;
+  color: currentColor !important;
+  transform-origin: center !important;
+  animation: riffGoogleSpin 2s linear infinite !important;
+  pointer-events: none !important;
+  vertical-align: middle !important;
+}
+.riff-g-spinner circle {
+  stroke-dasharray: 1, 150 !important;
+  stroke-dashoffset: 0 !important;
+  stroke-linecap: round !important;
+  animation: riffGoogleDash 1.4s ease-in-out infinite !important;
+}
+.riff-g-spinner.sm {
+  width: 16px !important;
+  height: 16px !important;
+}
+.riff-g-spinner.md {
+  width: 20px !important;
+  height: 20px !important;
+}
+.riff-g-spinner.lg {
+  width: 30px !important;
+  height: 30px !important;
+}
+.m3-loader-container .riff-g-spinner,
+.m3-search-shape-stage .riff-g-spinner,
+.m3-spinner-container .riff-g-spinner,
+.ota-center-spinner .riff-g-spinner,
+.i18n-shape-box .riff-g-spinner {
+  color: var(--md-sys-color-primary, #ffffff) !important;
+}
+.m3-search-shape-stage.is-error .riff-g-spinner {
+  display: none !important;
+}
 .play-loading-dots {
   position: absolute;
   inset: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
   opacity: 0;
   transform: scale(0.45);
   pointer-events: none;
   transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 .play-loading-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  display: block;
-  animation: riffFingerWave 0.95s ease-in-out infinite;
+  display: none !important;
 }
-.play-loading-dots i:nth-child(2) {
-  animation-delay: 0.14s;
+.play-loading-dots .riff-g-spinner {
+  width: 22px !important;
+  height: 22px !important;
+  color: currentColor !important;
 }
-.play-loading-dots i:nth-child(3) {
-  animation-delay: 0.28s;
-}
-@keyframes riffFingerWave {
-  0%, 60%, 100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-4px);
-  }
+.tvk-controls .play-loading-dots .riff-g-spinner {
+  width: 28px !important;
+  height: 28px !important;
 }
 .btn-play-pause :is(#play-icon, #pause-icon, #tvk-play-icon, #tvk-pause-icon, .play-morph-svg) {
   transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1) !important;
@@ -4208,6 +4255,9 @@ body.perf .playbar .time-label { transition: none !important; }
   height: 48px;
   background: var(--md-sys-color-surface-container);
   border-radius: var(--md-shape-corner-full);
+  border: none;
+  outline: none;
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: center;

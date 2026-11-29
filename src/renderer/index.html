@@ -349,34 +349,52 @@
     min-width: 15px !important;
     max-width: 15px !important;
   }
-  @keyframes riffInlineShimmer {
-    0% { transform: translate3d(-100%, 0, 0); }
-    100% { transform: translate3d(100%, 0, 0); }
+  @keyframes riffGoogleSpin {
+    100% { transform: rotate(360deg); }
   }
-  .riff-dots-loader {
-    position: relative !important;
+  @keyframes riffGoogleDash {
+    0% { stroke-dasharray: 1, 150; stroke-dashoffset: 0; }
+    50% { stroke-dasharray: 44, 150; stroke-dashoffset: -16; }
+    100% { stroke-dasharray: 44, 150; stroke-dashoffset: -59; }
+  }
+  .riff-g-spinner {
     display: inline-block !important;
-    width: 48px !important;
-    height: 10px !important;
-    border-radius: 8px !important;
-    background: rgba(255, 255, 255, 0.1) !important;
-    overflow: hidden !important;
+    width: 24px !important;
+    height: 24px !important;
+    flex-shrink: 0 !important;
+    color: currentColor !important;
+    transform-origin: center !important;
+    animation: riffGoogleSpin 2s linear infinite !important;
     pointer-events: none !important;
     vertical-align: middle !important;
   }
-  .riff-dots-loader::after {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%) !important;
-    transform: translate3d(-100%, 0, 0);
-    animation: riffInlineShimmer 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+  .riff-g-spinner circle {
+    stroke-dasharray: 1, 150 !important;
+    stroke-dashoffset: 0 !important;
+    stroke-linecap: round !important;
+    animation: riffGoogleDash 1.4s ease-in-out infinite !important;
+  }
+  .riff-g-spinner.sm { width: 16px !important; height: 16px !important; }
+  .riff-g-spinner.md { width: 20px !important; height: 20px !important; }
+  .riff-g-spinner.lg { width: 30px !important; height: 30px !important; }
+  .riff-dots-loader {
+    display: inline-block !important;
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: conic-gradient(from 0deg, transparent 0deg 95deg, currentColor 95deg 340deg, transparent 340deg 360deg) !important;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px)) !important;
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px)) !important;
+    animation: riffGoogleSpin 1.1s linear infinite !important;
+    pointer-events: none !important;
+    vertical-align: middle !important;
+    flex-shrink: 0 !important;
   }
   .riff-dots-loader i { display: none !important; }
-  .riff-dots-loader.sm { width: 28px !important; height: 8px !important; }
-  .riff-dots-loader.lg { width: 72px !important; height: 12px !important; }
-  body.perf .riff-dots-loader::after { animation: none !important; display: none !important; }
+  .riff-dots-loader.sm { width: 16px !important; height: 16px !important; }
+  .riff-dots-loader.lg { width: 28px !important; height: 28px !important; }
   .m3-search-shape-stage.is-error .riff-dots-loader,
+  .m3-search-shape-stage.is-error .riff-g-spinner,
   .m3-search-shape-stage.is-error .riff-skel-track-list { display: none !important; }
 </style>
 <style id="boot-skeleton-css">
@@ -385,11 +403,11 @@
 #boot-skeleton.hide { opacity: 0; pointer-events: none; }
 .bs-top { height: 52px; display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
 .bs-search-row { display: flex; align-items: center; gap: 8px; }
-.bs-home-circle { position: relative; overflow: hidden; width: 40px; height: 40px; border-radius: 50%; background: #18181c; display: flex; align-items: center; justify-content: center; color: #ffffff; border: none; outline: none; box-shadow: none; }
-.bs-search-pill { position: relative; overflow: hidden; width: 420px; max-width: 60vw; height: 40px; border-radius: 10px; background: #18181c; display: flex; align-items: center; padding: 0 14px; gap: 10px; color: #8e8e93; font-family: system-ui, sans-serif; font-size: 13.5px; border: none; outline: none; box-shadow: none; }
+.bs-home-circle { position: relative; overflow: hidden; width: 40px; height: 40px; border-radius: 50%; background: #181818; display: flex; align-items: center; justify-content: center; color: #ffffff; border: none; outline: none; box-shadow: none; }
+.bs-search-pill { position: relative; overflow: hidden; width: 420px; max-width: 60vw; height: 40px; border-radius: 10px; background: #181818; display: flex; align-items: center; padding: 0 14px; gap: 10px; color: #8e8e8e; font-family: system-ui, sans-serif; font-size: 13.5px; border: none; outline: none; box-shadow: none; }
 .bs-grid { flex: 1; display: grid; grid-template-columns: 280px 1fr 320px; gap: 8px; min-height: 0; }
-.bs-box { position: relative; overflow: hidden; background: #121216; opacity: 1; border-radius: 14px; width: 100%; height: 100%; border: none; outline: none; box-shadow: none; }
-.bs-bottom { position: relative; overflow: hidden; height: 76px; flex-shrink: 0; background: #121216; border-radius: 14px; border: none; outline: none; box-shadow: none; }
+.bs-box { position: relative; overflow: hidden; background: #121212; opacity: 1; border-radius: 14px; width: 100%; height: 100%; border: none; outline: none; box-shadow: none; }
+.bs-bottom { position: relative; overflow: hidden; height: 76px; flex-shrink: 0; background: #121212; border-radius: 14px; border: none; outline: none; box-shadow: none; }
 .bs-box::after, .bs-search-pill::after, .bs-home-circle::after, .bs-bottom::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.065) 50%, transparent 100%); transform: translate3d(-100%, 0, 0); animation: bsShimmerSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform; pointer-events: none; }
 .bs-box:nth-child(2)::after { animation-delay: 0.14s; }
 .bs-box:nth-child(3)::after { animation-delay: 0.28s; }
@@ -3504,7 +3522,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <path class="play-morph-p2" d="M3 18.97C3 16.59 3 14.22 3 11.85C4 11.85 5 11.85 6 11.85C10 11.85 14 11.85 18 11.85C19.27 11.85 20.53 11.85 21.8 11.85C21.93 11.85 22 11.95 22 12C22 12.52 21.87 13.04 21.6 13.5C21.34 13.96 20.94 14.36 20.41 14.65C16.14 16.97 11.87 19.29 7.6 21.61C6.57 22.18 5.42 22.09 4.53 21.58C3.63 21.06 3 20.12 3 18.97Z" fill="currentColor"/>
               </g>
             </svg>
-            <span class="play-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="play-loading-dots" aria-hidden="true"><svg class="riff-g-spinner md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
             <svg id="playbar-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="30" height="30"><path fill="currentColor" d="M-148.0,-0.0L-142.9,-10.0L-138.6,-19.5L-136.1,-28.9L-135.0,-38.7L-135.3,-49.2L-135.0,-60.1L-132.9,-70.7L-129.1,-80.7L-123.7,-89.9L-116.8,-98.0L-108.6,-104.9L-99.4,-110.3L-89.2,-114.2L-78.5,-116.4L-68.6,-118.8L-59.7,-122.4L-51.5,-127.4L-43.5,-134.0L-35.1,-140.7L-25.7,-145.9L-15.7,-149.4L-5.3,-151.1L5.3,-151.1L15.7,-149.4L25.7,-145.9L35.1,-140.7L43.5,-134.0L51.5,-127.4L59.7,-122.4L68.6,-118.8L78.5,-116.4L89.2,-114.2L99.4,-110.3L108.6,-104.9L116.8,-98.0L123.7,-89.9L129.1,-80.7L132.9,-70.7L135.0,-60.1L135.3,-49.2L135.0,-38.7L136.1,-28.9L138.6,-19.5L142.9,-10.0L148.0,0.0L151.6,10.6L153.1,21.5L152.8,32.5L150.6,43.2L146.6,53.4L140.9,62.8L133.6,71.1L124.9,78.1L116.5,84.6L109.6,92.0L103.9,100.4L99.3,110.3L94.2,120.6L87.6,129.8L79.4,137.6L70.1,143.7L59.9,148.2L49.0,150.7L37.7,151.3L26.4,149.8L15.4,146.9L5.1,145.2L-5.1,145.2L-15.4,146.9L-26.4,149.8L-37.7,151.3L-49.0,150.7L-59.9,148.2L-70.1,143.7L-79.4,137.6L-87.6,129.8L-94.2,120.6L-99.3,110.3L-103.9,100.4L-109.6,92.0L-116.5,84.6L-124.9,78.1L-133.6,71.1L-140.9,62.8L-146.6,53.4L-150.6,43.2L-152.8,32.5L-153.1,21.5L-151.6,10.6Z"/></svg>
           </button>
         </div>
@@ -3589,7 +3607,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="track-loading-overlay hidden" id="track-loading-overlay">
     <div class="m3-spinner-container">
-      <span class="riff-skel riff-skel-pill lg" aria-hidden="true"></span>
+      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
     </div>
   </div>
 
@@ -4763,7 +4781,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
     </div>
     <div class="ota-center-spinner hidden" id="update-center-spinner">
-      <span class="riff-skel riff-skel-pill lg" aria-hidden="true"></span>
+      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
       <span class="ota-spinner-label" id="update-spinner-label" data-i18n>Updating Riff...</span>
     </div>
   </div>
@@ -5050,7 +5068,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   <path class="play-morph-p2" d="M3 18.97C3 16.59 3 14.22 3 11.85C4 11.85 5 11.85 6 11.85C10 11.85 14 11.85 18 11.85C19.27 11.85 20.53 11.85 21.8 11.85C21.93 11.85 22 11.95 22 12C22 12.52 21.87 13.04 21.6 13.5C21.34 13.96 20.94 14.36 20.41 14.65C16.14 16.97 11.87 19.29 7.6 21.61C6.57 22.18 5.42 22.09 4.53 21.58C3.63 21.06 3 20.12 3 18.97Z" fill="currentColor"/>
                 </g>
               </svg>
-              <span class="play-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="play-loading-dots" aria-hidden="true"><svg class="riff-g-spinner lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
               <svg id="tvk-play-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="36" height="36"><path fill="#ffffff" d="M-148.0,-0.0L-142.9,-10.0L-138.6,-19.5L-136.1,-28.9L-135.0,-38.7L-135.3,-49.2L-135.0,-60.1L-132.9,-70.7L-129.1,-80.7L-123.7,-89.9L-116.8,-98.0L-108.6,-104.9L-99.4,-110.3L-89.2,-114.2L-78.5,-116.4L-68.6,-118.8L-59.7,-122.4L-51.5,-127.4L-43.5,-134.0L-35.1,-140.7L-25.7,-145.9L-15.7,-149.4L-5.3,-151.1L5.3,-151.1L15.7,-149.4L25.7,-145.9L35.1,-140.7L43.5,-134.0L51.5,-127.4L59.7,-122.4L68.6,-118.8L78.5,-116.4L89.2,-114.2L99.4,-110.3L108.6,-104.9L116.8,-98.0L123.7,-89.9L129.1,-80.7L132.9,-70.7L135.0,-60.1L135.3,-49.2L135.0,-38.7L136.1,-28.9L138.6,-19.5L142.9,-10.0L148.0,0.0L151.6,10.6L153.1,21.5L152.8,32.5L150.6,43.2L146.6,53.4L140.9,62.8L133.6,71.1L124.9,78.1L116.5,84.6L109.6,92.0L103.9,100.4L99.3,110.3L94.2,120.6L87.6,129.8L79.4,137.6L70.1,143.7L59.9,148.2L49.0,150.7L37.7,151.3L26.4,149.8L15.4,146.9L5.1,145.2L-5.1,145.2L-15.4,146.9L-26.4,149.8L-37.7,151.3L-49.0,150.7L-59.9,148.2L-70.1,143.7L-79.4,137.6L-87.6,129.8L-94.2,120.6L-99.3,110.3L-103.9,100.4L-109.6,92.0L-116.5,84.6L-124.9,78.1L-133.6,71.1L-140.9,62.8L-146.6,53.4L-150.6,43.2L-152.8,32.5L-153.1,21.5L-151.6,10.6Z"/></svg>
             </button>
           </div>
@@ -5137,7 +5155,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="i18n-loading-overlay hidden" id="i18n-loading-overlay" aria-hidden="true">
     <div class="i18n-shape-box" style="display:flex;align-items:center;justify-content:center;">
-      <span class="riff-skel riff-skel-pill lg" aria-hidden="true"></span>
+      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
     </div>
   </div>
 

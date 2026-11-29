@@ -1265,7 +1265,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             if (addBtn.classList.contains('saved') || addBtn.disabled) return;
             addBtn.disabled = true;
             addBtn.style.opacity = '1';
-            addBtn.innerHTML = `<span class="riff-skel riff-skel-dot" aria-hidden="true"></span>`;
+            addBtn.innerHTML = `<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
             try {
               showToast(typeof t === 'function' ? t('Adding playlist to library...') : 'Adding playlist to library...');
               const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
@@ -1390,13 +1390,18 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
   window.renderArtistShelfSkeleton = renderArtistShelfSkeleton;
 
+  function getGoogleSpinnerHtml(sizeClass = 'lg') {
+    return `<svg class="riff-g-spinner ${sizeClass}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  }
+  window.getGoogleSpinnerHtml = getGoogleSpinnerHtml;
+
   function renderM3SearchLoader(container, size = 96) {
     if (!container) return;
-    const rowCount = size && size <= 64 ? 5 : 7;
+    const szClass = size && size <= 40 ? 'md' : 'lg';
     container.innerHTML = `
-      <div class="m3-search-loader-wrap riff-skel-loader-wrap">
-        <div class="m3-search-shape-stage riff-skel-stage">
-          ${buildTrackListSkeletonHtml(rowCount)}
+      <div class="m3-search-loader-wrap">
+        <div class="m3-search-shape-stage" style="display:flex;align-items:center;justify-content:center;padding:36px 0;">
+          ${getGoogleSpinnerHtml(szClass)}
           <div class="m3-search-error-icon">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
@@ -10146,7 +10151,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   var STATUS_ICONS = {
     pending: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-outline);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    downloading: '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>',
+    downloading: '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     done: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: #4cd964;"><polyline points="20 6 9 17 4 12"/></svg>',
     error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-error, #ff5449);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
   };
@@ -13991,7 +13996,7 @@ function bindCoverHoldZoom(wrapEl) {
           (item.author ? '<span class="mkt-card-author">by ' + escapeHtml(item.author) + '</span>' : '') +
           '<div class="mkt-card-desc">' + escapeHtml(item.description || '') + '</div>' +
           '<div class="mkt-card-foot">' +
-            '<button type="button" class="mkt-apply-btn' + (isApplied ? ' is-applied' : '') + '">' + (isBusy ? '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>' : (isApplied ? 'Applied' : 'Apply')) + '</button>' +
+            '<button type="button" class="mkt-apply-btn' + (isApplied ? ' is-applied' : '') + '">' + (isBusy ? '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' : (isApplied ? 'Applied' : 'Apply')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -14049,7 +14054,7 @@ function bindCoverHoldZoom(wrapEl) {
     mktState.busy.add(item.id);
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>';
+      btn.innerHTML = '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     }
     try {
       const content = await mktFetch(item.download_url);

@@ -1419,11 +1419,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
   function renderM3Loader(container) {
     if (!container) return;
-    if (typeof window.renderAlbumShelfSkeleton === 'function') {
-      window.renderAlbumShelfSkeleton(container, 6);
-      return;
-    }
-    container.innerHTML = '<div class="riff-skel riff-skel-pill lg" style="margin: 24px auto;" aria-hidden="true"></div>';
+    container.innerHTML = `
+      <div class="m3-loader-container" style="display:flex;justify-content:center;align-items:center;padding:36px 0;width:100%;">
+        <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </div>
+    `;
   }
 
   var currentArtistCatType = null;

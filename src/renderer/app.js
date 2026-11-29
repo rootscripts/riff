@@ -5,11 +5,9 @@ window.__getDpr = () => window.devicePixelRatio || 1;
 
 function dismissBootSkeleton() {
   const s = document.getElementById('boot-skeleton');
-  if (!s || s.classList.contains('hide')) return;
-  s.classList.add('hide');
-  setTimeout(() => s.remove(), 180);
+  if (!s) return;
+  s.remove();
 }
-setTimeout(dismissBootSkeleton, 600);
 
 var homeNextToSearch = localStorage.getItem('riff_home_next_to_search') !== '0';
 document.body.classList.toggle('home-next-to-search', homeNextToSearch);
@@ -29,19 +27,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
   };
 
-  if (window.__riffSplashDone) {
-    setTimeout(runDeferredStartup, 50);
-  } else {
-    window.addEventListener('riff-splash-done', () => setTimeout(runDeferredStartup, 40), { once: true });
-    setTimeout(runDeferredStartup, 1000);
-  }
-
-  requestAnimationFrame(() => {
-    document.body.classList.remove('app-skeleton-boot');
-    dismissBootSkeleton();
-    window.__riffSplashDone = true;
-    window.dispatchEvent(new CustomEvent('riff-splash-done'));
-  });
+  document.body.classList.remove('app-skeleton-boot');
+  dismissBootSkeleton();
+  window.__riffSplashDone = true;
+  window.dispatchEvent(new CustomEvent('riff-splash-done'));
+  runDeferredStartup();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
