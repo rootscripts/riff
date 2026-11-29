@@ -8588,25 +8588,25 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
 }
 #view-settings .settings-nav {
   position: static !important;
-  flex: 0 0 192px !important;
+  flex: 0 0 212px !important;
   max-height: 100% !important;
   height: 100% !important;
   overflow-y: auto;
   border-radius: 0 !important;
-  padding: 14px 10px !important;
-  gap: 3px !important;
+  padding: 16px 10px !important;
+  gap: 4px !important;
   box-sizing: border-box !important;
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) var(--ui-alpha, 100%), transparent) !important;
 }
 #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account) {
-  height: 34px !important;
-  min-height: 34px !important;
+  height: 38px !important;
+  min-height: 38px !important;
   width: 100% !important;
-  padding: 6px 10px !important;
+  padding: 9px 12px !important;
   font-size: calc(13.5px * var(--font-scale, 1)) !important;
   font-weight: 500 !important;
   gap: 10px !important;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
   box-sizing: border-box !important;
   flex-shrink: 0 !important;
 }
@@ -8617,9 +8617,9 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
 #view-settings .settings-nav .settings-search-box {
   flex-shrink: 0 !important;
   margin: 0 0 8px 0 !important;
-  height: 36px !important;
+  height: 38px !important;
   padding: 0 12px !important;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
 }
 #view-settings .settings-nav #settings-search-input {
   font-size: 13.5px !important;
@@ -21164,7 +21164,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         position: absolute !important;
         top: 0 !important;
         left: 0 !important;
-        border-radius: 10px !important;
+        border-radius: 9px !important;
         background: var(--md-sys-color-primary) !important;
         pointer-events: none !important;
         z-index: 1 !important;
@@ -25211,7 +25211,7 @@ body.perf #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account):active,
 #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account).pressed,
 #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account).active {
-  border-radius: 10px !important;
+  border-radius: 9px !important;
 }
 
 .storage-item-icon {
