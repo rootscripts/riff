@@ -581,6 +581,7 @@ window.scrubProgress = scrubProgress;
     let cachedPin1 = document.getElementById('top-moment-pin');
     let cachedPin2 = document.getElementById('tvk-top-moment-pin');
     let cachedTvkRow = document.getElementById('tvk-progress-row');
+    let lastGapTime = -1;
 
     function renderLoop(timestamp) {
       if (document.hidden || !state.isWindowVisible) {
@@ -608,11 +609,12 @@ window.scrubProgress = scrubProgress;
       const isTvkNoLyrics = Boolean(el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode')));
       const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden && !isTvkNoLyrics;
       const isBehindVizVisible = (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
+      const isTvkOpenVisible = Boolean((state.isTvKaraokeOpen || document.body.classList.contains('tv-open')) && el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden'));
       const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
       const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
       const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
       const hasAnyViz = !isPerf && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse);
-      const hasActiveLyrics = Boolean((state.isTvKaraokeOpen || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0);
+      const hasActiveLyrics = Boolean((isTvkOpenVisible || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0);
       const isWavyOn = !document.body.classList.contains('no-wavy') && cachedWavyProgress;
       const activeGap = cachedActiveGapEl;
 
@@ -654,10 +656,13 @@ window.scrubProgress = scrubProgress;
         if (ccPlayhead.style.transform) ccPlayhead.style.transform = '';
       }
 
-      if (activeGap && state.isPlaying && state.syncedLyrics) {
+      if (activeGap && (isTvkOpenVisible || isNpOpen) && state.isPlaying && state.syncedLyrics) {
         const curTime = getSmoothAudioTime();
-        const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
-        updateActiveGapProgress(activeGap, curTime + lookAhead);
+        if (Math.abs(curTime - lastGapTime) >= 0.016) {
+          lastGapTime = curTime;
+          const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
+          updateActiveGapProgress(activeGap, curTime + lookAhead);
+        }
       }
 
       if (hasAnyViz) {
