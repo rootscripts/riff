@@ -994,6 +994,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
   window.updateRowFade = updateRowFade;
 
+  var HORIZONTAL_CAROUSEL_SEL = '.sp-row, .hd-row, .comm-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row, .artist-shelf, .discover-row, #sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
+
   function bindHorizontalWheel(row) {
     if (!row || row._wheelBound) return;
     row._wheelBound = true;
@@ -1001,24 +1003,65 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
     let isDown = false;
     let startX = 0;
+    let lastX = 0;
+    let lastTime = 0;
     let scrollStart = 0;
+    let velocity = 0;
+    let inertiaRaf = 0;
     let dragged = false;
+    let suppressClickUntil = 0;
+
+    const stopInertia = () => {
+      if (inertiaRaf) {
+        cancelAnimationFrame(inertiaRaf);
+        inertiaRaf = 0;
+      }
+      velocity = 0;
+    };
+
+    const startInertia = () => {
+      if (inertiaRaf) cancelAnimationFrame(inertiaRaf);
+      const step = () => {
+        const prev = row.scrollLeft;
+        row.scrollLeft += velocity;
+        velocity *= 0.94;
+        if (Math.abs(velocity) < 0.4 || Math.abs(row.scrollLeft - prev) < 0.1) {
+          inertiaRaf = 0;
+          velocity = 0;
+          return;
+        }
+        inertiaRaf = requestAnimationFrame(step);
+      };
+      inertiaRaf = requestAnimationFrame(step);
+    };
 
     row.addEventListener('wheel', (e) => {
+      stopInertia();
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
         e.preventDefault();
         row.scrollLeft += (e.deltaX || e.deltaY);
       }
     }, { passive: false });
 
+    row.addEventListener('pointerdown', () => {
+      stopInertia();
+    }, { passive: true });
+
     row.addEventListener('dragstart', (e) => e.preventDefault());
 
     const onMouseMove = (e) => {
       if (!isDown) return;
       const walk = e.pageX - startX;
-      if (Math.abs(walk) > 3) {
+      if (Math.abs(walk) > 5) {
         dragged = true;
       }
+      const now = performance.now();
+      const dt = Math.max(1, now - lastTime);
+      const dx = e.pageX - lastX;
+      const instVelocity = Math.max(-85, Math.min(85, (-dx / dt) * 16.67));
+      velocity = velocity * 0.35 + instVelocity * 0.65;
+      lastX = e.pageX;
+      lastTime = now;
       row.style.scrollBehavior = 'auto';
       row.scrollLeft = scrollStart - walk;
     };
@@ -1026,15 +1069,29 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      if (!isDown) return;
       isDown = false;
-      setTimeout(() => { dragged = false; }, 50);
+      const elapsed = performance.now() - lastTime;
+      if (elapsed > 90) velocity = 0;
+      if (dragged) {
+        suppressClickUntil = performance.now() + 180;
+        if (Math.abs(velocity) >= 0.4 && !document.body.classList.contains('perf')) {
+          startInertia();
+        }
+      } else {
+        velocity = 0;
+      }
+      setTimeout(() => { dragged = false; }, 60);
     };
 
     row.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
+      stopInertia();
       isDown = true;
       dragged = false;
       startX = e.pageX;
+      lastX = e.pageX;
+      lastTime = performance.now();
       scrollStart = row.scrollLeft;
       row.style.scrollBehavior = 'auto';
       window.addEventListener('mousemove', onMouseMove);
@@ -1042,7 +1099,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     });
 
     row.addEventListener('click', (e) => {
-      if (dragged) {
+      if (dragged || performance.now() < suppressClickUntil) {
         e.preventDefault();
         e.stopPropagation();
         dragged = false;
@@ -1051,9 +1108,17 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
   window.bindHorizontalWheel = bindHorizontalWheel;
 
+  if (!window._horizontalDragDelegated) {
+    window._horizontalDragDelegated = true;
+    document.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const row = e.target && e.target.closest ? e.target.closest(HORIZONTAL_CAROUSEL_SEL) : null;
+      if (row && !row._wheelBound) bindHorizontalWheel(row);
+    }, true);
+  }
+
   function attachAllHorizontalScroll(root = document) {
-    const selector = '.sp-row, .search-albums-row, .search-playlists-row, .fav-artists-row, #sp-made, #sp-quick, #sp-trend, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
-    (root || document).querySelectorAll(selector).forEach(bindHorizontalWheel);
+    (root || document).querySelectorAll(HORIZONTAL_CAROUSEL_SEL).forEach(bindHorizontalWheel);
   }
   window.attachAllHorizontalScroll = attachAllHorizontalScroll;
 
@@ -6413,6 +6478,7 @@ function bindCoverHoldZoom(wrapEl) {
       const val = Math.max(20, Math.min(100, parseInt(e.target.value, 10) || 100));
       if (el.valUiAlpha) el.valUiAlpha.textContent = `${val}%`;
       document.documentElement.style.setProperty('--ui-alpha', `${val}%`);
+      document.body.classList.toggle('ui-translucent', val < 100);
       localStorage.setItem('riff_ui_alpha', val.toString());
       refreshCachedThemeColors();
     });
@@ -6424,6 +6490,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (el.sliderUiAlpha) el.sliderUiAlpha.value = val;
       if (el.valUiAlpha) el.valUiAlpha.textContent = `${val}%`;
       document.documentElement.style.setProperty('--ui-alpha', `${val}%`);
+      document.body.classList.remove('ui-translucent');
       localStorage.setItem('riff_ui_alpha', val.toString());
       refreshCachedThemeColors();
     });
@@ -6461,16 +6528,7 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
-  var btnHomeNextToSearch = document.getElementById('btn-home-next-to-search');
-  if (btnHomeNextToSearch) {
-    btnHomeNextToSearch.classList.toggle('active', document.body.classList.contains('home-next-to-search'));
-    btnHomeNextToSearch.addEventListener('click', () => {
-      const next = !document.body.classList.contains('home-next-to-search');
-      document.body.classList.toggle('home-next-to-search', next);
-      btnHomeNextToSearch.classList.toggle('active', next);
-      localStorage.setItem('riff_home_next_to_search', next ? '1' : '0');
-    });
-  }
+  document.body.classList.remove('home-next-to-search');
 
   var btnChooseBannerMedia = document.getElementById('btn-choose-banner-media');
   var btnResetBannerMedia = document.getElementById('btn-reset-banner-media');
@@ -8450,7 +8508,7 @@ function bindCoverHoldZoom(wrapEl) {
 
     const headerLabel = document.querySelector('#section-my-wave .home-pane-label');
     if (headerLabel) {
-      const waveLabel = (state.isHotPicks && state.hotPicksTitle) ? state.hotPicksTitle : 'For you';
+      const waveLabel = (state.isHotPicks && state.hotPicksTitle) ? state.hotPicksTitle : 'Picked for you';
       headerLabel.textContent = (mode === 'recent') ? 'Jump back in' : (mode === 'artists' ? 'Favorite artists' : waveLabel);
       headerLabel.style.cursor = availableModes().length > 1 ? 'pointer' : 'default';
       headerLabel.style.pointerEvents = 'auto';
@@ -8577,7 +8635,7 @@ function bindCoverHoldZoom(wrapEl) {
     dotsContainer.innerHTML = '';
     avail.forEach(m => {
       const btn = document.createElement('button');
-      const label = m === 'recent' ? 'Jump back in' : (m === 'artists' ? 'Favorite artists' : 'For you');
+      const label = m === 'recent' ? 'Jump back in' : (m === 'artists' ? 'Favorite artists' : 'Picked for you');
       btn.setAttribute('aria-label', label);
       btn.title = label;
       if (m === homeMode) btn.classList.add('active');
@@ -10139,8 +10197,8 @@ function bindCoverHoldZoom(wrapEl) {
   var DEFAULT_HOME_ORDER = ['sp-made-sec', 'sp-quick-sec', 'sp-trend-sec', 'sp-artists-sec'];
 
   var HOME_SECTION_DEFS = {
-    'sp-made-sec': { name: 'For you', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
-    'sp-quick-sec': { name: 'Home / Quick picks', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>' },
+    'sp-made-sec': { name: 'Picked for you', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
+    'sp-quick-sec': { name: 'Jump back in', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>' },
     'sp-trend-sec': { name: 'Trending now', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.8324 21.8013C15.9583 21.1747 20 18.926 20 13.1112C20 7.8196 16.1267 4.29593 13.3415 2.67685C12.7235 2.31757 12 2.79006 12 3.50492V5.3334C12 6.77526 11.3938 9.40711 9.70932 10.5018C8.84932 11.0607 7.92052 10.2242 7.816 9.20388L7.73017 8.36604C7.6304 7.39203 6.63841 6.80075 5.85996 7.3946C4.46147 8.46144 3 10.3296 3 13.1112C3 20.2223 8.28889 22.0001 10.9333 22.0001C11.0871 22.0001 11.2488 21.9955 11.4171 21.9858C10.1113 21.8742 8 21.064 8 18.4442C8 16.3949 9.49507 15.0085 10.631 14.3346C10.9365 14.1533 11.2941 14.3887 11.2941 14.7439V15.3331C11.2941 15.784 11.4685 16.4889 11.8836 16.9714C12.3534 17.5174 13.0429 16.9454 13.0985 16.2273C13.1161 16.0008 13.3439 15.8564 13.5401 15.9711C14.1814 16.3459 15 17.1465 15 18.4442C15 20.4922 13.871 21.4343 12.8324 21.8013Z"/></svg>' },
     'sp-artists-sec': { name: 'Favorite artists', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15 9C15 10.6569 13.6569 12 12 12C10.3431 12 9 10.6569 9 9C9 7.34315 10.3431 6 12 6C13.6569 6 15 7.34315 15 9ZM12 20.5C13.784 20.5 15.4397 19.9504 16.8069 19.0112C17.4108 18.5964 17.6688 17.8062 17.3178 17.1632C16.59 15.8303 15.0902 15 11.9999 15C8.90969 15 7.40997 15.8302 6.68214 17.1632C6.33105 17.8062 6.5891 18.5963 7.19296 19.0111C8.56018 19.9503 10.2159 20.5 12 20.5Z" clip-rule="evenodd"/></svg>' }
   };
@@ -11757,8 +11815,8 @@ function bindCoverHoldZoom(wrapEl) {
           renderTracks(tracksEl, currentTopChartTracks, 'search');
         }
       } else if (secId === 'sp-made-sec') {
-        if (titleEl) titleEl.textContent = t('For you') || 'For you';
-        if (subEl) subEl.textContent = 'For you & Daily Mixes';
+        if (titleEl) titleEl.textContent = t('Picked for you') || 'Picked for you';
+        if (subEl) subEl.textContent = 'Picked for you & Daily Mixes';
         if (tracksEl) tracksEl.classList.add('hidden');
         if (gridEl) {
           gridEl.classList.remove('hidden');
@@ -13894,7 +13952,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (historyHost) {
       historyHost.addEventListener('click', (e) => {
         const row = e.target.closest('.sh-row');
-        if (row && !e.target.closest('.sh-remove')) {
+        if (row && !e.target.closest('.sh-remove') && !e.target.closest('.sh-more')) {
           setTimeout(() => {
             if (quickSearchState.open) closeQuickSearch();
           }, 0);

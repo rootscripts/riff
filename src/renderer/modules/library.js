@@ -1028,60 +1028,48 @@ window.HomeCache = HomeCache;
       const head = document.createElement('div');
       head.className = 'sh-head';
       const label = document.createElement('span');
-      label.textContent = 'Search history';
+      label.textContent = typeof t === 'function' ? t('Recent searches') : 'Recent searches';
       const clear = document.createElement('button');
       clear.type = 'button';
       clear.className = 'sh-clear';
-      clear.textContent = 'Clear';
+      clear.textContent = typeof t === 'function' ? t('Clear') : 'Clear';
       clear.addEventListener('mousedown', (ev) => ev.preventDefault());
       clear.addEventListener('click', () => { saveSearchHistory([]); hide(); });
       head.append(label, clear);
       panel.appendChild(head);
 
-      list.slice(0, 12).forEach(entry => {
+      const items = list.slice(0, 14);
+      const queryItems = items.filter(e => !e.kind || e.kind === 'query');
+      const richItems = items.filter(e => e.kind === 'track' || e.kind === 'artist');
+
+      const makeRow = (entry) => {
         const row = document.createElement('div');
-        row.className = 'sh-row';
+        row.className = 'sh-row' + (entry.kind ? ' sh-row-' + entry.kind : ' sh-row-query');
         row.addEventListener('mousedown', (ev) => ev.preventDefault());
 
-        const thumb = document.createElement('div');
-        thumb.className = 'sh-thumb' + (entry.kind === 'artist' ? ' round' : '');
-        const resolvedThumb = entry.thumb || (entry.track ? getTrackThumbUrl(entry.track) : '') || (entry.track && entry.track.id && !/^(cand_|dz_|it_|sp_|ym_)/i.test(entry.track.id) ? `https://i.ytimg.com/vi/${entry.track.id}/hqdefault.jpg` : '');
-        const fallbackSvg = entry.kind === 'artist'
-          ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15 9C15 10.6569 13.6569 12 12 12C10.3431 12 9 10.6569 9 9C9 7.34315 10.3431 6 12 6C13.6569 6 15 7.34315 15 9ZM12 20.5C13.784 20.5 15.4397 19.9504 16.8069 19.0112C17.4108 18.5964 17.6688 17.8062 17.3178 17.1632C16.59 15.8303 15.0902 15 11.9999 15C8.90969 15 7.40997 15.8302 6.68214 17.1632C6.33105 17.8062 6.5891 18.5963 7.19296 19.0111C8.56018 19.9503 10.2159 20.5 12 20.5Z" clip-rule="evenodd"/></svg>'
-          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>';
-        thumb.innerHTML = fallbackSvg;
-        if (resolvedThumb) {
-          const img = document.createElement('img');
-          img.alt = '';
-          img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;';
-          img.addEventListener('error', () => {
-            if (entry.kind === 'artist' && entry.title && !img.dataset.retried) {
-              img.dataset.retried = '1';
-              fetch(`http://127.0.0.1:${state.serverPort}/api/artist?name=${encodeURIComponent(entry.title)}`)
-                .then(r => r.json())
-                .then(d => {
-                  if (d?.artist?.avatar) {
-                    img.src = d.artist.avatar;
-                    entry.thumb = d.artist.avatar;
-                  } else img.remove();
-                }).catch(() => img.remove());
-            } else if (entry.kind === 'track' && entry.title && !img.dataset.retried) {
-              img.dataset.retried = '1';
-              fetch(`http://127.0.0.1:${state.serverPort}/api/track-cover?artist=${encodeURIComponent(entry.subtitle || '')}&title=${encodeURIComponent(entry.title || '')}`)
-                .then(r => r.json())
-                .then(d => {
-                  if (d?.cover) {
-                    img.src = d.cover;
-                    entry.thumb = d.cover;
-                  } else img.remove();
-                }).catch(() => img.remove());
-            } else {
-              img.remove();
-            }
-          });
-          img.src = resolvedThumb;
-          thumb.style.position = 'relative';
-          thumb.appendChild(img);
+        const isQuery = !entry.kind || entry.kind === 'query';
+
+        if (isQuery) {
+          const qIcon = document.createElement('div');
+          qIcon.className = 'sh-qicon';
+          qIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 6a.75.75 0 00-1.5 0v6c0 .2.08.39.22.53l3.75 3.75a.75.75 0 101.06-1.06l-3.53-3.53V6z" clip-rule="evenodd"/></svg>';
+          row.appendChild(qIcon);
+        } else {
+          const thumb = document.createElement('div');
+          thumb.className = 'sh-thumb' + (entry.kind === 'artist' ? ' round' : '');
+          const resolvedThumb = entry.thumb || (entry.track ? getTrackThumbUrl(entry.track) : '') || (entry.track && entry.track.id && !/^(cand_|dz_|it_|sp_|ym_)/i.test(entry.track.id) ? `https://i.ytimg.com/vi/${entry.track.id}/hqdefault.jpg` : '');
+          const fallbackSvg = entry.kind === 'artist'
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.25a5.25 5.25 0 100 10.5 5.25 5.25 0 000-10.5zm-7.5 16.5a7.5 7.5 0 0115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" clip-rule="evenodd"/></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 3.75v11.25a3.75 3.75 0 11-2.25-3.435V6.75h-9v10.5A3.75 3.75 0 116 13.815V3a.75.75 0 01.75-.75h12a.75.75 0 01.75.75z"/></svg>';
+          thumb.innerHTML = fallbackSvg;
+          if (resolvedThumb) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.src = resolvedThumb;
+            img.onerror = () => img.remove();
+            thumb.appendChild(img);
+          }
+          row.appendChild(thumb);
         }
 
         const info = document.createElement('div');
@@ -1090,33 +1078,77 @@ window.HomeCache = HomeCache;
         title.className = 'sh-title';
         title.textContent = entry.title;
         if (entry.kind === 'artist' && entry.verified) title.insertAdjacentHTML('beforeend', VERIFIED_CHECK_SVG);
-        const sub = document.createElement('div');
-        sub.className = 'sh-sub';
-        if (entry.kind === 'track' && entry.explicit) {
-          const badge = document.createElement('span');
-          badge.className = 'explicit-badge';
-          badge.textContent = 'E';
-          sub.appendChild(badge);
+
+        if (isQuery) {
+          info.appendChild(title);
+        } else {
+          const sub = document.createElement('div');
+          sub.className = 'sh-sub';
+          if (entry.kind === 'track' && entry.explicit) {
+            const badge = document.createElement('span');
+            badge.className = 'explicit-badge';
+            badge.textContent = 'E';
+            sub.appendChild(badge);
+          }
+          const kindLabel = entry.kind === 'track' ? (typeof t === 'function' ? t('Song') : 'Song') : (typeof t === 'function' ? t('Artist') : 'Artist');
+          const subText = entry.subtitle ? (kindLabel + ' • ' + entry.subtitle) : kindLabel;
+          sub.appendChild(document.createTextNode(subText));
+          info.append(title, sub);
         }
-        const kindLabel = entry.kind === 'track' ? 'Track' : entry.kind === 'artist' ? 'Artist' : 'Search';
-        sub.appendChild(document.createTextNode(entry.subtitle ? kindLabel + ' \u2022 ' + entry.subtitle : kindLabel));
-        info.append(title, sub);
+        row.appendChild(info);
+
+        const actions = document.createElement('div');
+        actions.className = 'sh-actions';
+
+        if (entry.kind === 'track' && entry.track && entry.track.duration) {
+          const dur = document.createElement('span');
+          dur.className = 'sh-dur';
+          dur.textContent = typeof formatDuration === 'function' ? formatDuration(entry.track.duration) : '';
+          actions.appendChild(dur);
+        }
+
+        if (entry.kind === 'track' && entry.track && typeof openTrackContextMenu === 'function') {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'sh-action-btn sh-more';
+          moreBtn.setAttribute('aria-label', 'More');
+          moreBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+          moreBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            openTrackContextMenu(ev, entry.track, { row });
+          });
+          actions.appendChild(moreBtn);
+        }
 
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'sh-remove';
+        remove.className = 'sh-action-btn sh-remove';
         remove.setAttribute('aria-label', 'Remove');
-        remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>';
+        remove.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>';
         remove.addEventListener('click', (ev) => {
           ev.stopPropagation();
+          ev.preventDefault();
           saveSearchHistory(getSearchHistory().filter(e => e.key !== entry.key));
           render();
         });
+        actions.appendChild(remove);
 
-        row.append(thumb, info, remove);
+        row.appendChild(actions);
         row.addEventListener('click', () => openEntry(entry));
-        panel.appendChild(row);
-      });
+        return row;
+      };
+
+      if (queryItems.length > 0 && richItems.length > 0) {
+        queryItems.forEach(e => panel.appendChild(makeRow(e)));
+        const div = document.createElement('div');
+        div.className = 'sh-divider';
+        panel.appendChild(div);
+        richItems.forEach(e => panel.appendChild(makeRow(e)));
+      } else {
+        items.forEach(e => panel.appendChild(makeRow(e)));
+      }
+
       show();
     };
 

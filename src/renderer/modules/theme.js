@@ -1266,6 +1266,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     document.documentElement.style.setProperty('--ui-alpha', `${uiAlpha}%`);
     document.documentElement.style.setProperty('--text-alpha', `100%`);
+    document.body.classList.toggle('ui-translucent', uiAlpha < 100);
 
     if (el.sliderUiAlpha) el.sliderUiAlpha.value = uiAlpha;
     if (el.valUiAlpha) el.valUiAlpha.textContent = `${uiAlpha}%`;
@@ -1282,10 +1283,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     document.body.classList.toggle('play-btn-nobg', !savedPlayBtnBg);
     if (el.btnPlayBtnBg) el.btnPlayBtnBg.classList.toggle('active', savedPlayBtnBg);
 
-    const isHomeNext = localStorage.getItem('riff_home_next_to_search') !== '0';
-    document.body.classList.toggle('home-next-to-search', isHomeNext);
+    document.body.classList.remove('home-next-to-search');
     const btnHomeNext = document.getElementById('btn-home-next-to-search');
-    if (btnHomeNext) btnHomeNext.classList.toggle('active', isHomeNext);
+    if (btnHomeNext) btnHomeNext.classList.remove('active');
   }
 
   applyUiOpacity();

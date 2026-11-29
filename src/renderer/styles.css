@@ -488,13 +488,11 @@ body.mini .titlebar {
   color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface-container-high);
 }
+.top-search-home-btn,
 body.home-next-to-search .top-search-home-btn {
-  display: inline-flex;
-}
-body.home-next-to-search .sidebar #nav-discover {
   display: none !important;
 }
-body:not(.home-next-to-search) .bs-home-circle {
+.bs-home-circle {
   display: none !important;
 }
 
@@ -13215,31 +13213,66 @@ body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px 6px;
+  padding: 10px 14px 8px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--md-sys-color-on-surface-variant);
+  text-transform: uppercase;
 }
 .sh-clear {
   background: none;
   border: 0;
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--md-sys-color-outline);
   cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: color 140ms ease, background-color 140ms ease;
+  text-transform: none;
 }
-.sh-clear:hover { color: var(--md-sys-color-on-surface); }
+.sh-clear:hover {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.08));
+}
+.sh-divider {
+  height: 1px;
+  background: var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08));
+  margin: 6px 10px;
+}
 .sh-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: background-color 140ms ease;
+  position: relative;
 }
 .sh-row:hover { background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.06)); }
+.sh-row-query {
+  padding: 8px 12px;
+}
+.sh-qicon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-outline);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.05));
+}
+.sh-row:hover .sh-qicon {
+  color: var(--md-sys-color-on-surface);
+}
 .sh-thumb {
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   border-radius: 8px;
   flex-shrink: 0;
   overflow: hidden;
@@ -13247,23 +13280,44 @@ body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer
   align-items: center;
   justify-content: center;
   background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.08));
+  color: var(--md-sys-color-outline);
 }
 .sh-thumb.round { border-radius: 50%; }
 .sh-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sh-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.sh-title { display: flex; align-items: center; gap: 6px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sh-sub { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--md-sys-color-outline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sh-remove {
+.sh-title { display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--md-sys-color-on-surface); }
+.sh-row-query .sh-title { font-weight: 500; font-size: 14px; }
+.sh-sub { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--md-sys-color-outline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.sh-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.sh-dur {
+  font-size: 12px;
+  color: var(--md-sys-color-outline);
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.sh-action-btn {
   background: none;
   border: 0;
   padding: 6px;
   border-radius: 50%;
   color: var(--md-sys-color-outline);
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
   opacity: 0;
 }
-.sh-row:hover .sh-remove { opacity: 1; }
-.sh-remove:hover { color: var(--md-sys-color-on-surface); }
+.sh-row:hover .sh-action-btn { opacity: 1; }
+.sh-action-btn:hover {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.08));
+}
 .verified-check { color: var(--md-sys-color-primary); flex-shrink: 0; vertical-align: -2px; margin-left: 6px; }
 .sh-title .verified-check { margin-left: 0; }
 
@@ -22791,9 +22845,9 @@ body #quick-search-overlay #quick-search-history .search-history-panel {
   left: auto !important;
   right: auto !important;
   width: 100% !important;
-  max-height: min(360px, calc(50vh - 52px)) !important;
+  max-height: min(420px, calc(60vh - 52px)) !important;
   overflow-y: auto !important;
-  border-radius: 10px !important;
+  border-radius: 14px !important;
   background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -22817,7 +22871,7 @@ body #quick-search-overlay #quick-search-history .search-history-panel.qs-no-mat
 }
 
 body #quick-search-overlay #quick-search-history .sh-row {
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -22846,10 +22900,10 @@ body.perf .quick-search-overlay {
   display: inline-flex !important;
   align-items: center !important;
   gap: 10px !important;
-  font-family: 'Inter', 'Google Sans', var(--font-family) !important;
-  font-size: calc(20px * var(--font-scale, 1)) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.015em !important;
+  font-family: 'Unbounded', 'Inter', 'Google Sans', var(--font-family) !important;
+  font-size: calc(18px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
   color: var(--md-sys-color-on-surface) !important;
   text-shadow: none !important;
   border: none !important;
@@ -24075,6 +24129,71 @@ body.perf #search-filter-chips .search-chip {
 
 body.perf #search-results-container .search-top-result-play-btn {
   transition: none !important;
+}
+
+/* ========================================================
+   Unbounded Font for Home Section Headings
+   ======================================================== */
+.sp-section h2,
+.sp-sec-head h2,
+.home-pane-label,
+.discover-home-view .sp-section > h2,
+#view-discover .sp-section > h2,
+.hd-sec-title {
+  font-family: 'Unbounded', 'Inter', 'Google Sans', var(--font-family) !important;
+  letter-spacing: -0.02em !important;
+}
+
+.sp-section h2,
+.sp-sec-head h2 {
+  font-size: calc(18px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+}
+
+/* ========================================================
+   4-Sided Gradient Mask for Main Content
+   ======================================================== */
+#main-content,
+.main-content {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 16px, black calc(100% - 24px), transparent 100%),
+                      linear-gradient(to right, transparent 0px, black 16px, black calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, black 16px, black calc(100% - 24px), transparent 100%),
+              linear-gradient(to right, transparent 0px, black 16px, black calc(100% - 16px), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+body.perf #main-content,
+body.perf .main-content {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* ========================================================
+   Shifted Sidebar with Subtle Overlap / Floating Appearance
+   ======================================================== */
+.sidebar {
+  border-radius: 14px !important;
+  margin: 8px 0 8px 8px !important;
+  height: calc(100% - 16px) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* ========================================================
+   Almost-Floating Playbar with Blur when ui-translucent
+   ======================================================== */
+.player-bar {
+  margin: 0 8px 8px 8px !important;
+  border-radius: 14px !important;
+  width: calc(100% - 16px) !important;
+  transition: background-color 200ms ease, backdrop-filter 200ms ease, -webkit-backdrop-filter 200ms ease, border-radius 200ms ease !important;
+}
+
+body.ui-translucent:not(.perf) .player-bar {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24) !important;
 }
 
 
