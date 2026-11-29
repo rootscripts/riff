@@ -3956,15 +3956,15 @@ body.m3-cover-on .artwork-wrapper {
 }
 @keyframes riffGoogleDash {
   0% {
-    stroke-dasharray: 1, 150;
+    stroke-dasharray: 2, 100;
     stroke-dashoffset: 0;
   }
   50% {
-    stroke-dasharray: 44, 150;
-    stroke-dashoffset: -16;
+    stroke-dasharray: 44, 100;
+    stroke-dashoffset: -15;
   }
   100% {
-    stroke-dasharray: 44, 150;
+    stroke-dasharray: 44, 100;
     stroke-dashoffset: -59;
   }
 }
@@ -3980,8 +3980,8 @@ body.m3-cover-on .artwork-wrapper {
   vertical-align: middle !important;
 }
 .riff-g-spinner circle {
-  stroke-dasharray: 1, 150 !important;
-  stroke-dashoffset: 0 !important;
+  stroke-dasharray: 2, 100;
+  stroke-dashoffset: 0;
   stroke-linecap: round !important;
   animation: riffGoogleDash 1.4s ease-in-out infinite !important;
 }
