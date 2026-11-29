@@ -5213,25 +5213,45 @@ function writeCommunityCacheDisk(cacheKey, entry) {
   } catch (_) {}
 }
 
+function shuffleCommunityPool(list) {
+  const arr = Array.isArray(list) ? list.slice() : [];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
 async function handleCommunityPlaylists(req, res) {
   const parsedUrl = url.parse(req.url, true);
   const q = parsedUrl.query || {};
   const forceRefresh = q.refresh === '1' || q.refresh === 'true';
+  const pageOffset = Math.max(0, parseInt(q.page || '0', 10) || 0);
   const region = String(q.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
-  const artists = String(q.artists || '')
+  const rawArtists = String(q.artists || '')
     .split(/[,;|]/)
     .map(s => stripYoutubeTopic(s).trim())
     .filter(s => s && s.length >= 2 && !/^unknown\s+artist$/i.test(s))
     .slice(0, 6);
-  const vibes = String(q.vibes || '')
+  const rawVibes = String(q.vibes || '')
     .split(/[,;|]/)
     .map(s => s.trim())
     .filter(s => s && s.length >= 2)
     .slice(0, 4);
+  const rotArr = (arr, step) => {
+    if (arr.length <= 1 || !step) return arr;
+    const off = step % arr.length;
+    return arr.slice(off).concat(arr.slice(0, off));
+  };
+  const artists = rotArr(rawArtists, pageOffset);
+  const vibes = rotArr(rawVibes, pageOffset);
 
   const tasteSeedStr = JSON.stringify({
     v: 3,
     region,
+    page: pageOffset % 4,
     artists: artists.map(a => a.toLowerCase()),
     vibes: vibes.map(v => v.toLowerCase())
   });
@@ -5241,7 +5261,7 @@ async function handleCommunityPlaylists(req, res) {
     const mem = communityPlaylistsCache.get(tasteHash);
     if (mem && Array.isArray(mem.playlists) && mem.playlists.length > 0 && (Date.now() - mem.ts < COMMUNITY_CACHE_TTL_MS)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: true, tasteHash, playlists: mem.playlists }));
+      return res.end(JSON.stringify({ success: true, tasteHash, playlists: shuffleCommunityPool(mem.playlists) }));
     }
     const disk = readCommunityCacheDisk(tasteHash);
     if (disk) {

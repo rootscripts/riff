@@ -4893,7 +4893,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (!spinner && wrapper) {
         spinner = document.createElement('div');
         spinner.className = 'my-wave-carousel-spinner';
-        spinner.innerHTML = '<div class="m3-spinner-container"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
+        spinner.innerHTML = '<div class="m3-spinner-container"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
         wrapper.appendChild(spinner);
       }
       if (spinner) spinner.style.display = 'flex';

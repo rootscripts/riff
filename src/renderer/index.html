@@ -353,9 +353,9 @@
     100% { transform: rotate(360deg); }
   }
   @keyframes riffGoogleDash {
-    0% { stroke-dasharray: 1, 150; stroke-dashoffset: 0; }
-    50% { stroke-dasharray: 44, 150; stroke-dashoffset: -16; }
-    100% { stroke-dasharray: 44, 150; stroke-dashoffset: -59; }
+    0% { stroke-dasharray: 4 100; stroke-dashoffset: 0; }
+    50% { stroke-dasharray: 72 100; stroke-dashoffset: -18; }
+    100% { stroke-dasharray: 72 100; stroke-dashoffset: -96; }
   }
   .riff-g-spinner {
     display: inline-block !important;
@@ -364,13 +364,13 @@
     flex-shrink: 0 !important;
     color: currentColor !important;
     transform-origin: center !important;
-    animation: riffGoogleSpin 2s linear infinite !important;
+    animation: riffGoogleSpin 1.8s linear infinite !important;
     pointer-events: none !important;
     vertical-align: middle !important;
   }
   .riff-g-spinner circle {
-    stroke-dasharray: 1, 150 !important;
-    stroke-dashoffset: 0 !important;
+    stroke-dasharray: 4 100;
+    stroke-dashoffset: 0;
     stroke-linecap: round !important;
     animation: riffGoogleDash 1.4s ease-in-out infinite !important;
   }
@@ -3522,7 +3522,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <path class="play-morph-p2" d="M3 18.97C3 16.59 3 14.22 3 11.85C4 11.85 5 11.85 6 11.85C10 11.85 14 11.85 18 11.85C19.27 11.85 20.53 11.85 21.8 11.85C21.93 11.85 22 11.95 22 12C22 12.52 21.87 13.04 21.6 13.5C21.34 13.96 20.94 14.36 20.41 14.65C16.14 16.97 11.87 19.29 7.6 21.61C6.57 22.18 5.42 22.09 4.53 21.58C3.63 21.06 3 20.12 3 18.97Z" fill="currentColor"/>
               </g>
             </svg>
-            <span class="play-loading-dots" aria-hidden="true"><svg class="riff-g-spinner md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+            <span class="play-loading-dots" aria-hidden="true"><svg class="riff-g-spinner md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
             <svg id="playbar-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="30" height="30"><path fill="currentColor" d="M-148.0,-0.0L-142.9,-10.0L-138.6,-19.5L-136.1,-28.9L-135.0,-38.7L-135.3,-49.2L-135.0,-60.1L-132.9,-70.7L-129.1,-80.7L-123.7,-89.9L-116.8,-98.0L-108.6,-104.9L-99.4,-110.3L-89.2,-114.2L-78.5,-116.4L-68.6,-118.8L-59.7,-122.4L-51.5,-127.4L-43.5,-134.0L-35.1,-140.7L-25.7,-145.9L-15.7,-149.4L-5.3,-151.1L5.3,-151.1L15.7,-149.4L25.7,-145.9L35.1,-140.7L43.5,-134.0L51.5,-127.4L59.7,-122.4L68.6,-118.8L78.5,-116.4L89.2,-114.2L99.4,-110.3L108.6,-104.9L116.8,-98.0L123.7,-89.9L129.1,-80.7L132.9,-70.7L135.0,-60.1L135.3,-49.2L135.0,-38.7L136.1,-28.9L138.6,-19.5L142.9,-10.0L148.0,0.0L151.6,10.6L153.1,21.5L152.8,32.5L150.6,43.2L146.6,53.4L140.9,62.8L133.6,71.1L124.9,78.1L116.5,84.6L109.6,92.0L103.9,100.4L99.3,110.3L94.2,120.6L87.6,129.8L79.4,137.6L70.1,143.7L59.9,148.2L49.0,150.7L37.7,151.3L26.4,149.8L15.4,146.9L5.1,145.2L-5.1,145.2L-15.4,146.9L-26.4,149.8L-37.7,151.3L-49.0,150.7L-59.9,148.2L-70.1,143.7L-79.4,137.6L-87.6,129.8L-94.2,120.6L-99.3,110.3L-103.9,100.4L-109.6,92.0L-116.5,84.6L-124.9,78.1L-133.6,71.1L-140.9,62.8L-146.6,53.4L-150.6,43.2L-152.8,32.5L-153.1,21.5L-151.6,10.6Z"/></svg>
           </button>
         </div>
@@ -3607,7 +3607,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="track-loading-overlay hidden" id="track-loading-overlay">
     <div class="m3-spinner-container">
-      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
     </div>
   </div>
 
@@ -4781,7 +4781,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
     </div>
     <div class="ota-center-spinner hidden" id="update-center-spinner">
-      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
       <span class="ota-spinner-label" id="update-spinner-label" data-i18n>Updating Riff...</span>
     </div>
   </div>
@@ -5068,7 +5068,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   <path class="play-morph-p2" d="M3 18.97C3 16.59 3 14.22 3 11.85C4 11.85 5 11.85 6 11.85C10 11.85 14 11.85 18 11.85C19.27 11.85 20.53 11.85 21.8 11.85C21.93 11.85 22 11.95 22 12C22 12.52 21.87 13.04 21.6 13.5C21.34 13.96 20.94 14.36 20.41 14.65C16.14 16.97 11.87 19.29 7.6 21.61C6.57 22.18 5.42 22.09 4.53 21.58C3.63 21.06 3 20.12 3 18.97Z" fill="currentColor"/>
                 </g>
               </svg>
-              <span class="play-loading-dots" aria-hidden="true"><svg class="riff-g-spinner lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+              <span class="play-loading-dots" aria-hidden="true"><svg class="riff-g-spinner lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
               <svg id="tvk-play-spinner" class="play-spinner hidden m3-btn-shape-spinner" viewBox="-180 -180 360 360" width="36" height="36"><path fill="#ffffff" d="M-148.0,-0.0L-142.9,-10.0L-138.6,-19.5L-136.1,-28.9L-135.0,-38.7L-135.3,-49.2L-135.0,-60.1L-132.9,-70.7L-129.1,-80.7L-123.7,-89.9L-116.8,-98.0L-108.6,-104.9L-99.4,-110.3L-89.2,-114.2L-78.5,-116.4L-68.6,-118.8L-59.7,-122.4L-51.5,-127.4L-43.5,-134.0L-35.1,-140.7L-25.7,-145.9L-15.7,-149.4L-5.3,-151.1L5.3,-151.1L15.7,-149.4L25.7,-145.9L35.1,-140.7L43.5,-134.0L51.5,-127.4L59.7,-122.4L68.6,-118.8L78.5,-116.4L89.2,-114.2L99.4,-110.3L108.6,-104.9L116.8,-98.0L123.7,-89.9L129.1,-80.7L132.9,-70.7L135.0,-60.1L135.3,-49.2L135.0,-38.7L136.1,-28.9L138.6,-19.5L142.9,-10.0L148.0,0.0L151.6,10.6L153.1,21.5L152.8,32.5L150.6,43.2L146.6,53.4L140.9,62.8L133.6,71.1L124.9,78.1L116.5,84.6L109.6,92.0L103.9,100.4L99.3,110.3L94.2,120.6L87.6,129.8L79.4,137.6L70.1,143.7L59.9,148.2L49.0,150.7L37.7,151.3L26.4,149.8L15.4,146.9L5.1,145.2L-5.1,145.2L-15.4,146.9L-26.4,149.8L-37.7,151.3L-49.0,150.7L-59.9,148.2L-70.1,143.7L-79.4,137.6L-87.6,129.8L-94.2,120.6L-99.3,110.3L-103.9,100.4L-109.6,92.0L-116.5,84.6L-124.9,78.1L-133.6,71.1L-140.9,62.8L-146.6,53.4L-150.6,43.2L-152.8,32.5L-153.1,21.5L-151.6,10.6Z"/></svg>
             </button>
           </div>
@@ -5155,7 +5155,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="i18n-loading-overlay hidden" id="i18n-loading-overlay" aria-hidden="true">
     <div class="i18n-shape-box" style="display:flex;align-items:center;justify-content:center;">
-      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
     </div>
   </div>
 

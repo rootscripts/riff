@@ -3956,16 +3956,16 @@ body.m3-cover-on .artwork-wrapper {
 }
 @keyframes riffGoogleDash {
   0% {
-    stroke-dasharray: 2, 100;
+    stroke-dasharray: 4 100;
     stroke-dashoffset: 0;
   }
   50% {
-    stroke-dasharray: 44, 100;
-    stroke-dashoffset: -15;
+    stroke-dasharray: 72 100;
+    stroke-dashoffset: -18;
   }
   100% {
-    stroke-dasharray: 44, 100;
-    stroke-dashoffset: -59;
+    stroke-dasharray: 72 100;
+    stroke-dashoffset: -96;
   }
 }
 .riff-g-spinner {
@@ -3975,12 +3975,12 @@ body.m3-cover-on .artwork-wrapper {
   flex-shrink: 0 !important;
   color: currentColor !important;
   transform-origin: center !important;
-  animation: riffGoogleSpin 2s linear infinite !important;
+  animation: riffGoogleSpin 1.8s linear infinite !important;
   pointer-events: none !important;
   vertical-align: middle !important;
 }
 .riff-g-spinner circle {
-  stroke-dasharray: 2, 100;
+  stroke-dasharray: 4 100;
   stroke-dashoffset: 0;
   stroke-linecap: round !important;
   animation: riffGoogleDash 1.4s ease-in-out infinite !important;
@@ -10760,13 +10760,12 @@ body.perf .content-view.active .home-ambient {
 
 #rail-drawer {
   opacity: 0;
-  transform: translateX(-14px) scale(.98);
-  transform-origin: left center;
-  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1);
+  transform: translate3d(-10px, 0, 0);
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #rail-drawer.open {
   opacity: 1;
-  transform: none;
+  transform: translate3d(0, 0, 0);
 }
 #rail-drawer.open .rail-drawer-section:not(.section-switching-out) > * {
   opacity: 1;
@@ -10937,12 +10936,12 @@ body:not(.home-spotify) #sp-home { display: none; }
   margin-top: 10px !important;
   padding: 0 !important;
   font-weight: 600 !important;
-  font-size: 14.5px !important;
+  font-size: calc(14.5px * var(--font-scale, 1)) !important;
 }
 .sp-card-sub {
   margin-top: 2px !important;
   padding: 0 !important;
-  font-size: 12.5px !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
   color: var(--md-sys-color-on-surface-variant);
 }
 .fav-artists-row {
@@ -12688,9 +12687,12 @@ body:not(.classic-sidebar):not(.mini) .rail-drawer {
   top: 44px !important;
   bottom: 96px !important;
   height: auto !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   border-radius: 0 28px 28px 0 !important;
   overflow: visible !important;
   z-index: 3500 !important;
@@ -12925,11 +12927,12 @@ body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   height: 100% !important;
   max-height: 100% !important;
   border-radius: 10px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
-  border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08)) !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
   z-index: 3500 !important;
   overflow: hidden !important;
 }
@@ -17610,7 +17613,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 100% !important;
         max-height: 100% !important;
         border-radius: 10px !important;
-        background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+        background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
         backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         box-shadow: none !important;
@@ -21047,7 +21050,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: inline-flex !important;
         align-items: center !important;
         gap: 4px !important;
-        font-size: 11.5px !important;
+        font-size: calc(11.5px * var(--font-scale, 1)) !important;
         font-weight: 600 !important;
         color: var(--md-sys-color-on-surface-variant) !important;
         opacity: 0.85 !important;
@@ -21237,21 +21240,26 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       #rail-drawer,
       .rail-drawer,
+      #sb-inline-presets-sheet,
+      .sb-inline-presets-sheet,
       body.classic-sidebar:not(.mini) .rail-drawer,
       body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
         border-radius: 12px !important;
-        transform-origin: center center !important;
-        transform: scale(0.92) translateZ(0) !important;
+        transform: translate3d(-10px, 0, 0) !important;
         opacity: 0 !important;
         will-change: transform, opacity !important;
         backface-visibility: hidden !important;
         contain: layout paint !important;
-        transition: opacity 160ms ease, transform 190ms cubic-bezier(0.2, 0, 0, 1) !important;
+        transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
       }
       #rail-drawer.open,
       .rail-drawer.open,
-      body.classic-sidebar:not(.mini) .rail-drawer.open {
-        transform: scale(1) translateZ(0) !important;
+      #sb-inline-presets-sheet.open,
+      .sb-inline-presets-sheet.open,
+      body.sidebar-expanded:not(.mini) .rail-drawer.open,
+      body.classic-sidebar:not(.mini) .rail-drawer.open,
+      body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer.open {
+        transform: translate3d(0, 0, 0) !important;
         opacity: 1 !important;
       }
       .rail-drawer-section,
@@ -26285,6 +26293,10 @@ html body .comm-card,
 html body .comm-card:hover,
 html body .comm-card:active,
 html body .comm-card:focus-visible,
+html body .hd-card,
+html body .hd-card:hover,
+html body .hd-card:active,
+html body .hd-card:focus-visible,
 html body #sp-home .comm-card,
 html body #sp-home .comm-card:hover,
 html body #sp-home .comm-card:active,
@@ -26304,9 +26316,17 @@ html body #sp-something-new :is(.comm-card, .sp-card, .hd-card):focus-visible {
   transition: background-color 160ms ease !important;
 }
 
+html body .comm-card *,
+html body .comm-card:hover *,
+html body .comm-card:active *,
+html body #sp-community *,
+html body #sp-community *:hover,
+html body #sp-home #sp-community *,
+html body #sp-home #sp-community *:hover,
 html body .comm-card :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, img),
 html body .comm-card:hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, img),
-html body .comm-card:active :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, img),
+html body .hd-card :is(.hd-card-cover, .hd-card-img, .hd-card-avatar, img),
+html body .hd-card:hover :is(.hd-card-cover, .hd-card-img, .hd-card-avatar, img),
 html body #sp-home .comm-card :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img),
 html body #sp-home .comm-card:hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img),
 html body #sp-home #sp-community :is(.comm-card, .sp-card, .hd-card) :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img),
@@ -27349,6 +27369,85 @@ html body #view-library :is(.unified-library-card, .sp-tile, .sp-card, .search-a
 html body #view-library :is(.unified-library-card, .sp-tile, .sp-card, .search-album-card) :is(.sp-card-sub, .sp-tile-sub, .search-album-artist, .search-album-sub, .unified-library-card-sub, .playlist-item-count, .playlist-item-sub) {
   font-size: calc(12px * var(--font-scale, 1)) !important;
   line-height: 1.3 !important;
+}
+
+html body #rail-drawer,
+html body .rail-drawer,
+html body #sb-inline-presets-sheet,
+html body .sb-inline-presets-sheet,
+html body:not(.classic-sidebar):not(.mini) .rail-drawer,
+html body.sidebar-expanded:not(.mini) .rail-drawer,
+html body.classic-sidebar:not(.mini) .rail-drawer,
+html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
+  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  opacity: 0 !important;
+  transform: translate3d(-10px, 0, 0) !important;
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body #rail-drawer.open,
+html body .rail-drawer.open,
+html body #sb-inline-presets-sheet.open,
+html body .sb-inline-presets-sheet.open,
+html body:not(.classic-sidebar):not(.mini) .rail-drawer.open,
+html body.sidebar-expanded:not(.mini) .rail-drawer.open,
+html body.classic-sidebar:not(.mini) .rail-drawer.open,
+html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer.open {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) !important;
+}
+
+html body.perf :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inline-presets-sheet),
+html body.no-panel-blur :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inline-presets-sheet) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 96%), transparent) !important;
+}
+
+html body.perf :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inline-presets-sheet) {
+  transition: none !important;
+}
+
+html body #sp-made :is(.sp-card-title, .mix-card-title, .hd-card-title) {
+  font-size: calc(14.5px * var(--font-scale, 1)) !important;
+  line-height: 1.3 !important;
+}
+
+html body #sp-made :is(.sp-card-sub, .sp-card-sub-artist, .mix-card-sub, .hd-card-sub) {
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  line-height: 1.3 !important;
+}
+
+html body :is(
+  #view-playlist-detail #btn-play-playlist,
+  #view-favorites #btn-play-favorites,
+  #view-album #btn-play-album,
+  #view-local #btn-play-local,
+  #view-artist #btn-play-artist,
+  #view-artist #btn-artist-play,
+  #view-artist .artist-hero-play-btn,
+  #view-artist .artist-play-btn,
+  #view-artist .artist-hero-actions .btn-pill-primary,
+  .sp-hero-play-btn
+),
+html body :is(
+  #view-playlist-detail #btn-play-playlist,
+  #view-favorites #btn-play-favorites,
+  #view-album #btn-play-album,
+  #view-local #btn-play-local,
+  #view-artist #btn-play-artist,
+  #view-artist #btn-artist-play,
+  #view-artist .artist-hero-play-btn,
+  #view-artist .artist-play-btn,
+  #view-artist .artist-hero-actions .btn-pill-primary,
+  .sp-hero-play-btn
+) span {
+  font-weight: 600 !important;
 }
 
 

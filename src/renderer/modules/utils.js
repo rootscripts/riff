@@ -1079,7 +1079,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (!container) return () => {};
     const toast = document.createElement('div');
     toast.className = 'riff-toast info riff-share-spinner-toast';
-    toast.innerHTML = '<svg class="riff-g-spinner md" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    toast.innerHTML = '<svg class="riff-g-spinner md" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     container.appendChild(toast);
     return () => {
       toast.classList.add('leaving');
@@ -1987,7 +1987,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         if (manualUpdateCheck) return;
         manualUpdateCheck = true;
         btn.disabled = true;
-        btn.innerHTML = `<svg class="riff-g-spinner sm" style="margin-right:8px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Checking...</span>`;
+        btn.innerHTML = `<svg class="riff-g-spinner sm" style="margin-right:8px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Checking...</span>`;
 
         if (api && api.checkForUpdates) {
           try { api.checkForUpdates().catch(() => {}); } catch (_) {}

@@ -1265,7 +1265,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             if (addBtn.classList.contains('saved') || addBtn.disabled) return;
             addBtn.disabled = true;
             addBtn.style.opacity = '1';
-            addBtn.innerHTML = `<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+            addBtn.innerHTML = `<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
             try {
               showToast(typeof t === 'function' ? t('Adding playlist to library...') : 'Adding playlist to library...');
               const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
@@ -1391,7 +1391,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   window.renderArtistShelfSkeleton = renderArtistShelfSkeleton;
 
   function getGoogleSpinnerHtml(sizeClass = 'lg') {
-    return `<svg class="riff-g-spinner ${sizeClass}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+    return `<svg class="riff-g-spinner ${sizeClass}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
   }
   window.getGoogleSpinnerHtml = getGoogleSpinnerHtml;
 
@@ -10151,7 +10151,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   var STATUS_ICONS = {
     pending: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-outline);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    downloading: '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    downloading: '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     done: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: #4cd964;"><polyline points="20 6 9 17 4 12"/></svg>',
     error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-error, #ff5449);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
   };
@@ -12642,12 +12642,21 @@ function bindCoverHoldZoom(wrapEl) {
       };
     };
 
+    var hdShuffleArray = (items) => {
+      const arr = Array.isArray(items) ? items.slice() : [];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    };
+
     var renderCommunityCards = (row, playlists) => {
       const sec = document.getElementById('sp-community-sec');
       if (!row || !sec) return;
-      const list = (Array.isArray(playlists) ? playlists.filter(p => p && p.title && (p.browseId || p.playlistId)) : [])
-        .slice()
-        .sort((a, b) => parseCommViewsCount(b.viewCount || b.views) - parseCommViewsCount(a.viewCount || a.views));
+      const list = Array.isArray(playlists) ? playlists.filter(p => p && p.title && (p.browseId || p.playlistId)).slice() : [];
       if (list.length === 0) {
         sec.hidden = true;
         row.innerHTML = '';
@@ -13015,24 +13024,51 @@ function bindCoverHoldZoom(wrapEl) {
 
     var fetchCommunityMadeList = async (taste, force) => {
       const port = state.serverPort || 38472;
+      let pageRot = 0;
+      try {
+        pageRot = (parseInt(localStorage.getItem('riff_comm_page_rot') || '0', 10) + 1) % 6;
+        localStorage.setItem('riff_comm_page_rot', String(pageRot));
+      } catch (_) {}
+      const rotSlice = (arr, step) => {
+        if (!Array.isArray(arr) || arr.length <= 1) return Array.isArray(arr) ? arr.slice() : [];
+        const off = step % arr.length;
+        return arr.slice(off).concat(arr.slice(0, off));
+      };
+      const rotArtists = rotSlice(taste.artists, pageRot);
+      const rotVibes = rotSlice(taste.vibes, pageRot);
       const qs = new URLSearchParams();
-      if (taste.artists.length > 0) qs.set('artists', taste.artists.join(','));
-      if (taste.vibes.length > 0) qs.set('vibes', taste.vibes.join(','));
+      if (rotArtists.length > 0) qs.set('artists', rotArtists.join(','));
+      if (rotVibes.length > 0) qs.set('vibes', rotVibes.join(','));
       if (taste.region) qs.set('region', taste.region);
+      qs.set('page', String(pageRot));
       if (force) qs.set('refresh', '1');
-      const seedQ = taste.vibes[0] || taste.artists[0] || 'curated playlist';
+      const queryMods = ['playlist', 'mix playlist', 'vibes playlist', 'essentials playlist', 'chill playlist', 'community playlist'];
+      const seedPool = rotVibes.concat(rotArtists);
+      const seedQ = seedPool.length > 0 ? seedPool[pageRot % seedPool.length] : 'curated';
+      const fallbackOffset = (pageRot % 3) * 6;
       const [commRes, fallbackRes] = await Promise.allSettled([
         hdFetchJson(`http://127.0.0.1:${port}/api/community-playlists?${qs.toString()}`, {}, HD_REQ_TIMEOUT_MS),
-        hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedQ + ' playlist')}&platform=ytmusic&limit=12`, {}, HD_REQ_TIMEOUT_MS)
+        hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedQ + ' ' + queryMods[pageRot % queryMods.length])}&platform=ytmusic&limit=14&offset=${fallbackOffset}`, {}, HD_REQ_TIMEOUT_MS)
       ]);
-      let playlists = [];
-      if (commRes.status === 'fulfilled' && commRes.value && commRes.value.success && Array.isArray(commRes.value.playlists) && commRes.value.playlists.length > 0) {
-        playlists = commRes.value.playlists;
-      } else if (fallbackRes.status === 'fulfilled' && fallbackRes.value && fallbackRes.value.success && Array.isArray(fallbackRes.value.playlists)) {
-        playlists = fallbackRes.value.playlists;
+      const combined = [];
+      const seenKeys = new Set();
+      const pushList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const p of arr) {
+          if (!p || !p.title || (!p.browseId && !p.playlistId)) continue;
+          const k = String(p.playlistId || p.browseId).toLowerCase();
+          if (seenKeys.has(k)) continue;
+          seenKeys.add(k);
+          combined.push(p);
+        }
+      };
+      if (commRes.status === 'fulfilled' && commRes.value && commRes.value.success) {
+        pushList(commRes.value.playlists);
       }
-      return playlists
-        .filter(p => p && p.title && (p.browseId || p.playlistId))
+      if (fallbackRes.status === 'fulfilled' && fallbackRes.value && fallbackRes.value.success) {
+        pushList(fallbackRes.value.playlists);
+      }
+      return hdShuffleArray(combined)
         .slice(0, 16)
         .map(p => ({
           title: p.title || '',
@@ -13303,7 +13339,7 @@ function bindCoverHoldZoom(wrapEl) {
       const cached = readHomeDiscoveryCache();
 
       if (cached && (cached.communityMade.length > 0 || cached.similarArtists.length > 0 || cached.somethingNew.length > 0)) {
-        renderCommunityCards(commRow, cached.communityMade);
+        renderCommunityCards(commRow, hdShuffleArray(cached.communityMade));
         renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
         renderSomethingNewShelf(cached.somethingNew);
       }
@@ -13996,7 +14032,7 @@ function bindCoverHoldZoom(wrapEl) {
           (item.author ? '<span class="mkt-card-author">by ' + escapeHtml(item.author) + '</span>' : '') +
           '<div class="mkt-card-desc">' + escapeHtml(item.description || '') + '</div>' +
           '<div class="mkt-card-foot">' +
-            '<button type="button" class="mkt-apply-btn' + (isApplied ? ' is-applied' : '') + '">' + (isBusy ? '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' : (isApplied ? 'Applied' : 'Apply')) + '</button>' +
+            '<button type="button" class="mkt-apply-btn' + (isApplied ? ' is-applied' : '') + '">' + (isBusy ? '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' : (isApplied ? 'Applied' : 'Apply')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -14054,7 +14090,7 @@ function bindCoverHoldZoom(wrapEl) {
     mktState.busy.add(item.id);
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+      btn.innerHTML = '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     }
     try {
       const content = await mktFetch(item.download_url);
