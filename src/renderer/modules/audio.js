@@ -4940,7 +4940,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         </button>
       </div>
       <div class="np-queue-autoplay-bar">
-        <span class="np-queue-autoplay-label" data-i18n>Autoplay</span>
+        <div class="np-queue-autoplay-text">
+          <span class="np-queue-autoplay-label" data-i18n>Autoplay</span>
+          <small class="np-queue-autoplay-desc" data-i18n>Plays similar tracks at the end of the queue</small>
+        </div>
         <button type="button" class="effect-switch-btn" id="btn-queue-autoplay"><span class="thumb"></span></button>
       </div>
       <div class="np-queue-body" id="np-queue-body"></div>`;

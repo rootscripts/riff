@@ -3307,6 +3307,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     const mainContentEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
     if (mainContentEl) {
       mainContentEl.setAttribute('data-active-view', viewName);
+      const isHeroGradientView = viewName === 'artist' || viewName === 'playlist-detail' || viewName === 'favorites' || viewName === 'local' || viewName === 'album';
+      mainContentEl.classList.toggle('hero-gradient-view', isHeroGradientView);
+      document.body.classList.toggle('hero-gradient-view', isHeroGradientView);
     }
 
     if (pageNavHistory && !pageNavHistory.isNavigating && viewName !== 'settings') {

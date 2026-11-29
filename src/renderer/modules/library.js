@@ -8744,7 +8744,7 @@ window.HomeCache = HomeCache;
 
       const autoplayBar = document.createElement('div');
       autoplayBar.className = 'sb-lib-autoplay-bar';
-      autoplayBar.innerHTML = `<div class="np-queue-autoplay-text"><span>${escapeHtml(t('Autoplay'))}</span><small>${escapeHtml(t('Similar songs'))}</small></div><button type="button" class="effect-switch-btn ${typeof autoplayEnabled === 'function' && autoplayEnabled() ? 'active' : ''}" id="btn-sb-queue-autoplay"><span class="thumb"></span></button>`;
+      autoplayBar.innerHTML = `<div class="np-queue-autoplay-text"><span>${escapeHtml(t('Autoplay'))}</span><small>${escapeHtml(t('Plays similar tracks at the end of the queue'))}</small></div><button type="button" class="effect-switch-btn ${typeof autoplayEnabled === 'function' && autoplayEnabled() ? 'active' : ''}" id="btn-sb-queue-autoplay"><span class="thumb"></span></button>`;
       const btnSbQueueAutoplay = autoplayBar.querySelector('#btn-sb-queue-autoplay');
       if (btnSbQueueAutoplay) {
         btnSbQueueAutoplay.addEventListener('click', (e) => {
