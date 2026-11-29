@@ -24541,12 +24541,12 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
 #sp-home .sp-card.has-cover-tint,
 #sp-home .fav-artist-card {
   padding: 10px !important;
-  border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.035) !important;
+  border-radius: 10px !important;
+  background-color: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease !important;
+  transition: background-color 180ms ease, transform 180ms ease !important;
 }
 
 .hd-card:hover,
@@ -24555,24 +24555,32 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
 #sp-home .sp-card:hover,
 #sp-home .sp-card.has-cover-tint:hover,
 #sp-home .fav-artist-card:hover {
-  background: rgba(255, 255, 255, 0.085) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
 }
 
-#sp-home .sp-tile {
+#sp-home .sp-tile,
+#sp-home .sp-tile.has-cover-tint,
+#sp-home .sp-tile.liked-tile {
   min-height: 62px !important;
-  border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.055) !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  background-color: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease !important;
+  transition: background-color 180ms ease, transform 180ms ease !important;
 }
 
-#sp-home .sp-tile:hover {
-  background: rgba(255, 255, 255, 0.11) !important;
+#sp-home .sp-tile:hover,
+#sp-home .sp-tile.has-cover-tint:hover,
+#sp-home .sp-tile.liked-tile:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -24584,7 +24592,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .comm-card,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-card,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-card.has-cover-tint,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .fav-artist-card {
-  background: rgba(0, 0, 0, 0.03) !important;
+  background-color: transparent !important;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .hd-card:hover,
@@ -24593,15 +24601,21 @@ body:is(.light, .theme-light, [data-theme="light"]) .comm-card:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-card:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-card.has-cover-tint:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .fav-artist-card:hover {
-  background: rgba(0, 0, 0, 0.065) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
 }
 
-body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile {
-  background: rgba(0, 0, 0, 0.045) !important;
+body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile,
+body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.has-cover-tint,
+body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.liked-tile {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
-body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile:hover {
-  background: rgba(0, 0, 0, 0.085) !important;
+body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile:hover,
+body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.has-cover-tint:hover,
+body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.liked-tile:hover {
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
 }
 
 body.perf .sh-row,
