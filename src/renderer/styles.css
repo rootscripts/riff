@@ -2234,10 +2234,10 @@ body.perf .btn-back-artist {
 .artist-title,
 #artist-profile-name {
   margin: 0;
-  font-size: clamp(44px, 5.8vw, 72px) !important;
-  font-weight: 900 !important;
-  line-height: 1.02 !important;
-  letter-spacing: -0.03em !important;
+  font-size: calc(clamp(28px, 3vw, 38px) * var(--font-scale, 1)) !important;
+  font-weight: 800 !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.025em !important;
   color: #ffffff !important;
 }
 .artist-verified-badge,
@@ -2267,9 +2267,9 @@ body.perf .btn-back-artist {
   filter: none !important;
 }
 .artist-fans-line {
-  margin-top: 6px;
-  font-size: 14px;
-  color: #ffffff !important;
+  margin-top: 5px;
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
   text-shadow: none !important;
 }
 .artist-title,
@@ -2310,7 +2310,7 @@ body.perf .artist-about-card {
   -webkit-backdrop-filter: none !important;
 }
 .artist-about-title {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale, 1));
   font-weight: 700;
   color: #fff;
   margin-bottom: 8px;
@@ -2319,7 +2319,7 @@ body.perf .artist-about-card {
   max-height: calc(4 * 1.45em);
   overflow: hidden;
   line-height: 1.45;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale, 1));
   color: var(--md-sys-color-on-surface-variant);
   word-break: break-word;
 }
@@ -2331,7 +2331,7 @@ body.perf .artist-about-card {
   background: none;
   border: none;
   color: #fff;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   font-weight: 600;
   cursor: pointer;
   padding: 4px 0 0 0;
@@ -2371,8 +2371,8 @@ body.perf .artist-about-card {
   padding: 24px 32px 12px 32px;
 }
 .artist-tracks-title {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: calc(18.5px * var(--font-scale, 1)) !important;
+  font-weight: 600;
   margin: 0;
   color: var(--md-sys-color-on-surface);
 }
@@ -2380,8 +2380,8 @@ body.perf .artist-about-card {
   background: none;
   border: none;
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
   cursor: pointer;
   padding: 4px 8px;
 }
@@ -2398,12 +2398,12 @@ body.perf .artist-about-card {
 }
 
 #view-artist .track-row {
-  height: 56px !important;
-  min-height: 56px !important;
-  padding: 6px 16px !important;
-  border-radius: 6px !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  padding: 6px 14px !important;
+  border-radius: 8px !important;
   box-sizing: border-box !important;
-  gap: 14px !important;
+  gap: 12px !important;
 }
 #view-artist .track-row:hover {
   background: var(--md-sys-color-surface-container-high) !important;
@@ -2417,36 +2417,30 @@ body.perf .artist-about-card {
   max-height: 44px !important;
   aspect-ratio: 1 / 1 !important;
   object-fit: cover !important;
-  border-radius: 4px !important;
+  border-radius: 6px !important;
   image-rendering: -webkit-optimize-contrast !important;
 }
 #view-artist .track-row-title,
 #view-artist .track-title-text {
-  font-size: 16px !important;
-  font-weight: 600 !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
 }
 #view-artist .track-row-artist {
-  font-size: 13.5px !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
 }
 #view-artist .track-row-col-album,
 #view-artist .track-row-col-plays,
 #view-artist .track-row-duration {
-  font-size: 13.5px !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
 }
 #view-artist .track-num-text {
-  font-size: 14px !important;
-  font-weight: 600 !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
 }
 #view-artist .track-row.playing .track-row-title {
   color: var(--md-sys-color-primary) !important;
-}
-#view-artist .track-row-artist {
-  font-size: 14px !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-}
-#view-artist .track-row-duration {
-  font-size: 14px !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
 }
 #view-artist .track-row-actions {
   opacity: 1 !important;
@@ -2487,14 +2481,15 @@ body.perf .artist-about-card {
   gap: 12px;
 }
 .artist-section-title {
-  font-size: 26px;
-  font-weight: 700;
+  font-family: 'Unbounded', 'Inter', var(--font-family);
+  font-size: calc(18.5px * var(--font-scale, 1)) !important;
+  font-weight: 600;
   margin: 0;
   color: var(--md-sys-color-on-surface);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .artist-tracks-count-badge {
-  font-size: 13.5px;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
   opacity: 0.85;
@@ -2553,12 +2548,12 @@ body.perf .artist-about-card {
   display: block !important;
 }
 .artist-albums-shelf .search-album-title {
-  font-size: 15.5px !important;
+  font-size: calc(15.5px * var(--font-scale, 1)) !important;
   font-weight: 600 !important;
   margin-top: 10px !important;
 }
 .artist-albums-shelf .search-album-artist {
-  font-size: 13.5px !important;
+  font-size: calc(13.5px * var(--font-scale, 1)) !important;
 }
 
 
@@ -2596,14 +2591,14 @@ body.perf .artist-about-card {
   min-width: 0;
 }
 .artist-category-title {
-  font-size: 26px;
+  font-size: calc(26px * var(--font-scale, 1));
   font-weight: 800;
   color: var(--md-sys-color-on-surface);
   margin: 0;
   letter-spacing: -0.02em;
 }
 .artist-category-sub {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--font-scale, 1));
   color: var(--md-sys-color-on-surface-variant);
   opacity: 0.85;
 }
@@ -2633,12 +2628,12 @@ body.perf .artist-about-card {
   display: block !important;
 }
 .artist-albums-grid .search-album-title {
-  font-size: 15.5px !important;
+  font-size: calc(15.5px * var(--font-scale, 1)) !important;
   font-weight: 600 !important;
   margin-top: 10px !important;
 }
 .artist-albums-grid .search-album-artist {
-  font-size: 13.5px !important;
+  font-size: calc(13.5px * var(--font-scale, 1)) !important;
 }
 
 .right-panel {
@@ -5703,11 +5698,34 @@ body.perf .toast-badge { animation: none !important; }
   align-items: center;
   justify-content: center;
 }
+@keyframes splashShimmerSweep {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
 .splash-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: var(--md-shape-corner-full);
-  background: var(--md-sys-color-primary);
+  position: relative;
+  overflow: hidden;
+  width: 96px;
+  height: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+.splash-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  animation: splashShimmerSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+body.perf .splash-dot::after {
+  animation: none;
+  display: none;
+  will-change: auto;
 }
 .splash-text {
   font-size: calc(24px * var(--font-scale, 1));
@@ -18125,31 +18143,40 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .unified-library-grid {
         display: grid !important;
         grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) !important;
-        gap: 22px !important;
+        gap: 4px !important;
+        padding: 10px !important;
+        border-radius: 14px !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
         width: 100% !important;
         box-sizing: border-box !important;
         overflow: visible !important;
+      }
+      body:is(.light, .theme-light, [data-theme="light"]) .unified-library-grid {
+        background: rgba(0, 0, 0, 0.035) !important;
       }
       .unified-library-grid .sp-card {
         display: flex !important;
         flex-direction: column !important;
         min-width: 0 !important;
         padding: 10px !important;
-        border-radius: 12px !important;
-        background: rgba(255, 255, 255, 0.035) !important;
+        border-radius: 10px !important;
+        background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         -webkit-box-shadow: none !important;
         outline: none !important;
       }
       .unified-library-grid .sp-card:hover {
-        background: rgba(255, 255, 255, 0.085) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
       }
       body:is(.light, .theme-light, [data-theme="light"]) .unified-library-grid .sp-card {
-        background: rgba(0, 0, 0, 0.03) !important;
+        background: transparent !important;
       }
       body:is(.light, .theme-light, [data-theme="light"]) .unified-library-grid .sp-card:hover {
-        background: rgba(0, 0, 0, 0.065) !important;
+        background: rgba(0, 0, 0, 0.06) !important;
       }
       .unified-library-grid .sp-card-cover {
         position: relative !important;
@@ -18202,7 +18229,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         }
         .unified-library-grid {
           grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
-          gap: 14px !important;
+          gap: 4px !important;
+          padding: 8px !important;
         }
       }
 
@@ -26288,16 +26316,34 @@ html body:not(.sidebar-expanded) #view-library .unified-library-header {
   margin-bottom: 16px !important;
 }
 
+html body #view-library .unified-library-grid,
+html body:not(.sidebar-expanded) #view-library .unified-library-grid {
+  padding: 10px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  gap: 4px !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-library .unified-library-grid,
+html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded) #view-library .unified-library-grid {
+  background: rgba(0, 0, 0, 0.035) !important;
+  background-color: rgba(0, 0, 0, 0.035) !important;
+}
+
 html body:not(.sidebar-expanded) #view-library .unified-library-grid {
   grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
-  gap: 12px !important;
 }
 
 html body:not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
   padding: 8px !important;
   border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.045) !important;
-  background-color: rgba(255, 255, 255, 0.045) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -26305,18 +26351,19 @@ html body:not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-
 }
 
 html body:not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
-  background: rgba(255, 255, 255, 0.095) !important;
-  background-color: rgba(255, 255, 255, 0.095) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
-  background: rgba(0, 0, 0, 0.04) !important;
-  background-color: rgba(0, 0, 0, 0.04) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
-  background: rgba(0, 0, 0, 0.085) !important;
-  background-color: rgba(0, 0, 0, 0.085) !important;
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
 }
 
 #settings-section-about .riff-hero-banner-wrap {
@@ -27161,6 +27208,75 @@ body:is(.light, .theme-light, [data-theme="light"]) .home-compact-menu-btn:hover
 body.perf .home-compact-row,
 body.perf .home-compact-menu-btn {
   transition: none !important;
+}
+
+#view-artist .artist-about-title {
+  font-size: calc(14.5px * var(--font-scale, 1)) !important;
+}
+
+#view-artist .artist-about-bio {
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+}
+
+#view-artist .artist-about-more {
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+}
+
+#view-artist .artist-albums-shelf .search-album-title,
+#view-artist .artist-albums-grid .search-album-title {
+  font-size: calc(13.5px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+}
+
+#view-artist .artist-albums-shelf .search-album-artist,
+#view-artist .artist-albums-shelf .search-album-sub,
+#view-artist .artist-albums-grid .search-album-artist,
+#view-artist .artist-albums-grid .search-album-sub {
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+}
+
+#view-artist .artist-category-title {
+  font-size: calc(20px * var(--font-scale, 1)) !important;
+  font-weight: 700 !important;
+}
+
+#view-artist .artist-category-sub {
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+}
+
+#view-library .unified-library-grid {
+  padding: 10px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  gap: 4px !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) #view-library .unified-library-grid {
+  background: rgba(0, 0, 0, 0.035) !important;
+  background-color: rgba(0, 0, 0, 0.035) !important;
+}
+
+#view-library .unified-library-grid :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#view-library .unified-library-grid :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) #view-library .unified-library-grid :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
 }
 
 

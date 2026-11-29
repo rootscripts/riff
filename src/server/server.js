@@ -9237,6 +9237,10 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/vibe',
   '/api/search',
   '/api/artist',
+  '/api/artist/meta',
+  '/api/artist/tracks',
+  '/api/artist/albums',
+  '/api/artist/similar',
   '/api/lyrics',
   '/api/download',
   '/api/spotify-import',
@@ -13524,15 +13528,187 @@ async function requestHandler(req, res) {
     }));
   }
 
-  if (parsedUrl.pathname === '/api/artist') {
+  if (parsedUrl.pathname === '/api/artist/meta') {
+    const name = (parsedUrl.query.name || '').trim();
+    if (!name) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
+    }
+    const targetNorm = normalizeArtistName(name);
+    const [dzRes, gnRes, bioRes] = await Promise.allSettled([
+      httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=6`, 4000),
+      fetchGeniusArtistArt(name),
+      fetchMusicBio(name)
+    ]);
+    let dzArtist = null;
+    if (dzRes.status === 'fulfilled' && Array.isArray(dzRes.value?.data)) {
+      dzArtist = dzRes.value.data.find(a => a && normalizeArtistName(a.name) === targetNorm) || dzRes.value.data[0] || null;
+    }
+    const gnArt = gnRes.status === 'fulfilled' ? gnRes.value : null;
+    const bio = bioRes.status === 'fulfilled' && typeof bioRes.value === 'string' ? bioRes.value : '';
+    const banners = [];
+    const seen = new Set();
+    const pushImg = (u) => {
+      const s = String(u || '').trim();
+      if (!s) return;
+      const k = s.split('?')[0].toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      banners.push(s);
+    };
+    pushImg(gnArt?.banner);
+    pushImg(dzArtist?.picture_xl || dzArtist?.picture_big);
+    pushImg(gnArt?.avatar);
+    const avatar = dzArtist?.picture_xl || dzArtist?.picture_big || dzArtist?.picture_medium || gnArt?.avatar || banners[0] || '';
+    const fans = Number(dzArtist?.nb_fan) || 0;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({
+      success: true,
+      meta: {
+        name: dzArtist?.name || gnArt?.name || name,
+        avatar,
+        banner: banners[0] || avatar,
+        banners,
+        bio,
+        fans,
+        nb_fan: fans
+      }
+    }));
+  }
+
+  if (parsedUrl.pathname === '/api/artist/albums') {
+    const name = (parsedUrl.query.name || '').trim();
+    if (!name) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
+    }
+    const targetNorm = normalizeArtistName(name);
+    const fetchDeezerAlbums = async () => {
+      try {
+        const dzSearch = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=6`, 4000);
+        const list = Array.isArray(dzSearch?.data) ? dzSearch.data : [];
+        const dzArtist = list.find(a => a && normalizeArtistName(a.name) === targetNorm) || list[0] || null;
+        if (!dzArtist || !dzArtist.id) return [];
+        const albData = await httpGetJson(`https://api.deezer.com/artist/${dzArtist.id}/albums?limit=50`, 4500);
+        const rows = Array.isArray(albData?.data) ? albData.data : [];
+        return rows.map(a => ({
+          id: String(a.id),
+          title: String(a.title || '').trim(),
+          artist: dzArtist.name || name,
+          cover: a.cover_xl || a.cover_big || a.cover_medium || '',
+          year: a.release_date ? String(a.release_date).slice(0, 4) : '',
+          trackCount: Number(a.nb_tracks) || 0,
+          recordType: a.record_type || 'album',
+          source: 'deezer'
+        })).filter(a => a.title && a.recordType !== 'single' && (a.trackCount === 0 || a.trackCount > 1));
+      } catch (_) {
+        return [];
+      }
+    };
+    const [dzAlbRes, gnAlbRes] = await Promise.allSettled([
+      fetchDeezerAlbums(),
+      fetchGeniusArtistAlbums(name)
+    ]);
+    const combined = [];
+    const seenTitles = new Set();
+    const addAlb = (a) => {
+      if (!a || !a.title) return;
+      const key = cleanTitleForMatching(a.title);
+      if (!key || seenTitles.has(key)) return;
+      seenTitles.add(key);
+      combined.push(a);
+    };
+    if (dzAlbRes.status === 'fulfilled' && Array.isArray(dzAlbRes.value)) {
+      dzAlbRes.value.forEach(addAlb);
+    }
+    if (gnAlbRes.status === 'fulfilled' && Array.isArray(gnAlbRes.value)) {
+      gnAlbRes.value.forEach(addAlb);
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, albums: combined }));
+  }
+
+  if (parsedUrl.pathname === '/api/artist/similar') {
+    const name = (parsedUrl.query.name || '').trim();
+    if (!name) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
+    }
+    const targetNorm = normalizeArtistName(name);
+    const fetchDeezerRelated = async () => {
+      try {
+        const dzSearch = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=6`, 4000);
+        const list = Array.isArray(dzSearch?.data) ? dzSearch.data : [];
+        const dzArtist = list.find(a => a && normalizeArtistName(a.name) === targetNorm) || list[0] || null;
+        if (!dzArtist || !dzArtist.id) return [];
+        const relData = await httpGetJson(`https://api.deezer.com/artist/${dzArtist.id}/related?limit=14`, 4500);
+        const rows = Array.isArray(relData?.data) ? relData.data : [];
+        return rows.filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm).map(a => ({
+          name: String(a.name).trim(),
+          avatar: a.picture_big || a.picture_medium || a.picture_xl || '',
+          fans: Number(a.nb_fan) || 0
+        }));
+      } catch (_) {
+        return [];
+      }
+    };
+    const fetchLfmSimilar = async () => {
+      try {
+        const lfm = await httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.getsimilar&artist=${encodeURIComponent(name)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=12`, 4000);
+        const rows = Array.isArray(lfm?.similarartists?.artist) ? lfm.similarartists.artist : [];
+        return rows.filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm).map(a => ({
+          name: String(a.name).trim(),
+          avatar: '',
+          fans: 0
+        }));
+      } catch (_) {
+        return [];
+      }
+    };
+    const [dzRelRes, lfmRelRes] = await Promise.allSettled([
+      fetchDeezerRelated(),
+      fetchLfmSimilar()
+    ]);
+    const artists = [];
+    const seenNames = new Set([targetNorm]);
+    const addArtist = (a) => {
+      if (!a || !a.name) return;
+      const k = normalizeArtistName(a.name);
+      if (!k || seenNames.has(k)) return;
+      seenNames.add(k);
+      artists.push(a);
+    };
+    if (dzRelRes.status === 'fulfilled' && Array.isArray(dzRelRes.value)) {
+      dzRelRes.value.forEach(addArtist);
+    }
+    if (artists.length < 8 && lfmRelRes.status === 'fulfilled' && Array.isArray(lfmRelRes.value)) {
+      lfmRelRes.value.forEach(addArtist);
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, artists: artists.slice(0, 14) }));
+  }
+
+  if (parsedUrl.pathname === '/api/artist/tracks' || parsedUrl.pathname === '/api/artist') {
     const name = parsedUrl.query.name || '';
     const hintTrack = parsedUrl.query.hintTrack || '';
     if (!name) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
     }
-    const info = await fetchArtistInfo(name, hintTrack);
+    if (!global._riffInFlightArtistInfo) global._riffInFlightArtistInfo = new Map();
+    const dedupKey = `${String(name).trim().toLowerCase()}::${String(hintTrack).trim().toLowerCase()}`;
+    let pending = global._riffInFlightArtistInfo.get(dedupKey);
+    if (!pending) {
+      pending = Promise.resolve().then(() => fetchArtistInfo(name, hintTrack)).finally(() => {
+        global._riffInFlightArtistInfo.delete(dedupKey);
+      });
+      global._riffInFlightArtistInfo.set(dedupKey, pending);
+    }
+    const info = await pending;
     res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (parsedUrl.pathname === '/api/artist/tracks') {
+      return res.end(JSON.stringify({ success: true, artist: info, tracks: Array.isArray(info?.tracks) ? info.tracks : [] }));
+    }
     return res.end(JSON.stringify({ success: true, artist: info }));
   }
 

@@ -4935,7 +4935,11 @@ window.HomeCache = HomeCache;
       if (isPreview && pl._loadingTracks) {
         el.playlistTracksList.style.paddingTop = '0px';
         el.playlistTracksList.style.paddingBottom = '0px';
-        el.playlistTracksList.innerHTML = '<div class="m3-spinner-container" style="margin: 40px auto;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+        if (typeof window.renderTrackListSkeleton === 'function') {
+          window.renderTrackListSkeleton(el.playlistTracksList, 7);
+        } else {
+          el.playlistTracksList.innerHTML = '<div class="riff-skel riff-skel-pill lg" style="margin: 28px auto;" aria-hidden="true"></div>';
+        }
       } else {
         renderTracks(el.playlistTracksList, filtered, 'playlist');
       }
@@ -6382,7 +6386,7 @@ window.HomeCache = HomeCache;
       }
       const spinnerEl = el.downloadSpinner || document.getElementById('download-spinner');
       if (spinnerEl) {
-        spinnerEl.innerHTML = `<div class="m3-spinner-container" style="width: 32px; height: 32px; padding: 4px; background: transparent; color: var(--md-sys-color-primary);"><span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
+        spinnerEl.innerHTML = `<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>`;
       }
 
       showToast(`Downloading: ${t.title || 'Track'} (.${selectedFormat})`, 'info');
@@ -7747,14 +7751,7 @@ window.HomeCache = HomeCache;
         phCard.className = 'sp-card';
         const coverWrap = document.createElement('div');
         coverWrap.className = 'sp-card-cover';
-        coverWrap.style.display = 'flex';
-        coverWrap.style.alignItems = 'center';
-        coverWrap.style.justifyContent = 'center';
-        coverWrap.innerHTML = `
-          <div class="m3-spinner-container" style="width: 32px; height: 32px; background: transparent;">
-            <span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span>
-          </div>
-        `;
+        coverWrap.innerHTML = '<div class="riff-skel riff-skel-fill" aria-hidden="true"></div>';
         const titleEl = document.createElement('div');
         titleEl.className = 'sp-card-title sp-fade';
         titleEl.textContent = `Daily Mix ${n}`;

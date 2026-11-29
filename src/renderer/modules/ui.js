@@ -997,7 +997,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   var HORIZONTAL_CAROUSEL_SEL = '.sp-row, .hd-row, .comm-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row, .artist-shelf, .discover-row, #sp-community, #sp-similar-artists, #sp-made, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
 
   function bindHorizontalWheel(row) {
-    if (!row || row._wheelBound || row.classList.contains('home-compact-grid') || row.id === 'sp-quick' || row.id === 'sp-something-new' || row.id === 'sp-trend') return;
+    if (!row || row._wheelBound || row.classList.contains('home-compact-grid') || row.id === 'sp-quick' || row.id === 'sp-something-new' || row.id === 'sp-trend' || row.id === 'sp-chart') return;
     row._wheelBound = true;
     row.style.scrollBehavior = 'auto';
 
@@ -1265,7 +1265,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             if (addBtn.classList.contains('saved') || addBtn.disabled) return;
             addBtn.disabled = true;
             addBtn.style.opacity = '1';
-            addBtn.innerHTML = `<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>`;
+            addBtn.innerHTML = `<span class="riff-skel riff-skel-dot" aria-hidden="true"></span>`;
             try {
               showToast(typeof t === 'function' ? t('Adding playlist to library...') : 'Adding playlist to library...');
               const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
@@ -1338,12 +1338,65 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
+  function buildTrackListSkeletonHtml(count = 6) {
+    const widths = [54, 68, 46, 62, 58, 50, 64, 48];
+    const subWidths = [34, 42, 30, 38, 36, 28, 40, 32];
+    let rows = '';
+    for (let i = 0; i < count; i++) {
+      rows += `<div class="riff-skel-track-row"><div class="riff-skel riff-skel-track-cover"></div><div class="riff-skel-track-meta"><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]}%;"></div><div class="riff-skel riff-skel-line sm" style="width:${subWidths[i % subWidths.length]}%;"></div></div><div class="riff-skel riff-skel-dur"></div></div>`;
+    }
+    return `<div class="riff-skel-track-list" aria-hidden="true">${rows}</div>`;
+  }
+  window.buildTrackListSkeletonHtml = buildTrackListSkeletonHtml;
+
+  function renderTrackListSkeleton(container, count = 6) {
+    if (!container) return;
+    container.innerHTML = buildTrackListSkeletonHtml(count);
+  }
+  window.renderTrackListSkeleton = renderTrackListSkeleton;
+
+  function renderHomeCompactSkeleton(container, count = 10) {
+    if (!container) return;
+    container.className = 'home-compact-grid';
+    const widths = [62, 54, 70, 48, 66, 58, 52, 68, 60, 50];
+    const subWidths = [38, 44, 34, 40, 36, 42, 32, 46, 38, 35];
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `<div class="riff-skel-compact-row" aria-hidden="true"><div class="riff-skel riff-skel-compact-cover"></div><div class="riff-skel-compact-meta"><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]}%;"></div><div class="riff-skel riff-skel-line sm" style="width:${subWidths[i % subWidths.length]}%;"></div></div><div class="riff-skel riff-skel-dur"></div></div>`;
+    }
+    container.innerHTML = html;
+  }
+  window.renderHomeCompactSkeleton = renderHomeCompactSkeleton;
+
+  function renderAlbumShelfSkeleton(container, count = 6) {
+    if (!container) return;
+    const widths = [74, 62, 80, 68, 72, 60];
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `<div class="riff-skel-album-card" aria-hidden="true"><div class="riff-skel riff-skel-album-cover"></div><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]}%;margin-top:10px;"></div><div class="riff-skel riff-skel-line sm" style="width:48%;margin-top:6px;"></div></div>`;
+    }
+    container.innerHTML = html;
+  }
+  window.renderAlbumShelfSkeleton = renderAlbumShelfSkeleton;
+
+  function renderArtistShelfSkeleton(container, count = 6) {
+    if (!container) return;
+    const widths = [68, 56, 74, 62, 64, 58];
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `<div class="riff-skel-artist-card" aria-hidden="true"><div class="riff-skel riff-skel-artist-avatar"></div><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]}%;margin-top:10px;"></div><div class="riff-skel riff-skel-line sm" style="width:46%;margin-top:6px;"></div></div>`;
+    }
+    container.innerHTML = html;
+  }
+  window.renderArtistShelfSkeleton = renderArtistShelfSkeleton;
+
   function renderM3SearchLoader(container, size = 96) {
     if (!container) return;
+    const rowCount = size && size <= 64 ? 5 : 7;
     container.innerHTML = `
-      <div class="m3-search-loader-wrap">
-        <div class="m3-search-shape-stage" style="display:flex;align-items:center;justify-content:center;">
-          <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="m3-search-loader-wrap riff-skel-loader-wrap">
+        <div class="m3-search-shape-stage riff-skel-stage">
+          ${buildTrackListSkeletonHtml(rowCount)}
           <div class="m3-search-error-icon">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
@@ -8651,8 +8704,10 @@ function bindCoverHoldZoom(wrapEl) {
 
   function getWaveSpinnerHtml() {
     return `
-      <div class="m3-spinner-container" style="margin: auto;">
-        <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="riff-skel-wave-wrap" aria-hidden="true">
+        <div class="riff-skel riff-skel-album-cover"></div>
+        <div class="riff-skel riff-skel-line" style="width:66%;margin-top:10px;"></div>
+        <div class="riff-skel riff-skel-line sm" style="width:44%;margin-top:6px;"></div>
       </div>
     `;
   }
@@ -9748,12 +9803,7 @@ function bindCoverHoldZoom(wrapEl) {
       }
     } else {
       sec.hidden = false;
-      row.className = 'home-compact-grid';
-      row.innerHTML = `
-        <div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;">
-          <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
-        </div>
-      `;
+      renderHomeCompactSkeleton(row, 10);
     }
 
     try {
@@ -9785,10 +9835,10 @@ function bindCoverHoldZoom(wrapEl) {
 
   function renderTrendingCards(row, tracks) {
     if (!row) return;
-    const isSpTrend = row.id === 'sp-trend';
+    const isCompactShelf = row.id === 'sp-trend' || row.id === 'sp-chart';
     const baseFiltered = (tracks || []).filter(item => isPlayableHomeTrack(item) && !isTrackBlocked(item) && !isArtistBlocked(item.artist) && !isTrackFailedOrUnavailable(item) && Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(item) : '') || item.thumbnail || item.cover));
 
-    if (isSpTrend) {
+    if (isCompactShelf) {
       const seenKeys = new Set();
       const cleanTracks = [];
       for (const item of baseFiltered) {
@@ -10096,7 +10146,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   var STATUS_ICONS = {
     pending: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-outline);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    downloading: '<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>',
+    downloading: '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>',
     done: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: #4cd964;"><polyline points="20 6 9 17 4 12"/></svg>',
     error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-error, #ff5449);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
   };
@@ -12283,7 +12333,7 @@ function bindCoverHoldZoom(wrapEl) {
       }
       const myToken = ++chartLoadToken;
       row._lastHomeSig = '';
-      row.innerHTML = '<div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      renderHomeCompactSkeleton(row, 10);
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/top-chart?country=${encodeURIComponent(country)}`, {
           signal: AbortSignal.timeout(12000)
@@ -13349,7 +13399,7 @@ function bindCoverHoldZoom(wrapEl) {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
-          <div class="sp-row" id="sp-chart"></div>
+          <div class="home-compact-grid" id="sp-chart"></div>
         `;
         if (trendSec && trendSec.nextSibling) spHome.insertBefore(chartSec, trendSec.nextSibling);
         else spHome.appendChild(chartSec);
@@ -13898,7 +13948,11 @@ function bindCoverHoldZoom(wrapEl) {
     grid.innerHTML = '';
 
     if (mktState.loading) {
-      grid.innerHTML = '<div class="mkt-state"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      let skelCards = '';
+      for (let i = 0; i < 6; i++) {
+        skelCards += '<div class="riff-skel-mkt-card" aria-hidden="true"><div class="riff-skel riff-skel-mkt-cover"></div><div class="riff-skel-mkt-body"><div class="riff-skel riff-skel-line" style="width:68%;"></div><div class="riff-skel riff-skel-line sm" style="width:42%;margin-top:8px;"></div><div class="riff-skel riff-skel-line sm" style="width:88%;margin-top:10px;"></div></div></div>';
+      }
+      grid.innerHTML = skelCards;
       return;
     }
 
@@ -13937,7 +13991,7 @@ function bindCoverHoldZoom(wrapEl) {
           (item.author ? '<span class="mkt-card-author">by ' + escapeHtml(item.author) + '</span>' : '') +
           '<div class="mkt-card-desc">' + escapeHtml(item.description || '') + '</div>' +
           '<div class="mkt-card-foot">' +
-            '<button type="button" class="mkt-apply-btn' + (isApplied ? ' is-applied' : '') + '">' + (isBusy ? '<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>' : (isApplied ? 'Applied' : 'Apply')) + '</button>' +
+            '<button type="button" class="mkt-apply-btn' + (isApplied ? ' is-applied' : '') + '">' + (isBusy ? '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>' : (isApplied ? 'Applied' : 'Apply')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -13995,7 +14049,7 @@ function bindCoverHoldZoom(wrapEl) {
     mktState.busy.add(item.id);
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>';
+      btn.innerHTML = '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>';
     }
     try {
       const content = await mktFetch(item.download_url);
@@ -14292,7 +14346,7 @@ function bindCoverHoldZoom(wrapEl) {
       quickSearchState.playlists.length > 0;
 
     if (quickSearchState.loading && !hasAny) {
-      body.innerHTML = '<div class="qs-status"><span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      body.innerHTML = buildTrackListSkeletonHtml(4);
       return;
     }
 

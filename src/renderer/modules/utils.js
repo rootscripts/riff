@@ -1080,7 +1080,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (!container) return () => {};
     const toast = document.createElement('div');
     toast.className = 'riff-toast info riff-share-spinner-toast';
-    toast.innerHTML = '<span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span>';
+    toast.innerHTML = '<span class="riff-skel riff-skel-pill sm" aria-hidden="true"></span>';
     container.appendChild(toast);
     return () => {
       toast.classList.add('leaving');
@@ -1991,7 +1991,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         if (manualUpdateCheck) return;
         manualUpdateCheck = true;
         btn.disabled = true;
-        btn.innerHTML = `<span class="riff-dots-loader sm" style="margin-right:6px;" aria-hidden="true"><i></i><i></i><i></i></span><span>Checking...</span>`;
+        btn.innerHTML = `<span class="riff-skel riff-skel-pill sm" style="margin-right:8px;" aria-hidden="true"></span><span>Checking...</span>`;
 
         if (api && api.checkForUpdates) {
           try { api.checkForUpdates().catch(() => {}); } catch (_) {}
