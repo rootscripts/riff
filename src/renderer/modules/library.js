@@ -8122,6 +8122,83 @@ window.HomeCache = HomeCache;
     });
   }
 
+  (function initCacheLimitControl() {
+    const seg = document.getElementById('cache-limit-seg');
+    const indicator = document.getElementById('cache-limit-indicator');
+    if (!seg || !indicator) return;
+    const buttons = Array.from(seg.querySelectorAll('.cache-limit-btn'));
+    const validLimits = [1, 5, 10, 0];
+
+    const normalizeLimit = (val) => {
+      const n = Number(val);
+      return validLimits.includes(n) ? n : 5;
+    };
+
+    const pushLimitToBackend = (limitGb) => {
+      try {
+        if (window.electronAPI && window.electronAPI.setCacheLimit) {
+          window.electronAPI.setCacheLimit(limitGb).catch(() => {});
+        }
+      } catch (_) {}
+      if (state && state.serverPort) {
+        fetch(`http://127.0.0.1:${state.serverPort}/api/cache-limit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ limitGb })
+        })
+          .then(() => updateOfflineStorageUI())
+          .catch(() => {});
+      }
+    };
+
+    const applySelection = (limitGb, animate) => {
+      const normalized = normalizeLimit(limitGb);
+      const idx = validLimits.indexOf(normalized);
+      if (!animate) indicator.classList.add('no-anim');
+      seg.style.setProperty('--seg-idx', String(idx >= 0 ? idx : 1));
+      buttons.forEach((btn, i) => {
+        const active = i === idx;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+      if (!animate) {
+        void indicator.offsetWidth;
+        requestAnimationFrame(() => indicator.classList.remove('no-anim'));
+      }
+      if (typeof CACHE_BAR_MAX_BYTES !== 'undefined') {
+        CACHE_BAR_MAX_BYTES = (normalized > 0 ? normalized : 4) * 1024 * 1024 * 1024;
+      }
+    };
+
+    const storedRaw = localStorage.getItem('riff_cache_limit_gb');
+    const initialLimit = storedRaw !== null ? normalizeLimit(storedRaw) : 5;
+    applySelection(initialLimit, false);
+
+    if (window.electronAPI && window.electronAPI.getCacheLimit) {
+      window.electronAPI.getCacheLimit().then((res) => {
+        if (res && typeof res.limitGb === 'number' && validLimits.includes(res.limitGb)) {
+          if (storedRaw === null) {
+            localStorage.setItem('riff_cache_limit_gb', String(res.limitGb));
+            applySelection(res.limitGb, false);
+          } else if (res.limitGb !== initialLimit) {
+            pushLimitToBackend(initialLimit);
+          }
+        }
+      }).catch(() => {});
+    }
+
+    seg.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cache-limit-btn');
+      if (!btn) return;
+      const nextLimit = normalizeLimit(btn.dataset.limitGb);
+      applySelection(nextLimit, true);
+      try {
+        localStorage.setItem('riff_cache_limit_gb', String(nextLimit));
+      } catch (_) {}
+      pushLimitToBackend(nextLimit);
+    });
+  })();
+
   async function updateOfflineStorageUI() {
     const elSize = document.getElementById('offline-library-size');
     if (!elSize) return;

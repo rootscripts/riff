@@ -850,6 +850,37 @@ function runGUI() {
         return true;
       });
 
+      ipcMain.handle('get-cache-limit', async () => {
+        const fs = require('fs');
+        const path = require('path');
+        const dataDir = require('../shared/platform').DATA_DIR;
+        const limitPath = path.join(dataDir, 'cache-limit.json');
+        const allowed = [0, 1, 5, 10];
+        try {
+          if (fs.existsSync(limitPath)) {
+            const parsed = JSON.parse(fs.readFileSync(limitPath, 'utf-8'));
+            const v = Number(parsed && parsed.limitGb);
+            if (allowed.includes(v)) return { success: true, limitGb: v };
+          }
+        } catch (_) {}
+        return { success: true, limitGb: 5 };
+      });
+
+      ipcMain.handle('set-cache-limit', async (_event, rawLimitGb) => {
+        const fs = require('fs');
+        const path = require('path');
+        const dataDir = require('../shared/platform').DATA_DIR;
+        const limitPath = path.join(dataDir, 'cache-limit.json');
+        const allowed = [0, 1, 5, 10];
+        const v = Number(rawLimitGb);
+        const limitGb = allowed.includes(v) ? v : 5;
+        try {
+          if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+          fs.writeFileSync(limitPath, JSON.stringify({ limitGb }), 'utf-8');
+        } catch (_) {}
+        return { success: true, limitGb };
+      });
+
       ipcMain.handle('pick-media', async () => {
         const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Media', extensions: ['png','jpg','jpeg','webp','gif','mp4','webm'] }] });
         return r.canceled ? null : pathToFileURL(r.filePaths[0]).href;

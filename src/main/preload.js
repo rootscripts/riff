@@ -46,6 +46,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   discordRpcReconnect: () => ipcRenderer.invoke('discord-rpc-reconnect'),
   getCacheSize: () => ipcRenderer.invoke('get-cache-size'),
   clearCache: () => ipcRenderer.invoke('clear-cache'),
+  getCacheLimit: () => ipcRenderer.invoke('get-cache-limit'),
+  setCacheLimit: (limitGb) => ipcRenderer.invoke('set-cache-limit', limitGb),
   getDataDir: () => ipcRenderer.invoke('get-data-dir'),
   pickDataDir: () => ipcRenderer.invoke('pick-data-dir'),
   setDataDir: (dir, move) => ipcRenderer.invoke('set-data-dir', { dir, move }),

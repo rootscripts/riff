@@ -2765,10 +2765,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <div class="setting-item clickable clear-cache-row" id="btn-open-clear-cache">
               <div class="setting-item-top" style="cursor: pointer; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="pointer-events: none;">
-                      <path d="M15 11V5l1-3H8l1 3v6H5v3h14v-3h-4zm-4-7h2v7h-2V4zm-4 13h10v5H7v-5z"/>
-                    </svg>
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="pointer-events: none;"><path d="M9.17065 4C9.58249 2.83481 10.6937 2 11.9999 2C13.3062 2 14.4174 2.83481 14.8292 4H20.5C20.9142 4 21.25 4.33579 21.25 4.75C21.25 5.16421 20.9142 5.5 20.5 5.5H3.5C3.08579 5.5 2.75 5.16421 2.75 4.75C2.75 4.33579 3.08579 4 3.5 4H9.17065Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M5.16565 7.5H18.8344L18.2349 16.4929C18.0812 18.7986 18.0043 19.9514 17.2496 20.7257C16.4949 21.5 15.3395 21.5 13.0287 21.5H10.9713C8.66052 21.5 7.50512 21.5 6.75041 20.7257C5.9957 19.9514 5.91884 18.7986 5.76513 16.4929L5.16565 7.5ZM9.5 10.25C9.91421 10.25 10.25 10.5858 10.25 11V16C10.25 16.4142 9.91421 16.75 9.5 16.75C9.08579 16.75 8.75 16.4142 8.75 16V11C8.75 10.5858 9.08579 10.25 9.5 10.25ZM14.5 10.25C14.9142 10.25 15.25 10.5858 15.25 11V16C15.25 16.4142 14.9142 16.75 14.5 16.75C14.0858 16.75 13.75 16.4142 13.75 16V11C13.75 10.5858 14.0858 10.25 14.5 10.25Z"/></svg>
                   </div>
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Clear cache</span>
@@ -2778,11 +2776,32 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
+            <div class="setting-item" id="cache-limit-item">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20 18C20 20.2091 16.4183 22 12 22C7.58172 22 4 20.2091 4 18V13.974C4.50221 14.5906 5.21495 15.1029 6.00774 15.4992C7.58004 16.2854 9.69967 16.75 12 16.75C14.3003 16.75 16.42 16.2854 17.9923 15.4992C18.7851 15.1029 19.4978 14.5906 20 13.974V18Z"/><path d="M12 10.75C14.3003 10.75 16.42 10.2854 17.9923 9.49925C18.7851 9.10285 19.4978 8.59059 20 7.97397V12C20 12.5 18.2143 13.5911 17.3214 14.1576C15.9983 14.8192 14.118 15.25 12 15.25C9.88205 15.25 8.00168 14.8192 6.67856 14.1576C5.5 13.5683 4 12.5 4 12V7.97397C4.50221 8.59059 5.21495 9.10285 6.00774 9.49925C7.58004 10.2854 9.69967 10.75 12 10.75Z"/><path d="M17.3214 8.15761C15.9983 8.81917 14.118 9.25 12 9.25C9.88205 9.25 8.00168 8.81917 6.67856 8.15761C6.16384 7.95596 5.00637 7.31492 4.2015 6.27935C4.06454 6.10313 4.00576 5.87853 4.03988 5.65798C4.06283 5.50969 4.0948 5.35695 4.13578 5.26226C4.82815 3.40554 8.0858 2 12 2C15.9142 2 19.1718 3.40554 19.8642 5.26226C19.9052 5.35695 19.9372 5.50969 19.9601 5.65798C19.9942 5.87853 19.9355 6.10313 19.7985 6.27935C18.9936 7.31492 17.8362 7.95596 17.3214 8.15761Z"/></svg>
+                  </div>
+                  <div style="display: flex; flex-direction: column;">
+                    <span class="setting-name" data-i18n>Cache limit</span>
+                    <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Maximum disk space used for cached audio</span>
+                  </div>
+                </div>
+                <div class="cache-limit-seg" id="cache-limit-seg" role="radiogroup" aria-label="Cache limit">
+                  <div class="cache-limit-indicator" id="cache-limit-indicator"></div>
+                  <button type="button" class="cache-limit-btn" data-limit-gb="1">1 GB</button>
+                  <button type="button" class="cache-limit-btn active" data-limit-gb="5">5 GB</button>
+                  <button type="button" class="cache-limit-btn" data-limit-gb="10">10 GB</button>
+                  <button type="button" class="cache-limit-btn" data-limit-gb="0" data-i18n>Unlimited</button>
+                </div>
+              </div>
+            </div>
+
             <div class="setting-item" id="tools-row">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.959 9.75C16.5448 9.75 16.209 9.41421 16.209 9L16.209 2C16.209 1.58579 16.5448 1.25 16.959 1.25C17.3732 1.25 17.709 1.58579 17.709 2L17.709 9C17.709 9.41421 17.3732 9.75 16.959 9.75Z"/><path d="M7 12.5C5.34315 12.5 4 11.1569 4 9.5C4 7.84315 5.34315 6.5 7 6.5C8.65685 6.5 10 7.84315 10 9.5C10 11.1569 8.65685 12.5 7 12.5Z"/><path d="M17 11.5C15.3431 11.5 14 12.8431 14 14.5C14 16.1569 15.3431 17.5 17 17.5C18.6569 17.5 20 16.1569 20 14.5C20 12.8431 18.6569 11.5 17 11.5Z"/><path d="M6.20901 15C6.20901 14.5858 6.5448 14.25 6.95901 14.25C7.37322 14.25 7.70901 14.5858 7.70901 15V22C7.70901 22.4142 7.37322 22.75 6.95901 22.75C6.5448 22.75 6.20901 22.4142 6.20901 22V15Z"/><path d="M16.959 22.75C16.5448 22.75 16.209 22.4142 16.209 22V20C16.209 19.5858 16.5448 19.25 16.959 19.25C17.3732 19.25 17.709 19.5858 17.709 20V22C17.709 22.4142 17.3732 22.75 16.959 22.75Z"/><path d="M6.20901 2C6.20901 1.58579 6.5448 1.25 6.95901 1.25C7.37322 1.25 7.70901 1.58579 7.70901 2V4C7.70901 4.41421 7.37322 4.75 6.95901 4.75C6.5448 4.75 6.20901 4.41421 6.20901 4V2Z"/></svg>
                   </div>
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Required tools</span>
@@ -2797,8 +2816,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <div class="setting-item" id="offline-storage-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C8.5594 3.25 5.7145 5.79248 5.25285 9.10722C3.37758 9.81103 2 11.6227 2 13.75C2 16.5114 4.23858 18.75 7 18.75H17C19.7614 18.75 22 16.5114 22 13.75C22 11.4106 20.3935 9.44653 18.2226 8.90255C17.5612 5.67617 15.0257 3.25 12 3.25ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V13.1893L10.0303 11.9697C9.73744 11.6768 9.26256 11.6768 8.96967 11.9697C8.67678 12.2626 8.67678 12.7374 8.96967 13.0303L11.4697 15.5303C11.7626 15.8232 12.2374 15.8232 12.5303 15.5303L15.0303 13.0303C15.3232 12.7374 15.3232 12.2626 15.0303 11.9697C14.7374 11.6768 14.2626 11.6768 13.9697 11.9697L12.75 13.1893V9Z"/></svg>
                   </div>
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Offline library</span>
@@ -2812,8 +2831,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <div class="setting-item" id="music-folder-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 6.94975C2 6.06722 2 5.62595 2.06935 5.25839C2.37464 3.64031 3.64031 2.37464 5.25839 2.06935C5.62595 2 6.06722 2 6.94975 2C7.33642 2 7.52976 2 7.71557 2.01738C8.51665 2.09229 9.27652 2.40704 9.89594 2.92051C10.0396 3.03961 10.1763 3.17633 10.4497 3.44975L11 4C11.8158 4.81578 12.2237 5.22367 12.7121 5.49543C12.9804 5.64471 13.2651 5.7626 13.5604 5.84678C14.0979 6 14.6747 6 15.8284 6H16.2021C18.8345 6 20.1506 6 21.0062 6.76946C21.0849 6.84024 21.1598 6.91514 21.2305 6.99383C22 7.84935 22 9.16554 22 11.7979V14C22 17.7712 22 19.6569 20.8284 20.8284C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.8284C2 19.6569 2 17.7712 2 14V6.94975Z"/></svg>
                   </div>
                   <div style="display: flex; flex-direction: column; min-width: 0;">
                     <span class="setting-name">Music folder</span>
@@ -2827,8 +2846,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <div class="setting-item" id="download-folder-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12.75 3C12.75 2.58579 12.4142 2.25 12 2.25C11.5858 2.25 11.25 2.58579 11.25 3V12.1893L8.53033 9.46967C8.23744 9.17678 7.76256 9.17678 7.46967 9.46967C7.17678 9.76256 7.17678 10.2374 7.46967 10.5303L11.4697 14.5303C11.7626 14.8232 12.2374 14.8232 12.5303 14.5303L16.5303 10.5303C16.8232 10.2374 16.8232 9.76256 16.5303 9.46967C16.2374 9.17678 15.7626 9.17678 15.4697 9.46967L12.75 12.1893V3Z"/><path d="M3.75 15C3.75 14.5858 3.41421 14.25 3 14.25C2.58579 14.25 2.25 14.5858 2.25 15V15.5C2.25 18.5376 4.71243 21 7.75 21H16.25C19.2876 21 21.75 18.5376 21.75 15.5V15C21.75 14.5858 21.4142 14.25 21 14.25C20.5858 14.25 20.25 14.5858 20.25 15V15.5C20.25 17.7091 18.4591 19.5 16.25 19.5H7.75C5.54086 19.5 3.75 17.7091 3.75 15.5V15Z"/></svg>
                   </div>
                   <div style="display: flex; flex-direction: column; min-width: 0;">
                     <span class="setting-name">Download folder</span>

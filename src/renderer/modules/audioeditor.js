@@ -1039,15 +1039,14 @@
     const track = document.querySelector('.hue-seg-track');
     const host = document.getElementById('hue-seg');
     if (!input || !track || !host) return;
-    for (let i = 0; i < 12; i++) {
-      const seg = document.createElement('i');
-      seg.style.background = `linear-gradient(90deg, hsl(${i * 30} 75% 55%), hsl(${(i + 1) * 30} 75% 55%))`;
-      track.appendChild(seg);
-    }
+    track.textContent = '';
     const sync = () => {
       const min = input.min === '' ? 0 : parseFloat(input.min);
       const max = input.max === '' ? 360 : parseFloat(input.max);
-      host.style.setProperty('--v', max > min ? (parseFloat(input.value) - min) / (max - min) : 0);
+      const raw = max > min ? (parseFloat(input.value) - min) / (max - min) : 0;
+      const ratio = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw : 0));
+      host.style.setProperty('--v', String(ratio));
+      host.style.setProperty('--pct', `${(ratio * 100).toFixed(3)}%`);
     };
     watchSliderValue(input, sync);
     sync();

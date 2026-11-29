@@ -607,6 +607,35 @@ function touchCachedTrackLastPlayed(trackId, title = '', artist = '') {
   } catch (_) {}
 }
 
+const CACHE_LIMIT_FILE = path.join(DATA_DIR, 'cache-limit.json');
+const CACHE_LIMIT_ALLOWED_GB = [0, 1, 5, 10];
+let configuredCacheLimitGb = 5;
+
+function readConfiguredCacheLimitGb() {
+  try {
+    if (fs.existsSync(CACHE_LIMIT_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(CACHE_LIMIT_FILE, 'utf-8'));
+      const v = Number(raw && raw.limitGb);
+      if (CACHE_LIMIT_ALLOWED_GB.includes(v)) {
+        configuredCacheLimitGb = v;
+      }
+    }
+  } catch (_) {}
+  return configuredCacheLimitGb;
+}
+
+function writeConfiguredCacheLimitGb(rawLimitGb) {
+  const v = Number(rawLimitGb);
+  configuredCacheLimitGb = CACHE_LIMIT_ALLOWED_GB.includes(v) ? v : 5;
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(CACHE_LIMIT_FILE, JSON.stringify({ limitGb: configuredCacheLimitGb }), 'utf-8');
+  } catch (_) {}
+  return configuredCacheLimitGb;
+}
+
+readConfiguredCacheLimitGb();
+
 async function enforceAudioCacheLruCap() {
   if (_audioLruRunning) return;
   _audioLruRunning = true;
@@ -645,10 +674,13 @@ async function enforceAudioCacheLruCap() {
     }
 
     let metaDirty = false;
-    if (totalBytes > AUTO_CACHE_MAX_BYTES) {
+    const limitGb = readConfiguredCacheLimitGb();
+    const effectiveMaxBytes = limitGb === 0 ? Infinity : limitGb * 1024 * 1024 * 1024;
+    const effectiveTargetBytes = limitGb === 0 ? Infinity : Math.floor(effectiveMaxBytes * 0.9);
+    if (Number.isFinite(effectiveMaxBytes) && totalBytes > effectiveMaxBytes) {
       entries.sort((a, b) => a.lastUsed - b.lastUsed);
       for (const item of entries) {
-        if (totalBytes <= AUTO_CACHE_TARGET_BYTES) break;
+        if (totalBytes <= effectiveTargetBytes) break;
         try {
           await fs.promises.unlink(item.fullPath);
           totalBytes -= item.size;
@@ -14025,6 +14057,42 @@ async function requestHandler(req, res) {
     } catch (e) {}
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true }));
+  }
+
+  if (parsedUrl.pathname === '/api/cache-limit') {
+    if (req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, limitGb: readConfiguredCacheLimitGb() }));
+    }
+    if (req.method === 'POST') {
+      let body = '';
+      req.on('data', chunk => {
+        if (res.writableEnded) return;
+        body += chunk;
+        if (body.length > 4096) {
+          body = '';
+          req.removeAllListeners('data');
+          req.removeAllListeners('end');
+          res.writeHead(413, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: 'payload too large' }));
+          req.resume();
+        }
+      });
+      req.on('end', async () => {
+        if (res.writableEnded) return;
+        try {
+          const payload = JSON.parse(body || '{}');
+          const limitGb = writeConfiguredCacheLimitGb(payload.limitGb);
+          await enforceAudioCacheLruCap();
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: true, limitGb }));
+        } catch (e) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: e.message }));
+        }
+      });
+      return;
+    }
   }
 
   if (parsedUrl.pathname === '/api/audio-proxy') {

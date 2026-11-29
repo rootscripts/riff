@@ -11475,6 +11475,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (!activeBtn || activeBtn.offsetWidth === 0 || activeBtn.offsetHeight === 0) {
         ind.style.opacity = '0';
         ind.classList.remove('ready');
+        if (ind.parentElement) ind.parentElement.classList.remove('pill-ready');
         ind._wasVisible = false;
         return;
       }
@@ -11489,6 +11490,7 @@ function bindCoverHoldZoom(wrapEl) {
         ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         ind.style.opacity = '1';
         ind.classList.add('ready');
+        if (ind.parentElement) ind.parentElement.classList.add('pill-ready');
         void ind.offsetWidth;
         ind.classList.remove('no-anim');
         ind._wasVisible = true;
@@ -11498,6 +11500,7 @@ function bindCoverHoldZoom(wrapEl) {
         ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         ind.style.opacity = '1';
         ind.classList.add('ready');
+        if (ind.parentElement) ind.parentElement.classList.add('pill-ready');
       }
     };
 
@@ -11517,6 +11520,7 @@ function bindCoverHoldZoom(wrapEl) {
           ind._wasVisible = false;
           ind.style.opacity = '0';
           ind.classList.remove('ready');
+          nav.classList.remove('pill-ready');
         } else {
           const activeBtn = nav.querySelector('.settings-nav-btn.active');
           positionPillIndicator(nav, ind, activeBtn);
