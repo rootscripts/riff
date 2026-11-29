@@ -1787,20 +1787,25 @@ window.updateLyricsBadge = updateLyricsBadge;
   function updateAdaptiveLineFeather(fillEl, containerW) {
     if (!fillEl || !containerW) return;
     if (fillEl._fwContainerW === containerW && fillEl._fwApplied) return;
-    let renderedWidth = 0;
+    let textWidth = 0;
     const rects = fillEl.getClientRects ? fillEl.getClientRects() : null;
     if (rects && rects.length > 0) {
       for (let i = 0; i < rects.length; i++) {
-        renderedWidth += rects[i].width;
+        textWidth += rects[i].width;
       }
     }
-    if (renderedWidth <= 1) {
-      const box = fillEl.getBoundingClientRect ? fillEl.getBoundingClientRect() : null;
-      renderedWidth = box ? box.width : 0;
+    const box = fillEl.getBoundingClientRect ? fillEl.getBoundingClientRect() : null;
+    const offsetW = fillEl.offsetWidth || 0;
+    if (textWidth > 1 && box && box.width > 1 && offsetW > 1) {
+      textWidth = textWidth * (offsetW / box.width);
+    } else if (offsetW > 1) {
+      textWidth = offsetW;
+    } else if (textWidth <= 1) {
+      textWidth = box ? box.width : 0;
     }
-    if (renderedWidth <= 4) return;
-    const featherPx = Math.max(14, Math.min(24, renderedWidth * 0.05));
-    const fwPct = Math.max(0.8, Math.min(40, (featherPx / renderedWidth) * 100));
+    if (textWidth <= 4) return;
+    const featherPx = Math.min(10, Math.max(5, textWidth * 0.035));
+    const fwPct = textWidth > 0 ? Math.max(0.5, Math.min(25, (featherPx / textWidth) * 100)) : 3;
     fillEl.style.setProperty('--lyric-fw', fwPct.toFixed(2) + '%');
     fillEl._fwContainerW = containerW;
     fillEl._fwApplied = true;
@@ -2915,6 +2920,15 @@ window.updateLyricsBadge = updateLyricsBadge;
       lineEl._fillParen = lineEl.querySelector('.lyric-fill.lyric-paren');
     }
     const fillParen = lineEl._fillParen;
+    const containerW = el.lyricsContainer ? el.lyricsContainer.clientWidth : 0;
+    if (containerW > 0) {
+      if (!fillMain._fwApplied || fillMain._fwContainerW !== containerW) {
+        updateAdaptiveLineFeather(fillMain, containerW);
+      }
+      if (fillParen && (!fillParen._fwApplied || fillParen._fwContainerW !== containerW)) {
+        updateAdaptiveLineFeather(fillParen, containerW);
+      }
+    }
 
     const idx = parseInt(lineEl.id.replace('lyric-line-', ''), 10);
     if (state.syncedLyrics && state.syncedLyrics[idx]?.isGap) return;
@@ -2966,15 +2980,6 @@ window.updateLyricsBadge = updateLyricsBadge;
       lineEl._kwEl.classList.toggle('keyword-active', isKwActive);
     }
 
-    const containerW = el.lyricsContainer ? el.lyricsContainer.clientWidth : 0;
-    if (containerW > 0) {
-      if (fillMain._fwContainerW !== containerW || !fillMain._fwApplied) {
-        updateAdaptiveLineFeather(fillMain, containerW);
-      }
-      if (fillParen && (fillParen._fwContainerW !== containerW || !fillParen._fwApplied)) {
-        updateAdaptiveLineFeather(fillParen, containerW);
-      }
-    }
 
     if (Math.abs(k - (lineEl._lastK ?? -1)) < 0.0015) return;
     lineEl._lastK = k;

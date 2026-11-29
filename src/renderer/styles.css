@@ -7568,7 +7568,7 @@ body.intensity-zero .lyric-word.active-word { opacity: 1; color: var(--md-sys-co
   color: var(--tvk-fg, #ffffff) !important;
 }
 .tv-karaoke .lyric-line.gradient-line .lyric-fill {
-  background-image: linear-gradient(var(--lyric-sweep, 90deg), var(--tvk-fg, #ffffff) calc(var(--k) * (100% + var(--lyric-fw, 2%)) - var(--lyric-fw, 2%)), color-mix(in srgb, var(--tvk-fg, #ffffff) 38%, transparent) calc(var(--k) * (100% + var(--lyric-fw, 2%)))) !important;
+  background-image: linear-gradient(var(--lyric-sweep, 90deg), var(--tvk-fg, #ffffff) calc(var(--k, 0) * (100% + var(--lyric-fw, 2.5%)) - var(--lyric-fw, 2.5%)), color-mix(in srgb, var(--tvk-fg, #ffffff) 32%, transparent) calc(var(--k, 0) * (100% + var(--lyric-fw, 2.5%)))) !important;
 }
 .tv-karaoke-content .lyric-gap-bars .gap-bar {
   background: color-mix(in srgb, var(--tvk-fg, #ffffff) 42%, transparent) !important;
@@ -9708,7 +9708,7 @@ body.perf .home-out, body.perf .home-in {
 
 .lyric-line.gradient-line .lyric-fill {
   --k: 0;
-  background-image: linear-gradient(var(--lyric-sweep, 90deg), var(--lyric-sung, var(--md-sys-color-on-surface)) calc(var(--k) * (100% + var(--lyric-fw, 2%)) - var(--lyric-fw, 2%)), var(--lyric-unsung, color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)) calc(var(--k) * (100% + var(--lyric-fw, 2%))));
+  background-image: linear-gradient(var(--lyric-sweep, 90deg), var(--lyric-sung, var(--md-sys-color-on-surface)) calc(var(--k, 0) * (100% + var(--lyric-fw, 2.5%)) - var(--lyric-fw, 2.5%)), var(--lyric-unsung, color-mix(in srgb, var(--md-sys-color-on-surface) 32%, transparent)) calc(var(--k, 0) * (100% + var(--lyric-fw, 2.5%))));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
