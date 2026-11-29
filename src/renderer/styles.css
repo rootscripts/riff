@@ -26490,7 +26490,7 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
 
 .tvk-fx-menu {
   position: absolute !important;
-  top: calc(100% + 6px) !important;
+  top: calc(100% + 7px) !important;
   bottom: auto !important;
   left: 0 !important;
   transform: translate3d(0, -6px, 0) scale(0.97) !important;
@@ -26502,12 +26502,12 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   outline: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
-  border-radius: 8px !important;
-  padding: 4px !important;
+  border-radius: 9px !important;
+  padding: 5px !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 2px !important;
-  min-width: 144px !important;
+  gap: 3px !important;
+  min-width: 158px !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -26529,11 +26529,11 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px !important;
+  gap: 12px !important;
   width: 100% !important;
   height: auto !important;
   min-height: 0 !important;
-  padding: 6px 9px !important;
+  padding: 7px 11px !important;
   margin: 0 !important;
   border: none !important;
   outline: none !important;
@@ -26543,7 +26543,7 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   background-image: none !important;
   color: rgba(255, 255, 255, 0.88) !important;
   font-family: var(--font-family) !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
   line-height: 1.2 !important;
   border-radius: 6px !important;
