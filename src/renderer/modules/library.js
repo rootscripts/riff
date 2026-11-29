@@ -998,19 +998,21 @@ window.HomeCache = HomeCache;
     };
 
     const openEntry = (entry) => {
-      hide();
       if (entry.kind === 'track' && entry.track) {
+        hide();
         playTrack(entry.track, [entry.track], 0, 'search');
         recordSearchTrack(entry.track);
       } else if (entry.kind === 'artist') {
+        hide();
         input.value = '';
         if (el.searchClearBtn) el.searchClearBtn.classList.add('hidden');
         recordSearchArtist(entry.title, entry.thumb, entry.verified);
         openArtistProfile(entry.title);
       } else {
-        input.value = entry.query || entry.title || '';
-        if (el.searchClearBtn) el.searchClearBtn.classList.remove('hidden');
-        performSearch(input.value);
+        const q = entry.query || entry.title || '';
+        if (typeof window.runQuickSearchQuery === 'function') {
+          window.runQuickSearchQuery(q);
+        }
       }
     };
 

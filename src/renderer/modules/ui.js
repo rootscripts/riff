@@ -1581,100 +1581,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   async function performSearch(query) {
-    if (!query || !query.trim()) return;
-
-    clearQueuedStreamPrefetch();
-    const searchToken = (state.searchToken || 0) + 1;
-    state.searchToken = searchToken;
-
-    state.searchQuery = query;
-    state.searchOffset = 0;
-    state.searchHasMore = false;
-    state.searchLoadingMore = false;
-    switchView('discover');
-
-    if (el.discoverEmpty) el.discoverEmpty.classList.add('hidden');
-    if (el.searchResultsContainer) {
-      el.searchResultsContainer.classList.remove('hidden', 'view-hidden');
-      el.searchResultsContainer.style.display = '';
-    }
-    if (el.searchResults) {
-      el.searchResults.classList.remove('hidden', 'view-hidden');
-      el.searchResults.style.display = '';
-    }
-    if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
-
-    const artistCardContainer = document.getElementById('search-artist-card-container');
-    if (artistCardContainer) artistCardContainer.innerHTML = '';
-
-    const oldTopCol = document.getElementById('search-top-result-col');
-    if (oldTopCol) oldTopCol.innerHTML = '';
-    const oldTopSongs = document.getElementById('search-top-songs-list');
-    if (oldTopSongs) oldTopSongs.innerHTML = '';
-
-    const albumsContainer = document.getElementById('search-albums-container');
-    if (albumsContainer) albumsContainer.innerHTML = '';
-
-    const playlistsContainer = document.getElementById('search-playlists-container');
-    if (playlistsContainer) playlistsContainer.innerHTML = '';
-
-    const trimmedQuery = query.trim();
-    if (getAdv('albums', true) && trimmedQuery.length >= 3) {
-      fetchAlbumsForSearch(trimmedQuery, searchToken);
-    }
-    fetchPlaylistsForSearch(trimmedQuery, searchToken);
-
-    if (el.searchTracksList) {
-      renderM3SearchLoader(el.searchTracksList);
-    }
-
-    try {
-      if (!navigator.onLine) {
-        if (el.searchTracksList) {
-          stopM3SearchLoaderWithError(el.searchTracksList, 'Offline: no internet connection');
-        }
-        return;
-      }
-      const searchPlat = localStorage.getItem('riff_library_enabled') !== '0' ? 'rifflibrary' : state.platform;
-      const sortParam = searchSortMode === 'plays' ? 'plays' : 'relevance';
-      const searchUrl = `http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(query)}&platform=${searchPlat}&limit=12&offset=0&sort=${sortParam}`;
-      const res = await fetch(searchUrl);
-      const data = await res.json();
-      if (state.searchToken !== searchToken) return;
-
-      if (!data.success || !data.tracks) {
-        if (state.platform === 'ytmusic') showToast('YouTube Music is unavailable');
-        throw new Error(data.error || 'Failed to load search results');
-      }
-
-      if (!data.serverRanked && typeof rankSearchTracks === 'function') {
-        data.tracks = rankSearchTracks(query, data.tracks);
-      }
-      markSearch(data.tracks);
-      state.searchResultsBase = [...data.tracks];
-      state.searchResults = data.tracks;
-      state.searchOffset = data.tracks.length;
-      state.searchHasMore = !!data.hasMore;
-      const firstThumb = data.tracks.length ? getTrackThumbUrl(data.tracks[0]) : '';
-      setSearchIconCover(firstThumb);
-      recordSearchQuery(query, firstThumb);
-      prefetchVisibleTracks(data.tracks);
-
-      requestAnimationFrame(() => {
-        renderSpotifySearchResults(data.tracks, query, searchToken);
-      });
-
-      const showArtists = localStorage.getItem('riff_search_artists') !== '0';
-      if (showArtists && trimmedQuery.length >= 3) {
-        fetchArtistCardForSearch(trimmedQuery, searchToken, data.tracks);
-      }
-    } catch (err) {
-      if (state.searchToken !== searchToken) return;
-      console.error('Search error:', err);
-      const isOff = !navigator.onLine;
-      if (el.searchTracksList) {
-        stopM3SearchLoaderWithError(el.searchTracksList, isOff ? 'Offline: no internet connection' : (err && err.message ? err.message : String(err)));
-      }
+    const q = String(query || '').trim();
+    if (!q) return;
+    if (typeof openQuickSearchWithQuery === 'function') {
+      openQuickSearchWithQuery(q);
     }
   }
 
@@ -3405,6 +3315,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     updateFxVisibility();
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
     if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
+    const topHomeBtn = document.getElementById('btn-top-search-home');
+    if (topHomeBtn) topHomeBtn.classList.toggle('active', viewName === 'discover');
   }
 
   var cachedSidebarNav = null;
@@ -4402,8 +4314,7 @@ function bindCoverHoldZoom(wrapEl) {
 
     el.searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        const val = el.searchInput.value.trim();
-        if (val) performSearch(val);
+        e.preventDefault();
       } else if (e.key === 'Escape') {
         restoreDiscoverHomeState(true);
       }
@@ -13754,11 +13665,35 @@ function bindCoverHoldZoom(wrapEl) {
     syncingHistory: false,
     panel: null,
     origParent: null,
-    origNext: null
+    origNext: null,
+    debounceTimer: null,
+    token: 0,
+    query: '',
+    filter: 'all',
+    loading: false,
+    error: '',
+    tracks: [],
+    artists: [],
+    albums: [],
+    playlists: []
   };
 
   function isQuickSearchOpen() {
     return !!quickSearchState.open;
+  }
+
+  function getQuickSearchResultsHost() {
+    let host = document.getElementById('quick-search-results');
+    if (!host) {
+      const dialog = el.quickSearchDialog || document.getElementById('quick-search-dialog');
+      if (dialog) {
+        host = document.createElement('div');
+        host.id = 'quick-search-results';
+        host.className = 'quick-search-results hidden';
+        dialog.appendChild(host);
+      }
+    }
+    return host;
   }
 
   function filterQuickSearchHistory(query) {
@@ -13781,12 +13716,427 @@ function bindCoverHoldZoom(wrapEl) {
     panel.classList.toggle('qs-no-matches', visible === 0);
   }
 
+  function extractQuickSearchArtists(query, tracks, albums, apiArtists) {
+    const qLower = String(query || '').trim().toLowerCase();
+    const map = new Map();
+    const pushArtist = (name, thumb, verified) => {
+      const clean = String(name || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { name: clean, thumb: thumb || '', verified: !!verified });
+      } else {
+        const cur = map.get(key);
+        if (!cur.thumb && thumb) cur.thumb = thumb;
+        if (verified) cur.verified = true;
+      }
+    };
+    if (Array.isArray(apiArtists)) {
+      apiArtists.forEach((a) => {
+        if (!a) return;
+        pushArtist(a.name || a.title, a.avatar || a.image || a.thumbnail || a.cover || '', !!a.verified);
+      });
+    }
+    if (Array.isArray(tracks)) {
+      tracks.forEach((tr) => {
+        if (!tr || !tr.artist) return;
+        const thumb = tr.artistImage || tr.artistAvatar || (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || ''));
+        const parts = String(tr.artist).split(/\s*(?:,|&|feat\.|ft\.|×)\s*/i);
+        parts.forEach((p, idx) => {
+          if (idx < 2) pushArtist(p, thumb, false);
+        });
+      });
+    }
+    if (Array.isArray(albums)) {
+      albums.forEach((alb) => {
+        if (!alb || !alb.artist) return;
+        pushArtist(alb.artist, alb.cover || '', false);
+      });
+    }
+    const list = Array.from(map.values());
+    list.sort((a, b) => {
+      const aExact = a.name.toLowerCase() === qLower ? 2 : (a.name.toLowerCase().includes(qLower) ? 1 : 0);
+      const bExact = b.name.toLowerCase() === qLower ? 2 : (b.name.toLowerCase().includes(qLower) ? 1 : 0);
+      return bExact - aExact;
+    });
+    return list.slice(0, 8);
+  }
+
+  function renderQuickSearchResults() {
+    const resultsHost = getQuickSearchResultsHost();
+    if (!resultsHost) return;
+    if (!quickSearchState.query) {
+      resultsHost.classList.add('hidden');
+      resultsHost.innerHTML = '';
+      return;
+    }
+
+    resultsHost.classList.remove('hidden');
+    resultsHost.innerHTML = '';
+
+    const chips = [
+      { key: 'all', label: typeof t === 'function' ? t('All') : 'All' },
+      { key: 'songs', label: typeof t === 'function' ? t('Songs') : 'Songs' },
+      { key: 'artists', label: typeof t === 'function' ? t('Artists') : 'Artists' },
+      { key: 'albums', label: typeof t === 'function' ? t('Albums') : 'Albums' },
+      { key: 'playlists', label: typeof t === 'function' ? t('Playlists') : 'Playlists' }
+    ];
+
+    const chipsBar = document.createElement('div');
+    chipsBar.className = 'qs-filter-chips';
+    chips.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'qs-chip' + (quickSearchState.filter === ch.key ? ' active' : '');
+      btn.textContent = ch.label;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        quickSearchState.filter = ch.key;
+        renderQuickSearchResults();
+      });
+      chipsBar.appendChild(btn);
+    });
+    resultsHost.appendChild(chipsBar);
+
+    const body = document.createElement('div');
+    body.className = 'qs-results-body';
+    resultsHost.appendChild(body);
+
+    const hasAny = quickSearchState.tracks.length > 0 ||
+      quickSearchState.artists.length > 0 ||
+      quickSearchState.albums.length > 0 ||
+      quickSearchState.playlists.length > 0;
+
+    if (quickSearchState.loading && !hasAny) {
+      body.innerHTML = '<div class="qs-status"><span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      return;
+    }
+
+    if (quickSearchState.error && !hasAny) {
+      const errEl = document.createElement('div');
+      errEl.className = 'qs-status';
+      errEl.textContent = quickSearchState.error;
+      body.appendChild(errEl);
+      return;
+    }
+
+    const filter = quickSearchState.filter || 'all';
+    const frag = document.createDocumentFragment();
+    let renderedCount = 0;
+
+    const addSectionLabel = (text) => {
+      if (filter !== 'all') return;
+      const lbl = document.createElement('div');
+      lbl.className = 'qs-section-label';
+      lbl.textContent = text;
+      frag.appendChild(lbl);
+    };
+
+    const showArtists = (filter === 'all' || filter === 'artists') && quickSearchState.artists.length > 0;
+    if (showArtists) {
+      addSectionLabel(typeof t === 'function' ? t('Artists') : 'Artists');
+      const items = filter === 'all' ? quickSearchState.artists.slice(0, 3) : quickSearchState.artists;
+      items.forEach((artist) => {
+        renderedCount++;
+        const row = document.createElement('div');
+        row.className = 'qs-row qs-row-artist';
+        row.innerHTML = `
+          <div class="qs-thumb round">
+            ${artist.thumb ? `<img src="${escapeHtml(artist.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.25a5.25 5.25 0 100 10.5 5.25 5.25 0 000-10.5zm-7.5 16.5a7.5 7.5 0 0115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" clip-rule="evenodd"/></svg>'}
+          </div>
+          <div class="qs-info">
+            <div class="qs-title"><span>${escapeHtml(artist.name)}</span>${artist.verified && typeof VERIFIED_CHECK_SVG !== 'undefined' ? VERIFIED_CHECK_SVG : ''}</div>
+            <div class="qs-sub">${escapeHtml(typeof t === 'function' ? t('Artist') : 'Artist')}</div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          if (typeof recordSearchArtist === 'function') recordSearchArtist(artist.name, artist.thumb, artist.verified);
+          if (typeof recordSearchQuery === 'function') recordSearchQuery(quickSearchState.query, artist.thumb);
+          closeQuickSearch();
+          if (typeof openArtistProfile === 'function') openArtistProfile(artist.name);
+        });
+        frag.appendChild(row);
+      });
+    }
+
+    const showTracks = (filter === 'all' || filter === 'songs') && quickSearchState.tracks.length > 0;
+    if (showTracks) {
+      addSectionLabel(typeof t === 'function' ? t('Songs') : 'Songs');
+      const items = filter === 'all' ? quickSearchState.tracks.slice(0, 6) : quickSearchState.tracks;
+      items.forEach((tr, idx) => {
+        renderedCount++;
+        const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
+        const explicit = typeof isTrackExplicit === 'function' && isTrackExplicit(tr);
+        const durText = tr.duration && typeof formatDuration === 'function' ? formatDuration(tr.duration) : '';
+        const row = document.createElement('div');
+        row.className = 'qs-row qs-row-track';
+        row.innerHTML = `
+          <div class="qs-thumb">
+            ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.remove()">` : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 3.75v11.25a3.75 3.75 0 11-2.25-3.435V6.75h-9v10.5A3.75 3.75 0 116 13.815V3a.75.75 0 01.75-.75h12a.75.75 0 01.75.75z"/></svg>'}
+          </div>
+          <div class="qs-info">
+            <div class="qs-title"><span>${escapeHtml(tr.title || 'Untitled')}</span>${explicit ? '<span class="explicit-badge">E</span>' : ''}</div>
+            <div class="qs-sub">${escapeHtml(tr.artist || 'Unknown artist')}</div>
+          </div>
+          ${durText ? `<span class="qs-dur">${escapeHtml(durText)}</span>` : ''}
+        `;
+        row.addEventListener('click', () => {
+          const exactList = quickSearchState.tracks.map(x => ({ ...x, exact: true, source: x.platform || state.platform }));
+          state.currentTrackContext = 'search';
+          if (typeof recordSearchTrack === 'function') recordSearchTrack(tr);
+          if (typeof recordSearchQuery === 'function') recordSearchQuery(quickSearchState.query, thumb);
+          closeQuickSearch();
+          playTrack(exactList[idx], exactList, idx, 'search');
+        });
+        row.addEventListener('contextmenu', (e) => {
+          if (typeof openTrackContextMenu === 'function') openTrackContextMenu(e, tr, { row, index: idx });
+        });
+        frag.appendChild(row);
+      });
+    }
+
+    const showAlbums = (filter === 'all' || filter === 'albums') && quickSearchState.albums.length > 0;
+    if (showAlbums) {
+      addSectionLabel(typeof t === 'function' ? t('Albums') : 'Albums');
+      const items = filter === 'all' ? quickSearchState.albums.slice(0, 4) : quickSearchState.albums;
+      items.forEach((alb) => {
+        renderedCount++;
+        const sub = alb.year ? `${alb.artist || ''} · ${alb.year}` : (alb.artist || (typeof t === 'function' ? t('Album') : 'Album'));
+        const row = document.createElement('div');
+        row.className = 'qs-row qs-row-album';
+        row.innerHTML = `
+          <div class="qs-thumb">
+            ${alb.cover ? `<img src="${escapeHtml(alb.cover)}" alt="" loading="lazy" onerror="this.remove()">` : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13a3 3 0 110-6 3 3 0 010 6z"/></svg>'}
+          </div>
+          <div class="qs-info">
+            <div class="qs-title"><span>${escapeHtml(alb.title || 'Album')}</span></div>
+            <div class="qs-sub">${escapeHtml(sub)}</div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          if (typeof recordSearchQuery === 'function') recordSearchQuery(quickSearchState.query, alb.cover || '');
+          closeQuickSearch();
+          if (typeof openAlbum === 'function') openAlbum(alb);
+        });
+        frag.appendChild(row);
+      });
+    }
+
+    const showPlaylists = (filter === 'all' || filter === 'playlists') && quickSearchState.playlists.length > 0;
+    if (showPlaylists) {
+      addSectionLabel(typeof t === 'function' ? t('Playlists') : 'Playlists');
+      const items = filter === 'all' ? quickSearchState.playlists.slice(0, 4) : quickSearchState.playlists;
+      items.forEach((pl) => {
+        renderedCount++;
+        const sub = pl.author ? `By ${pl.author}` : (pl.trackCount ? `${pl.trackCount} songs` : 'Playlist');
+        const row = document.createElement('div');
+        row.className = 'qs-row qs-row-playlist';
+        row.innerHTML = `
+          <div class="qs-thumb">
+            ${pl.cover ? `<img src="${escapeHtml(pl.cover)}" alt="" loading="lazy" onerror="this.remove()">` : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 3.75v11.25a3.75 3.75 0 11-2.25-3.435V6.75h-9v10.5A3.75 3.75 0 116 13.815V3a.75.75 0 01.75-.75h12a.75.75 0 01.75.75z"/></svg>'}
+          </div>
+          <div class="qs-info">
+            <div class="qs-title"><span>${escapeHtml(pl.title || 'Playlist')}</span></div>
+            <div class="qs-sub">${escapeHtml(sub)}</div>
+          </div>
+        `;
+        row.addEventListener('click', async () => {
+          if (typeof recordSearchQuery === 'function') recordSearchQuery(quickSearchState.query, pl.cover || '');
+          closeQuickSearch();
+          try {
+            showToast(typeof t === 'function' ? t('Loading playlist...') : 'Loading playlist...');
+            const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
+            const pData = await pRes.json();
+            if (pData && pData.success && Array.isArray(pData.tracks) && pData.tracks.length > 0) {
+              openAlbum({
+                id: pl.id,
+                title: pl.title,
+                artist: pl.author || 'Public Playlist',
+                cover: pl.cover || pData.cover || '',
+                trackCount: pData.tracks.length,
+                tracks: pData.tracks,
+                type: 'Playlist'
+              });
+            } else {
+              showToast(pData?.error || 'Could not load playlist');
+            }
+          } catch (_) {
+            showToast('Failed to open playlist');
+          }
+        });
+        frag.appendChild(row);
+      });
+    }
+
+    if (renderedCount === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'qs-status';
+      empty.textContent = quickSearchState.loading
+        ? (typeof t === 'function' ? t('Searching...') : 'Searching...')
+        : (typeof t === 'function' ? t('No results found') : 'No results found');
+      body.appendChild(empty);
+      return;
+    }
+
+    body.appendChild(frag);
+  }
+
+  async function executeQuickSearch(query) {
+    const token = ++quickSearchState.token;
+    quickSearchState.query = query;
+    quickSearchState.loading = true;
+    quickSearchState.error = '';
+    quickSearchState.tracks = [];
+    quickSearchState.artists = [];
+    quickSearchState.albums = [];
+    quickSearchState.playlists = [];
+    renderQuickSearchResults();
+
+    if (!navigator.onLine) {
+      quickSearchState.loading = false;
+      quickSearchState.error = typeof t === 'function' ? t('Offline: no internet connection') : 'Offline: no internet connection';
+      renderQuickSearchResults();
+      return;
+    }
+
+    const searchPlat = localStorage.getItem('riff_library_enabled') !== '0' ? 'rifflibrary' : state.platform;
+    const tracksPromise = fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(query)}&platform=${searchPlat}&limit=12&offset=0&sort=relevance`)
+      .then(r => r.json())
+      .then((data) => {
+        if (quickSearchState.token !== token) return;
+        if (data && data.success && Array.isArray(data.tracks)) {
+          let tracks = data.tracks;
+          if (!data.serverRanked && typeof rankSearchTracks === 'function') {
+            tracks = rankSearchTracks(query, tracks);
+          }
+          if (typeof markSearch === 'function') markSearch(tracks);
+          quickSearchState.tracks = tracks;
+          quickSearchState.artists = extractQuickSearchArtists(query, tracks, quickSearchState.albums, data.artists);
+          if (typeof prefetchVisibleTracks === 'function') prefetchVisibleTracks(tracks.slice(0, 6));
+        }
+        quickSearchState.loading = false;
+        renderQuickSearchResults();
+      })
+      .catch(() => {
+        if (quickSearchState.token !== token) return;
+        quickSearchState.loading = false;
+        quickSearchState.error = typeof t === 'function' ? t('Failed to load search results') : 'Failed to load search results';
+        renderQuickSearchResults();
+      });
+
+    const albumsPromise = query.length >= 2
+      ? fetch(`http://127.0.0.1:${state.serverPort}/api/albums/search?q=${encodeURIComponent(query)}`)
+          .then(r => r.json())
+          .then((data) => {
+            if (quickSearchState.token !== token) return;
+            if (data && data.success && Array.isArray(data.albums)) {
+              quickSearchState.albums = data.albums;
+              quickSearchState.artists = extractQuickSearchArtists(query, quickSearchState.tracks, data.albums, null);
+              renderQuickSearchResults();
+            }
+          })
+          .catch(() => {})
+      : Promise.resolve();
+
+    const playlistsPromise = query.length >= 2
+      ? fetch(`http://127.0.0.1:${state.serverPort}/api/playlists/search?q=${encodeURIComponent(query)}`)
+          .then(r => r.json())
+          .then((data) => {
+            if (quickSearchState.token !== token) return;
+            if (data && data.success && Array.isArray(data.playlists)) {
+              quickSearchState.playlists = data.playlists;
+              renderQuickSearchResults();
+            }
+          })
+          .catch(() => {})
+      : Promise.resolve();
+
+    await Promise.all([tracksPromise, albumsPromise, playlistsPromise]);
+  }
+
+  function scheduleQuickSearch(rawQuery, immediate = false) {
+    if (quickSearchState.debounceTimer) {
+      clearTimeout(quickSearchState.debounceTimer);
+      quickSearchState.debounceTimer = null;
+    }
+    const q = String(rawQuery || '').trim();
+    const historyHost = el.quickSearchHistory || document.getElementById('quick-search-history');
+    const resultsHost = getQuickSearchResultsHost();
+
+    if (!q) {
+      quickSearchState.token++;
+      quickSearchState.query = '';
+      quickSearchState.loading = false;
+      quickSearchState.error = '';
+      quickSearchState.tracks = [];
+      quickSearchState.artists = [];
+      quickSearchState.albums = [];
+      quickSearchState.playlists = [];
+      if (resultsHost) {
+        resultsHost.classList.add('hidden');
+        resultsHost.innerHTML = '';
+      }
+      if (historyHost) {
+        historyHost.classList.remove('hidden');
+        const panel = historyHost.querySelector('.search-history-panel');
+        if (panel) {
+          panel.classList.remove('hidden', 'qs-no-matches');
+          panel.classList.add('open');
+        }
+      }
+      filterQuickSearchHistory('');
+      return;
+    }
+
+    if (historyHost) historyHost.classList.add('hidden');
+    if (resultsHost) resultsHost.classList.remove('hidden');
+
+    if (immediate) {
+      executeQuickSearch(q);
+    } else {
+      quickSearchState.debounceTimer = setTimeout(() => {
+        quickSearchState.debounceTimer = null;
+        executeQuickSearch(q);
+      }, 250);
+    }
+  }
+
+  function runQuickSearchQuery(query) {
+    const q = String(query || '').trim();
+    const input = el.quickSearchInput || document.getElementById('quick-search-input');
+    const clearBtn = el.quickSearchClearBtn || document.getElementById('quick-search-clear-btn');
+    if (!quickSearchState.open) {
+      openQuickSearchWithQuery(q);
+      return;
+    }
+    if (input) {
+      input.value = q;
+      input.focus();
+    }
+    if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+    quickSearchState.filter = 'all';
+    scheduleQuickSearch(q, true);
+  }
+
+  function openQuickSearchWithQuery(query) {
+    const q = String(query || '').trim();
+    openQuickSearch();
+    const input = el.quickSearchInput || document.getElementById('quick-search-input');
+    const clearBtn = el.quickSearchClearBtn || document.getElementById('quick-search-clear-btn');
+    if (input) input.value = q;
+    if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+    quickSearchState.filter = 'all';
+    scheduleQuickSearch(q, true);
+  }
+
   function openQuickSearch() {
     if (document.body.classList.contains('mini')) return;
     const overlay = el.quickSearchOverlay || document.getElementById('quick-search-overlay');
     const input = el.quickSearchInput || document.getElementById('quick-search-input');
     const clearBtn = el.quickSearchClearBtn || document.getElementById('quick-search-clear-btn');
     const historyHost = el.quickSearchHistory || document.getElementById('quick-search-history');
+    const resultsHost = getQuickSearchResultsHost();
     if (!overlay || !input) return;
 
     if (quickSearchState.open) {
@@ -13794,9 +14144,15 @@ function bindCoverHoldZoom(wrapEl) {
       return;
     }
 
-    const currentVal = el.searchInput ? el.searchInput.value : '';
-    input.value = currentVal;
-    if (clearBtn) clearBtn.classList.toggle('hidden', !currentVal);
+    input.value = '';
+    quickSearchState.filter = 'all';
+    quickSearchState.query = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
+    if (resultsHost) {
+      resultsHost.classList.add('hidden');
+      resultsHost.innerHTML = '';
+    }
+    if (historyHost) historyHost.classList.remove('hidden');
 
     if (el.searchInput) {
       const savedVal = el.searchInput.value;
@@ -13830,15 +14186,28 @@ function bindCoverHoldZoom(wrapEl) {
     requestAnimationFrame(() => {
       overlay.classList.add('open');
       input.focus();
-      input.select();
     });
   }
 
   function closeQuickSearch() {
     const overlay = el.quickSearchOverlay || document.getElementById('quick-search-overlay');
     const input = el.quickSearchInput || document.getElementById('quick-search-input');
+    const resultsHost = document.getElementById('quick-search-results');
+    const historyHost = el.quickSearchHistory || document.getElementById('quick-search-history');
+    if (quickSearchState.debounceTimer) {
+      clearTimeout(quickSearchState.debounceTimer);
+      quickSearchState.debounceTimer = null;
+    }
+    quickSearchState.token++;
+    quickSearchState.query = '';
     if (!quickSearchState.open && (!overlay || overlay.classList.contains('hidden'))) return;
     quickSearchState.open = false;
+
+    if (resultsHost) {
+      resultsHost.classList.add('hidden');
+      resultsHost.innerHTML = '';
+    }
+    if (historyHost) historyHost.classList.remove('hidden');
 
     const panel = quickSearchState.panel;
     if (panel) {
@@ -13875,20 +14244,85 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function submitQuickSearch() {
-    const input = el.quickSearchInput || document.getElementById('quick-search-input');
-    const val = input ? input.value.trim() : '';
-    if (!val) return;
-    closeQuickSearch();
-    if (el.searchInput) {
-      el.searchInput.value = val;
-      if (el.searchClearBtn) el.searchClearBtn.classList.remove('hidden');
-      el.searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: false }));
-    } else if (typeof performSearch === 'function') {
-      performSearch(val);
+    return;
+  }
+
+  function initCompactRailTooltips() {
+    if (window.__riffCompactRailTooltipsInit) return;
+    window.__riffCompactRailTooltipsInit = true;
+    const nav = document.querySelector('#sidebar .sidebar-nav');
+    if (!nav) return;
+
+    let tip = document.getElementById('rail-callout-tip');
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.id = 'rail-callout-tip';
+      tip.className = 'rail-callout-tip';
+      tip.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(tip);
     }
+
+    let activeBtn = null;
+
+    const hideTip = () => {
+      activeBtn = null;
+      tip.classList.remove('visible');
+    };
+
+    const showTipFor = (btn) => {
+      if (!btn || document.body.classList.contains('sidebar-expanded') || document.body.classList.contains('mini')) {
+        hideTip();
+        return;
+      }
+      const rawTitle = btn.getAttribute('title');
+      if (rawTitle) {
+        btn.dataset.railTip = rawTitle;
+        btn.removeAttribute('title');
+      }
+      const baseText = btn.dataset.railTip || btn.getAttribute('aria-label') || '';
+      const label = typeof t === 'function' ? t(baseText) : baseText;
+      if (!label) {
+        hideTip();
+        return;
+      }
+      activeBtn = btn;
+      const rect = btn.getBoundingClientRect();
+      tip.textContent = label;
+      tip.style.left = `${Math.round(rect.right + 12)}px`;
+      tip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+      tip.classList.add('visible');
+    };
+
+    nav.addEventListener('mouseover', (e) => {
+      const btn = e.target.closest('.nav-item, .rail-icon-btn');
+      if (!btn || !nav.contains(btn)) return;
+      if (btn !== activeBtn) showTipFor(btn);
+    });
+
+    nav.addEventListener('mouseout', (e) => {
+      if (!activeBtn) return;
+      const related = e.relatedTarget;
+      if (related && activeBtn.contains(related)) return;
+      const nextBtn = related ? related.closest('.nav-item, .rail-icon-btn') : null;
+      if (nextBtn && nav.contains(nextBtn)) {
+        showTipFor(nextBtn);
+      } else {
+        hideTip();
+      }
+    });
+
+    nav.addEventListener('focusin', (e) => {
+      const btn = e.target.closest('.nav-item, .rail-icon-btn');
+      if (btn && nav.contains(btn)) showTipFor(btn);
+    });
+
+    nav.addEventListener('focusout', hideTip);
+    nav.addEventListener('pointerdown', hideTip);
+    window.addEventListener('blur', hideTip);
   }
 
   function initQuickSearch() {
+    initCompactRailTooltips();
     const overlay = el.quickSearchOverlay || document.getElementById('quick-search-overlay');
     const input = el.quickSearchInput || document.getElementById('quick-search-input');
     const clearBtn = el.quickSearchClearBtn || document.getElementById('quick-search-clear-btn');
@@ -13926,14 +14360,13 @@ function bindCoverHoldZoom(wrapEl) {
 
     input.addEventListener('input', () => {
       if (clearBtn) clearBtn.classList.toggle('hidden', !input.value);
-      filterQuickSearchHistory(input.value);
+      scheduleQuickSearch(input.value, false);
     });
 
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' || e.code === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        submitQuickSearch();
       } else if (e.key === 'Escape' || e.code === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -13942,8 +14375,9 @@ function bindCoverHoldZoom(wrapEl) {
     });
 
     if (iconBtn) {
-      iconBtn.addEventListener('click', () => {
-        submitQuickSearch();
+      iconBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        input.focus();
       });
     }
 
@@ -13951,7 +14385,7 @@ function bindCoverHoldZoom(wrapEl) {
       clearBtn.addEventListener('click', () => {
         input.value = '';
         clearBtn.classList.add('hidden');
-        filterQuickSearchHistory('');
+        scheduleQuickSearch('', false);
         input.focus();
       });
     }
@@ -13959,7 +14393,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (historyHost) {
       historyHost.addEventListener('click', (e) => {
         const row = e.target.closest('.sh-row');
-        if (row && !e.target.closest('.sh-remove') && !e.target.closest('.sh-more')) {
+        if (row && !row.classList.contains('sh-row-query') && !e.target.closest('.sh-remove') && !e.target.closest('.sh-more')) {
           setTimeout(() => {
             if (quickSearchState.open) closeQuickSearch();
           }, 0);
@@ -13968,6 +14402,7 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
+  initCompactRailTooltips();
   mktInit();
   initBatch5TvkPlaybar();
 
@@ -13993,4 +14428,6 @@ window.openQuickSearch = openQuickSearch;
 window.closeQuickSearch = closeQuickSearch;
 window.toggleQuickSearch = toggleQuickSearch;
 window.isQuickSearchOpen = isQuickSearchOpen;
+window.runQuickSearchQuery = runQuickSearchQuery;
+window.openQuickSearchWithQuery = openQuickSearchWithQuery;
 
