@@ -5,6 +5,9 @@
   const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-monitor-smartphone-bold"><path d="M14 2H10C6.22876 2 4.34315 2 3.17157 3.17157C2 4.34315 2 6.22876 2 10V11C2 11.5516 2 12.0494 2.00652 12.5H12.6017C12.7054 11.8207 12.9376 11.1127 13.5251 10.5251C14.1432 9.90708 14.8946 9.68219 15.6056 9.5866C16.2512 9.4998 17.0449 9.49989 17.9105 9.49999H18.0895C18.9551 9.49989 19.7488 9.4998 20.3944 9.5866C20.9315 9.65881 21.4917 9.80481 22 10.1383V10C22 6.22876 22 4.34315 20.8284 3.17157C19.6569 2 17.7712 2 14 2Z" fill="currentColor"/><path d="M2.87868 16.1213C3.75736 17 5.17157 17 8 17H11.25V21H8C7.58579 21 7.25 21.3358 7.25 21.75C7.25 22.1642 7.58579 22.5 8 22.5H13.5505L13.5251 22.4749C12.9071 21.8568 12.6822 21.1054 12.5866 20.3944C12.4998 19.7488 12.4999 18.9551 12.5 18.0895V14.9105C12.4999 14.4116 12.4999 13.9365 12.5165 13.5H2.03835C2.10893 14.7579 2.30938 15.552 2.87868 16.1213Z" fill="currentColor"/><path d="M22 15V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V15C14 13.1144 14 12.1716 14.5858 11.5858C15.1716 11 16.1144 11 18 11C19.8856 11 20.8284 11 21.4142 11.5858C22 12.1716 22 13.1144 22 15ZM16.25 20C16.25 19.5858 16.5858 19.25 17 19.25H19C19.4142 19.25 19.75 19.5858 19.75 20C19.75 20.4142 19.4142 20.75 19 20.75H17C16.5858 20.75 16.25 20.4142 16.25 20Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>';
   const PHONE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2C6.11438 2 5.17157 2 4.58579 2.58579C4 3.17157 4 4.11438 4 6V18C4 19.8856 4 20.8284 4.58579 21.4142C5.17157 22 6.11438 22 8 22H16C17.8856 22 18.8284 22 19.4142 21.4142C20 20.8284 20 19.8856 20 18V6C20 4.11438 20 3.17157 19.4142 2.58579C18.8284 2 17.8856 2 16 2H8ZM10 18.25C9.58579 18.25 9.25 18.5858 9.25 19C9.25 19.4142 9.58579 19.75 10 19.75H14C14.4142 19.75 14.75 19.4142 14.75 19C14.75 18.5858 14.4142 18.25 14 18.25H10Z"/></svg>';
   const DESKTOP_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2 8C2 5.17157 2 3.75736 2.87868 2.87868C3.75736 2 5.17157 2 8 2H16C18.8284 2 20.2426 2 21.1213 2.87868C22 3.75736 22 5.17157 22 8V11C22 13.8284 22 15.2426 21.1213 16.1213C20.2426 17 18.8284 17 16 17H12.75V20.5H16C16.4142 20.5 16.75 20.8358 16.75 21.25C16.75 21.6642 16.4142 22 16 22H8C7.58579 22 7.25 21.6642 7.25 21.25C7.25 20.8358 7.58579 20.5 8 20.5H11.25V17H8C5.17157 17 3.75736 17 2.87868 16.1213C2 15.2426 2 13.8284 2 11V8Z"/></svg>';
+  const SPINNER_SVG = '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const ERROR_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V12.5C12.75 12.9142 12.4142 13.25 12 13.25C11.5858 13.25 11.25 12.9142 11.25 12.5V8C11.25 7.58579 11.5858 7.25 12 7.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z"/></svg>';
+  const SUCCESS_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM16.0303 9.53033C16.3232 9.23744 16.3232 8.76256 16.0303 8.46967C15.7374 8.17678 15.2626 8.17678 14.9697 8.46967L10.75 12.6893L9.03033 10.9697C8.73744 10.6768 8.26256 10.6768 7.96967 10.9697C7.67678 11.2626 7.67678 11.7374 7.96967 12.0303L10.2197 14.2803C10.5126 14.5732 10.9874 14.5732 11.2803 14.2803L16.0303 9.53033Z"/></svg>';
 
   let initialized = false;
   let popupOpen = false;
@@ -346,6 +349,37 @@
     return `${parts.join(', ')} ${tr('merged')}`;
   }
 
+  function setButtonLoading(elTarget, loading) {
+    if (!elTarget) return;
+    elTarget.classList.toggle('is-loading', Boolean(loading));
+    elTarget.setAttribute('aria-busy', loading ? 'true' : 'false');
+    if (elTarget.tagName === 'BUTTON') {
+      elTarget.disabled = Boolean(loading);
+    }
+  }
+
+  function showFeedbackRow(rowEl, kind, message) {
+    if (!rowEl) return;
+    if (rowEl._hideTimer) {
+      clearTimeout(rowEl._hideTimer);
+      rowEl._hideTimer = null;
+    }
+    const iconEl = rowEl.querySelector('.lan-sync-feedback-icon');
+    const textEl = rowEl.querySelector('.lan-sync-feedback-text');
+    if (!kind || !message) {
+      rowEl.classList.remove('visible');
+      return;
+    }
+    const isErr = kind === 'error';
+    rowEl.classList.toggle('is-error', isErr);
+    rowEl.classList.toggle('is-success', !isErr);
+    if (iconEl) iconEl.innerHTML = isErr ? ERROR_ICON_SVG : SUCCESS_ICON_SVG;
+    if (textEl) textEl.textContent = String(message);
+    rowEl.classList.remove('visible');
+    void rowEl.offsetWidth;
+    rowEl.classList.add('visible');
+  }
+
   function initLanSync() {
     if (initialized) return;
     if (!window.electronAPI || !window.electronAPI.lanSync) return;
@@ -354,9 +388,8 @@
     const api = window.electronAPI.lanSync;
     const btnPlaybar = document.getElementById('btn-lan-sync');
     const accIpEl = document.getElementById('lan-sync-acc-ip');
-    const accSummaryEl = document.getElementById('lan-sync-acc-summary');
+    const accFeedbackEl = document.getElementById('lan-sync-acc-feedback');
     const btnAccMerge = document.getElementById('btn-acc-lan-merge');
-    const accMergeLabel = document.getElementById('lan-sync-merge-btn-label');
 
     const saved = loadSavedDevice();
     if (saved) activeDevice = saved;
@@ -380,30 +413,36 @@
         </button>
       </div>
       <div class="lan-sync-scanning hidden" id="lan-sync-scanning">
-        <svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        ${SPINNER_SVG}
         <span class="lan-sync-shimmer-text">${esc(tr('Searching for devices...'))}</span>
+      </div>
+      <div class="lan-sync-feedback-row" id="lan-sync-popup-feedback" aria-live="polite">
+        <span class="lan-sync-feedback-icon" aria-hidden="true"></span>
+        <span class="lan-sync-feedback-text"></span>
       </div>
       <div class="lan-sync-devices-list" id="lan-sync-devices-list"></div>
       <div class="lan-sync-manual-wrap">
         <button type="button" class="lan-sync-manual-toggle" id="btn-lan-manual-toggle">${esc(tr('Connect by IP'))}</button>
         <div class="lan-sync-manual-row hidden" id="lan-sync-manual-row">
           <input type="text" class="lan-sync-ip-input" id="lan-sync-ip-input" placeholder="192.168.x.x" autocomplete="off" spellcheck="false" />
-          <button type="button" class="btn-pill-primary lan-sync-ip-connect" id="btn-lan-ip-connect">${esc(tr('Connect'))}</button>
+          <button type="button" class="btn-pill-primary lan-sync-ip-connect lan-sync-action-btn" id="btn-lan-ip-connect">
+            <span class="lan-btn-spinner-wrap" aria-hidden="true">${SPINNER_SVG}</span>
+            <span class="lan-btn-label">${esc(tr('Connect'))}</span>
+          </button>
         </div>
-        <div class="lan-sync-manual-error hidden" id="lan-sync-manual-error"></div>
       </div>
     `;
     document.body.appendChild(popup);
 
     const popupIpEl = popup.querySelector('#lan-sync-popup-ip');
     const scanningEl = popup.querySelector('#lan-sync-scanning');
+    const popupFeedbackEl = popup.querySelector('#lan-sync-popup-feedback');
     const listEl = popup.querySelector('#lan-sync-devices-list');
     const btnRefresh = popup.querySelector('#btn-lan-sync-refresh');
     const btnManualToggle = popup.querySelector('#btn-lan-manual-toggle');
     const manualRow = popup.querySelector('#lan-sync-manual-row');
     const manualInput = popup.querySelector('#lan-sync-ip-input');
     const btnManualConnect = popup.querySelector('#btn-lan-ip-connect');
-    const manualError = popup.querySelector('#lan-sync-manual-error');
 
     const updateLocalIpLabels = () => {
       const label = `${localInfo.ip || '127.0.0.1'}:${localInfo.port || 48321}`;
@@ -460,21 +499,27 @@
             <span class="lan-sync-device-sub">${esc(dev.ip)} · ${esc(statusText)}</span>
           </div>
           <div class="lan-sync-device-actions">
-            <button type="button" class="lan-sync-action-pill" data-action="pull" title="Pull playback from this device">${esc(tr('Pull'))}</button>
+            <span class="lan-row-spinner-wrap" aria-hidden="true">${SPINNER_SVG}</span>
+            <button type="button" class="lan-sync-action-pill lan-sync-action-btn" data-action="pull" title="Pull playback from this device">
+              <span class="lan-btn-spinner-wrap" aria-hidden="true">${SPINNER_SVG}</span>
+              <span class="lan-btn-label">${esc(tr('Pull'))}</span>
+            </button>
           </div>
         `;
 
         row.addEventListener('click', async (e) => {
+          if (row.classList.contains('is-loading')) return;
           const pullBtn = e.target.closest('[data-action="pull"]');
           if (pullBtn) {
             e.stopPropagation();
-            await handlePullFromDevice(dev);
+            if (pullBtn.classList.contains('is-loading')) return;
+            await handlePullFromDevice(dev, pullBtn);
             return;
           }
           if (state && state.currentTrack) {
-            await handlePushToDevice(dev);
+            await handlePushToDevice(dev, row);
           } else {
-            await handlePullFromDevice(dev);
+            await handlePullFromDevice(dev, row);
           }
         });
 
@@ -482,59 +527,76 @@
       });
     };
 
-    const handlePushToDevice = async (dev) => {
-      const snapshot = buildPlaybackSnapshot();
-      const res = await api.handoffToDevice({
-        ip: dev.ip,
-        port: dev.port || 48321,
-        track: snapshot.track,
-        currentTime: snapshot.currentTime,
-        isPlaying: true,
-        queue: snapshot.queue,
-        queueIndex: snapshot.queueIndex
-      });
-      if (res && res.ok) {
-        activeDevice = dev;
-        saveLastDevice(dev);
-        setStatus('connected');
-        if (state && state.isPlaying && typeof pauseSmooth === 'function') {
-          pauseSmooth();
+    const handlePushToDevice = async (dev, loadingTarget) => {
+      setButtonLoading(loadingTarget, true);
+      showFeedbackRow(popupFeedbackEl, '', '');
+      try {
+        const snapshot = buildPlaybackSnapshot();
+        const res = await api.handoffToDevice({
+          ip: dev.ip,
+          port: dev.port || 48321,
+          track: snapshot.track,
+          currentTime: snapshot.currentTime,
+          isPlaying: true,
+          queue: snapshot.queue,
+          queueIndex: snapshot.queueIndex
+        });
+        if (res && res.ok) {
+          activeDevice = dev;
+          saveLastDevice(dev);
+          setStatus('connected');
+          if (state && state.isPlaying && typeof pauseSmooth === 'function') {
+            pauseSmooth();
+          }
+          renderDevices();
+          const msg = `${tr('Transferred playback to')} ${dev.name || dev.ip}`;
+          showFeedbackRow(popupFeedbackEl, 'success', msg);
+          if (typeof showToast === 'function') showToast(msg, 'success');
+        } else {
+          setStatus('error');
+          const errMsg = (res && res.error) || tr('Could not transfer playback');
+          showFeedbackRow(popupFeedbackEl, 'error', errMsg);
         }
-        renderDevices();
-        if (typeof showToast === 'function') {
-          showToast(`${tr('Transferred playback to')} ${dev.name || dev.ip}`, 'success');
-        }
-      } else {
+      } catch (_) {
         setStatus('error');
-        if (typeof showToast === 'function') {
-          showToast((res && res.error) || tr('Could not transfer playback'), 'error');
-        }
+        showFeedbackRow(popupFeedbackEl, 'error', tr('Could not transfer playback'));
+      } finally {
+        setButtonLoading(loadingTarget, false);
       }
     };
 
-    const handlePullFromDevice = async (dev) => {
-      const res = await api.pullFromDevice({ ip: dev.ip, port: dev.port || 48321 });
-      if (res && res.ok && res.state) {
-        activeDevice = dev;
-        saveLastDevice(dev);
-        setStatus('connected');
-        if (res.state.track) {
-          applyRemotePlaybackState({ ...res.state, ip: dev.ip, port: dev.port || 48321, deviceName: dev.name || dev.ip }, dev.name || dev.ip);
-        } else if (typeof showToast === 'function') {
-          showToast(`${tr('Connected to')} ${dev.name || dev.ip}`, 'info');
+    const handlePullFromDevice = async (dev, loadingTarget) => {
+      setButtonLoading(loadingTarget, true);
+      showFeedbackRow(popupFeedbackEl, '', '');
+      try {
+        const res = await api.pullFromDevice({ ip: dev.ip, port: dev.port || 48321 });
+        if (res && res.ok && res.state) {
+          activeDevice = dev;
+          saveLastDevice(dev);
+          setStatus('connected');
+          if (res.state.track) {
+            applyRemotePlaybackState({ ...res.state, ip: dev.ip, port: dev.port || 48321, deviceName: dev.name || dev.ip }, dev.name || dev.ip);
+            showFeedbackRow(popupFeedbackEl, 'success', `${tr('Synced from')} ${dev.name || dev.ip}`);
+          } else {
+            showFeedbackRow(popupFeedbackEl, 'success', `${tr('Connected to')} ${dev.name || dev.ip}`);
+          }
+          renderDevices();
+        } else {
+          setStatus('error');
+          showFeedbackRow(popupFeedbackEl, 'error', (res && res.error) || tr('Could not reach device'));
         }
-        renderDevices();
-      } else {
+      } catch (_) {
         setStatus('error');
-        if (typeof showToast === 'function') {
-          showToast((res && res.error) || tr('Could not reach device'), 'error');
-        }
+        showFeedbackRow(popupFeedbackEl, 'error', tr('Could not reach device'));
+      } finally {
+        setButtonLoading(loadingTarget, false);
       }
     };
 
     const runScan = async () => {
       if (isScanning) return;
       isScanning = true;
+      showFeedbackRow(popupFeedbackEl, '', '');
       if (scanningEl) scanningEl.classList.remove('hidden');
       if (btnRefresh) btnRefresh.classList.add('spinning');
       renderDevices();
@@ -555,6 +617,7 @@
         }
       } catch (_) {
         setStatus('error');
+        showFeedbackRow(popupFeedbackEl, 'error', tr('Could not scan local network'));
       } finally {
         isScanning = false;
         if (scanningEl) scanningEl.classList.add('hidden');
@@ -568,6 +631,7 @@
       popup.classList.toggle('open', popupOpen);
       if (btnPlaybar) btnPlaybar.classList.toggle('active', popupOpen);
       if (popupOpen) {
+        showFeedbackRow(popupFeedbackEl, '', '');
         positionPopup();
         runScan();
       }
@@ -597,12 +661,13 @@
     const doManualConnect = async () => {
       if (!manualInput) return;
       const val = manualInput.value.trim();
-      if (!val) return;
-      if (manualError) {
-        manualError.textContent = '';
-        manualError.classList.add('hidden');
+      if (!val) {
+        setStatus('error');
+        showFeedbackRow(popupFeedbackEl, 'error', tr('Enter a valid IP address'));
+        return;
       }
-      if (btnManualConnect) btnManualConnect.disabled = true;
+      showFeedbackRow(popupFeedbackEl, '', '');
+      setButtonLoading(btnManualConnect, true);
       try {
         const res = await api.connectIp(val);
         if (res && res.ok && res.device) {
@@ -612,20 +677,18 @@
           setStatus('connected');
           manualInput.value = '';
           renderDevices();
-          if (typeof showToast === 'function') {
-            showToast(`${tr('Connected to')} ${res.device.name || res.device.ip}`, 'success');
-          }
+          const msg = `${tr('Connected to')} ${res.device.name || res.device.ip}`;
+          showFeedbackRow(popupFeedbackEl, 'success', msg);
+          if (typeof showToast === 'function') showToast(msg, 'success');
         } else {
           setStatus('error');
-          if (manualError) {
-            manualError.textContent = (res && res.error) || tr('Could not connect to device');
-            manualError.classList.remove('hidden');
-          }
+          showFeedbackRow(popupFeedbackEl, 'error', (res && res.error) || tr('Could not connect to device'));
         }
       } catch (_) {
         setStatus('error');
+        showFeedbackRow(popupFeedbackEl, 'error', tr('Could not connect to device'));
       } finally {
-        if (btnManualConnect) btnManualConnect.disabled = false;
+        setButtonLoading(btnManualConnect, false);
       }
     };
 
@@ -636,6 +699,9 @@
           e.preventDefault();
           doManualConnect();
         }
+      });
+      manualInput.addEventListener('input', () => {
+        showFeedbackRow(popupFeedbackEl, '', '');
       });
     }
 
@@ -658,8 +724,8 @@
       btnAccMerge.addEventListener('click', async () => {
         if (isMerging) return;
         isMerging = true;
-        btnAccMerge.disabled = true;
-        if (accMergeLabel) accMergeLabel.textContent = tr('Syncing...');
+        setButtonLoading(btnAccMerge, true);
+        showFeedbackRow(accFeedbackEl, '', '');
         try {
           let target = activeDevice;
           if (!target) {
@@ -669,7 +735,7 @@
           }
           if (!target || !target.ip) {
             setStatus('error');
-            if (accSummaryEl) accSummaryEl.textContent = tr('No device found on Wi-Fi. Open Connect in playbar to pair.');
+            showFeedbackRow(accFeedbackEl, 'error', tr('No device found on Wi-Fi. Open Connect in playbar to pair.'));
             return;
           }
           const res = await api.mergeWithDevice({
@@ -680,7 +746,7 @@
           });
           if (!res || !res.ok) {
             setStatus('error');
-            if (accSummaryEl) accSummaryEl.textContent = (res && res.error) || tr('Could not sync with device');
+            showFeedbackRow(accFeedbackEl, 'error', (res && res.error) || tr('Could not sync with device'));
             return;
           }
           activeDevice = target;
@@ -690,15 +756,14 @@
           const totalTracks = Math.max(localMerged.addedTracks, Number(res.addedTracks) || 0);
           const totalPlaylists = Math.max(localMerged.addedPlaylists, Number(res.addedPlaylists) || 0);
           const summary = formatMergeSummary(totalTracks, totalPlaylists);
-          if (accSummaryEl) accSummaryEl.textContent = summary;
+          showFeedbackRow(accFeedbackEl, 'success', summary);
           if (typeof showToast === 'function') showToast(summary, 'success');
         } catch (_) {
           setStatus('error');
-          if (accSummaryEl) accSummaryEl.textContent = tr('Sync failed');
+          showFeedbackRow(accFeedbackEl, 'error', tr('Sync failed'));
         } finally {
           isMerging = false;
-          btnAccMerge.disabled = false;
-          if (accMergeLabel) accMergeLabel.textContent = tr('Sync & Merge');
+          setButtonLoading(btnAccMerge, false);
         }
       });
     }
@@ -722,7 +787,7 @@
       }
       setStatus('connected');
       const summary = formatMergeSummary(result.addedTracks, result.addedPlaylists);
-      if (accSummaryEl) accSummaryEl.textContent = summary;
+      showFeedbackRow(accFeedbackEl, 'success', summary);
       api.replyMerge(req.requestId, result);
       if (typeof showToast === 'function') {
         showToast(`LAN Sync: ${summary}`, 'success');

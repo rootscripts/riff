@@ -1976,9 +1976,16 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                           <span class="setting-hint" id="lan-sync-acc-summary" data-i18n>Merge liked songs and playlists with a paired device on the same Wi-Fi</span>
                         </div>
                       </div>
-                      <button type="button" class="btn-pill-primary acc-btn" id="btn-acc-lan-merge">
-                        <span id="lan-sync-merge-btn-label" data-i18n>Sync &amp; Merge</span>
+                      <button type="button" class="btn-pill-primary acc-btn lan-sync-action-btn" id="btn-acc-lan-merge">
+                        <span class="lan-btn-spinner-wrap" aria-hidden="true">
+                          <svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+                        </span>
+                        <span class="lan-btn-label" id="lan-sync-merge-btn-label" data-i18n>Sync &amp; Merge</span>
                       </button>
+                    </div>
+                    <div class="lan-sync-feedback-row" id="lan-sync-acc-feedback" aria-live="polite">
+                      <span class="lan-sync-feedback-icon" aria-hidden="true"></span>
+                      <span class="lan-sync-feedback-text"></span>
                     </div>
                   </div>
                   <div class="setting-item">
