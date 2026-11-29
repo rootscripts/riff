@@ -19869,8 +19869,6 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-on-surface, #ffffff) !important;
         font-size: 12.5px !important;
       }
-      .sb-lib-toolbar:has(.sb-search-open) .sb-lib-tabs-icons,
-      .sb-lib-toolbar:has(.sb-lib-search-wrap:focus-within) .sb-lib-tabs-icons,
       .sb-lib-search-wrap.sb-search-open ~ .sb-lib-tabs-icons {
         opacity: 0 !important;
         pointer-events: none !important;
@@ -25526,6 +25524,7 @@ html body.sidebar-expanded #sidebar #sb-lib-search-input {
 }
 
 html body.sidebar-expanded #sidebar .sb-lib-tabs-icons {
+  position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 2px !important;
@@ -25540,7 +25539,36 @@ html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sideb
   background: rgba(0, 0, 0, 0.05) !important;
 }
 
+html body.sidebar-expanded #sidebar .sb-lib-tabs-indicator {
+  position: absolute !important;
+  top: 2px !important;
+  bottom: 2px !important;
+  left: 0 !important;
+  height: auto !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  will-change: transform !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar .sb-lib-tabs-indicator {
+  background: rgba(0, 0, 0, 0.1) !important;
+}
+
+html body.sidebar-expanded #sidebar .sb-lib-tabs-indicator.no-anim,
+body.perf #sidebar .sb-lib-tabs-indicator {
+  transition: none !important;
+}
+
 html body.sidebar-expanded #sidebar .sb-lib-icon-tab {
+  position: relative !important;
+  z-index: 1 !important;
   width: 28px !important;
   height: 26px !important;
   border-radius: 6px !important;
@@ -25562,7 +25590,7 @@ html body.sidebar-expanded #sidebar .sb-lib-icon-tab:hover:not(.active) {
 }
 
 html body.sidebar-expanded #sidebar .sb-lib-icon-tab.active {
-  background: rgba(255, 255, 255, 0.13) !important;
+  background: transparent !important;
   color: var(--md-sys-color-on-surface) !important;
 }
 
@@ -25571,7 +25599,7 @@ html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sideb
 }
 
 html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar .sb-lib-icon-tab.active {
-  background: rgba(0, 0, 0, 0.1) !important;
+  background: transparent !important;
 }
 
 html body.sidebar-expanded #sidebar .sb-lib-sort-btn {
@@ -25765,12 +25793,16 @@ html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sideb
   opacity: 0 !important;
   transform: translate3d(-4px, -50%, 0) !important;
   will-change: transform, opacity !important;
-  transition: opacity 130ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition-property: opacity, transform !important;
+  transition-duration: 110ms, 130ms !important;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1) !important;
+  transition-delay: 0ms !important;
 }
 
 .rail-callout-tip.visible {
   opacity: 1 !important;
   transform: translate3d(0, -50%, 0) !important;
+  transition-delay: 420ms !important;
 }
 
 .rail-callout-tip::before {
@@ -25787,6 +25819,11 @@ html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sideb
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  transition-delay: 0ms !important;
+}
+
+.rail-callout-tip.visible::before {
+  transition-delay: 420ms !important;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
@@ -26002,9 +26039,67 @@ body:is(.light, .theme-light, [data-theme="light"]) .qs-row:hover {
   justify-content: center !important;
 }
 
-body.perf .rail-callout-tip,
+html body #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
+  padding: 10px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background-color 180ms ease !important;
+}
+
+html body #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body .comm-card,
+html body .comm-card:hover,
+html body .comm-card:active,
+html body .comm-card:focus-visible,
+html body #sp-community :is(.comm-card, .sp-card, .hd-card),
+html body #sp-community :is(.comm-card, .sp-card, .hd-card):hover,
+html body #sp-community :is(.comm-card, .sp-card, .hd-card):active,
+html body #sp-community :is(.comm-card, .sp-card, .hd-card):focus-visible {
+  transform: none !important;
+  scale: 1 !important;
+  transition: background-color 180ms ease !important;
+}
+
+html body .comm-card :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, img),
+html body .comm-card:hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, img),
+html body .comm-card:active :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, img),
+html body #sp-community :is(.comm-card, .sp-card, .hd-card) :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .sp-card-cover, img),
+html body #sp-community :is(.comm-card, .sp-card, .hd-card):hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .sp-card-cover, img) {
+  transform: none !important;
+  scale: 1 !important;
+}
+
+body.perf .rail-callout-tip {
+  transition-duration: 0ms !important;
+}
+
 body.perf .sb-lib-row,
-body.perf .sb-bottom-icon-btn {
+body.perf .sb-bottom-icon-btn,
+body.perf #view-library :is(.sp-card, .sp-tile, .search-album-card, .unified-library-card),
+body.perf .comm-card {
   transition: none !important;
 }
 

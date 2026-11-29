@@ -10890,12 +10890,43 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     const iconTabBtns = iconTabsWrap ? Array.from(iconTabsWrap.querySelectorAll('.sb-lib-icon-tab')) : [];
+    let iconTabIndicator = iconTabsWrap ? iconTabsWrap.querySelector('.sb-lib-tabs-indicator') : null;
+    if (iconTabsWrap && !iconTabIndicator) {
+      iconTabIndicator = document.createElement('span');
+      iconTabIndicator.className = 'sb-lib-tabs-indicator';
+      iconTabIndicator.setAttribute('aria-hidden', 'true');
+      iconTabsWrap.prepend(iconTabIndicator);
+    }
     const syncActiveIconTabs = () => {
+      let activeBtn = null;
       iconTabBtns.forEach((b) => {
-        b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter);
+        const isAct = b.dataset.libFilter === currentSidebarLibFilter;
+        b.classList.toggle('active', isAct);
+        if (isAct) activeBtn = b;
       });
       const legacyBtns = tabsWrap ? Array.from(tabsWrap.querySelectorAll('.sb-horiz-tab')) : [];
       legacyBtns.forEach(b => b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter));
+      if (iconTabIndicator && activeBtn) {
+        const x = activeBtn.offsetLeft;
+        const w = activeBtn.offsetWidth;
+        if (w > 0) {
+          if (iconTabIndicator.dataset.ready !== '1') {
+            iconTabIndicator.classList.add('no-anim');
+            iconTabIndicator.style.width = `${w}px`;
+            iconTabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
+            iconTabIndicator.dataset.ready = '1';
+            requestAnimationFrame(() => {
+              if (iconTabIndicator) iconTabIndicator.classList.remove('no-anim');
+            });
+          } else {
+            iconTabIndicator.style.width = `${w}px`;
+            iconTabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
+          }
+        } else if (document.body.classList.contains('sidebar-expanded') && !document.body.classList.contains('mini') && iconTabIndicator.dataset.retry !== '1') {
+          iconTabIndicator.dataset.retry = '1';
+          requestAnimationFrame(syncActiveIconTabs);
+        }
+      }
     };
     iconTabBtns.forEach((tabBtn) => {
       tabBtn.addEventListener('click', (e) => {
