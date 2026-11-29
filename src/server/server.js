@@ -5479,11 +5479,13 @@ async function handleCommunityPlaylistTracks(req, res, rawId) {
 
 async function handleTrending(req, res) {
   const parsedUrl = url.parse(req.url, true);
-  const region = String(parsedUrl.query.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
-  const cacheKey = 'chart_v2:' + region;
+  const rawRegion = String(parsedUrl.query.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
+  const SUPPORTED_APPLE_COUNTRIES = new Set(['ru', 'ua', 'us', 'kz', 'gb', 'de', 'fr', 'pl', 'jp', 'kr', 'br', 'es', 'it', 'tr']);
+  const region = SUPPORTED_APPLE_COUNTRIES.has(rawRegion) ? rawRegion : 'us';
+  const cacheKey = 'chart_v3:' + region;
 
   const cached = serverTrendingCache[cacheKey];
-  if (cached && Array.isArray(cached.tracks) && cached.tracks.length > 0 && Date.now() - cached.ts < 30 * 60 * 1000) {
+  if (cached && Array.isArray(cached.tracks) && cached.tracks.length > 0 && Date.now() - cached.ts < 90 * 60 * 1000) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true, tracks: cached.tracks }));
     return;
@@ -5498,6 +5500,51 @@ async function handleTrending(req, res) {
     .replace(/\[[^\]]*(official|video|audio|lyric|visualizer|hd|4k|mv)[^\]]*\]/gi, '')
     .replace(/\b(feat|ft)\.?\s+.*$/i, '')
     .replace(/[^\p{L}\p{N}]/gu, '');
+
+  const fetchAppleMostPlayed = async (countryCode) => {
+    const endpoint = `https://rss.applemarketingtools.com/api/v2/${countryCode}/music/most-played/25/songs.json`;
+    const feedJson = await httpGetJson(endpoint, 4200).catch(() => null);
+    const items = Array.isArray(feedJson?.feed?.results) ? feedJson.feed.results : [];
+    if (!items.length) return [];
+
+    const filteredItems = items.filter((item) => {
+      const name = String(item?.name || '').trim();
+      const artist = String(item?.artistName || '').trim();
+      if (!name || !artist) return false;
+      if (BAD_PATTERN.test(name) || BAD_PATTERN.test(artist)) return false;
+      if (NON_MUSIC_PATTERN.test(name) || NON_MUSIC_PATTERN.test(artist)) return false;
+      return true;
+    }).slice(0, 18);
+
+    const resolved = await Promise.all(filteredItems.map(async (item, idx) => {
+      const title = String(item.name || '').trim();
+      const artist = String(item.artistName || '').trim();
+      const appleCover = String(item.artworkUrl100 || '').replace(/\/\d+x\d+bb\./i, '/600x600bb.');
+      const q = `${artist} - ${title}`;
+      const hits = await ytmusicSearch(q, { limit: 1, timeoutMs: 3200, maxRetries: 0, fallback: false }).catch(() => []);
+      const hit = Array.isArray(hits) && hits[0] ? hits[0] : null;
+      const cover = appleCover || (hit && hit.thumbnail) || '';
+      if (!cover) return null;
+      const dur = Number(hit && hit.duration) || 0;
+      const est = Math.max(250000, 3600000 - idx * 75000);
+      return {
+        id: (hit && hit.id) ? hit.id : ('am-' + (item.id || idx)),
+        title,
+        artist,
+        duration: dur,
+        thumbnail: cover,
+        cover,
+        searchQuery: q,
+        url: (hit && hit.url) ? hit.url : ((hit && hit.id) ? `https://www.youtube.com/watch?v=${hit.id}` : ''),
+        platform: 'ytmusic',
+        listeners: est,
+        listenersText: formatListeners(est),
+        isExplicit: String(item.contentAdvisoryRating || '').toLowerCase() === 'explicit' || Boolean(hit && hit.isExplicit)
+      };
+    }));
+
+    return resolved.filter(Boolean);
+  };
 
   const cleanChartPool = (pool, requireDuration) => {
     const seenIds = new Set();
@@ -5558,32 +5605,31 @@ async function handleTrending(req, res) {
       }
     }
 
-    return [...firstPass, ...secondPass].slice(0, 30);
+    return [...firstPass, ...secondPass].slice(0, 25);
   };
 
   const loadJob = async () => {
     const rawPool = [];
-    if (region === 'ru') {
-      const [ruTracks, dzTracks] = await Promise.all([
-        fetchYandexRussiaChart().catch(() => []),
-        fetchDeezerChart(35).catch(() => [])
-      ]);
-      if (Array.isArray(ruTracks)) rawPool.push(...ruTracks);
-      if (Array.isArray(dzTracks)) rawPool.push(...dzTracks);
-    } else {
-      const [ytmCountry, dzTracks] = await Promise.all([
-        fetchYtmCountryChart(region).catch(() => []),
-        fetchDeezerChart(35).catch(() => [])
-      ]);
-      if (Array.isArray(ytmCountry)) rawPool.push(...ytmCountry);
-      if (Array.isArray(dzTracks)) rawPool.push(...dzTracks);
-      if (cleanChartPool(rawPool, true).length < 12) {
-        const ytmGlobal = await fetchYtmCountryChart('global').catch(() => []);
-        if (Array.isArray(ytmGlobal)) rawPool.push(...ytmGlobal);
-      }
+    const [appleRegional, dzTracks] = await Promise.all([
+      fetchAppleMostPlayed(region).catch(() => []),
+      fetchDeezerChart(25).catch(() => [])
+    ]);
+    if (Array.isArray(appleRegional)) rawPool.push(...appleRegional);
+
+    let appleClean = cleanChartPool(rawPool, true);
+    if (appleClean.length < 10 && region !== 'us') {
+      const appleUs = await fetchAppleMostPlayed('us').catch(() => []);
+      if (Array.isArray(appleUs)) rawPool.push(...appleUs);
     }
 
+    if (Array.isArray(dzTracks)) rawPool.push(...dzTracks);
+
     let tracks = cleanChartPool(rawPool, true);
+    if (tracks.length < 10) {
+      const ytmChart = await fetchYtmCountryChart(region === 'ru' ? 'global' : region).catch(() => []);
+      if (Array.isArray(ytmChart)) rawPool.push(...ytmChart);
+      tracks = cleanChartPool(rawPool, true);
+    }
     if (tracks.length < 10) {
       tracks = cleanChartPool(rawPool, false);
     }
@@ -5592,15 +5638,15 @@ async function handleTrending(req, res) {
 
   let tracks = await Promise.race([
     loadJob(),
-    new Promise((resolve) => setTimeout(() => resolve([]), 6500))
+    new Promise((resolve) => setTimeout(() => resolve([]), 7500))
   ]);
 
   if (!tracks || tracks.length === 0) {
-    const fallbackDz = await fetchDeezerChart(35).catch(() => []);
+    const fallbackDz = await fetchDeezerChart(25).catch(() => []);
     tracks = cleanChartPool(Array.isArray(fallbackDz) ? fallbackDz : [], true);
   }
 
-  tracks = (tracks || []).slice(0, 30);
+  tracks = (tracks || []).slice(0, 25);
   tracks.forEach((track, idx) => {
     if (!track.listenersText) {
       const listeners = getDeterministicListeners(track, idx, tracks.length);

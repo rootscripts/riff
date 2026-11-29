@@ -3978,16 +3978,10 @@ function updateNavIndicator(animate) {
   function updateCompactSidebarPopoverPosition(popover, btn) {
     if (!popover || !btn) return;
     const btnRect = btn.getBoundingClientRect();
-    const margin = 10;
-    const popoverH = 500;
-    let top = btnRect.top + (btnRect.height / 2) - (popoverH / 2);
-    if (top < margin) top = margin;
-    if (top + popoverH > window.innerHeight - margin) {
-      top = Math.max(margin, window.innerHeight - popoverH - margin);
-    }
-    const left = btnRect.right + 12;
+    const top = Math.max(16, Math.min(68, window.innerHeight - 240));
+    const left = Math.round(btnRect.right + 12);
     popover.style.top = `${Math.round(top)}px`;
-    popover.style.left = `${Math.round(left)}px`;
+    popover.style.left = `${left}px`;
   }
 
   function toggleCompactSidebarPopover(type, btn) {
@@ -4044,25 +4038,139 @@ function updateNavIndicator(animate) {
     const body = popover.querySelector('.sb-float-popover-body');
     if (!body) return;
     body.innerHTML = '';
-    if (type === 'queue') {
-      const queueList = (state.queue || []);
-      if (queueList.length === 0) {
-        body.innerHTML = `<div class="empty-hint">${typeof t === 'function' ? t('Queue is empty') : 'Queue is empty'}</div>`;
-        return;
-      }
-      if (typeof renderTracks === 'function') {
-        renderTracks(body, queueList, 'queue');
-      }
-    } else if (type === 'history') {
-      const histList = (state.history || []);
-      if (histList.length === 0) {
-        body.innerHTML = `<div class="empty-hint">${typeof t === 'function' ? t('History is empty') : 'History is empty'}</div>`;
-        return;
-      }
-      if (typeof renderTracks === 'function') {
-        renderTracks(body, histList, 'history');
-      }
+    const isQueue = type === 'queue';
+    const rawList = isQueue ? (state.queue || []) : (state.history || []);
+    const items = rawList.filter(Boolean);
+    if (items.length === 0) {
+      const emptyTxt = isQueue
+        ? (typeof t === 'function' ? t('Queue is empty') : 'Queue is empty')
+        : (typeof t === 'function' ? t('History is empty') : 'History is empty');
+      body.innerHTML = `<div class="empty-hint">${emptyTxt}</div>`;
+      return;
     }
+
+    const cur = state.currentTrack;
+    const curKey = cur ? ((typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(cur) : '') || cur.id || `${cur.artist || ''}::${cur.title || ''}`) : '';
+    const noteSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
+    const removeSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    const frag = document.createDocumentFragment();
+
+    items.forEach((track, idx) => {
+      const trackKey = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '') || track.id || `${track.artist || ''}::${track.title || ''}`;
+      const isPlayingRow = isQueue
+        ? (typeof state.queueIndex === 'number' && state.queueIndex === idx && Boolean(curKey && curKey === trackKey))
+        : Boolean(curKey && curKey === trackKey);
+
+      const row = document.createElement('div');
+      row.className = 'sb-pop-row' + (isPlayingRow ? ' playing' : '') + (isQueue ? ' is-queue' : '');
+      row.dataset.trackKey = trackKey;
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+
+      const art = document.createElement('div');
+      art.className = 'sb-pop-art';
+      const thumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
+      if (thumb) {
+        const img = document.createElement('img');
+        img.alt = track.title || '';
+        img.loading = 'lazy';
+        img.src = thumb;
+        img.addEventListener('error', () => {
+          img.remove();
+          art.innerHTML = noteSvg;
+        });
+        art.appendChild(img);
+      } else {
+        art.innerHTML = noteSvg;
+      }
+
+      const info = document.createElement('div');
+      info.className = 'sb-pop-info';
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'sb-pop-title';
+      titleEl.textContent = track.title || 'Untitled';
+      titleEl.title = track.title || '';
+
+      const artistEl = document.createElement('div');
+      artistEl.className = 'sb-pop-artist';
+      const artistName = track.artist || track.uploader || 'Unknown artist';
+      artistEl.textContent = artistName;
+      artistEl.title = artistName;
+
+      info.appendChild(titleEl);
+      info.appendChild(artistEl);
+
+      const end = document.createElement('div');
+      end.className = 'sb-pop-end';
+
+      const durText = typeof formatHomeCompactDuration === 'function' ? formatHomeCompactDuration(track.duration) : '';
+      if (durText) {
+        const durEl = document.createElement('span');
+        durEl.className = 'sb-pop-dur';
+        durEl.textContent = durText;
+        end.appendChild(durEl);
+      }
+
+      if (isQueue) {
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'sb-pop-remove';
+        const rmLbl = typeof t === 'function' ? t('Remove') : 'Remove';
+        rmBtn.title = rmLbl;
+        rmBtn.setAttribute('aria-label', rmLbl);
+        rmBtn.innerHTML = removeSvg;
+        rmBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (Array.isArray(state.queue) && idx >= 0 && idx < state.queue.length) {
+            state.queue.splice(idx, 1);
+            if (typeof state.queueIndex === 'number') {
+              if (idx < state.queueIndex) state.queueIndex = Math.max(0, state.queueIndex - 1);
+              else if (state.queueIndex >= state.queue.length) state.queueIndex = Math.max(0, state.queue.length - 1);
+            }
+            if (typeof saveQueueState === 'function') saveQueueState();
+            if (typeof renderQueue === 'function') renderQueue();
+            renderCompactSidebarPopoverContent('queue', popover);
+          }
+        });
+        end.appendChild(rmBtn);
+      }
+
+      row.appendChild(art);
+      row.appendChild(info);
+      if (end.childNodes.length > 0) row.appendChild(end);
+
+      const triggerRowPlay = () => {
+        if (typeof playTrack !== 'function') return;
+        if (isQueue) {
+          playTrack(track, state.queue, idx, 'queue');
+        } else {
+          state.isRadioQueue = false;
+          if (typeof setExact === 'function') setExact(null);
+          playTrack(track, items.slice(), idx, 'history');
+        }
+      };
+
+      row.addEventListener('click', triggerRowPlay);
+      row.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (typeof openHomeCompactTrackMenu === 'function') {
+          openHomeCompactTrackMenu(ev, track, null, type);
+        }
+      });
+      row.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          triggerRowPlay();
+        }
+      });
+
+      frag.appendChild(row);
+    });
+
+    body.appendChild(frag);
   }
 
   function refreshCompactSidebarPopovers() {
@@ -9137,7 +9245,7 @@ function bindCoverHoldZoom(wrapEl) {
   function syncHomeCompactPlayingState() {
     const cur = state.currentTrack;
     const curKey = cur ? ((typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(cur) : '') || cur.id || `${cur.artist || ''}::${cur.title || ''}`) : '';
-    document.querySelectorAll('.home-compact-row[data-track-key]').forEach((rowEl) => {
+    document.querySelectorAll('.home-compact-row[data-track-key], .sb-pop-row[data-track-key]').forEach((rowEl) => {
       rowEl.classList.toggle('playing', Boolean(curKey && rowEl.dataset.trackKey === curKey));
     });
   }
@@ -9151,7 +9259,7 @@ function bindCoverHoldZoom(wrapEl) {
     const cur = state.currentTrack;
     const curKey = cur ? ((typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(cur) : '') || cur.id || `${cur.artist || ''}::${cur.title || ''}`) : '';
     const noteSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
-    const dotsSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    const dotsSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 
     list.forEach((track, idx) => {
       const rowEl = document.createElement('div');
@@ -9615,14 +9723,14 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     const region = detectUserMusicRegion();
-    const cachedTrendRegion = localStorage.getItem('riff_trending_region_v2');
+    const cachedTrendRegion = localStorage.getItem('riff_trending_region_v3');
     const regionMatches = cachedTrendRegion === region;
 
-    const rawLocal = regionMatches ? safeJson('riff_trending_cache_v2', null) : null;
-    const cachedTrend = regionMatches ? ((window.HomeCache && window.HomeCache.get('home_trending_v2')) || rawLocal?.tracks) : null;
-    const cacheItem = (regionMatches && window.HomeCache && window.HomeCache.store) ? window.HomeCache.store['home_trending_v2'] : null;
+    const rawLocal = regionMatches ? safeJson('riff_trending_cache_v3', null) : null;
+    const cachedTrend = regionMatches ? ((window.HomeCache && window.HomeCache.get('home_trending_v3')) || rawLocal?.tracks) : null;
+    const cacheItem = (regionMatches && window.HomeCache && window.HomeCache.store) ? window.HomeCache.store['home_trending_v3'] : null;
     const cacheTs = (cacheItem && cacheItem.ts) ? cacheItem.ts : (rawLocal?.ts || 0);
-    const isFresh = regionMatches && cacheTs > 0 && (Date.now() - cacheTs < 2 * 3600 * 1000);
+    const isFresh = regionMatches && cacheTs > 0 && (Date.now() - cacheTs < 90 * 60 * 1000);
 
     if (cachedTrend && cachedTrend.length > 0) {
       renderTrendingCards(row, cachedTrend);
@@ -9647,12 +9755,12 @@ function bindCoverHoldZoom(wrapEl) {
       });
       const data = await res.json();
       if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
-        localStorage.setItem('riff_trending_region_v2', region);
+        localStorage.setItem('riff_trending_region_v3', region);
         if (window.HomeCache) {
-          window.HomeCache.set('home_trending_v2', data.tracks);
+          window.HomeCache.set('home_trending_v3', data.tracks);
         }
         try {
-          localStorage.setItem('riff_trending_cache_v2', JSON.stringify({ ts: Date.now(), tracks: data.tracks }));
+          localStorage.setItem('riff_trending_cache_v3', JSON.stringify({ ts: Date.now(), tracks: data.tracks }));
         } catch (_) {}
         renderTrendingCards(row, data.tracks);
         sec.hidden = false;
@@ -12085,7 +12193,7 @@ function bindCoverHoldZoom(wrapEl) {
         }
       } else if (secId === 'sp-trend-sec') {
         if (titleEl) titleEl.textContent = t('Trending now') || 'Trending now';
-        const cached = (window.HomeCache && window.HomeCache.get('home_trending_v2')) || safeJson('riff_trending_cache_v2', null)?.tracks || (window.HomeCache && window.HomeCache.get('home_trending')) || safeJson('riff_trending_cache', null)?.tracks || [];
+        const cached = (window.HomeCache && window.HomeCache.get('home_trending_v3')) || safeJson('riff_trending_cache_v3', null)?.tracks || (window.HomeCache && window.HomeCache.get('home_trending_v2')) || safeJson('riff_trending_cache_v2', null)?.tracks || [];
         if (subEl) subEl.textContent = `${cached.length} tracks`;
         if (gridEl) gridEl.classList.add('hidden');
         if (tracksEl) {
