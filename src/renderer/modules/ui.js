@@ -3964,9 +3964,137 @@ function updateNavIndicator(animate) {
   if (btnNavLibFallback && btnNavLibFallback !== el.navLibrary) btnNavLibFallback.addEventListener('click', () => switchView('library'));
   if (el.navFavorites) el.navFavorites.addEventListener('click', () => switchView('favorites'));
   if (el.navAlbums) el.navAlbums.addEventListener('click', () => switchView('albums'));
+  var activeCompactSidebarPopover = null;
+
+  function closeCompactSidebarPopovers() {
+    if (activeCompactSidebarPopover && activeCompactSidebarPopover.el) {
+      activeCompactSidebarPopover.el.classList.remove('open');
+      if (activeCompactSidebarPopover.btn) activeCompactSidebarPopover.btn.classList.remove('active');
+    }
+    activeCompactSidebarPopover = null;
+  }
+  window.closeCompactSidebarPopovers = closeCompactSidebarPopovers;
+
+  function updateCompactSidebarPopoverPosition(popover, btn) {
+    if (!popover || !btn) return;
+    const btnRect = btn.getBoundingClientRect();
+    const margin = 10;
+    const popoverH = 500;
+    let top = btnRect.top + (btnRect.height / 2) - (popoverH / 2);
+    if (top < margin) top = margin;
+    if (top + popoverH > window.innerHeight - margin) {
+      top = Math.max(margin, window.innerHeight - popoverH - margin);
+    }
+    const left = btnRect.right + 12;
+    popover.style.top = `${Math.round(top)}px`;
+    popover.style.left = `${Math.round(left)}px`;
+  }
+
+  function toggleCompactSidebarPopover(type, btn) {
+    if (activeCompactSidebarPopover && activeCompactSidebarPopover.type === type) {
+      closeCompactSidebarPopovers();
+      return;
+    }
+    closeCompactSidebarPopovers();
+    let popover = document.getElementById(`sb-float-popover-${type}`);
+    if (!popover) {
+      popover = document.createElement('div');
+      popover.id = `sb-float-popover-${type}`;
+      popover.className = `sb-float-popover sb-float-popover-${type}`;
+      const title = type === 'queue' ? (typeof t === 'function' ? t('Queue') : 'Queue') : (typeof t === 'function' ? t('History') : 'History');
+      popover.innerHTML = `
+        <div class="sb-float-popover-head">
+          <div class="sb-float-popover-title">${title}</div>
+          <div class="sb-float-popover-actions">
+            ${type === 'queue' ? `<button type="button" class="btn-clear-queue-popover" title="${typeof t === 'function' ? t('Clear queue') : 'Clear queue'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : `<button type="button" class="btn-clear-history-popover" title="${typeof t === 'function' ? t('Clear history') : 'Clear history'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`}
+            <button type="button" class="btn-close-popover" title="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </div>
+        </div>
+        <div class="sb-float-popover-body"></div>
+      `;
+      document.body.appendChild(popover);
+      popover.querySelector('.btn-close-popover')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeCompactSidebarPopovers();
+      });
+      if (type === 'queue') {
+        popover.querySelector('.btn-clear-queue-popover')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (el.btnClearQueue) el.btnClearQueue.click();
+          renderCompactSidebarPopoverContent('queue', popover);
+        });
+      } else {
+        popover.querySelector('.btn-clear-history-popover')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (el.btnClearHistory) el.btnClearHistory.click();
+          renderCompactSidebarPopoverContent('history', popover);
+        });
+      }
+      popover.addEventListener('click', (e) => e.stopPropagation());
+    }
+    updateCompactSidebarPopoverPosition(popover, btn);
+    popover.classList.add('open');
+    if (btn) btn.classList.add('active');
+    activeCompactSidebarPopover = { type, el: popover, btn };
+    renderCompactSidebarPopoverContent(type, popover);
+  }
+
+  function renderCompactSidebarPopoverContent(type, popover) {
+    if (!popover) return;
+    const body = popover.querySelector('.sb-float-popover-body');
+    if (!body) return;
+    body.innerHTML = '';
+    if (type === 'queue') {
+      const queueList = (state.queue || []);
+      if (queueList.length === 0) {
+        body.innerHTML = `<div class="empty-hint">${typeof t === 'function' ? t('Queue is empty') : 'Queue is empty'}</div>`;
+        return;
+      }
+      if (typeof renderTracks === 'function') {
+        renderTracks(body, queueList, 'queue');
+      }
+    } else if (type === 'history') {
+      const histList = (state.history || []);
+      if (histList.length === 0) {
+        body.innerHTML = `<div class="empty-hint">${typeof t === 'function' ? t('History is empty') : 'History is empty'}</div>`;
+        return;
+      }
+      if (typeof renderTracks === 'function') {
+        renderTracks(body, histList, 'history');
+      }
+    }
+  }
+
+  function refreshCompactSidebarPopovers() {
+    if (activeCompactSidebarPopover && activeCompactSidebarPopover.el && activeCompactSidebarPopover.el.classList.contains('open')) {
+      renderCompactSidebarPopoverContent(activeCompactSidebarPopover.type, activeCompactSidebarPopover.el);
+    }
+  }
+  window.refreshCompactSidebarPopovers = refreshCompactSidebarPopovers;
+
+  document.addEventListener('click', (e) => {
+    if (activeCompactSidebarPopover && !e.target.closest('.sb-float-popover') && !e.target.closest('#nav-queue') && !e.target.closest('#nav-history')) {
+      closeCompactSidebarPopovers();
+    }
+  });
+
   if (el.navLocal) el.navLocal.addEventListener('click', () => switchView('local'));
-  if (el.navHistory) el.navHistory.addEventListener('click', () => switchView('history'));
-  if (el.navQueue) el.navQueue.addEventListener('click', () => switchView('queue'));
+  if (el.navHistory) el.navHistory.addEventListener('click', () => {
+    if (!document.body.classList.contains('sidebar-expanded')) {
+      toggleCompactSidebarPopover('history', el.navHistory);
+    } else {
+      closeCompactSidebarPopovers();
+      switchView('history');
+    }
+  });
+  if (el.navQueue) el.navQueue.addEventListener('click', () => {
+    if (!document.body.classList.contains('sidebar-expanded')) {
+      toggleCompactSidebarPopover('queue', el.navQueue);
+    } else {
+      closeCompactSidebarPopovers();
+      switchView('queue');
+    }
+  });
   if (el.navSettings) el.navSettings.addEventListener('click', () => switchView('settings'));
   updateAlbumsCount();
 
@@ -7896,6 +8024,11 @@ function bindCoverHoldZoom(wrapEl) {
     const inInput = isTextInput(e.target);
 
     if (e.code === 'Escape' || e.key === 'Escape') {
+      if (typeof closeCompactSidebarPopovers === 'function' && activeCompactSidebarPopover) {
+        e.preventDefault();
+        closeCompactSidebarPopovers();
+        return;
+      }
       if (typeof isQuickSearchOpen === 'function' && isQuickSearchOpen()) {
         e.preventDefault();
         closeQuickSearch();
@@ -10796,6 +10929,7 @@ function bindCoverHoldZoom(wrapEl) {
     const EXPAND_THRESHOLD = 180;
     const applySidebarWidth = (w, save = false) => {
       if (w >= EXPAND_THRESHOLD) {
+        if (typeof closeCompactSidebarPopovers === 'function') closeCompactSidebarPopovers();
         const clamped = Math.max(256, Math.min(390, Math.round(w)));
         document.documentElement.style.setProperty('--sidebar-w', `${clamped}px`);
         document.body.classList.add('sidebar-expanded');

@@ -4790,6 +4790,25 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       <button class="tv-karaoke-close" id="btn-tvk-cover-mode" title="Toggle album cover"></button>
     </div>
     <div class="tvk-center-controls" id="tvk-center-controls">
+      <div class="tvk-fx-wrap" id="tvk-fx-wrap">
+        <button type="button" class="tvk-fx-btn" id="btn-tvk-fx-preset" title="Effects" aria-label="Effects" aria-haspopup="menu" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-special-effects-bold"><path d="M3.46447 3.46447C2 4.92893 2 7.28595 2 12C2 16.714 2 19.0711 3.46447 20.5355C4.92893 22 7.28595 22 12 22C16.714 22 19.0711 22 20.5355 20.5355C22 19.0711 22 16.714 22 12C22 7.28595 22 4.92893 20.5355 3.46447C19.0711 2 16.714 2 12 2C7.28595 2 4.92893 2 3.46447 3.46447ZM6.75 11.25H10C10.4142 11.25 10.75 11.5858 10.75 12C10.75 12.4142 10.4142 12.75 10 12.75H6.75V16C6.75 16.4142 6.41421 16.75 6 16.75C5.58579 16.75 5.25 16.4142 5.25 16V12V8C5.25 7.58579 5.58579 7.25 6 7.25H10C10.4142 7.25 10.75 7.58579 10.75 8C10.75 8.41421 10.4142 8.75 10 8.75H6.75V11.25ZM11.55 7.4C11.8814 7.15147 12.3515 7.21863 12.6 7.55L15 10.75L17.4 7.55C17.6485 7.21863 18.1186 7.15147 18.45 7.4C18.7814 7.64853 18.8485 8.11863 18.6 8.45L15.9375 12L18.6 15.55C18.8485 15.8814 18.7814 16.3515 18.45 16.6C18.1186 16.8485 17.6485 16.7814 17.4 16.45L15 13.25L12.6 16.45C12.3515 16.7814 11.8814 16.8485 11.55 16.6C11.2186 16.3515 11.1515 15.8814 11.4 15.55L14.0625 12L11.4 8.45C11.1515 8.11863 11.2186 7.64853 11.55 7.4Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>
+        </button>
+        <div class="tvk-fx-menu" id="tvk-fx-menu" role="menu">
+          <button type="button" class="tvk-fx-item active" data-fx-preset="full" role="menuitemradio" aria-checked="true">
+            <span class="tvk-fx-item-label" data-i18n>Full effects</span>
+            <svg class="tvk-fx-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <button type="button" class="tvk-fx-item" data-fx-preset="medium" role="menuitemradio" aria-checked="false">
+            <span class="tvk-fx-item-label" data-i18n>Medium</span>
+            <svg class="tvk-fx-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <button type="button" class="tvk-fx-item" data-fx-preset="low" role="menuitemradio" aria-checked="false">
+            <span class="tvk-fx-item-label" data-i18n>Low</span>
+            <svg class="tvk-fx-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="tvk-offset-control" id="tvk-offset-control">
         <button type="button" class="tvk-offset-btn" id="btn-tvk-offset-plus" title="+0.1s" aria-label="Increase lyrics offset">+</button>
         <button type="button" class="tvk-offset-readout" id="tvk-offset-readout" title="Click to enter offset">0.0s</button>

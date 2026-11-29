@@ -1429,6 +1429,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state._autoplayAnchorSeeds = seeds;
     }
     updateQueueBadge();
+    if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
     if (state.currentView === 'queue') renderQueueView();
     if (typeof maybePrepareAutoplay === 'function') maybePrepareAutoplay();
 
@@ -5156,7 +5157,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       requestAnimationFrame(updateTabLine);
     };
 
-    window.refreshQueuePanel = () => { signature = ''; refresh(false); };
+    window.refreshQueuePanel = () => {
+      signature = '';
+      refresh(false);
+      if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
+    };
 
     const setOpen = (open) => {
       panel.classList.toggle('open', open);

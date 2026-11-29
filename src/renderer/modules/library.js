@@ -2226,6 +2226,7 @@ window.HomeCache = HomeCache;
   function updateHistoryBadge() {
     setNavCount(el.historyCount, state.history.length);
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
+    if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
   }
 
   function renderHistoryView() {
