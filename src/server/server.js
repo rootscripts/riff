@@ -5478,192 +5478,117 @@ async function handleCommunityPlaylistTracks(req, res, rawId) {
 }
 
 async function handleTrending(req, res) {
-  const parsedUrl = url.parse(req.url, true);
-  const rawRegion = String(parsedUrl.query.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
-  const SUPPORTED_APPLE_COUNTRIES = new Set(['ru', 'ua', 'us', 'kz', 'gb', 'de', 'fr', 'pl', 'jp', 'kr', 'br', 'es', 'it', 'tr']);
-  const region = SUPPORTED_APPLE_COUNTRIES.has(rawRegion) ? rawRegion : 'us';
-  const cacheKey = 'chart_v3:' + region;
+  const fsMod = require('fs');
+  const pathMod = require('path');
+  const osMod = require('os');
 
-  const cached = serverTrendingCache[cacheKey];
-  if (cached && Array.isArray(cached.tracks) && cached.tracks.length > 0 && Date.now() - cached.ts < 90 * 60 * 1000) {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ success: true, tracks: cached.tracks }));
-    return;
+  const CURATED_TRENDING_POOL = [
+    { title: 'addiction', artist: 'LONOWN' },
+    { title: 'type london', artist: 'ONDA ANDAR' },
+    { title: 'Earrings', artist: 'Malcolm Todd' },
+    { title: 'LEGACY', artist: 'PIXY' },
+    { title: 'worry (Slowed)', artist: 'LONOWN, riserayss' },
+    { title: 'poster boy', artist: '2hollis' },
+    { title: 'the kill 2', artist: 'Lex Amarni' },
+    { title: 'Fever', artist: 'Buckshot' },
+    { title: 'cachalot', artist: 'ONDA ANDAR' },
+    { title: 'addiction (Slowed)', artist: 'LONOWN' },
+    { title: 'red weather', artist: 'ONDA ANDAR' },
+    { title: 'блюз', artist: 'урал гайсин' },
+    { title: 'священная война', artist: 'урал гайсин' },
+    { title: 'KIDSCRY2DAY', artist: 'ONDA ANDAR' }
+  ];
+
+  const poolSig = CURATED_TRENDING_POOL.map(x => `${x.title}|${x.artist}`).join(';;');
+  const cacheKey = 'curated_static_v1';
+  const diskCachePath = (typeof DEFAULTS_FILE === 'string' && DEFAULTS_FILE)
+    ? pathMod.join(pathMod.dirname(DEFAULTS_FILE), 'curated_trending_cache_v1.json')
+    : pathMod.join(osMod.tmpdir(), 'riff_curated_trending_cache_v1.json');
+
+  const fisherYatesShuffle = (list) => {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+
+  const makeEntryKey = (title, artist) => `${String(title || '').toLowerCase()}::${String(artist || '').toLowerCase()}`;
+
+  let resolvedMap = new Map();
+
+  const memCached = serverTrendingCache[cacheKey];
+  if (memCached && memCached.sig === poolSig && Array.isArray(memCached.tracks) && memCached.tracks.length > 0) {
+    for (const tr of memCached.tracks) {
+      if (tr && tr.id && tr.thumbnail) {
+        resolvedMap.set(makeEntryKey(tr.title, tr.artist), tr);
+      }
+    }
+  } else {
+    try {
+      if (fsMod.existsSync(diskCachePath)) {
+        const diskData = JSON.parse(fsMod.readFileSync(diskCachePath, 'utf8'));
+        if (diskData && diskData.sig === poolSig && Array.isArray(diskData.tracks)) {
+          for (const tr of diskData.tracks) {
+            if (tr && tr.id && tr.thumbnail) {
+              resolvedMap.set(makeEntryKey(tr.title, tr.artist), tr);
+            }
+          }
+        }
+      }
+    } catch (_) {}
   }
 
-  const BAD_PATTERN = /шаман|shaman|газманов|любе|гимн|святая|патриот|матушка/i;
-  const NON_MUSIC_PATTERN = /\b(podcast|подкаст|interview|интервью|audiobook|аудиокнига|asmr|асмр|meditation|медитация|white\s*noise|rain\s*sounds|sleep\s*music|full\s*album|полный\s*альбом|1\s*hour|10\s*hours|dj\s*set|live\s*set|type\s*beat|free\s*beat|karaoke|караоке|reaction|реакция|review|обзор|trailer|трейлер|teaser|тизер|sped\s*up|slowed\s*\+?\s*reverb|nightcore|8d\s*audio)\b/i;
+  const missingEntries = CURATED_TRENDING_POOL.filter(item => !resolvedMap.has(makeEntryKey(item.title, item.artist)));
 
-  const normalizeForDedupe = (str) => String(str || '')
-    .toLowerCase()
-    .replace(/\([^)]*(official|video|audio|lyric|visualizer|hd|4k|mv)[^)]*\)/gi, '')
-    .replace(/\[[^\]]*(official|video|audio|lyric|visualizer|hd|4k|mv)[^\]]*\]/gi, '')
-    .replace(/\b(feat|ft)\.?\s+.*$/i, '')
-    .replace(/[^\p{L}\p{N}]/gu, '');
-
-  const fetchAppleMostPlayed = async (countryCode) => {
-    const endpoint = `https://rss.applemarketingtools.com/api/v2/${countryCode}/music/most-played/25/songs.json`;
-    const feedJson = await httpGetJson(endpoint, 4200).catch(() => null);
-    const items = Array.isArray(feedJson?.feed?.results) ? feedJson.feed.results : [];
-    if (!items.length) return [];
-
-    const filteredItems = items.filter((item) => {
-      const name = String(item?.name || '').trim();
-      const artist = String(item?.artistName || '').trim();
-      if (!name || !artist) return false;
-      if (BAD_PATTERN.test(name) || BAD_PATTERN.test(artist)) return false;
-      if (NON_MUSIC_PATTERN.test(name) || NON_MUSIC_PATTERN.test(artist)) return false;
-      return true;
-    }).slice(0, 18);
-
-    const resolved = await Promise.all(filteredItems.map(async (item, idx) => {
-      const title = String(item.name || '').trim();
-      const artist = String(item.artistName || '').trim();
-      const appleCover = String(item.artworkUrl100 || '').replace(/\/\d+x\d+bb\./i, '/600x600bb.');
-      const q = `${artist} - ${title}`;
-      const hits = await ytmusicSearch(q, { limit: 1, timeoutMs: 3200, maxRetries: 0, fallback: false }).catch(() => []);
-      const hit = Array.isArray(hits) && hits[0] ? hits[0] : null;
-      const cover = appleCover || (hit && hit.thumbnail) || '';
-      if (!cover) return null;
-      const dur = Number(hit && hit.duration) || 0;
-      const est = Math.max(250000, 3600000 - idx * 75000);
+  if (missingEntries.length > 0) {
+    const newlyResolved = await Promise.all(missingEntries.map(async (item) => {
+      const q = `${item.title} ${item.artist}`;
+      const hits = await ytmusicSearch(q, { limit: 4, timeoutMs: 4500, maxRetries: 1, fallback: true }).catch(() => []);
+      const validHits = (Array.isArray(hits) ? hits : []).filter(h => h && h.id && h.thumbnail);
+      if (!validHits.length) return null;
+      const wantSlowed = /slowed/i.test(item.title);
+      const exactVariant = validHits.find(h => wantSlowed === /slowed/i.test(String(h.title || '')));
+      const hit = exactVariant || validHits[0];
       return {
-        id: (hit && hit.id) ? hit.id : ('am-' + (item.id || idx)),
-        title,
-        artist,
-        duration: dur,
-        thumbnail: cover,
-        cover,
+        id: hit.id,
+        videoId: hit.id,
+        title: item.title,
+        artist: item.artist,
+        duration: Number(hit.duration) || 0,
+        thumbnail: hit.thumbnail,
+        cover: hit.thumbnail,
         searchQuery: q,
-        url: (hit && hit.url) ? hit.url : ((hit && hit.id) ? `https://www.youtube.com/watch?v=${hit.id}` : ''),
+        url: hit.url || `https://www.youtube.com/watch?v=${hit.id}`,
         platform: 'ytmusic',
-        listeners: est,
-        listenersText: formatListeners(est),
-        isExplicit: String(item.contentAdvisoryRating || '').toLowerCase() === 'explicit' || Boolean(hit && hit.isExplicit)
+        isExplicit: Boolean(hit.isExplicit)
       };
     }));
 
-    return resolved.filter(Boolean);
-  };
-
-  const cleanChartPool = (pool, requireDuration) => {
-    const seenIds = new Set();
-    const seenKeys = new Set();
-    const seenCovers = new Set();
-    const artistCounts = new Map();
-    const firstPass = [];
-    const secondPass = [];
-
-    for (const raw of pool) {
-      if (!raw || typeof raw !== 'object') continue;
-      const title = String(raw.title || '').trim();
-      const artist = String(raw.artist || '').trim();
-      const cover = String(raw.cover || raw.thumbnail || '').trim();
-      const dur = Number(raw.duration) || 0;
-
-      if (!title || /^untitled$/i.test(title)) continue;
-      if (!artist || /^unknown artist$/i.test(artist)) continue;
-      if (!cover) continue;
-      if (requireDuration && (dur < 45 || dur > 600)) continue;
-      if (!requireDuration && dur > 0 && (dur < 45 || dur > 600)) continue;
-      if (BAD_PATTERN.test(title) || BAD_PATTERN.test(artist)) continue;
-      if (NON_MUSIC_PATTERN.test(title) || NON_MUSIC_PATTERN.test(artist)) continue;
-
-      const normTitle = normalizeForDedupe(title);
-      const primaryArtist = normalizeForDedupe(artist.split(/[,&×x]|feat\.|ft\./i)[0] || artist);
-      const normKey = `${primaryArtist}::${normTitle}`;
-      const coverKey = cover.split('?')[0];
-      const trackId = String(raw.id || '').trim();
-
-      if (!normTitle || !primaryArtist) continue;
-      if (trackId && seenIds.has(trackId)) continue;
-      if (seenKeys.has(normKey)) continue;
-      if (coverKey && seenCovers.has(coverKey)) continue;
-
-      const curArtistCount = artistCounts.get(primaryArtist) || 0;
-      if (curArtistCount >= 2) continue;
-
-      if (trackId) seenIds.add(trackId);
-      seenKeys.add(normKey);
-      if (coverKey) seenCovers.add(coverKey);
-      artistCounts.set(primaryArtist, curArtistCount + 1);
-
-      const normalized = {
-        ...raw,
-        title,
-        artist,
-        thumbnail: cover,
-        cover,
-        duration: dur,
-        platform: raw.platform || 'ytmusic'
-      };
-
-      if (curArtistCount === 0) {
-        firstPass.push(normalized);
-      } else {
-        secondPass.push(normalized);
+    for (const tr of newlyResolved) {
+      if (tr && tr.id && tr.thumbnail) {
+        resolvedMap.set(makeEntryKey(tr.title, tr.artist), tr);
       }
     }
-
-    return [...firstPass, ...secondPass].slice(0, 25);
-  };
-
-  const loadJob = async () => {
-    const rawPool = [];
-    const [appleRegional, dzTracks] = await Promise.all([
-      fetchAppleMostPlayed(region).catch(() => []),
-      fetchDeezerChart(25).catch(() => [])
-    ]);
-    if (Array.isArray(appleRegional)) rawPool.push(...appleRegional);
-
-    let appleClean = cleanChartPool(rawPool, true);
-    if (appleClean.length < 10 && region !== 'us') {
-      const appleUs = await fetchAppleMostPlayed('us').catch(() => []);
-      if (Array.isArray(appleUs)) rawPool.push(...appleUs);
-    }
-
-    if (Array.isArray(dzTracks)) rawPool.push(...dzTracks);
-
-    let tracks = cleanChartPool(rawPool, true);
-    if (tracks.length < 10) {
-      const ytmChart = await fetchYtmCountryChart(region === 'ru' ? 'global' : region).catch(() => []);
-      if (Array.isArray(ytmChart)) rawPool.push(...ytmChart);
-      tracks = cleanChartPool(rawPool, true);
-    }
-    if (tracks.length < 10) {
-      tracks = cleanChartPool(rawPool, false);
-    }
-    return tracks;
-  };
-
-  let tracks = await Promise.race([
-    loadJob(),
-    new Promise((resolve) => setTimeout(() => resolve([]), 7500))
-  ]);
-
-  if (!tracks || tracks.length === 0) {
-    const fallbackDz = await fetchDeezerChart(25).catch(() => []);
-    tracks = cleanChartPool(Array.isArray(fallbackDz) ? fallbackDz : [], true);
   }
 
-  tracks = (tracks || []).slice(0, 25);
-  tracks.forEach((track, idx) => {
-    if (!track.listenersText) {
-      const listeners = getDeterministicListeners(track, idx, tracks.length);
-      track.listeners = listeners;
-      track.listenersText = formatListeners(listeners);
-    }
-    if (!track.cover && track.thumbnail) track.cover = track.thumbnail;
-    if (!track.thumbnail && track.cover) track.thumbnail = track.cover;
-    if (!track.platform) track.platform = 'ytmusic';
-  });
+  const allResolved = CURATED_TRENDING_POOL
+    .map(item => resolvedMap.get(makeEntryKey(item.title, item.artist)))
+    .filter(Boolean);
 
-  if (tracks.length > 0) {
-    serverTrendingCache[cacheKey] = { ts: Date.now(), tracks };
-    boundMap(serverTrendingCache, 35);
+  if (allResolved.length > 0) {
+    serverTrendingCache[cacheKey] = { sig: poolSig, ts: Date.now(), tracks: allResolved };
+    if (missingEntries.length > 0) {
+      try {
+        fsMod.writeFileSync(diskCachePath, JSON.stringify({ sig: poolSig, tracks: allResolved }), 'utf8');
+      } catch (_) {}
+    }
   }
+
+  const shuffled = fisherYatesShuffle(allResolved);
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ success: true, tracks }));
+  res.end(JSON.stringify({ success: true, tracks: shuffled }));
 }
 
 const STREAM_VARIANT_MARKERS = [

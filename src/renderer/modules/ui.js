@@ -9713,6 +9713,17 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
 
+  var CURATED_TRENDING_SIG = 'addiction|LONOWN;;type london|ONDA ANDAR;;Earrings|Malcolm Todd;;LEGACY|PIXY;;worry (Slowed)|LONOWN, riserayss;;poster boy|2hollis;;the kill 2|Lex Amarni;;Fever|Buckshot;;cachalot|ONDA ANDAR;;addiction (Slowed)|LONOWN;;red weather|ONDA ANDAR;;блюз|урал гайсин;;священная война|урал гайсин;;KIDSCRY2DAY|ONDA ANDAR';
+
+  function shuffleCuratedTrending(list) {
+    const copy = Array.isArray(list) ? list.slice() : [];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
   async function renderTrending() {
     const sec = document.getElementById('sp-trend-sec');
     const row = document.getElementById('sp-trend');
@@ -9722,20 +9733,17 @@ function bindCoverHoldZoom(wrapEl) {
       return;
     }
 
-    const region = detectUserMusicRegion();
-    const cachedTrendRegion = localStorage.getItem('riff_trending_region_v3');
-    const regionMatches = cachedTrendRegion === region;
+    const rawLocal = safeJson('riff_trending_curated_v1', null);
+    const localTracks = (rawLocal && rawLocal.sig === CURATED_TRENDING_SIG && Array.isArray(rawLocal.tracks)) ? rawLocal.tracks : null;
+    const memTracks = (window.HomeCache && window.HomeCache.get('home_trending_curated_v1')) || null;
+    const cachedPool = (Array.isArray(memTracks) && memTracks.length > 0) ? memTracks : localTracks;
 
-    const rawLocal = regionMatches ? safeJson('riff_trending_cache_v3', null) : null;
-    const cachedTrend = regionMatches ? ((window.HomeCache && window.HomeCache.get('home_trending_v3')) || rawLocal?.tracks) : null;
-    const cacheItem = (regionMatches && window.HomeCache && window.HomeCache.store) ? window.HomeCache.store['home_trending_v3'] : null;
-    const cacheTs = (cacheItem && cacheItem.ts) ? cacheItem.ts : (rawLocal?.ts || 0);
-    const isFresh = regionMatches && cacheTs > 0 && (Date.now() - cacheTs < 90 * 60 * 1000);
-
-    if (cachedTrend && cachedTrend.length > 0) {
-      renderTrendingCards(row, cachedTrend);
+    if (cachedPool && cachedPool.length > 0) {
+      const shuffled = shuffleCuratedTrending(cachedPool);
+      row._lastHomeSig = '';
+      renderTrendingCards(row, shuffled);
       sec.hidden = false;
-      if (isFresh) {
+      if (cachedPool.length >= 14) {
         return;
       }
     } else {
@@ -9750,25 +9758,26 @@ function bindCoverHoldZoom(wrapEl) {
 
     try {
       const port = state.serverPort || 38472;
-      const res = await fetch(`http://127.0.0.1:${port}/api/trending?region=${encodeURIComponent(region)}`, {
-        signal: AbortSignal.timeout(9500)
+      const res = await fetch(`http://127.0.0.1:${port}/api/trending`, {
+        signal: AbortSignal.timeout(12000)
       });
       const data = await res.json();
       if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
-        localStorage.setItem('riff_trending_region_v3', region);
         if (window.HomeCache) {
-          window.HomeCache.set('home_trending_v3', data.tracks);
+          window.HomeCache.set('home_trending_curated_v1', data.tracks);
         }
         try {
-          localStorage.setItem('riff_trending_cache_v3', JSON.stringify({ ts: Date.now(), tracks: data.tracks }));
+          localStorage.setItem('riff_trending_curated_v1', JSON.stringify({ sig: CURATED_TRENDING_SIG, tracks: data.tracks }));
         } catch (_) {}
-        renderTrendingCards(row, data.tracks);
+        const shuffled = shuffleCuratedTrending(data.tracks);
+        row._lastHomeSig = '';
+        renderTrendingCards(row, shuffled);
         sec.hidden = false;
-      } else if (!cachedTrend || cachedTrend.length === 0) {
+      } else if (!cachedPool || cachedPool.length === 0) {
         sec.hidden = true;
       }
     } catch (_) {
-      if (!cachedTrend || cachedTrend.length === 0) {
+      if (!cachedPool || cachedPool.length === 0) {
         sec.hidden = true;
       }
     }
@@ -9780,19 +9789,12 @@ function bindCoverHoldZoom(wrapEl) {
     const baseFiltered = (tracks || []).filter(item => isPlayableHomeTrack(item) && !isTrackBlocked(item) && !isArtistBlocked(item.artist) && !isTrackFailedOrUnavailable(item) && Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(item) : '') || item.thumbnail || item.cover));
 
     if (isSpTrend) {
-      const withDuration = baseFiltered.filter(item => Number(item.duration) > 0);
-      const sourcePool = withDuration.length >= 6 ? withDuration : baseFiltered;
-      const seenTrackKeys = new Set();
-      const seenCovers = new Set();
+      const seenKeys = new Set();
       const cleanTracks = [];
-      for (const item of sourcePool) {
-        const normKey = (String(item.artist || '').trim().toLowerCase() + '::' + String(item.title || '').trim().toLowerCase()).replace(/[^\p{L}\p{N}:]/gu, '');
-        const thumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(item) : '') || item.thumbnail || item.cover || '';
-        const coverKey = thumb.split('?')[0];
-        if (!normKey || seenTrackKeys.has(normKey)) continue;
-        if (coverKey && seenCovers.has(coverKey)) continue;
-        seenTrackKeys.add(normKey);
-        if (coverKey) seenCovers.add(coverKey);
+      for (const item of baseFiltered) {
+        const key = (String(item.artist || '').trim().toLowerCase() + '::' + String(item.title || '').trim().toLowerCase());
+        if (!key || seenKeys.has(key)) continue;
+        seenKeys.add(key);
         cleanTracks.push(item);
         if (cleanTracks.length >= 10) break;
       }
@@ -12193,7 +12195,8 @@ function bindCoverHoldZoom(wrapEl) {
         }
       } else if (secId === 'sp-trend-sec') {
         if (titleEl) titleEl.textContent = t('Trending now') || 'Trending now';
-        const cached = (window.HomeCache && window.HomeCache.get('home_trending_v3')) || safeJson('riff_trending_cache_v3', null)?.tracks || (window.HomeCache && window.HomeCache.get('home_trending_v2')) || safeJson('riff_trending_cache_v2', null)?.tracks || [];
+        const rawCurated = safeJson('riff_trending_curated_v1', null);
+        const cached = (window.HomeCache && window.HomeCache.get('home_trending_curated_v1')) || (rawCurated && rawCurated.sig === CURATED_TRENDING_SIG ? rawCurated.tracks : null) || [];
         if (subEl) subEl.textContent = `${cached.length} tracks`;
         if (gridEl) gridEl.classList.add('hidden');
         if (tracksEl) {
