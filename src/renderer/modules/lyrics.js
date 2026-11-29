@@ -3869,12 +3869,12 @@ window.updateLyricsBadge = updateLyricsBadge;
       return;
     }
 
+    const cssUrl = `url(${JSON.stringify(thumb)})`;
+    container.style.setProperty('--tvk-cover-url', cssUrl);
     if (!force && thumb === activeTvkAmbientCover && container.dataset.painted === '1' && tv && tv.style.getPropertyValue('--tvk-base')) return;
     activeTvkAmbientCover = thumb;
     container.dataset.painted = '1';
     const blobs = container.querySelectorAll('.tvk-ambient-blob');
-    const cssUrl = `url(${JSON.stringify(thumb)})`;
-    container.style.setProperty('--tvk-cover-url', cssUrl);
     blobs.forEach(b => { b.style.backgroundImage = cssUrl; });
 
     if (tv) {
@@ -4601,8 +4601,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       tv.setAttribute('data-tvk-fx', valid);
     }
     syncTvkFxMenuUI(valid);
-    if (valid === 'low' && state.isTvKaraokeOpen) {
-      syncTvkAmbientBg(false);
+    if (state.isTvKaraokeOpen) {
+      syncTvkAmbientBg(true);
     }
   }
 
@@ -4614,7 +4614,12 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!wrap || !btn || !menu || wrap._fxBound) return;
     wrap._fxBound = true;
 
+    btn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+
     btn.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       const willOpen = !menu.classList.contains('open');
       if (willOpen) {
@@ -4634,12 +4639,18 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
     });
 
-    menu.addEventListener('click', (e) => {
+    menu.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      const item = e.target.closest('.tvk-fx-item');
-      if (!item) return;
-      applyTvkFxPreset(item.dataset.fxPreset, true);
-      closeTvkFxMenu();
+    });
+
+    menu.querySelectorAll('.tvk-fx-item').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const chosen = item.dataset.fxPreset || item.getAttribute('data-fx-preset') || 'full';
+        applyTvkFxPreset(chosen, true);
+        closeTvkFxMenu();
+      });
     });
 
     document.addEventListener('pointerdown', (e) => {

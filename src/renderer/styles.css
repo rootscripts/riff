@@ -26453,9 +26453,9 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
 .tvk-fx-btn::before,
 .tvk-fx-btn::after,
 .tvk-fx-btn .ripple-host,
-.tvk-fx-opt::before,
-.tvk-fx-opt::after,
-.tvk-fx-opt .ripple-host {
+.tvk-fx-item::before,
+.tvk-fx-item::after,
+.tvk-fx-item .ripple-host {
   display: none !important;
   content: none !important;
 }
@@ -26495,7 +26495,7 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   left: 0 !important;
   transform: translate3d(0, -6px, 0) scale(0.97) !important;
   transform-origin: top left !important;
-  background: rgba(18, 18, 22, 0.82) !important;
+  background: rgba(18, 18, 22, 0.84) !important;
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
   border: none !important;
@@ -26507,7 +26507,7 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   display: flex !important;
   flex-direction: column !important;
   gap: 2px !important;
-  min-width: 172px !important;
+  min-width: 176px !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -26523,7 +26523,9 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   transition: opacity 160ms ease, transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
 }
 
-.tvk-fx-opt {
+.tvk-fx-item {
+  appearance: none !important;
+  -webkit-appearance: none !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -26536,21 +26538,23 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   box-shadow: none !important;
   text-shadow: none !important;
   background: transparent !important;
+  background-image: none !important;
   color: rgba(255, 255, 255, 0.88) !important;
   font-family: var(--font-family) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   line-height: 1.2 !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   cursor: pointer !important;
   text-align: left !important;
   white-space: nowrap !important;
   box-sizing: border-box !important;
   transform: none !important;
+  transition: background-color 140ms ease !important;
 }
 
-.tvk-fx-opt:hover {
-  background: rgba(255, 255, 255, 0.12) !important;
+.tvk-fx-item:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
   color: #ffffff !important;
   border: none !important;
   outline: none !important;
@@ -26558,49 +26562,72 @@ body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   transform: none !important;
 }
 
-.tvk-fx-opt.selected {
-  background: rgba(255, 255, 255, 0.14) !important;
-  color: var(--md-sys-color-primary, #ffffff) !important;
+.tvk-fx-item.active {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
   font-weight: 600 !important;
 }
 
-.tvk-fx-opt svg {
+.tvk-fx-item.active:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+.tvk-fx-item-label {
+  pointer-events: none !important;
+}
+
+.tvk-fx-item .tvk-fx-check {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
   flex-shrink: 0 !important;
   opacity: 0 !important;
+  visibility: hidden !important;
   pointer-events: none !important;
   transition: opacity 140ms ease !important;
 }
 
-.tvk-fx-opt.selected svg {
+.tvk-fx-item.active .tvk-fx-check {
   opacity: 1 !important;
+  visibility: visible !important;
+}
+
+#tv-karaoke.tv-karaoke[data-tvk-fx="medium"] .tvk-ambient-blob {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
+#tv-karaoke.tv-karaoke[data-tvk-fx="low"] #tvk-ambient-bg {
+  top: -10% !important;
+  left: -10% !important;
+  width: 30% !important;
+  height: 30% !important;
+  transform: scale(4) translateZ(0) !important;
+  transform-origin: 0 0 !important;
+  background-color: var(--tvk-base, #0a0a0e) !important;
+  background-image: var(--tvk-cover-url, none) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  filter: blur(28px) saturate(1.2) brightness(0.76) !important;
+  will-change: auto !important;
+}
+
+#tv-karaoke.tv-karaoke[data-tvk-fx="low"] .tvk-ambient-blob {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
 }
 
 body.perf .tvk-fx-btn,
 body.perf .tvk-fx-menu,
-body.perf .tvk-fx-opt svg {
+body.perf .tvk-fx-item,
+body.perf .tvk-fx-item .tvk-fx-check {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   transition: none !important;
-}
-
-/* TV Karaoke Presets Behavior Overrides */
-#tv-karaoke-modal[data-tvk-fx="medium"] .tvk-ambient-layer,
-#tv-karaoke-modal[data-tvk-fx="medium"] .tvk-bg-canvas {
-  filter: blur(48px) !important;
-  opacity: 0.65 !important;
-}
-
-#tv-karaoke-modal[data-tvk-fx="low"] .tvk-ambient-layer,
-#tv-karaoke-modal[data-tvk-fx="low"] .tvk-bg-canvas,
-#tv-karaoke-modal[data-tvk-fx="low"] #tvk-starfield,
-#tv-karaoke-modal[data-tvk-fx="low"] #tvk-stage-visualizer,
-#tv-karaoke-modal[data-tvk-fx="low"] .tvk-cover-particles {
-  display: none !important;
-  opacity: 0 !important;
-}
-
-#tv-karaoke-modal[data-tvk-fx="low"] {
-  background: #000000 !important;
 }
 
 /* Floating popovers for compact sidebar (Queue / History) */
