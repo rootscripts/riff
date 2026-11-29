@@ -228,7 +228,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       const link = document.createElement('link');
       link.id = 'font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
       document.head.appendChild(link);
     }
   }
@@ -7147,27 +7147,7 @@ function bindCoverHoldZoom(wrapEl) {
     updateHomeBannerColorsFromIcon(resolved);
   }
   function initAppIconPicker() {
-    const grid = document.getElementById('app-icon-picker-grid');
     const saved = localStorage.getItem('riff_app_icon') || '02-editor.svg';
-    if (grid) {
-      grid.innerHTML = '';
-      RIFF_APP_ICONS.forEach(item => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'app-icon-option' + (saved === item.id ? ' active' : '');
-        btn.dataset.icon = item.id;
-        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" draggable="false" /></div><span class="app-icon-option-label">' + item.label + '</span>';
-        btn.addEventListener('click', () => applyHomeAppIcon(item.id));
-        grid.appendChild(btn);
-      });
-    }
-    const btnCustom = document.getElementById('btn-pick-custom-home-icon');
-    if (btnCustom && window.electronAPI && window.electronAPI.pickMedia) {
-      btnCustom.addEventListener('click', async () => {
-        const url = await window.electronAPI.pickMedia();
-        if (url) applyHomeAppIcon(url);
-      });
-    }
     applyHomeAppIcon(saved);
   }
   initAppIconPicker();

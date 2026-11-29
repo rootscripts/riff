@@ -23,6 +23,11 @@
   --engine-w: 435px;
   --engine-gap: 16px;
   --font-scale: 1.1875;
+  --app-font-weight: 400;
+  --app-font-weight-medium: 500;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 700;
+  --cover-bg-blur: 56px;
   --banner-blur: 3px;
   --banner-opacity: 1;
   --banner-fade-base: 100%;
@@ -10194,7 +10199,7 @@ body.cover-bg-on.theme-light .cover-bg-layer.on,
 body.cover-bg-on.light .cover-bg-layer.on,
 body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
   opacity: calc(var(--cover-bg-brightness, 0.45) * 0.4) !important;
-  filter: blur(90px) saturate(1.1) brightness(1.15) !important;
+  filter: blur(calc(var(--cover-bg-blur, 56px) * 0.25)) saturate(1.15) brightness(1.15) !important;
 }
 
 .presets-chips-container {
@@ -18814,23 +18819,34 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         left: 0 !important;
         width: 25% !important;
         height: 25% !important;
-        transform: scale(4) translateZ(0) !important;
+        transform: scale(4) translate3d(0, 0, 0) !important;
         transform-origin: 0 0 !important;
         z-index: 0 !important;
         pointer-events: none !important;
         overflow: hidden !important;
         contain: strict !important;
-        background: #0a0a0e !important;
+        isolation: isolate !important;
+        will-change: opacity !important;
+        backface-visibility: hidden !important;
+        background: var(--md-sys-color-background-solid, var(--md-sys-color-surface-container)) !important;
       }
       .cover-bg-layer {
         position: absolute !important;
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
-        filter: blur(14px) saturate(1.9) contrast(1.12) !important;
-        transform: translateZ(0) !important;
-        contain: layout paint !important;
+        filter: blur(calc(var(--cover-bg-blur, 56px) * 0.25)) saturate(1.85) contrast(1.1) !important;
+        transform: translate3d(0, 0, 0) !important;
+        contain: strict !important;
+        will-change: opacity !important;
+        backface-visibility: hidden !important;
         background: none !important;
+      }
+      .cover-bg-layer:not(.on) .cover-bg-blob,
+      body.unfocused .cover-bg-blob,
+      body.hidden-window .cover-bg-blob {
+        animation-play-state: paused !important;
+        will-change: auto !important;
       }
       .cover-bg-blob {
         position: absolute !important;
@@ -27447,7 +27463,93 @@ html body :is(
   #view-artist .artist-hero-actions .btn-pill-primary,
   .sp-hero-play-btn
 ) span {
-  font-weight: 600 !important;
+  font-weight: var(--app-font-weight-semibold, 600) !important;
+  font-variation-settings: 'wght' var(--app-font-weight-semibold, 600);
+}
+
+html body #view-discover #sp-home #sp-community,
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card),
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card):hover,
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card):active,
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card):focus,
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card):focus-visible,
+html body #sp-community :is(.hd-card, .comm-card, .sp-card),
+html body #sp-community :is(.hd-card, .comm-card, .sp-card):hover,
+html body #sp-community :is(.hd-card, .comm-card, .sp-card):active,
+html body #sp-community :is(.hd-card, .comm-card, .sp-card):focus-visible,
+html body .hd-card,
+html body .hd-card:hover,
+html body .hd-card:active,
+html body .hd-card:focus-visible,
+html body .comm-card,
+html body .comm-card:hover,
+html body .comm-card:active,
+html body .comm-card:focus-visible {
+  transform: none !important;
+  scale: none !important;
+  translate: none !important;
+  zoom: 1 !important;
+  will-change: auto !important;
+  transition: background-color 160ms ease !important;
+}
+
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card) :is(.hd-card-cover, .comm-card-cover, .sp-card-cover, .hd-card-img, .comm-card-img, .hd-card-avatar, .comm-card-avatar, img),
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card):hover :is(.hd-card-cover, .comm-card-cover, .sp-card-cover, .hd-card-img, .comm-card-img, .hd-card-avatar, .comm-card-avatar, img),
+html body #view-discover #sp-home #sp-community :is(.hd-card, .comm-card, .sp-card):active :is(.hd-card-cover, .comm-card-cover, .sp-card-cover, .hd-card-img, .comm-card-img, .hd-card-avatar, .comm-card-avatar, img),
+html body .hd-card :is(.hd-card-cover, .hd-card-img, .hd-card-avatar, img),
+html body .hd-card:hover :is(.hd-card-cover, .hd-card-img, .hd-card-avatar, img),
+html body .comm-card :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .hd-card-avatar, img),
+html body .comm-card:hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .hd-card-avatar, img) {
+  transform: none !important;
+  scale: none !important;
+  translate: none !important;
+  zoom: 1 !important;
+  will-change: auto !important;
+  transition: background-color 160ms ease !important;
+}
+
+html body #sp-community :is(.hd-play-btn, .hd-add-btn, .hd-queue-btn),
+html body #sp-community :is(.hd-play-btn, .hd-add-btn, .hd-queue-btn):hover,
+html body #sp-community :is(.hd-play-btn, .hd-add-btn, .hd-queue-btn):active,
+html body .hd-card :is(.hd-play-btn, .hd-add-btn, .hd-queue-btn),
+html body .hd-card:hover :is(.hd-play-btn, .hd-add-btn, .hd-queue-btn),
+html body .hd-card :is(.hd-play-btn, .hd-add-btn, .hd-queue-btn):hover {
+  transform: none !important;
+  scale: none !important;
+  translate: none !important;
+  transition: background-color 160ms ease, opacity 140ms ease, color 140ms ease !important;
+}
+
+html body.perf #sp-community :is(.hd-card, .comm-card, .sp-card, .hd-card-cover, .hd-card-img, .hd-play-btn),
+html body.perf :is(.hd-card, .comm-card, .hd-card-cover, .hd-card-img, .hd-play-btn) {
+  transition: none !important;
+}
+
+html body {
+  font-weight: var(--app-font-weight, 400);
+  font-variation-settings: 'wght' var(--app-font-weight, 400);
+}
+
+html body :is(.hd-card-sub, .hd-artist-sub, .comm-card-sub, .home-compact-artist, .home-compact-duration, .track-row-artist, .track-row-duration, .setting-hint, .sp-card-sub, .sp-tile-sub, .search-album-artist, .search-album-sub, .playlist-item-count, .playlist-item-sub) {
+  font-weight: var(--app-font-weight, 400) !important;
+  font-variation-settings: 'wght' var(--app-font-weight, 400);
+}
+
+html body :is(.setting-name, .nav-item-label, .theme-mode-btn, .m3-dropdown-trigger, .m3-dropdown-option, .chip-btn, .settings-nav-btn, .btn-outline-pill) {
+  font-weight: var(--app-font-weight-medium, 500);
+  font-variation-settings: 'wght' var(--app-font-weight-medium, 500);
+}
+
+html body :is(.track-row-title, .hd-card-title, .sp-card-title, .sp-tile-title, .home-compact-title, .search-album-title, .playlist-item-name, .btn-pill-primary) {
+  font-weight: var(--app-font-weight-semibold, 600) !important;
+  font-variation-settings: 'wght' var(--app-font-weight-semibold, 600);
+}
+
+html body :is(h1, h2, h3, strong, b, .settings-section-title, .comm-card-title, .settings-nav-account-name, .artist-category-title, .sb-float-popover-title),
+html body :is(#sp-home, #view-discover, .sp-section, .sp-sec-head, .hd-sec-head) h2,
+html body :is(#sp-home, #view-discover, .sp-section, .sp-sec-head, .hd-sec-head) h2 span {
+  font-weight: var(--app-font-weight-bold, 700) !important;
+  font-variation-settings: 'wght' var(--app-font-weight-bold, 700);
 }
 
 

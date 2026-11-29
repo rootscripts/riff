@@ -604,6 +604,25 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
   var coverBgBakedCache = new Map();
+  var coverBgOffscreenCanvas = null;
+  var coverBgOffscreenCtx = null;
+
+  function bakeCoverBgTexture(img) {
+    if (!coverBgOffscreenCanvas) {
+      coverBgOffscreenCanvas = document.createElement('canvas');
+      coverBgOffscreenCanvas.width = 128;
+      coverBgOffscreenCanvas.height = 128;
+      coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
+    }
+    const ctx = coverBgOffscreenCtx;
+    if (!ctx) return '';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.filter = 'blur(2px) saturate(1.22)';
+    ctx.drawImage(img, -8, -8, 144, 144);
+    ctx.filter = 'none';
+    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.78);
+  }
 
   function setCoverBg(url) {
     const enabled = getAdv('cover_bg', false);
@@ -641,20 +660,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     const img = new Image();
+    img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
       if (activeCoverBgUrl !== url) return;
       let baked = url;
       try {
-        const c = document.createElement('canvas');
-        c.width = 96;
-        c.height = 96;
-        const ctx = c.getContext('2d');
-        ctx.filter = 'blur(4px) saturate(1.25)';
-        ctx.drawImage(img, -6, -6, 108, 108);
-        baked = c.toDataURL('image/jpeg', 0.82);
-        coverBgBakedCache.set(url, baked);
-        if (coverBgBakedCache.size > 30) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        const downscaled = bakeCoverBgTexture(img);
+        if (downscaled) {
+          baked = downscaled;
+          coverBgBakedCache.set(url, baked);
+          if (coverBgBakedCache.size > 24) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        }
       } catch (_) {}
       applyBakedUrl(baked);
     };
@@ -1188,7 +1205,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const link = document.createElement('link');
       link.id = 'riff-font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
       document.head.appendChild(link);
     }
   }
@@ -1398,6 +1415,35 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.setItem('riff_font_scale', val.toString());
       requestAnimationFrame(updateEngineWidthVar);
     });
+  }
+
+  function applyAppFontWeight(weight) {
+    let w = parseInt(weight, 10);
+    if (!Number.isFinite(w)) w = 400;
+    w = Math.min(700, Math.max(300, Math.round(w / 25) * 25));
+    const root = document.documentElement;
+    root.style.setProperty('--app-font-weight', String(w));
+    root.style.setProperty('--app-font-weight-medium', String(Math.min(800, w + 100)));
+    root.style.setProperty('--app-font-weight-semibold', String(Math.min(850, w + 200)));
+    root.style.setProperty('--app-font-weight-bold', String(Math.min(900, w + 300)));
+    const sl = document.getElementById('slider-font-weight');
+    const vl = document.getElementById('val-font-weight');
+    if (sl && String(sl.value) !== String(w)) sl.value = String(w);
+    if (vl) vl.textContent = String(w);
+    return w;
+  }
+  window.applyAppFontWeight = applyAppFontWeight;
+
+  applyAppFontWeight(localStorage.getItem('riff_font_weight') || '400');
+
+  var sliderFontWeight = document.getElementById('slider-font-weight');
+  if (sliderFontWeight) {
+    const onFontWeight = (e) => {
+      const w = applyAppFontWeight(e.target.value);
+      localStorage.setItem('riff_font_weight', String(w));
+    };
+    sliderFontWeight.addEventListener('input', onFontWeight);
+    sliderFontWeight.addEventListener('change', onFontWeight);
   }
 
   var fontOptGoogle = document.getElementById('font-opt-google');
@@ -1644,6 +1690,29 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     sliderCoverBgBrightness.addEventListener('change', onCoverBrightness);
   }
 
+  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '56', 10);
+  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 56;
+  savedCoverBgBlur = Math.min(120, Math.max(20, savedCoverBgBlur));
+  document.documentElement.style.setProperty('--cover-bg-blur', `${savedCoverBgBlur}px`);
+
+  var sliderCoverBgBlur = document.getElementById('slider-cover-bg-blur');
+  var valCoverBgBlur = document.getElementById('val-cover-bg-blur');
+  if (sliderCoverBgBlur) {
+    sliderCoverBgBlur.value = String(savedCoverBgBlur);
+    if (valCoverBgBlur) valCoverBgBlur.textContent = `${savedCoverBgBlur}px`;
+
+    const onCoverBlur = (e) => {
+      let v = parseInt(e.target.value, 10);
+      if (!Number.isFinite(v)) v = 56;
+      v = Math.min(120, Math.max(20, v));
+      if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
+      localStorage.setItem('riff_cover_bg_blur', String(v));
+      document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);
+    };
+    sliderCoverBgBlur.addEventListener('input', onCoverBlur);
+    sliderCoverBgBlur.addEventListener('change', onCoverBlur);
+  }
+
   var savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
   document.body.classList.toggle('cover-bg-drift', savedCoverDrift);
   var savedCoverBgSpeed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
@@ -1651,7 +1720,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   function ensureCoverBgSettingsDOM() {
     if (document.getElementById('setting-cover-bg-drift')) return;
-    const refInput = document.getElementById('slider-cover-bg-brightness');
+    const refInput = document.getElementById('slider-cover-bg-blur') || document.getElementById('slider-cover-bg-brightness');
     const refItem = refInput ? refInput.closest('.setting-item') : null;
     if (!refItem || !refItem.parentNode) return;
 

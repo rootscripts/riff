@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
   <link rel="stylesheet" href="styles.css">
   <script>if (/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '')) document.documentElement.classList.add('platform-darwin');</script>
@@ -1351,6 +1351,14 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="theme-mode-btn" id="font-opt-sf" data-font="sf">SF Pro</button>
                 <button type="button" class="theme-mode-btn" id="font-opt-system" data-font="system">System</button>
               </div>
+              <div class="setting-subitem" id="setting-font-weight-wrap" style="margin-top: 12px; width: 100%; display: flex; flex-direction: column; gap: 6px;">
+                <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                  <span class="setting-name" style="font-size: calc(13px * var(--font-scale, 1));" data-i18n>Font thickness</span>
+                  <span class="setting-value" id="val-font-weight">400</span>
+                </div>
+                <input type="range" class="pill-range" id="slider-font-weight" min="300" max="700" step="25" value="400">
+                <div class="setting-hints"><span>Light</span><span>Regular</span><span>Bold</span></div>
+              </div>
             </div>
 
             <div class="setting-item" id="setting-art-font-row">
@@ -2164,21 +2172,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
                 </div>
-                <div class="settings-section-title" data-i18n>Home button icon</div>
-                <div class="m3-group">
-                  <div class="setting-item">
-                    <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
-                      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                          <span class="setting-name" data-i18n>App icon on Home button</span>
-                          <span class="setting-hint" data-i18n>Choose the icon displayed on the Home button at the top of the sidebar</span>
-                        </div>
-                        <button type="button" class="btn-outline-pill" id="btn-pick-custom-home-icon" style="height: 32px; padding: 0 14px; font-size: calc(12px * var(--font-scale, 1));" data-i18n>Custom icon...</button>
-                      </div>
-                      <div class="app-icon-picker-grid" id="app-icon-picker-grid"></div>
-                    </div>
-                  </div>
-                </div>
               </div>
 
               <div class="settings-section" data-cat="banners">
@@ -2262,6 +2255,15 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
               <input type="range" class="pill-range" id="slider-cover-bg-brightness" min="5" max="100" step="5" value="45">
               <div class="setting-hints"><span>5%</span><span>50%</span><span>100%</span></div>
+            </div>
+
+            <div class="setting-item" id="setting-cover-bg-blur">
+              <div class="setting-item-top">
+                <span class="setting-name" data-i18n>Cover background blur</span>
+                <span class="setting-value" id="val-cover-bg-blur">56px</span>
+              </div>
+              <input type="range" class="pill-range" id="slider-cover-bg-blur" min="20" max="120" step="4" value="56">
+              <div class="setting-hints"><span>20px</span><span>56px</span><span>120px</span></div>
             </div>
 
             <div class="setting-item">
