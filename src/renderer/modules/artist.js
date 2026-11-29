@@ -730,6 +730,20 @@
       };
     }
 
+    const btnQueueAlbum = document.getElementById('btn-album-queue');
+    if (btnQueueAlbum) {
+      btnQueueAlbum.onclick = (e) => {
+        if (e) e.stopPropagation();
+        const list = album._tracks || [];
+        if (!list.length) return;
+        if (!Array.isArray(state.queue)) state.queue = [];
+        state.queue.push(...list);
+        if (typeof updateQueueBadge === 'function') updateQueueBadge();
+        if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
+        if (typeof showToast === 'function') showToast(typeof t === 'function' ? t('Added to queue') : 'Added to queue', 'success');
+      };
+    }
+
     const handleAlbumMore = (e) => {
       openAlbumInAppMenu(e, album);
     };
@@ -749,14 +763,14 @@
     if (coverEl) {
       if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
         coverEl.innerHTML = `
-          <div class="sp-grid-cover" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;gap:3px;padding:3px;background:var(--md-sys-color-surface-container);">
-            ${album.gridCovers.slice(0, 4).map(c => `<img src="${escapeHtml(c)}" style="border-radius:8px;" />`).join('')}
+          <div class="sp-grid-cover" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;gap:2px;padding:2px;background:var(--md-sys-color-surface-container);">
+            ${album.gridCovers.slice(0, 4).map(c => `<img src="${escapeHtml(c)}" style="border-radius:4px;" />`).join('')}
           </div>
         `;
       } else {
         coverEl.innerHTML = resolvedAlbumCover
-          ? `<img src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`
-          : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;background:var(--md-sys-color-surface-container);"></div>';
+          ? `<img src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`
+          : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;background:var(--md-sys-color-surface-container);"></div>';
       }
       if (typeof bindCoverHoldZoom === 'function') bindCoverHoldZoom(coverEl);
     }
