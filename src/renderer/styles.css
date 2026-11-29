@@ -24417,16 +24417,28 @@ body:not(.mini) #sp-home {
   padding-bottom: 104px !important;
 }
 
-body:not(.mini):not(.hero-gradient-view) #main-content.main-content:not(.hero-gradient-view) {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%) !important;
-  mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%) !important;
+body:not(.mini):not(.perf):not(.hero-gradient-view) #main-content.main-content:not(.hero-gradient-view) {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%),
+    linear-gradient(to right, transparent 0px, #000 26px, #000 calc(100% - 22px), transparent 100%) !important;
+  mask-image:
+    linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%),
+    linear-gradient(to right, transparent 0px, #000 26px, #000 calc(100% - 22px), transparent 100%) !important;
+  -webkit-mask-composite: source-in !important;
+  mask-composite: intersect !important;
 }
 
-body:not(.mini).hero-gradient-view #main-content.main-content,
-body:not(.mini) #main-content.main-content.hero-gradient-view,
-body:not(.mini) #main-content.main-content:is([data-active-view="artist"], [data-active-view="playlist-detail"], [data-active-view="favorites"], [data-active-view="local"], [data-active-view="album"]) {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%) !important;
-  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%) !important;
+body:not(.mini):not(.perf).hero-gradient-view #main-content.main-content,
+body:not(.mini):not(.perf) #main-content.main-content.hero-gradient-view,
+body:not(.mini):not(.perf) #main-content.main-content:is([data-active-view="artist"], [data-active-view="playlist-detail"], [data-active-view="favorites"], [data-active-view="local"], [data-active-view="album"]) {
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 0%, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%),
+    linear-gradient(to right, transparent 0px, #000 26px, #000 calc(100% - 22px), transparent 100%) !important;
+  mask-image:
+    linear-gradient(to bottom, #000 0%, #000 calc(100% - 140px), rgba(0, 0, 0, 0.72) calc(100% - 92px), rgba(0, 0, 0, 0.24) calc(100% - 40px), transparent 100%),
+    linear-gradient(to right, transparent 0px, #000 26px, #000 calc(100% - 22px), transparent 100%) !important;
+  -webkit-mask-composite: source-in !important;
+  mask-composite: intersect !important;
 }
 
 body:not(.mini) .playbar,
@@ -26070,6 +26082,124 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-library :is(.sp-c
   background-color: rgba(0, 0, 0, 0.06) !important;
 }
 
+html body #view-playlist-detail #btn-back-playlists,
+html body #btn-back-playlists {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-image: none !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+  transition: background-color 140ms ease, opacity 140ms ease !important;
+}
+
+html body #view-playlist-detail #btn-back-playlists:hover,
+html body #btn-back-playlists:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-playlist-detail #btn-back-playlists svg,
+html body #btn-back-playlists svg {
+  fill: none !important;
+  stroke: currentColor !important;
+  color: inherit !important;
+}
+
+html body #view-playlist-detail .playlist-actions .comm-save-lib-btn,
+html body #view-playlist-detail .playlist-actions #btn-save-community-playlist,
+html body #btn-save-community-playlist.comm-save-lib-btn {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-image: none !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+  transition: background-color 140ms ease, opacity 140ms ease !important;
+}
+
+html body #view-playlist-detail .playlist-actions .comm-save-lib-btn:hover,
+html body #view-playlist-detail .playlist-actions #btn-save-community-playlist:hover,
+html body #btn-save-community-playlist.comm-save-lib-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html body #view-playlist-detail .playlist-actions .comm-save-lib-btn.is-saved,
+html body #view-playlist-detail .playlist-actions .comm-save-lib-btn:disabled {
+  color: var(--md-sys-color-primary) !important;
+  cursor: default !important;
+}
+
+html body #view-playlist-detail .playlist-actions .playlist-import-badge-wrap,
+html body #playlist-import-badge-wrap.playlist-import-badge-wrap {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease !important;
+}
+
+html body #view-playlist-detail .playlist-actions .playlist-import-badge-wrap:hover,
+html body #playlist-import-badge-wrap.playlist-import-badge-wrap:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+html body #view-playlist-detail .playlist-actions .playlist-import-badge-wrap .playlist-import-source-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-back-playlists,
+html body:is(.light, .theme-light, [data-theme="light"]) #btn-back-playlists,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .comm-save-lib-btn,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions #btn-save-community-playlist,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .playlist-import-badge-wrap,
+html body:is(.light, .theme-light, [data-theme="light"]) #playlist-import-badge-wrap.playlist-import-badge-wrap {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-back-playlists:hover,
+html body:is(.light, .theme-light, [data-theme="light"]) #btn-back-playlists:hover,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .comm-save-lib-btn:hover,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions #btn-save-community-playlist:hover,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .playlist-import-badge-wrap:hover,
+html body:is(.light, .theme-light, [data-theme="light"]) #playlist-import-badge-wrap.playlist-import-badge-wrap:hover {
+  background: rgba(0, 0, 0, 0.11) !important;
+}
+
 html body .comm-card,
 html body .comm-card:hover,
 html body .comm-card:active,
@@ -26077,19 +26207,195 @@ html body .comm-card:focus-visible,
 html body #sp-community :is(.comm-card, .sp-card, .hd-card),
 html body #sp-community :is(.comm-card, .sp-card, .hd-card):hover,
 html body #sp-community :is(.comm-card, .sp-card, .hd-card):active,
-html body #sp-community :is(.comm-card, .sp-card, .hd-card):focus-visible {
+html body #sp-community :is(.comm-card, .sp-card, .hd-card):focus-visible,
+html body #sp-something-new :is(.comm-card, .sp-card, .hd-card),
+html body #sp-something-new :is(.comm-card, .sp-card, .hd-card):hover,
+html body #sp-something-new :is(.comm-card, .sp-card, .hd-card):active,
+html body #sp-something-new :is(.comm-card, .sp-card, .hd-card):focus-visible {
   transform: none !important;
   scale: 1 !important;
   transition: background-color 180ms ease !important;
 }
 
-html body .comm-card :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, img),
-html body .comm-card:hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, img),
-html body .comm-card:active :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, img),
-html body #sp-community :is(.comm-card, .sp-card, .hd-card) :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .sp-card-cover, img),
-html body #sp-community :is(.comm-card, .sp-card, .hd-card):hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .sp-card-cover, img) {
+html body .comm-card :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, img),
+html body .comm-card:hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, img),
+html body .comm-card:active :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, img),
+html body #sp-community :is(.comm-card, .sp-card, .hd-card) :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img),
+html body #sp-community :is(.comm-card, .sp-card, .hd-card):hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img),
+html body #sp-something-new :is(.comm-card, .sp-card, .hd-card) :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img),
+html body #sp-something-new :is(.comm-card, .sp-card, .hd-card):hover :is(.comm-card-cover, .comm-card-img, .comm-card-avatar, .hd-card-cover, .hd-card-img, .sp-card-cover, img) {
   transform: none !important;
   scale: 1 !important;
+  transition: none !important;
+}
+
+html body:not(.mini) .playbar {
+  align-items: center !important;
+  padding: 9px 16px 9px 10px !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.mini) .playbar .playbar-left {
+  display: flex !important;
+  align-items: center !important;
+  align-self: center !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  top: 0 !important;
+  transform: none !important;
+}
+
+html body:not(.mini) .playbar .artwork-wrapper,
+html body:not(.mini) .playbar .m3c-wrap {
+  align-self: center !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  top: 0 !important;
+  bottom: auto !important;
+  line-height: 0 !important;
+  transform: none !important;
+}
+
+html body:not(.mini) .playbar .track-artwork,
+html body:not(.mini) .playbar .m3c-wrap > img {
+  margin: 0 !important;
+  top: 0 !important;
+  transform: none !important;
+  display: block !important;
+}
+
+html body:not(.sidebar-expanded) #view-library .unified-library-view {
+  padding: 14px 18px 64px 18px !important;
+}
+
+html body:not(.sidebar-expanded) #view-library .unified-library-header {
+  margin-bottom: 16px !important;
+}
+
+html body:not(.sidebar-expanded) #view-library .unified-library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+  gap: 12px !important;
+}
+
+html body:not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
+  padding: 8px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  background-color: rgba(255, 255, 255, 0.045) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background-color 180ms ease !important;
+}
+
+html body:not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
+  background: rgba(255, 255, 255, 0.095) !important;
+  background-color: rgba(255, 255, 255, 0.095) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card) {
+  background: rgba(0, 0, 0, 0.04) !important;
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded) #view-library :is(.sp-card, .sp-card.has-cover-tint, .sp-tile, .search-album-card, .unified-library-card):hover {
+  background: rgba(0, 0, 0, 0.085) !important;
+  background-color: rgba(0, 0, 0, 0.085) !important;
+}
+
+#settings-section-about .riff-hero-banner-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  margin-bottom: 14px !important;
+}
+
+#settings-section-about .riff-hero-banner {
+  position: relative !important;
+  width: 100% !important;
+  height: 148px !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 22px, transparent 22px, transparent 44px),
+    linear-gradient(135deg, #232327 0%, #17171a 100%) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  display: block !important;
+}
+
+#settings-section-about .riff-hero-banner-corner {
+  position: absolute !important;
+  right: 18px !important;
+  bottom: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 4px !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+}
+
+#settings-section-about .riff-hero-banner-logo {
+  width: 42px !important;
+  height: 42px !important;
+  object-fit: contain !important;
+  display: block !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  user-select: none !important;
+  pointer-events: none !important;
+}
+
+#settings-section-about .riff-hero-banner-version {
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  color: #ffffff !important;
+  opacity: 0.5 !important;
+  letter-spacing: 0.01em !important;
+  text-shadow: none !important;
+}
+
+#settings-section-about .support-me-group {
+  margin-bottom: 12px !important;
+}
+
+#settings-section-about .support-me-card {
+  gap: 14px !important;
+  padding: 12px 16px !important;
+  min-height: 0 !important;
+  border-radius: 14px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#settings-section-about .support-me-lottie-wrap {
+  width: 68px !important;
+  height: 68px !important;
+  min-width: 68px !important;
+  min-height: 68px !important;
+  border-radius: 12px !important;
+}
+
+#settings-section-about .support-lottie-placeholder svg {
+  filter: none !important;
+}
+
+#settings-section-about .support-me-content {
+  gap: 4px !important;
+}
+
+#settings-section-about .support-me-actions {
+  margin-top: 2px !important;
 }
 
 body.perf .rail-callout-tip {
@@ -26099,7 +26405,11 @@ body.perf .rail-callout-tip {
 body.perf .sb-lib-row,
 body.perf .sb-bottom-icon-btn,
 body.perf #view-library :is(.sp-card, .sp-tile, .search-album-card, .unified-library-card),
-body.perf .comm-card {
+body.perf .comm-card,
+body.perf #sp-something-new :is(.comm-card, .sp-card, .hd-card),
+body.perf #view-playlist-detail #btn-back-playlists,
+body.perf #view-playlist-detail .playlist-actions .comm-save-lib-btn,
+body.perf #view-playlist-detail .playlist-actions .playlist-import-badge-wrap {
   transition: none !important;
 }
 

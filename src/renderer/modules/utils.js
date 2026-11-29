@@ -1771,13 +1771,17 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           const displayV = formatDisplayVer(v);
           const a = $('about-version'); if (a) a.textContent = 'Version ' + displayV;
           const t = document.querySelector('.settings-version-tag'); if (t) t.textContent = 'v' + displayV;
+          const b = $('about-banner-version'); if (b) b.textContent = 'v' + displayV;
         }
       }).catch(() => {});
     } else {
       const a = $('about-version');
       if (a && a.textContent) {
         const match = a.textContent.match(/[\d.]+/);
-        if (match) currentAppVersion = match[0];
+        if (match) {
+          currentAppVersion = match[0];
+          const b = $('about-banner-version'); if (b) b.textContent = 'v' + currentAppVersion;
+        }
       }
     }
 
