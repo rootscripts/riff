@@ -23090,10 +23090,109 @@ body.perf .tvk-lyrics-mode-btn {
 
 body.perf .tvk-offset-control,
 body.perf .tvk-offset-btn,
-body.perf .tvk-offset-readout {
+body.perf .tvk-offset-readout,
+body.perf .tvk-provider-badge,
+body.perf .tvk-provider-tooltip {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   transition: none !important;
+}
+
+.tvk-provider-badge {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) calc(var(--ui-alpha, 1) * 100%), transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  cursor: default !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  transition: background-color 0.18s ease !important;
+  box-sizing: border-box !important;
+}
+
+.tvk-provider-badge.hidden {
+  display: none !important;
+}
+
+.tvk-provider-badge:hover {
+  background: var(--md-sys-color-surface-container-high) !important;
+}
+
+.tvk-provider-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  line-height: 1 !important;
+  pointer-events: none !important;
+}
+
+.tvk-provider-icon svg {
+  width: 18px !important;
+  height: 18px !important;
+  display: block !important;
+  fill: currentColor !important;
+}
+
+.tvk-provider-tooltip {
+  position: absolute !important;
+  top: calc(100% + 10px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) translateY(-4px) !important;
+  padding: 6px 10px !important;
+  border-radius: 8px !important;
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  transition: opacity 0.18s ease, transform 0.18s ease !important;
+  z-index: 60 !important;
+}
+
+.tvk-provider-tooltip::before {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 100% !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 10px !important;
+  height: 6px !important;
+  background: var(--md-sys-color-surface-container-high) !important;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.tvk-provider-badge:hover .tvk-provider-tooltip,
+.tvk-provider-badge:focus-visible .tvk-provider-tooltip {
+  opacity: 1 !important;
+  transform: translateX(-50%) translateY(0) !important;
 }
 
 .quick-search-overlay {

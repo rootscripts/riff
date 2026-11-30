@@ -9245,6 +9245,607 @@ function fetchNetEaseWords(title, artist, targetDuration) {
   });
 }
 
+function normalizeLyricsProvider(raw) {
+  const v = String(raw || '').toLowerCase().trim();
+  if (!v || v === 'auto' || v === 'ttml') return '';
+  if (v.includes('apple') || v === 'amll' || v === 'amll-ttml') return 'apple-music';
+  if (v.includes('musixmatch') || v === 'mxm' || v === 'richsync') return 'musixmatch';
+  if (v.includes('lyricsplus') || v.includes('lyrics-plus') || v === 'kpoe') return 'lyricsplus';
+  if (v.includes('lrclib') || v === 'lrc') return 'lrclib';
+  if (v.includes('netease') || v === 'ncm' || v === 'yrc') return 'netease';
+  if (v.includes('genius')) return 'genius';
+  if (v.includes('qq') || v === 'qrc') return 'qqmusic';
+  if (v.includes('kugou') || v === 'krc') return 'kugou';
+  if (v.includes('spotify')) return 'spotify';
+  if (v === 'custom' || v === 'local') return 'local';
+  return v;
+}
+
+function decodeXmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+}
+
+function parseTtmlTime(ts) {
+  const s = String(ts || '').trim();
+  if (!s) return NaN;
+  if (/^\d+(?:\.\d+)?ms$/i.test(s)) return parseFloat(s) / 1000;
+  if (/^\d+(?:\.\d+)?s$/i.test(s)) return parseFloat(s);
+  const parts = s.split(':');
+  if (parts.length === 3) {
+    return parseFloat(parts[0]) * 3600 + parseFloat(parts[1]) * 60 + parseFloat(parts[2]);
+  }
+  if (parts.length === 2) {
+    return parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
+  }
+  return parseFloat(s);
+}
+
+function mergeSyllableTokens(tokens) {
+  const words = [];
+  let cur = null;
+  const cjkRe = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+  for (let i = 0; i < tokens.length; i++) {
+    const tk = tokens[i];
+    if (!tk || typeof tk.text !== 'string') continue;
+    const raw = tk.text;
+    const trimmed = raw.trim();
+    const start = Number(tk.start);
+    const end = Math.max(start + 0.05, Number(tk.end) || (start + 0.25));
+    const startsWithSpace = /^\s/.test(raw);
+    const endsWithSpace = /\s$/.test(raw) || Boolean(tk.hasSpaceAfter);
+    if (!trimmed) {
+      if (cur) {
+        words.push(cur);
+        cur = null;
+      }
+      continue;
+    }
+    const isCjk = cjkRe.test(trimmed);
+    if (cur && (startsWithSpace || isCjk || cjkRe.test(cur.text))) {
+      words.push(cur);
+      cur = null;
+    }
+    if (!cur) {
+      cur = { text: trimmed, start, end };
+    } else {
+      cur.text += trimmed;
+      cur.end = Math.max(cur.end, end);
+    }
+    if (endsWithSpace || isCjk) {
+      words.push(cur);
+      cur = null;
+    }
+  }
+  if (cur) words.push(cur);
+  return words;
+}
+
+function parseTtmlLyrics(xml) {
+  if (!xml || typeof xml !== 'string') return [];
+  const cleaned = xml
+    .replace(/<span\b[^>]*\bttm:role=["']x-(?:translation|roman)["'][^>]*>[\s\S]*?<\/span>/gi, '')
+    .replace(/<br\s*\/?>/gi, ' ');
+  const pRegex = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+  const spanRegex = /<span\b([^>]*)>([\s\S]*?)<\/span>/gi;
+  const attrVal = (attrs, name) => {
+    const m = new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(attrs || '');
+    return m ? m[1] : '';
+  };
+  const lines = [];
+  let pm;
+  while ((pm = pRegex.exec(cleaned)) !== null) {
+    const pAttrs = pm[1];
+    const pInner = pm[2];
+    const pBegin = parseTtmlTime(attrVal(pAttrs, 'begin'));
+    const pEnd = parseTtmlTime(attrVal(pAttrs, 'end'));
+    const tokens = [];
+    spanRegex.lastIndex = 0;
+    let sm;
+    let lastEndIdx = 0;
+    while ((sm = spanRegex.exec(pInner)) !== null) {
+      const sAttrs = sm[1];
+      if (/x-(?:translation|roman)/i.test(sAttrs)) {
+        lastEndIdx = spanRegex.lastIndex;
+        continue;
+      }
+      const between = pInner.slice(lastEndIdx, sm.index).replace(/<[^>]+>/g, '');
+      if (tokens.length > 0 && /\s/.test(between)) {
+        tokens[tokens.length - 1].hasSpaceAfter = true;
+      }
+      lastEndIdx = spanRegex.lastIndex;
+      const sBegin = parseTtmlTime(attrVal(sAttrs, 'begin'));
+      const sEnd = parseTtmlTime(attrVal(sAttrs, 'end'));
+      const sText = decodeXmlEntities(sm[2].replace(/<[^>]+>/g, ''));
+      if (!isNaN(sBegin) && sText) {
+        tokens.push({
+          text: sText,
+          start: sBegin,
+          end: !isNaN(sEnd) ? sEnd : sBegin + 0.3,
+          hasSpaceAfter: /\s$/.test(sText)
+        });
+      }
+    }
+    const words = mergeSyllableTokens(tokens);
+    if (words.length > 0) {
+      const lineStart = !isNaN(pBegin) ? pBegin : words[0].start;
+      const lineEnd = !isNaN(pEnd) ? pEnd : words[words.length - 1].end;
+      const fullText = words.map(w => w.text).join(' ').trim();
+      if (fullText) {
+        lines.push({ start: lineStart, end: Math.max(lineStart + 0.1, lineEnd), text: fullText, words });
+      }
+    }
+  }
+  return lines.length >= 3 ? lines : [];
+}
+
+function formatEnhancedLrcTimestamp(sec) {
+  const safe = Math.max(0, Number(sec) || 0);
+  const mins = Math.floor(safe / 60);
+  const rem = safe - mins * 60;
+  const whole = Math.floor(rem);
+  const cs = Math.min(99, Math.round((rem - whole) * 100));
+  return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+function wordLinesToLrc(lines) {
+  if (!Array.isArray(lines) || !lines.length) return '';
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+    const lineStart = Number(line.start);
+    if (isNaN(lineStart)) continue;
+    const prefix = `[${formatEnhancedLrcTimestamp(lineStart)}]`;
+    if (Array.isArray(line.words) && line.words.length > 0) {
+      const parts = [];
+      for (let j = 0; j < line.words.length; j++) {
+        const w = line.words[j];
+        if (!w || !w.text) continue;
+        parts.push(`<${formatEnhancedLrcTimestamp(w.start)}>${w.text}`);
+      }
+      const lastWord = line.words[line.words.length - 1];
+      const endSec = (lastWord && Number(lastWord.end) > Number(lastWord.start))
+        ? Number(lastWord.end)
+        : (Number(line.end) > lineStart ? Number(line.end) : lineStart + 0.5);
+      if (parts.length > 0) {
+        out.push(`${prefix}${parts.join(' ')}<${formatEnhancedLrcTimestamp(endSec)}>`);
+      }
+    } else if (line.text) {
+      out.push(`${prefix}${line.text}`);
+    }
+  }
+  return out.join('\n');
+}
+
+function firstPriorityResult(promises) {
+  return new Promise((resolve) => {
+    const total = promises.length;
+    if (total === 0) return resolve(null);
+    const results = new Array(total).fill(null);
+    const settled = new Array(total).fill(false);
+    let done = false;
+    const check = () => {
+      if (done) return;
+      for (let i = 0; i < total; i++) {
+        if (!settled[i]) return;
+        if (results[i]) {
+          done = true;
+          return resolve(results[i]);
+        }
+      }
+      done = true;
+      resolve(null);
+    };
+    promises.forEach((p, idx) => {
+      Promise.resolve(p)
+        .then(val => { results[idx] = val || null; })
+        .catch(() => { results[idx] = null; })
+        .finally(() => {
+          settled[idx] = true;
+          check();
+        });
+    });
+  });
+}
+
+async function fetchLyricsPlusWords(title, artist, durationSec = 0) {
+  if (isInstrumentalOrBreakcore(title, artist)) return null;
+  const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
+  if (!cleanTitle) return null;
+  const durParam = durationSec > 0 ? `&duration=${Math.round(durationSec)}` : '';
+  const query = `title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}${durParam}&source=apple,lyricsplus,musixmatch,spotify,musixmatch-word`;
+  const endpoints = [
+    `https://lyricsplus.prjktla.workers.dev/v2/lyrics/get?${query}`,
+    `https://lyrics-plus-backend.vercel.app/v2/lyrics/get?${query}`
+  ];
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+        signal: AbortSignal.timeout(3400)
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!data) continue;
+      const meta = data.metadata || {};
+      if (meta.title && meta.artist && !isGeniusLyricMatch(title, artist, meta.title, meta.artist) && !isGeniusLyricMatch(cleanTitle, cleanArtist, meta.title, meta.artist)) {
+        continue;
+      }
+      const provider = normalizeLyricsProvider(meta.source || data.source || 'lyricsplus') || 'lyricsplus';
+      if (typeof data.ttml === 'string' && data.ttml.includes('<p')) {
+        const parsed = parseTtmlLyrics(data.ttml);
+        if (parsed.length >= 3) return { provider, lines: parsed };
+      }
+      if (Array.isArray(data.lyrics) && data.lyrics.length >= 3) {
+        const lines = [];
+        let wordTimedLines = 0;
+        for (const item of data.lyrics) {
+          if (!item) continue;
+          const lStart = Number(item.time) / 1000;
+          const lDur = Number(item.duration) / 1000;
+          if (isNaN(lStart)) continue;
+          const lEnd = lDur > 0 ? (lStart + lDur) : (lStart + 3.0);
+          if (Array.isArray(item.syllabus) && item.syllabus.length > 0) {
+            const tokens = item.syllabus
+              .filter(s => s && !s.isBackground && typeof s.text === 'string')
+              .map(s => {
+                const st = Number(s.time) / 1000;
+                const sd = Number(s.duration) / 1000;
+                return {
+                  text: s.text,
+                  start: isNaN(st) ? lStart : st,
+                  end: (!isNaN(st) && sd > 0) ? (st + sd) : ((isNaN(st) ? lStart : st) + 0.25),
+                  hasSpaceAfter: /\s$/.test(s.text)
+                };
+              });
+            const words = mergeSyllableTokens(tokens);
+            if (words.length > 0) {
+              wordTimedLines++;
+              const text = words.map(w => w.text).join(' ').trim();
+              if (text) {
+                lines.push({
+                  start: lStart,
+                  end: Math.max(lEnd, words[words.length - 1].end),
+                  text,
+                  words
+                });
+              }
+            }
+          }
+        }
+        if (wordTimedLines >= 3 && lines.length >= 3) {
+          return { provider, lines };
+        }
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function fetchAmllTtmlWords(title, artist, durationSec = 0) {
+  if (isInstrumentalOrBreakcore(title, artist)) return null;
+  const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
+  if (!cleanTitle) return null;
+  try {
+    const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(`${cleanArtist} ${cleanTitle}`.trim())}&entity=song&limit=6`;
+    const sr = await fetch(searchUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+      signal: AbortSignal.timeout(2400)
+    });
+    if (!sr.ok) return null;
+    const sj = await sr.json();
+    const results = Array.isArray(sj?.results) ? sj.results : [];
+    const matched = results.find(item => {
+      if (!item || !item.trackId) return false;
+      if (!isGeniusLyricMatch(title, artist, item.trackName, item.artistName) && !isGeniusLyricMatch(cleanTitle, cleanArtist, item.trackName, item.artistName)) {
+        return false;
+      }
+      if (durationSec > 0 && item.trackTimeMillis) {
+        const diff = Math.abs((item.trackTimeMillis / 1000) - durationSec);
+        if (diff > 8) return false;
+      }
+      return true;
+    });
+    if (!matched || !matched.trackId) return null;
+    const ttmlUrls = [
+      `https://cdn.jsdelivr.net/gh/Steve-xmh/amll-ttml-db@main/am-lyrics/${matched.trackId}.ttml`,
+      `https://raw.githubusercontent.com/Steve-xmh/amll-ttml-db/main/am-lyrics/${matched.trackId}.ttml`
+    ];
+    for (const ttmlUrl of ttmlUrls) {
+      try {
+        const tr = await fetch(ttmlUrl, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+          signal: AbortSignal.timeout(2400)
+        });
+        if (!tr.ok) continue;
+        const xml = await tr.text();
+        const lines = parseTtmlLyrics(xml);
+        if (lines.length >= 3) {
+          return { provider: 'apple-music', lines };
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function fetchMusixmatchRichsyncWords(title, artist, durationSec = 0) {
+  if (isInstrumentalOrBreakcore(title, artist)) return null;
+  try {
+    const token = await getMusixmatchToken();
+    const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
+    const qTrack = encodeURIComponent(cleanTitle || title);
+    const qArtist = encodeURIComponent(cleanArtist || artist);
+    const tokParam = token ? `&usertoken=${encodeURIComponent(token)}` : '';
+    const macroUrl = `https://apic-desktop.musixmatch.com/ws/1.1/macro.subtitles.get?format=json&namespace=lyrics_richsynched&subtitle_format=mxm&app_id=web-desktop-app-v1.0${tokParam}&q_track=${qTrack}&q_artist=${qArtist}`;
+    const res = await fetch(macroUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+      signal: AbortSignal.timeout(3400)
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const macro = data?.message?.body?.macro_calls;
+    if (!macro) return null;
+    const trackObj = macro['matcher.track.get']?.message?.body?.track || macro['track.get']?.message?.body?.track;
+    if (!trackObj || !isStrictLyricMatch(title, artist, trackObj.track_name, trackObj.artist_name)) {
+      return null;
+    }
+    if (durationSec > 0 && trackObj.track_length && Math.abs(Number(trackObj.track_length) - durationSec) > 8) {
+      return null;
+    }
+    let richBody = macro['track.richsync.get']?.message?.body?.richsync?.richsync_body || '';
+    if (!richBody && trackObj.commontrack_id) {
+      const rsRes = await fetch(`https://apic-desktop.musixmatch.com/ws/1.1/track.richsync.get?format=json&app_id=web-desktop-app-v1.0${tokParam}&commontrack_id=${encodeURIComponent(trackObj.commontrack_id)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+        signal: AbortSignal.timeout(2500)
+      }).catch(() => null);
+      if (rsRes && rsRes.ok) {
+        const rsData = await rsRes.json().catch(() => null);
+        richBody = rsData?.message?.body?.richsync?.richsync_body || '';
+      }
+    }
+    if (!richBody) return null;
+    const parsed = typeof richBody === 'string' ? JSON.parse(richBody) : richBody;
+    if (!Array.isArray(parsed) || parsed.length < 3) return null;
+    const lines = [];
+    for (const row of parsed) {
+      if (!row || !Array.isArray(row.l)) continue;
+      const lineStart = Number(row.ts);
+      const lineEnd = Number(row.te);
+      if (isNaN(lineStart)) continue;
+      const tokens = [];
+      for (let i = 0; i < row.l.length; i++) {
+        const seg = row.l[i];
+        const nextSeg = row.l[i + 1];
+        if (!seg || typeof seg.c !== 'string') continue;
+        const wStart = lineStart + (Number(seg.o) || 0);
+        const wEnd = nextSeg ? (lineStart + (Number(nextSeg.o) || 0)) : (lineEnd > wStart ? lineEnd : wStart + 0.35);
+        tokens.push({
+          text: seg.c,
+          start: wStart,
+          end: Math.max(wStart + 0.05, wEnd),
+          hasSpaceAfter: /\s$/.test(seg.c)
+        });
+      }
+      const words = mergeSyllableTokens(tokens);
+      if (words.length > 0) {
+        const text = words.map(w => w.text).join(' ').trim();
+        if (text) {
+          lines.push({
+            start: lineStart,
+            end: Math.max(lineEnd || lineStart + 0.5, words[words.length - 1].end),
+            text,
+            words
+          });
+        }
+      }
+    }
+    return lines.length >= 3 ? { provider: 'musixmatch', lines } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function parseQrcWordLines(qrcText) {
+  if (!qrcText || typeof qrcText !== 'string') return [];
+  const lines = [];
+  const lineRe = /^\[(\d+),(\d+)\](.*)$/;
+  const wordRe = /([^\(\r\n]+?)\((\d+),(\d+)\)/g;
+  for (const rawLine of qrcText.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    const lm = lineRe.exec(trimmed);
+    if (!lm) continue;
+    const lStart = parseInt(lm[1], 10) / 1000;
+    const lDur = parseInt(lm[2], 10) / 1000;
+    const rest = lm[3];
+    const tokens = [];
+    wordRe.lastIndex = 0;
+    let wm;
+    while ((wm = wordRe.exec(rest)) !== null) {
+      const wText = wm[1];
+      const wStart = parseInt(wm[2], 10) / 1000;
+      const wDur = parseInt(wm[3], 10) / 1000;
+      tokens.push({
+        text: wText,
+        start: wStart,
+        end: wStart + Math.max(0.05, wDur),
+        hasSpaceAfter: /\s$/.test(wText)
+      });
+    }
+    const words = mergeSyllableTokens(tokens);
+    if (words.length > 0) {
+      const fullText = words.map(w => w.text).join(' ').trim();
+      if (fullText) {
+        lines.push({ start: lStart, end: lStart + Math.max(0.1, lDur), text: fullText, words });
+      }
+    }
+  }
+  return lines.length >= 3 ? lines : [];
+}
+
+async function fetchQQMusicWords(title, artist, durationSec = 0) {
+  if (isInstrumentalOrBreakcore(title, artist)) return null;
+  const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
+  if (!cleanTitle) return null;
+  try {
+    const searchUrl = `https://c.y.qq.com/soso/fcgi-bin/client_search_cp?w=${encodeURIComponent(`${cleanArtist} ${cleanTitle}`.trim())}&format=json&n=6`;
+    const sr = await fetch(searchUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        'Referer': 'https://y.qq.com/'
+      },
+      signal: AbortSignal.timeout(2600)
+    });
+    if (!sr.ok) return null;
+    const sj = await sr.json();
+    const list = sj?.data?.song?.list || [];
+    const matched = list.find(song => {
+      if (!song || !song.songmid) return false;
+      const singers = Array.isArray(song.singer) ? song.singer.map(s => s.name).join(' ') : '';
+      if (!isStrictLyricMatch(title, artist, song.songname, singers)) return false;
+      if (durationSec > 0 && song.interval && Math.abs(Number(song.interval) - durationSec) > 6) return false;
+      return true;
+    });
+    if (!matched) return null;
+    const lyricUrl = `https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=${encodeURIComponent(matched.songmid)}&format=json&nobase64=1`;
+    const lr = await fetch(lyricUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        'Referer': 'https://y.qq.com/'
+      },
+      signal: AbortSignal.timeout(2600)
+    });
+    if (!lr.ok) return null;
+    const lj = await lr.json();
+    let raw = lj?.lyric || '';
+    if (!raw) return null;
+    if (!/[\[\(]\d+/.test(raw)) {
+      try { raw = Buffer.from(raw, 'base64').toString('utf8'); } catch (_) {}
+    }
+    const qrcLines = parseQrcWordLines(raw);
+    if (qrcLines.length >= 3) {
+      return { provider: 'qqmusic', lines: qrcLines };
+    }
+    const yrcLines = parseYrc(raw);
+    if (yrcLines.length >= 3) {
+      return { provider: 'qqmusic', lines: yrcLines };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function parseKrcWordLines(krcText) {
+  if (!krcText || typeof krcText !== 'string') return [];
+  const lines = [];
+  const lineRe = /^\[(\d+),(\d+)\](.*)$/;
+  const wordRe = /<(\d+),(\d+),\d+>([^<]*)/g;
+  for (const rawLine of krcText.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    const lm = lineRe.exec(trimmed);
+    if (!lm) continue;
+    const lStart = parseInt(lm[1], 10) / 1000;
+    const lDur = parseInt(lm[2], 10) / 1000;
+    const rest = lm[3];
+    const tokens = [];
+    wordRe.lastIndex = 0;
+    let wm;
+    while ((wm = wordRe.exec(rest)) !== null) {
+      const wOff = parseInt(wm[1], 10) / 1000;
+      const wDur = parseInt(wm[2], 10) / 1000;
+      const wText = wm[3];
+      tokens.push({
+        text: wText,
+        start: lStart + wOff,
+        end: lStart + wOff + Math.max(0.05, wDur),
+        hasSpaceAfter: /\s$/.test(wText)
+      });
+    }
+    const words = mergeSyllableTokens(tokens);
+    if (words.length > 0) {
+      const fullText = words.map(w => w.text).join(' ').trim();
+      if (fullText) {
+        lines.push({ start: lStart, end: lStart + Math.max(0.1, lDur), text: fullText, words });
+      }
+    }
+  }
+  return lines.length >= 3 ? lines : [];
+}
+
+async function fetchKugouWords(title, artist, durationSec = 0) {
+  if (isInstrumentalOrBreakcore(title, artist)) return null;
+  const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
+  if (!cleanTitle) return null;
+  try {
+    const durMs = Math.round((durationSec || 0) * 1000);
+    const searchUrl = `http://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword=${encodeURIComponent(`${cleanArtist} - ${cleanTitle}`)}&duration=${durMs}&hash=`;
+    const res = await fetch(searchUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+      signal: AbortSignal.timeout(2600)
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const candidates = Array.isArray(json?.candidates) ? json.candidates : [];
+    const cand = candidates.find(c =>
+      c && c.id && c.accesskey && isStrictLyricMatch(title, artist, c.songname || c.filename?.split('-')[1], c.singername || c.filename?.split('-')[0])
+    );
+    if (!cand) return null;
+    const dlUrl = `http://lyrics.kugou.com/download?ver=1&client=pc&id=${cand.id}&accesskey=${cand.accesskey}&fmt=krc&charset=utf8`;
+    const dlRes = await fetch(dlUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+      signal: AbortSignal.timeout(2600)
+    });
+    if (!dlRes.ok) return null;
+    const dlJson = await dlRes.json();
+    if (!dlJson || !dlJson.content) return null;
+    const rawBuf = Buffer.from(dlJson.content, 'base64');
+    if (rawBuf.length <= 4) return null;
+    const enc = rawBuf.subarray(4);
+    const key = [64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, 206, 210, 110, 105];
+    const dec = Buffer.alloc(enc.length);
+    for (let i = 0; i < enc.length; i++) {
+      dec[i] = enc[i] ^ key[i % 16];
+    }
+    const krcText = require('zlib').inflateSync(dec).toString('utf8');
+    const lines = parseKrcWordLines(krcText);
+    if (lines.length >= 3) {
+      return { provider: 'kugou', lines };
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function fetchWordLevelTier1(title, artist, durationSec = 0) {
+  return await firstPriorityResult([
+    fetchLyricsPlusWords(title, artist, durationSec),
+    fetchAmllTtmlWords(title, artist, durationSec),
+    fetchMusixmatchRichsyncWords(title, artist, durationSec)
+  ]);
+}
+
+async function fetchWordLevelTier2(title, artist, durationSec = 0) {
+  return await firstPriorityResult([
+    fetchQQMusicWords(title, artist, durationSec),
+    fetchKugouWords(title, artist, durationSec),
+    fetchNetEaseWords(title, artist, durationSec).then(lines => (lines && lines.length >= 3 ? { provider: 'netease', lines } : null))
+  ]);
+}
+
+async function fetchWordLevelLyrics(title, artist, durationSec = 0) {
+  if (isInstrumentalOrBreakcore(title, artist)) return null;
+  const tier1 = await fetchWordLevelTier1(title, artist, durationSec);
+  if (tier1 && Array.isArray(tier1.lines) && tier1.lines.length >= 3) return tier1;
+  const tier2 = await fetchWordLevelTier2(title, artist, durationSec);
+  if (tier2 && Array.isArray(tier2.lines) && tier2.lines.length >= 3) return tier2;
+  return null;
+}
+
 const SERVER_TOKEN = crypto.randomBytes(24).toString('hex');
 
 const TOKEN_PROTECTED_ROUTES = new Set([
@@ -9359,11 +9960,12 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
   if (cached) {
     if (cached.instrumental) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: true, instrumental: true, syncedLyrics: '', plainLyrics: '' }));
+      return res.end(JSON.stringify({ success: true, instrumental: true, syncedLyrics: '', plainLyrics: '', provider: '' }));
     }
     if (!hasBrokenLyricText(cached.text)) {
+      const cachedProvider = cached.isCustom ? 'local' : normalizeLyricsProvider(cached.provider || '');
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: true, lyrics: cached.text, isCustom: cached.isCustom || false, isExplicit: isLyricsExplicit(cached.text) }));
+      return res.end(JSON.stringify({ success: true, lyrics: cached.text, isCustom: cached.isCustom || false, provider: cachedProvider, isExplicit: isLyricsExplicit(cached.text) }));
     }
     lyricsCache.delete(cacheKey);
   }
@@ -9373,16 +9975,17 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
   const inFlightEntry = { promise: lyricsPromise };
   lyricsCache.set(cacheKey, inFlightEntry);
   let outcome = null;
-  const sendLyrics = (lyrics, isCustom = false) => {
-    outcome = { success: true, lyrics, isCustom, isExplicit: isLyricsExplicit(lyrics) };
+  const sendLyrics = (lyrics, isCustom = false, provider = '') => {
+    const normProvider = isCustom ? 'local' : normalizeLyricsProvider(provider);
+    outcome = { success: true, lyrics, isCustom, provider: normProvider, isExplicit: isLyricsExplicit(lyrics) };
     resolveLyrics(outcome);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(outcome));
   };
   const sendInstrumental = () => {
-    outcome = { success: true, instrumental: true, syncedLyrics: '', plainLyrics: '' };
+    outcome = { success: true, instrumental: true, syncedLyrics: '', plainLyrics: '', provider: '' };
     if (lyricsCache.get(cacheKey) === inFlightEntry) {
-      lyricsCache.set(cacheKey, { text: '', instrumental: true, isCustom: false });
+      lyricsCache.set(cacheKey, { text: '', instrumental: true, isCustom: false, provider: '' });
     }
     resolveLyrics(outcome);
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -9402,9 +10005,9 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
       try {
         const customLyrics = await fs.promises.readFile(customPath, 'utf-8');
         if (lyricsCache.get(cacheKey) === inFlightEntry) {
-          lyricsCache.set(cacheKey, { text: customLyrics, isCustom: true });
+          lyricsCache.set(cacheKey, { text: customLyrics, isCustom: true, provider: 'local' });
         }
-        return sendLyrics(customLyrics, true);
+        return sendLyrics(customLyrics, true, 'local');
       } catch (e) {}
     }
 
@@ -9413,44 +10016,87 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
     }
 
     let fetchedLyricsPath = getFetchedLyricsPath(title, artist, normSource);
+    const providerMetaPath = `${fetchedLyricsPath}.provider`;
 
     if (bust && fs.existsSync(fetchedLyricsPath)) {
       try {
         await fs.promises.unlink(fetchedLyricsPath);
+      } catch (e) {}
+      try {
+        if (fs.existsSync(providerMetaPath)) await fs.promises.unlink(providerMetaPath);
       } catch (e) {}
     } else if (fs.existsSync(fetchedLyricsPath)) {
       try {
         const diskLyrics = await fs.promises.readFile(fetchedLyricsPath, 'utf-8');
         if (hasBrokenLyricText(diskLyrics)) {
           await fs.promises.unlink(fetchedLyricsPath);
+          if (fs.existsSync(providerMetaPath)) await fs.promises.unlink(providerMetaPath).catch(() => {});
         } else {
-          if (lyricsCache.get(cacheKey) === inFlightEntry) {
-            lyricsCache.set(cacheKey, { text: diskLyrics, isCustom: false });
+          let diskProvider = '';
+          try {
+            if (fs.existsSync(providerMetaPath)) {
+              diskProvider = normalizeLyricsProvider(await fs.promises.readFile(providerMetaPath, 'utf-8'));
+            }
+          } catch (_) {}
+          if (!diskProvider) {
+            diskProvider = normSource !== 'auto'
+              ? normalizeLyricsProvider(normSource)
+              : (/_genius\.lrc$/i.test(fetchedLyricsPath) ? 'genius' : 'lrclib');
           }
-          return sendLyrics(diskLyrics);
+          if (lyricsCache.get(cacheKey) === inFlightEntry) {
+            lyricsCache.set(cacheKey, { text: diskLyrics, isCustom: false, provider: diskProvider });
+          }
+          return sendLyrics(diskLyrics, false, diskProvider);
         }
       } catch (e) {}
     }
 
     if (!allowOnline) {
-      return sendLyrics('');
+      return sendLyrics('', false, '');
     }
 
     try {
       let rawLyrics = null;
       let successfulBackend = null;
 
-      if (normSource === 'musixmatch') {
-        const mm = await fetchMusixmatchLyrics(title, artist);
-        rawLyrics = mm ? (mm.syncedLyrics || mm.plainLyrics || '') : '';
+      if (normSource === 'lyricsplus') {
+        const lp = await fetchLyricsPlusWords(title, artist, duration);
+        rawLyrics = lp ? wordLinesToLrc(lp.lines) : '';
+        successfulBackend = lp ? lp.provider : 'lyricsplus';
+      } else if (normSource === 'apple-music') {
+        const am = await fetchAmllTtmlWords(title, artist, duration);
+        rawLyrics = am ? wordLinesToLrc(am.lines) : '';
+        successfulBackend = 'apple-music';
+      } else if (normSource === 'qqmusic') {
+        const qq = await fetchQQMusicWords(title, artist, duration);
+        rawLyrics = qq ? wordLinesToLrc(qq.lines) : '';
+        successfulBackend = 'qqmusic';
+      } else if (normSource === 'musixmatch') {
+        const rs = await fetchMusixmatchRichsyncWords(title, artist, duration);
+        if (rs && rs.lines.length) {
+          rawLyrics = wordLinesToLrc(rs.lines);
+        } else {
+          const mm = await fetchMusixmatchLyrics(title, artist);
+          rawLyrics = mm ? (mm.syncedLyrics || mm.plainLyrics || '') : '';
+        }
         successfulBackend = 'musixmatch';
       } else if (normSource === 'kugou') {
-        const kg = await fetchKugouLyrics(title, artist, duration);
-        rawLyrics = kg ? (kg.syncedLyrics || kg.plainLyrics || '') : '';
+        const kw = await fetchKugouWords(title, artist, duration);
+        if (kw && kw.lines.length) {
+          rawLyrics = wordLinesToLrc(kw.lines);
+        } else {
+          const kg = await fetchKugouLyrics(title, artist, duration);
+          rawLyrics = kg ? (kg.syncedLyrics || kg.plainLyrics || '') : '';
+        }
         successfulBackend = 'kugou';
       } else if (normSource === 'netease') {
-        const ne = await fetchNeteaseLyrics(title, artist, duration);
-        rawLyrics = ne ? (ne.syncedLyrics || ne.plainLyrics || '') : '';
+        const nw = await fetchNetEaseWords(title, artist, duration);
+        if (nw && nw.length) {
+          rawLyrics = wordLinesToLrc(nw);
+        } else {
+          const ne = await fetchNeteaseLyrics(title, artist, duration);
+          rawLyrics = ne ? (ne.syncedLyrics || ne.plainLyrics || '') : '';
+        }
         successfulBackend = 'netease';
       } else if (normSource === 'genius') {
         rawLyrics = await fetchGeniusLyrics(title, artist);
@@ -9462,17 +10108,73 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
         successfulBackend = 'lrclib';
       } else {
         let plainFallback = '';
+        let plainFallbackBackend = '';
 
-        const lrcLib = await fetchLrcLib(title, artist);
-        if (lrcLib && lrcLib.instrumental) {
-          return sendInstrumental();
+        const tier1Promise = fetchWordLevelTier1(title, artist, duration).catch(() => null);
+        const lrcPromise = fetchLrcLib(title, artist).catch(() => null);
+        const tier1 = await tier1Promise;
+
+        if (tier1 && Array.isArray(tier1.lines) && tier1.lines.length >= 3) {
+          rawLyrics = wordLinesToLrc(tier1.lines);
+          successfulBackend = tier1.provider;
         }
-        const lrcText = typeof lrcLib === 'string' ? lrcLib : (lrcLib?.syncedLyrics || lrcLib?.plainLyrics || '');
-        if (lrcText && /\[\d{2}:\d{2}/.test(lrcText)) {
-          rawLyrics = lrcText;
-          successfulBackend = 'lrclib';
-        } else if (lrcText) {
-          plainFallback = plainFallback || lrcText;
+
+        if (!rawLyrics) {
+          const [tier2, lrcLib] = await Promise.all([
+            fetchWordLevelTier2(title, artist, duration).catch(() => null),
+            lrcPromise
+          ]);
+
+          if (lrcLib && lrcLib.instrumental && !tier2) {
+            return sendInstrumental();
+          }
+
+          if (tier2 && Array.isArray(tier2.lines) && tier2.lines.length >= 3) {
+            rawLyrics = wordLinesToLrc(tier2.lines);
+            successfulBackend = tier2.provider;
+          } else {
+            const lrcText = typeof lrcLib === 'string' ? lrcLib : (lrcLib?.syncedLyrics || lrcLib?.plainLyrics || '');
+            if (lrcText && /\[\d{2}:\d{2}/.test(lrcText)) {
+              rawLyrics = lrcText;
+              successfulBackend = 'lrclib';
+            } else if (lrcText) {
+              plainFallback = lrcText;
+              plainFallbackBackend = 'lrclib';
+            }
+          }
+        }
+
+        if (!rawLyrics) {
+          const mm = await fetchMusixmatchLyrics(title, artist);
+          if (mm?.syncedLyrics && /\[\d{2}:\d{2}/.test(mm.syncedLyrics)) {
+            rawLyrics = mm.syncedLyrics;
+            successfulBackend = 'musixmatch';
+          } else if (mm?.plainLyrics && !plainFallback) {
+            plainFallback = mm.plainLyrics;
+            plainFallbackBackend = 'musixmatch';
+          }
+        }
+
+        if (!rawLyrics) {
+          const kg = await fetchKugouLyrics(title, artist, duration);
+          if (kg?.syncedLyrics && /\[\d{2}:\d{2}/.test(kg.syncedLyrics)) {
+            rawLyrics = kg.syncedLyrics;
+            successfulBackend = 'kugou';
+          } else if (kg?.plainLyrics && !plainFallback) {
+            plainFallback = kg.plainLyrics;
+            plainFallbackBackend = 'kugou';
+          }
+        }
+
+        if (!rawLyrics) {
+          const ne = await fetchNeteaseLyrics(title, artist, duration);
+          if (ne?.syncedLyrics && /\[\d{2}:\d{2}/.test(ne.syncedLyrics)) {
+            rawLyrics = ne.syncedLyrics;
+            successfulBackend = 'netease';
+          } else if (ne?.plainLyrics && !plainFallback) {
+            plainFallback = ne.plainLyrics;
+            plainFallbackBackend = 'netease';
+          }
         }
 
         if (!rawLyrics) {
@@ -9483,65 +10185,38 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
           }
         }
 
-        if (!rawLyrics) {
-          const mm = await fetchMusixmatchLyrics(title, artist);
-          if (mm?.syncedLyrics && /\[\d{2}:\d{2}/.test(mm.syncedLyrics)) {
-            rawLyrics = mm.syncedLyrics;
-            successfulBackend = 'musixmatch';
-          } else if (mm?.plainLyrics) {
-            plainFallback = plainFallback || mm.plainLyrics;
-          }
-        }
-
-        if (!rawLyrics) {
-          const kg = await fetchKugouLyrics(title, artist, duration);
-          if (kg?.syncedLyrics && /\[\d{2}:\d{2}/.test(kg.syncedLyrics)) {
-            rawLyrics = kg.syncedLyrics;
-            successfulBackend = 'kugou';
-          } else if (kg?.plainLyrics) {
-            plainFallback = plainFallback || kg.plainLyrics;
-          }
-        }
-
-        if (!rawLyrics) {
-          const ne = await fetchNeteaseLyrics(title, artist, duration);
-          if (ne?.syncedLyrics && /\[\d{2}:\d{2}/.test(ne.syncedLyrics)) {
-            rawLyrics = ne.syncedLyrics;
-            successfulBackend = 'netease';
-          } else if (ne?.plainLyrics) {
-            plainFallback = plainFallback || ne.plainLyrics;
-          }
-        }
-
         if (!rawLyrics && plainFallback) {
           rawLyrics = plainFallback;
+          successfulBackend = plainFallbackBackend || 'lrclib';
         }
       }
 
       if (hasBrokenLyricText(rawLyrics)) rawLyrics = '';
 
       if (rawLyrics && rawLyrics.trim().length > 0) {
-        if (successfulBackend) {
+        const normBackend = normalizeLyricsProvider(successfulBackend || '');
+        if (normBackend) {
           try {
             await fs.promises.writeFile(fetchedLyricsPath, rawLyrics, 'utf-8');
+            await fs.promises.writeFile(providerMetaPath, normBackend, 'utf-8');
           } catch (e) {}
         }
         if (lyricsCache.get(cacheKey) === inFlightEntry) {
-          lyricsCache.set(cacheKey, { text: rawLyrics, isCustom: false });
+          lyricsCache.set(cacheKey, { text: rawLyrics, isCustom: false, provider: normBackend });
         }
-        return sendLyrics(rawLyrics);
+        return sendLyrics(rawLyrics, false, normBackend);
       }
 
       if (lyricsCache.get(cacheKey) === inFlightEntry) {
         lyricsCache.delete(cacheKey);
       }
-      return sendLyrics('');
+      return sendLyrics('', false, '');
     } catch (err) {
-      return sendLyrics('');
+      return sendLyrics('', false, '');
     }
   } finally {
     if (!outcome) {
-      outcome = { success: true, lyrics: '', isCustom: false, isExplicit: false };
+      outcome = { success: true, lyrics: '', isCustom: false, provider: '', isExplicit: false };
       resolveLyrics(outcome);
     }
     if (lyricsCache.get(cacheKey) === inFlightEntry) {
@@ -9596,13 +10271,14 @@ async function handleSaveFetchedLyrics(req, res) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: false, error: 'Invalid parameters' }));
       }
-      const normSource = source || 'lrclib';
+      const normSource = normalizeLyricsProvider(source || 'lrclib') || 'lrclib';
       const fetchedPath = getFetchedLyricsPath(title, artist, normSource);
       await fs.promises.writeFile(fetchedPath, lyrics, 'utf-8');
+      await fs.promises.writeFile(`${fetchedPath}.provider`, normSource, 'utf-8').catch(() => {});
       const cacheKey = `${artist || ''}:${title || ''}:${normSource}`.toLowerCase();
-      lyricsCache.set(cacheKey, { text: lyrics, isCustom: false });
+      lyricsCache.set(cacheKey, { text: lyrics, isCustom: false, provider: normSource });
       const autoKey = `${artist || ''}:${title || ''}:auto`.toLowerCase();
-      lyricsCache.set(autoKey, { text: lyrics, isCustom: false });
+      lyricsCache.set(autoKey, { text: lyrics, isCustom: false, provider: normSource });
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true }));
@@ -9623,17 +10299,18 @@ async function handleClearLyricsCache(req, res, title, artist, source = 'auto') 
         lyricsCache.delete(k);
       }
     }
-    const fetchedPath = getFetchedLyricsPath(title, artist, normSource);
-    if (fs.existsSync(fetchedPath)) {
-      try { await fs.promises.unlink(fetchedPath); } catch (_) {}
-    }
-    const altLrc = getFetchedLyricsPath(title, artist, 'lrclib');
-    if (fs.existsSync(altLrc)) {
-      try { await fs.promises.unlink(altLrc); } catch (_) {}
-    }
-    const altGenius = getFetchedLyricsPath(title, artist, 'genius');
-    if (fs.existsSync(altGenius)) {
-      try { await fs.promises.unlink(altGenius); } catch (_) {}
+    const pathsToClear = [
+      getFetchedLyricsPath(title, artist, normSource),
+      getFetchedLyricsPath(title, artist, 'lrclib'),
+      getFetchedLyricsPath(title, artist, 'genius')
+    ];
+    for (const p of pathsToClear) {
+      if (fs.existsSync(p)) {
+        try { await fs.promises.unlink(p); } catch (_) {}
+      }
+      if (fs.existsSync(`${p}.provider`)) {
+        try { await fs.promises.unlink(`${p}.provider`); } catch (_) {}
+      }
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true }));
@@ -9745,7 +10422,29 @@ async function handleLyricsCandidates(req, res, query) {
     } catch (_) {}
   })());
 
-  // Musixmatch search
+  tasks.push((async () => {
+    try {
+      const wordRes = await fetchWordLevelLyrics(cleanTitle, cleanArtist, duration);
+      if (wordRes && Array.isArray(wordRes.lines) && wordRes.lines.length >= 3) {
+        const enhanced = wordLinesToLrc(wordRes.lines);
+        if (enhanced) {
+          const prov = normalizeLyricsProvider(wordRes.provider) || 'lyricsplus';
+          addCandidate({
+            id: `${prov}_${lyricsKey(cleanTitle, cleanArtist)}`,
+            provider: prov,
+            providerKey: `${prov}:${lyricsKey(cleanTitle, cleanArtist)}`,
+            trackName: cleanTitle,
+            artistName: cleanArtist,
+            duration: duration,
+            syncedLyrics: enhanced,
+            plainLyrics: '',
+            instrumental: false
+          });
+        }
+      }
+    } catch (_) {}
+  })());
+
   tasks.push((async () => {
     try {
       const mm = await fetchMusixmatchLyrics(cleanTitle, cleanArtist);
@@ -14359,14 +15058,14 @@ async function requestHandler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Type', 'application/json');
     try {
-      const lines = await fetchNetEaseWords(title, artist, duration);
-      if (lines && lines.length > 0) {
+      const wordRes = await fetchWordLevelLyrics(title, artist, duration);
+      if (wordRes && Array.isArray(wordRes.lines) && wordRes.lines.length > 0) {
         res.writeHead(200);
-        return res.end(JSON.stringify({ success: true, lines: lines }));
+        return res.end(JSON.stringify({ success: true, lines: wordRes.lines, provider: normalizeLyricsProvider(wordRes.provider) }));
       }
     } catch (_) {}
     res.writeHead(200);
-    return res.end(JSON.stringify({ success: false, lines: [] }));
+    return res.end(JSON.stringify({ success: false, lines: [], provider: '' }));
   }
 
   if (parsedUrl.pathname === '/api/save-fetched-lyrics' && req.method === 'POST') {
@@ -14440,7 +15139,7 @@ function stopServer() {
   });
 }
 
-module.exports = { startServer, stopServer, PORT, getServerToken, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
+module.exports = { startServer, stopServer, PORT, getServerToken, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchWordLevelLyrics, fetchLyricsPlusWords, fetchAmllTtmlWords, fetchMusixmatchRichsyncWords, fetchQQMusicWords, fetchKugouWords, parseTtmlLyrics, normalizeLyricsProvider, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
 
 if (require.main === module) {
   startServer();
