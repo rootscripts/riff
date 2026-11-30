@@ -321,7 +321,13 @@ function runGUI() {
     }
   });
 
+  let lastNormalBounds = null;
+  let lastIsMaximized = false;
+  let windowStateSaveTimer = null;
+  let windowStateReady = false;
+
   app.on('before-quit', () => {
+    persistWindowState();
     if (storageFlushTimer) {
       clearTimeout(storageFlushTimer);
       storageFlushTimer = null;
@@ -342,35 +348,56 @@ function runGUI() {
 
   function clampBoundsToDisplay(bounds) {
     const primaryDisplay = screen.getPrimaryDisplay();
-    const primaryWorkArea = primaryDisplay.workArea;
-    const scaleFactor = primaryDisplay.scaleFactor;
-
-    const sourceBounds = bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height)
-    ? { ...bounds }
-    : {};
-
+    const displays = screen.getAllDisplays();
     const minW = 800;
     const minH = 540;
 
-    const width = Math.max(minW, Math.min(sourceBounds.width || 0, primaryWorkArea.width));
-    const height = Math.max(minH, Math.min(sourceBounds.height || 0, primaryWorkArea.height));
+    const hasSize = bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height);
+    const hasPos = bounds && Number.isFinite(bounds.x) && Number.isFinite(bounds.y);
+    const rawW = hasSize ? Math.round(bounds.width) : Math.round(primaryDisplay.workArea.width * 0.82);
+    const rawH = hasSize ? Math.round(bounds.height) : Math.round(primaryDisplay.workArea.height * 0.86);
 
-    const display = screen.getDisplayMatching({
-      x: sourceBounds.x ?? primaryWorkArea.x,
-      y: sourceBounds.y ?? primaryWorkArea.y,
-      width,
-      height
-    }) || primaryDisplay;
+    let targetDisplay = null;
+    if (hasPos && hasSize) {
+      let bestArea = 0;
+      const checkW = Math.max(minW, rawW);
+      const checkH = Math.max(minH, rawH);
+      for (const display of displays) {
+        const wa = display.workArea;
+        const ix = Math.max(0, Math.min(bounds.x + checkW, wa.x + wa.width) - Math.max(bounds.x, wa.x));
+        const iy = Math.max(0, Math.min(bounds.y + checkH, wa.y + wa.height) - Math.max(bounds.y, wa.y));
+        const area = ix * iy;
+        if (area > bestArea) {
+          bestArea = area;
+          targetDisplay = display;
+        }
+      }
+      if (bestArea < 4000) {
+        targetDisplay = null;
+      }
+    }
 
+    const display = targetDisplay || primaryDisplay;
     const workArea = display.workArea;
-    const x = Math.min(
-      Math.max(sourceBounds.x ?? workArea.x + Math.round((workArea.width - width) / 2), workArea.x),
-                       workArea.x + Math.max(0, workArea.width - width)
-    );
-    const y = Math.min(
-      Math.max(sourceBounds.y ?? workArea.y + Math.round((workArea.height - height) / 2), workArea.y),
-                       workArea.y + Math.max(0, workArea.height - height)
-    );
+    const maxW = Math.max(minW, workArea.width);
+    const maxH = Math.max(minH, workArea.height);
+    const width = Math.round(Math.max(minW, Math.min(rawW, maxW)));
+    const height = Math.round(Math.max(minH, Math.min(rawH, maxH)));
+
+    if (!targetDisplay || !hasPos) {
+      const centeredX = workArea.x + Math.round(Math.max(0, workArea.width - width) / 2);
+      const centeredY = workArea.y + Math.round(Math.max(0, workArea.height - height) / 2);
+      return { x: centeredX, y: centeredY, width, height };
+    }
+
+    const x = Math.round(Math.min(
+      Math.max(bounds.x, workArea.x),
+      workArea.x + Math.max(0, workArea.width - width)
+    ));
+    const y = Math.round(Math.min(
+      Math.max(bounds.y, workArea.y),
+      workArea.y + Math.max(0, workArea.height - height)
+    ));
 
     return { x, y, width, height };
   }
@@ -384,29 +411,98 @@ function runGUI() {
       x: workArea.x + Math.round(workArea.width * 0.09),
       y: workArea.y + Math.round(workArea.height * 0.07)
     };
-    const merged = {
-      ...responsiveBounds,
-      ...(persisted && persisted.bounds ? persisted.bounds : {})
-    };
-    return clampBoundsToDisplay(merged);
+    const savedBounds = persisted && persisted.bounds && typeof persisted.bounds === 'object'
+      ? persisted.bounds
+      : persisted;
+    const hasSavedBounds = savedBounds &&
+      Number.isFinite(savedBounds.width) &&
+      Number.isFinite(savedBounds.height);
+    const candidate = hasSavedBounds
+      ? {
+          x: Number.isFinite(savedBounds.x) ? savedBounds.x : undefined,
+          y: Number.isFinite(savedBounds.y) ? savedBounds.y : undefined,
+          width: savedBounds.width,
+          height: savedBounds.height
+        }
+      : responsiveBounds;
+    return clampBoundsToDisplay(candidate);
+  }
+
+  function captureNormalBounds() {
+    if (isMiniWindow) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized() || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
+    const b = mainWindow.getBounds();
+    if (b && Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.width) && Number.isFinite(b.height) && b.width >= 800 && b.height >= 540) {
+      lastNormalBounds = {
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        width: Math.round(b.width),
+        height: Math.round(b.height)
+      };
+    }
   }
 
   function persistWindowState() {
-    if (isMiniWindow) return;
+    if (windowStateSaveTimer) {
+      clearTimeout(windowStateSaveTimer);
+      windowStateSaveTimer = null;
+    }
+    if (!windowStateReady || isMiniWindow) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    const isMaximized = mainWindow.isMaximized();
+    const isMinimized = mainWindow.isMinimized();
+    const isMaximized = isMinimized ? lastIsMaximized : mainWindow.isMaximized();
     const isFullScreen = mainWindow.isFullScreen();
-    const bounds = isMaximized || isFullScreen ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    if (!isMaximized && !isFullScreen && !isMinimized) {
+      captureNormalBounds();
+    }
+    let bounds = lastNormalBounds;
+    if (!bounds) {
+      const rawBounds = (isMaximized || isFullScreen || isMinimized)
+        ? mainWindow.getNormalBounds()
+        : mainWindow.getBounds();
+      if (rawBounds && Number.isFinite(rawBounds.width) && Number.isFinite(rawBounds.height) && rawBounds.width >= 800 && rawBounds.height >= 540) {
+        bounds = {
+          x: Math.round(rawBounds.x),
+          y: Math.round(rawBounds.y),
+          width: Math.round(rawBounds.width),
+          height: Math.round(rawBounds.height)
+        };
+      }
+    }
+    if (!bounds) return;
+    const payload = JSON.stringify({
+      bounds,
+      isMaximized,
+      isFullScreen
+    }, null, 2);
+    const tmpPath = `${windowStatePath}.tmp`;
     try {
       fs.mkdirSync(path.dirname(windowStatePath), { recursive: true });
-      fs.writeFileSync(windowStatePath, JSON.stringify({
-        bounds,
-        isMaximized,
-        isFullScreen
-      }, null, 2));
+      fs.writeFileSync(tmpPath, payload, 'utf8');
+      fs.renameSync(tmpPath, windowStatePath);
     } catch (error) {
-      console.warn('Failed to persist window state:', error);
+      try { fs.unlinkSync(tmpPath); } catch (_) {}
+      try {
+        fs.writeFileSync(windowStatePath, payload, 'utf8');
+      } catch (err) {
+        console.warn('Failed to persist window state:', err);
+      }
     }
+  }
+
+  function schedulePersistWindowState(delayMs = 250) {
+    if (!windowStateReady || isMiniWindow) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) return;
+    if (!mainWindow.isMaximized() && !mainWindow.isFullScreen()) {
+      captureNormalBounds();
+    }
+    if (windowStateSaveTimer) clearTimeout(windowStateSaveTimer);
+    windowStateSaveTimer = setTimeout(() => {
+      windowStateSaveTimer = null;
+      persistWindowState();
+    }, delayMs);
   }
 
   function isDiscordRpcConfiguredEnabled() {
@@ -429,6 +525,9 @@ function runGUI() {
     const firstRun = !tutorialDone();
     const initialBounds = getResponsiveWindowBounds();
     const savedState = readWindowState();
+    windowStateReady = false;
+    lastNormalBounds = { ...initialBounds };
+    lastIsMaximized = !!savedState?.isMaximized;
 
     const primaryDisplay = screen.getPrimaryDisplay();
     const scaleFactor = primaryDisplay.scaleFactor;
@@ -440,32 +539,32 @@ function runGUI() {
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-                                   backgroundColor: firstRun ? '#8d5ef2' : '#000000',
-                                   title: 'Riff',
-                                   icon: path.join(__dirname, '../../assets', 'icon.png'),
-                                   frame: IS_MAC,
-                                   titleBarStyle: IS_MAC ? 'hiddenInset' : 'hidden',
-                                   ...(IS_MAC ? { trafficLightPosition: { x: 14, y: 13 } } : {}),
-                                   show: false,
-                                   useContentSize: true,
-                                   webPreferences: {
-                                     preload: path.join(__dirname, 'preload.js'),
-                                   additionalArguments: [`--riff-token=${getServerToken()}`],
-                                   nodeIntegration: false,
-                                   contextIsolation: true,
-                                   webSecurity: false,
-                                   backgroundThrottling: true,
-                                   spellcheck: false
-                                   }
+      backgroundColor: firstRun ? '#8d5ef2' : '#000000',
+      title: 'Riff',
+      icon: path.join(__dirname, '../../assets', 'icon.png'),
+      frame: IS_MAC,
+      titleBarStyle: IS_MAC ? 'hiddenInset' : 'hidden',
+      ...(IS_MAC ? { trafficLightPosition: { x: 14, y: 13 } } : {}),
+      show: false,
+      useContentSize: false,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        additionalArguments: [`--riff-token=${getServerToken()}`],
+        nodeIntegration: false,
+        contextIsolation: true,
+        webSecurity: false,
+        backgroundThrottling: true,
+        spellcheck: false
+      }
     });
-
-    if (savedState?.isMaximized) {
-      mainWindow.maximize();
-    }
 
     mainWindow.once('ready-to-show', () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (savedState?.isMaximized) {
+        mainWindow.maximize();
+      }
       mainWindow.show();
+      windowStateReady = true;
     });
 
     let _trimDebounceTimer = null;
@@ -538,12 +637,22 @@ function runGUI() {
     mainWindow.once('ready-to-show', () => {
       updateWindowsThumbar(false);
     });
-    mainWindow.on('resize', persistWindowState);
-    mainWindow.on('move', persistWindowState);
-    mainWindow.on('maximize', persistWindowState);
-    mainWindow.on('unmaximize', persistWindowState);
+    mainWindow.on('resize', () => schedulePersistWindowState(250));
+    mainWindow.on('move', () => schedulePersistWindowState(250));
+    mainWindow.on('maximize', () => {
+      lastIsMaximized = true;
+      persistWindowState();
+    });
+    mainWindow.on('unmaximize', () => {
+      lastIsMaximized = false;
+      captureNormalBounds();
+      persistWindowState();
+    });
     mainWindow.on('enter-full-screen', persistWindowState);
-    mainWindow.on('leave-full-screen', persistWindowState);
+    mainWindow.on('leave-full-screen', () => {
+      captureNormalBounds();
+      persistWindowState();
+    });
     mainWindow.on('close', (e) => {
       persistWindowState();
       flushPendingStorageSync();
