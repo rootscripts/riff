@@ -4034,50 +4034,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
     </div>
   </div>
 
-  <div class="modal-backdrop hidden" id="tools-install-modal">
-    <div class="dialog-card tools-install-card" style="width: 420px;">
-      <div class="dialog-header">
-        <h3 id="tools-modal-title">Required tools</h3>
-        <button class="btn-icon-pill" id="btn-close-tools-modal" title="Close" style="display: none;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-      <p id="tools-modal-desc" style="margin: 0; color: var(--md-sys-color-on-surface-variant); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.4;">Riff needs yt-dlp and ffmpeg to play and save tracks (~400 MB).</p>
-
-      <div class="tools-list" style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
-        <div class="tools-row" id="tools-row-ytdlp" style="background: var(--md-sys-color-surface-container); border-radius: var(--md-shape-corner-m); padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-weight: 600; font-size: calc(14px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface);">yt-dlp</span>
-              <span id="tools-pct-ytdlp" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);"></span>
-            </div>
-            <div class="tools-status-icon" id="tools-icon-ytdlp"></div>
-          </div>
-          <div id="tools-wavy-ytdlp" class="tools-wavy-wrap" style="display: none;"></div>
-        </div>
-
-        <div class="tools-row" id="tools-row-ffmpeg" style="background: var(--md-sys-color-surface-container); border-radius: var(--md-shape-corner-m); padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-weight: 600; font-size: calc(14px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface);">ffmpeg</span>
-              <span id="tools-pct-ffmpeg" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);"></span>
-            </div>
-            <div class="tools-status-icon" id="tools-icon-ffmpeg"></div>
-          </div>
-          <div id="tools-wavy-ffmpeg" class="tools-wavy-wrap" style="display: none;"></div>
-        </div>
-      </div>
-
-      <div id="tools-error-msg" style="display: none; color: var(--md-sys-color-error, #ffb4ab); font-size: calc(12px * var(--font-scale, 1)); background: rgba(255, 84, 73, 0.1); border-radius: 8px; padding: 8px 12px; word-break: break-word;"></div>
-
-      <div class="dialog-actions" id="tools-dialog-actions" style="margin-top: 6px;">
-        <button class="btn-outline-pill" id="btn-dismiss-tools-modal" style="display: none;">Not now</button>
-        <button class="btn-pill-primary" id="btn-confirm-install-tools" style="display: none;">Download</button>
-        <button class="btn-pill-primary" id="btn-retry-tools" style="display: none;">Retry download</button>
-      </div>
-    </div>
-  </div>
-
   <div class="modal-backdrop hidden" id="rename-preset-modal">
     <div class="dialog-card">
       <h3>Rename preset</h3>

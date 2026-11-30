@@ -9276,8 +9276,10 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/track-analysis',
   '/api/tools-status',
   '/api/tools-install',
+  '/api/tools-cancel',
   '/api/tools/status',
   '/api/tools/install',
+  '/api/tools/cancel',
   '/api/library',
   '/api/library-add',
   '/api/library-update',
@@ -13862,6 +13864,12 @@ async function requestHandler(req, res) {
     require('./tools').ensureTools().catch(() => {});
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ started: true }));
+  }
+
+  if (parsedUrl.pathname === '/api/tools-cancel' || parsedUrl.pathname === '/api/tools/cancel') {
+    const st = require('./tools').cancelToolsInstall();
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(Object.assign({ cancelled: true }, st)));
   }
 
   if (parsedUrl.pathname === '/api/stream-info') {

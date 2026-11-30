@@ -521,6 +521,9 @@ function runGUI() {
   }
 
   async function createWindow() {
+    if (process.env.RIFF_SIMULATE_MISSING_TOOLS === '1') {
+      try { require('../server/tools').setSimulateMissingTools(true); } catch (_) {}
+    }
     serverPort = await startServer(PORT);
     const firstRun = !tutorialDone();
     const initialBounds = getResponsiveWindowBounds();

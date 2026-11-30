@@ -434,6 +434,44 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   var activeToastRows = [];
   var MAX_TOAST_ROWS = 4;
 
+  function animateToastWidth(toastEl, updateFn) {
+    if (!toastEl || !toastEl.isConnected || document.body.classList.contains('perf')) {
+      if (typeof updateFn === 'function') updateFn();
+      if (toastEl) {
+        if (toastEl._widthTimer) {
+          clearTimeout(toastEl._widthTimer);
+          toastEl._widthTimer = null;
+        }
+        toastEl.style.width = '';
+      }
+      return;
+    }
+    const prevWidth = toastEl.getBoundingClientRect().width;
+    if (toastEl._widthTimer) {
+      clearTimeout(toastEl._widthTimer);
+      toastEl._widthTimer = null;
+    }
+    if (typeof updateFn === 'function') updateFn();
+    toastEl.style.transition = 'none';
+    toastEl.style.width = 'auto';
+    void toastEl.offsetWidth;
+    const nextWidth = toastEl.getBoundingClientRect().width;
+    if (prevWidth > 0 && Math.abs(nextWidth - prevWidth) >= 1) {
+      toastEl.style.width = `${prevWidth}px`;
+      void toastEl.offsetWidth;
+      toastEl.style.transition = '';
+      toastEl.style.width = `${nextWidth}px`;
+      toastEl._widthTimer = setTimeout(() => {
+        toastEl._widthTimer = null;
+        toastEl.style.width = '';
+      }, 200);
+    } else {
+      toastEl.style.width = '';
+      toastEl.style.transition = '';
+    }
+  }
+  window.animateToastWidth = animateToastWidth;
+
   function showToast(message, type = 'info', duration = null) {
     if (!message) return;
     if (typeof message === 'string') {
@@ -456,30 +494,32 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     const existing = activeToastRows.find(r => r.cleanMessage === cleanMessage && r.type === type);
     if (existing) {
       existing.count++;
-      let badge = existing.el.querySelector('.toast-badge');
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'toast-badge';
-        existing.el.appendChild(badge);
-      }
-      badge.textContent = `x${existing.count}`;
-      badge.classList.remove('badge-pop');
-      void badge.offsetWidth;
-      badge.classList.add('badge-pop');
+      animateToastWidth(activeToastGroup, () => {
+        let badge = existing.el.querySelector('.toast-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'toast-badge';
+          existing.el.appendChild(badge);
+        }
+        badge.textContent = `x${existing.count}`;
+        badge.classList.remove('badge-pop');
+        void badge.offsetWidth;
+        badge.classList.add('badge-pop');
+      });
 
       if (existing.timer) clearTimeout(existing.timer);
       existing.timer = setTimeout(() => removeToastRow(existing), rowLifetime);
       return;
     }
 
-                                    
+    let isNewGroup = false;
     if (!activeToastGroup || !activeToastGroup.isConnected || activeToastGroup.classList.contains('leaving')) {
       activeToastGroup = document.createElement('div');
       activeToastGroup.className = 'riff-toast';
       container.appendChild(activeToastGroup);
+      isNewGroup = true;
     }
 
-                                                                    
     if (activeToastRows.length >= MAX_TOAST_ROWS) {
       const oldest = activeToastRows[0];
       removeToastRow(oldest, true);
@@ -517,7 +557,13 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     });
 
     activeToastRows.push(rowObj);
-    activeToastGroup.appendChild(rowEl);
+    if (isNewGroup) {
+      activeToastGroup.appendChild(rowEl);
+    } else {
+      animateToastWidth(activeToastGroup, () => {
+        activeToastGroup.appendChild(rowEl);
+      });
+    }
 
     rowObj.timer = setTimeout(() => {
       removeToastRow(rowObj);
@@ -554,15 +600,24 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       return;
     }
 
+    const parentGroup = activeToastGroup;
     if (immediate) {
-      rowObj.el.remove();
+      if (parentGroup && parentGroup.isConnected) {
+        animateToastWidth(parentGroup, () => rowObj.el.remove());
+      } else {
+        rowObj.el.remove();
+      }
     } else {
       rowObj.el.classList.add('row-leaving');
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
-        rowObj.el.remove();
+        if (parentGroup && parentGroup.isConnected) {
+          animateToastWidth(parentGroup, () => rowObj.el.remove());
+        } else {
+          rowObj.el.remove();
+        }
       };
       rowObj.el.addEventListener('animationend', finish, { once: true });
       setTimeout(finish, 240);

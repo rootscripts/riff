@@ -10145,125 +10145,232 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   var toolsPollInterval = null;
-  var toolsWavyYt = null;
-  var toolsWavyFf = null;
+  var toolsToastEl = null;
+  var toolsToastAutoCloseTimer = null;
+  var toolsToastHidden = false;
+  var toolsPromptDismissed = false;
+  var toolsStartupPromptHandled = false;
+  var toolsWasDownloading = false;
 
-  var STATUS_ICONS = {
-    pending: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-outline);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    downloading: '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
-    done: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: #4cd964;"><polyline points="20 6 9 17 4 12"/></svg>',
-    error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--md-sys-color-error, #ff5449);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+  var TOOLS_SOLAR_ICONS = {
+    download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C12.4142 3.25 12.75 3.58579 12.75 4V14.1893L15.4697 11.4697C15.7626 11.1768 16.2374 11.1768 16.5303 11.4697C16.8232 11.7626 16.8232 12.2374 16.5303 12.5303L12.5303 16.5303C12.2374 16.8232 11.7626 16.8232 11.4697 16.5303L7.46967 12.5303C7.17678 12.2374 7.17678 11.7626 7.46967 11.4697C7.76256 11.1768 8.23744 11.1768 8.53033 11.4697L11.25 14.1893V4C11.25 3.58579 11.5858 3.25 12 3.25ZM4 17.25C4.41421 17.25 4.75 17.5858 4.75 18C4.75 18.6904 5.30964 19.25 6 19.25H18C18.6904 19.25 19.25 18.6904 19.25 18C19.25 17.5858 19.5858 17.25 20 17.25C20.4142 17.25 20.75 17.5858 20.75 18C20.75 19.5188 19.5188 20.75 18 20.75H6C4.48122 20.75 3.25 19.5188 3.25 18C3.25 17.5858 3.58579 17.25 4 17.25Z"/></svg>',
+    cloudDownload: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C8.5594 3.25 5.7145 5.79248 5.25285 9.10722C3.37758 9.81103 2 11.6227 2 13.75C2 16.5114 4.23858 18.75 7 18.75H17C19.7614 18.75 22 16.5114 22 13.75C22 11.4106 20.3935 9.44653 18.2226 8.90255C17.5612 5.67617 15.0257 3.25 12 3.25ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V13.1893L10.0303 11.9697C9.73744 11.6768 9.26256 11.6768 8.96967 11.9697C8.67678 12.2626 8.67678 12.7374 8.96967 13.0303L11.4697 15.5303C11.7626 15.8232 12.2374 15.8232 12.5303 15.5303L15.0303 13.0303C15.3232 12.7374 15.3232 12.2626 15.0303 11.9697C14.7374 11.6768 14.2626 11.6768 13.9697 11.9697L12.75 13.1893V9Z"/></svg>',
+    hide: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.24007 9.40905C2.55966 9.14608 3.03198 9.19184 3.29495 9.51143C4.83585 11.384 7.64878 13.25 12 13.25C16.3512 13.25 19.1642 11.384 20.7051 9.51143C20.968 9.19184 21.4403 9.14608 21.7599 9.40905C22.0795 9.67202 22.1253 10.1443 21.8623 10.4639C21.3183 11.125 20.6258 11.7872 19.7949 12.3821L21.0846 14.1324C21.3303 14.4659 21.2591 14.9355 20.9256 15.1812C20.5921 15.4269 20.1225 15.3557 19.8768 15.0222L18.5114 13.1691C17.4487 13.7582 16.2102 14.2196 14.8342 14.4963L15.469 16.5194C15.5931 16.9146 15.3732 17.3356 14.978 17.4596C14.5828 17.5837 14.1618 17.3638 14.0378 16.9686L13.3468 14.7667C12.9056 14.8108 12.4563 14.8333 12 14.8333C11.5437 14.8333 11.0944 14.8108 10.6532 14.7667L9.96223 16.9686C9.83817 17.3638 9.41724 17.5837 9.02203 17.4596C8.62683 17.3356 8.40693 16.9146 8.53099 16.5194L9.16585 14.4963C7.78979 14.2196 6.55132 13.7582 5.48864 13.1691L4.12319 15.0222C3.87749 15.3557 3.4079 15.4269 3.07441 15.1812C2.74093 14.9355 2.66974 14.4659 2.91544 14.1324L4.20512 12.3821C3.37417 11.7872 2.68173 11.125 2.13769 10.4639C1.87472 10.1443 1.92048 9.67202 2.24007 9.40905Z"/></svg>',
+    cancel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM8.96963 8.96965C9.26252 8.67676 9.73739 8.67676 10.0303 8.96965L12 10.9393L13.9696 8.96967C14.2625 8.67678 14.7374 8.67678 15.0303 8.96967C15.3232 9.26256 15.3232 9.73744 15.0303 10.0303L13.0606 12L15.0303 13.9696C15.3232 14.2625 15.3232 14.7374 15.0303 15.0303C14.7374 15.3232 14.2625 15.3232 13.9696 15.0303L12 13.0607L10.0303 15.0303C9.73742 15.3232 9.26254 15.3232 8.96965 15.0303C8.67676 14.7374 8.67676 14.2625 8.96965 13.9697L10.9393 12L8.96963 10.0303C8.67673 9.73742 8.67673 9.26254 8.96963 8.96965Z"/></svg>',
+    retry: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C7.16751 3.25 3.25 7.16751 3.25 12C3.25 16.8325 7.16751 20.75 12 20.75C15.9781 20.75 19.336 18.0953 20.3991 14.4622C20.5156 14.0645 20.9324 13.8367 21.3301 13.9532C21.7278 14.0698 21.9556 14.4865 21.8391 14.8842C20.5944 19.1337 16.6633 22.25 12 22.25C6.33908 22.25 1.75 17.6609 1.75 12C1.75 6.33908 6.33908 1.75 12 1.75C14.7995 1.75 17.3385 2.87266 19.1904 4.69156L19.25 3C19.2647 2.58605 19.6122 2.26237 20.0262 2.27707C20.4401 2.29176 20.7638 2.63928 20.7491 3.05324L20.6164 6.79458C20.6018 7.20357 20.2624 7.52509 19.8533 7.51774L16.1112 7.45053C15.697 7.44309 15.3673 7.10134 15.3747 6.6872C15.3822 6.27305 15.7239 5.94335 16.1381 5.95079L18.3081 5.98977C16.7099 4.29972 14.4744 3.25 12 3.25Z"/></svg>',
+    spinner: '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    done: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM16.0303 8.96967C16.3232 9.26256 16.3232 9.73744 16.0303 10.0303L11.0303 15.0303C10.7374 15.3232 10.2626 15.3232 9.96967 15.0303L7.96967 13.0303C7.67678 12.7374 7.67678 12.2626 7.96967 11.9697C8.26256 11.6768 8.73744 11.6768 9.03033 11.9697L10.5 13.4393L12.7348 11.2045L14.9697 8.96967C15.2626 8.67678 15.7374 8.67678 16.0303 8.96967Z"/></svg>',
+    error: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12ZM12 6.25C12.4142 6.25 12.75 6.58579 12.75 7V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V7C11.25 6.58579 11.5858 6.25 12 6.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z"/></svg>'
   };
 
+  function formatToolsMb(downloadedBytes, totalBytes) {
+    const dl = Number(downloadedBytes) || 0;
+    const tot = Number(totalBytes) || 0;
+    if (dl <= 0 && tot <= 0) return '';
+    const dlMb = (dl / (1024 * 1024)).toFixed(1);
+    if (tot > 0) {
+      const totMb = (tot / (1024 * 1024)).toFixed(1);
+      return `${dlMb} / ${totMb} MB`;
+    }
+    return `${dlMb} MB`;
+  }
+
+  function clearToolsToastAutoClose() {
+    if (toolsToastAutoCloseTimer) {
+      clearTimeout(toolsToastAutoCloseTimer);
+      toolsToastAutoCloseTimer = null;
+    }
+  }
+
+  function dismissToolsToast(immediate = false) {
+    clearToolsToastAutoClose();
+    if (!toolsToastEl) return;
+    const target = toolsToastEl;
+    toolsToastEl = null;
+    if (immediate || document.body.classList.contains('perf')) {
+      target.remove();
+      return;
+    }
+    target.classList.add('leaving');
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      target.remove();
+    };
+    target.addEventListener('animationend', finish, { once: true });
+    setTimeout(finish, 220);
+  }
+
+  function ensureToolsToastEl() {
+    const container = document.getElementById('toast-container');
+    if (!container) return null;
+    if (toolsToastEl && toolsToastEl.isConnected && !toolsToastEl.classList.contains('leaving')) {
+      return toolsToastEl;
+    }
+    const toast = document.createElement('div');
+    toast.className = 'riff-toast riff-tools-toast';
+    toast.id = 'riff-tools-toast';
+    container.insertBefore(toast, container.firstChild);
+    toolsToastEl = toast;
+    return toast;
+  }
+
+  function renderToolsToast(mode, opts = {}) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    clearToolsToastAutoClose();
+
+    const existed = Boolean(toolsToastEl && toolsToastEl.isConnected && !toolsToastEl.classList.contains('leaving'));
+    const toast = ensureToolsToastEl();
+    if (!toast) return;
+
+    const tr = (s) => (typeof t === 'function' ? t(s) : s);
+    const applyUpdate = (fn) => {
+      if (existed && typeof animateToastWidth === 'function') {
+        animateToastWidth(toast, fn);
+      } else {
+        fn();
+      }
+    };
+
+    if (mode === 'downloading' && toast.dataset.mode === 'downloading') {
+      const mbEl = toast.querySelector('.tools-toast-mb');
+      const nextMb = opts.mbText || tr('Starting...');
+      if (mbEl && mbEl.textContent !== nextMb) {
+        applyUpdate(() => {
+          mbEl.textContent = nextMb;
+        });
+      }
+      return;
+    }
+
+    applyUpdate(() => {
+      toast.dataset.mode = mode;
+      if (mode === 'prompt') {
+        toast.innerHTML = `
+          <div class="tools-toast-row">
+            <span class="tools-toast-icon">${TOOLS_SOLAR_ICONS.cloudDownload}</span>
+            <span class="tools-toast-text">${escapeHtml(tr('Download yt-dlp & ffmpeg for playback'))}</span>
+            <span class="tools-toast-actions">
+              <button type="button" class="tools-toast-btn primary" data-tools-action="download" title="${escapeHtml(tr('Download'))}">
+                ${TOOLS_SOLAR_ICONS.download}
+                <span>${escapeHtml(tr('Download'))}</span>
+              </button>
+              <button type="button" class="tools-toast-btn" data-tools-action="hide-prompt" title="${escapeHtml(tr('Hide'))}">
+                ${TOOLS_SOLAR_ICONS.hide}
+                <span>${escapeHtml(tr('Hide'))}</span>
+              </button>
+            </span>
+          </div>
+        `;
+      } else if (mode === 'downloading') {
+        const mbLabel = opts.mbText || tr('Starting...');
+        toast.innerHTML = `
+          <div class="tools-toast-row">
+            <span class="tools-toast-icon">${TOOLS_SOLAR_ICONS.spinner}</span>
+            <span class="tools-toast-text">${escapeHtml(tr('Downloading tools'))}</span>
+            <span class="tools-toast-mb">${escapeHtml(mbLabel)}</span>
+            <span class="tools-toast-actions">
+              <button type="button" class="tools-toast-btn" data-tools-action="hide-download" title="${escapeHtml(tr('Hide'))}">
+                ${TOOLS_SOLAR_ICONS.hide}
+                <span>${escapeHtml(tr('Hide'))}</span>
+              </button>
+              <button type="button" class="tools-toast-btn danger" data-tools-action="cancel" title="${escapeHtml(tr('Cancel'))}">
+                ${TOOLS_SOLAR_ICONS.cancel}
+                <span>${escapeHtml(tr('Cancel'))}</span>
+              </button>
+            </span>
+          </div>
+        `;
+      } else if (mode === 'done') {
+        toast.innerHTML = `
+          <div class="tools-toast-row">
+            <span class="tools-toast-icon success">${TOOLS_SOLAR_ICONS.done}</span>
+            <span class="tools-toast-text">${escapeHtml(tr('Playback tools installed'))}</span>
+          </div>
+        `;
+      } else if (mode === 'cancelled') {
+        toast.innerHTML = `
+          <div class="tools-toast-row">
+            <span class="tools-toast-icon">${TOOLS_SOLAR_ICONS.cancel}</span>
+            <span class="tools-toast-text">${escapeHtml(tr('Download cancelled'))}</span>
+          </div>
+        `;
+      } else if (mode === 'error') {
+        toast.innerHTML = `
+          <div class="tools-toast-row">
+            <span class="tools-toast-icon error">${TOOLS_SOLAR_ICONS.error}</span>
+            <span class="tools-toast-text">${escapeHtml(tr('Tools download failed'))}</span>
+            <span class="tools-toast-actions">
+              <button type="button" class="tools-toast-btn primary" data-tools-action="download" title="${escapeHtml(tr('Retry'))}">
+                ${TOOLS_SOLAR_ICONS.retry}
+                <span>${escapeHtml(tr('Retry'))}</span>
+              </button>
+              <button type="button" class="tools-toast-btn" data-tools-action="hide-prompt" title="${escapeHtml(tr('Hide'))}">
+                ${TOOLS_SOLAR_ICONS.hide}
+              </button>
+            </span>
+          </div>
+        `;
+      }
+
+      const btnDownload = toast.querySelector('[data-tools-action="download"]');
+      if (btnDownload) {
+        btnDownload.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startToolsInstall();
+        });
+      }
+      const btnHidePrompt = toast.querySelector('[data-tools-action="hide-prompt"]');
+      if (btnHidePrompt) {
+        btnHidePrompt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toolsPromptDismissed = true;
+          toolsToastHidden = true;
+          dismissToolsToast();
+        });
+      }
+      const btnHideDownload = toast.querySelector('[data-tools-action="hide-download"]');
+      if (btnHideDownload) {
+        btnHideDownload.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toolsToastHidden = true;
+          dismissToolsToast();
+        });
+      }
+      const btnCancel = toast.querySelector('[data-tools-action="cancel"]');
+      if (btnCancel) {
+        btnCancel.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cancelToolsInstall();
+        });
+      }
+    });
+
+    if (mode === 'done' || mode === 'cancelled') {
+      toolsToastAutoCloseTimer = setTimeout(() => {
+        dismissToolsToast();
+      }, mode === 'done' ? 2800 : 2200);
+    }
+  }
 
   function updateToolsUI(status) {
     if (!status) return;
 
-    const isYtDlp = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp);
-    const isFfmpeg = Boolean(status.ffmpeg || status.ffmpegOptional);
-    const isReady = isYtDlp && isFfmpeg;
-    state.toolsReady = isReady;
-
     const prog = status.progress || {};
+    const isDownloading = prog.status === 'downloading';
+    const isCancelled = prog.status === 'cancelled';
     const errorMsg = status.error || prog.error || '';
     const isError = Boolean(errorMsg || prog.status === 'error');
-    const pct = typeof status.percent === 'number' ? status.percent : (typeof prog.percent === 'number' ? prog.percent : 0);
-    const step = status.step || (prog.tool ? `downloading ${prog.tool}` : '');
+    const isYtDlp = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp);
+    const isFfmpeg = Boolean(status.ffmpeg || status.ffmpegOptional);
+    const isReady = !isDownloading && isYtDlp && isFfmpeg;
+    state.toolsReady = isReady;
 
-    let activeTool = null;
-    if (step.includes('yt-dlp') || prog.tool === 'yt-dlp') activeTool = 'yt-dlp';
-    else if (step.includes('ffmpeg') || prog.tool === 'ffmpeg') activeTool = 'ffmpeg';
-    else if (!isYtDlp) activeTool = 'yt-dlp';
-    else if (!isFfmpeg) activeTool = 'ffmpeg';
-
-    let ytdlpStatus = 'pending';
-    let ffmpegStatus = 'pending';
-
-    if (isReady) {
-      ytdlpStatus = 'done';
-      ffmpegStatus = 'done';
-    } else if (isError) {
-      if (activeTool === 'yt-dlp') {
-        ytdlpStatus = 'error';
-        ffmpegStatus = isFfmpeg ? 'done' : 'pending';
-      } else {
-        ytdlpStatus = isYtDlp ? 'done' : 'pending';
-        ffmpegStatus = 'error';
-      }
-    } else if (activeTool === 'yt-dlp') {
-      ytdlpStatus = 'downloading';
-      ffmpegStatus = isFfmpeg ? 'done' : 'pending';
-    } else if (activeTool === 'ffmpeg') {
-      ytdlpStatus = 'done';
-      ffmpegStatus = 'downloading';
-    } else {
-      ytdlpStatus = isYtDlp ? 'done' : 'pending';
-      ffmpegStatus = isFfmpeg ? 'done' : 'pending';
-    }
-
-    const iconYt = document.getElementById('tools-icon-ytdlp');
-    const iconFf = document.getElementById('tools-icon-ffmpeg');
-    if (iconYt) iconYt.innerHTML = STATUS_ICONS[ytdlpStatus] || STATUS_ICONS.pending;
-    if (iconFf) iconFf.innerHTML = STATUS_ICONS[ffmpegStatus] || STATUS_ICONS.pending;
-
-    const pctYt = document.getElementById('tools-pct-ytdlp');
-    const pctFf = document.getElementById('tools-pct-ffmpeg');
-    if (pctYt) {
-      pctYt.textContent = ytdlpStatus === 'downloading' ? `${pct}%` : (ytdlpStatus === 'done' ? 'Ready' : (ytdlpStatus === 'error' ? 'Failed' : ''));
-    }
-    if (pctFf) {
-      pctFf.textContent = ffmpegStatus === 'downloading' ? `${pct}%` : (ffmpegStatus === 'done' ? 'Ready' : (ffmpegStatus === 'error' ? 'Failed' : ''));
-    }
-
-    const wrapYt = document.getElementById('tools-wavy-ytdlp');
-    const wrapFf = document.getElementById('tools-wavy-ffmpeg');
-    if (activeTool === 'yt-dlp' && ytdlpStatus === 'downloading') {
-      if (wrapYt) {
-        wrapYt.style.display = 'block';
-        wrapYt.style.setProperty('--tools-progress', pct.toString());
-        if (!toolsWavyYt && typeof createWavyProgress === 'function') toolsWavyYt = createWavyProgress(wrapYt);
-        if (toolsWavyYt) toolsWavyYt.set(pct);
-      }
-      if (wrapFf) wrapFf.style.display = 'none';
-    } else if (activeTool === 'ffmpeg' && ffmpegStatus === 'downloading') {
-      if (wrapYt) wrapYt.style.display = 'none';
-      if (wrapFf) {
-        wrapFf.style.display = 'block';
-        wrapFf.style.setProperty('--tools-progress', pct.toString());
-        if (!toolsWavyFf && typeof createWavyProgress === 'function') toolsWavyFf = createWavyProgress(wrapFf);
-        if (toolsWavyFf) toolsWavyFf.set(pct);
-      }
-    } else {
-      if (wrapYt) wrapYt.style.display = 'none';
-      if (wrapFf) wrapFf.style.display = 'none';
-    }
-
-    const errEl = document.getElementById('tools-error-msg');
-    const btnDownload = document.getElementById('btn-confirm-install-tools');
-    const btnRetry = document.getElementById('btn-retry-tools');
-    const btnDismiss = document.getElementById('btn-dismiss-tools-modal');
-    const btnClose = document.getElementById('btn-close-tools-modal');
-
-    
-
-    if (btnClose) btnClose.style.display = 'none';
-    if (btnDismiss) btnDismiss.style.display = 'none';
-    if (btnDownload) btnDownload.style.display = 'none';
-
-    if (isError) {
-      if (errEl) {
-        errEl.textContent = errorMsg || 'Installation failed';
-        errEl.style.display = 'block';
-      }
-      if (btnRetry) {
-        btnRetry.className = 'btn-pill-primary';
-        btnRetry.textContent = 'Retry download';
-        btnRetry.style.display = 'inline-flex';
-      }
-    } else {
-      if (errEl) errEl.style.display = 'none';
-      if (btnRetry) btnRetry.style.display = 'none';
-    }
+    const dlBytes = typeof status.downloadedBytes === 'number' ? status.downloadedBytes : (Number(prog.downloadedBytes) || 0);
+    const totBytes = typeof status.totalBytes === 'number' ? status.totalBytes : (Number(prog.totalBytes) || 0);
+    const mbText = formatToolsMb(dlBytes, totBytes);
 
     const statusText = document.getElementById('tools-status-text');
     const btnInstall = document.getElementById('btn-install-tools');
@@ -10274,6 +10381,12 @@ function bindCoverHoldZoom(wrapEl) {
           btnInstall.classList.add('hidden');
           btnInstall.disabled = false;
         }
+      } else if (isDownloading) {
+        statusText.textContent = mbText ? `Downloading ${mbText}` : 'Downloading...';
+        if (btnInstall) {
+          btnInstall.classList.remove('hidden');
+          btnInstall.disabled = true;
+        }
       } else if (isError) {
         statusText.textContent = 'Download failed';
         if (btnInstall) {
@@ -10281,18 +10394,47 @@ function bindCoverHoldZoom(wrapEl) {
           btnInstall.disabled = false;
         }
       } else {
-        const stepDesc = step || `downloading ${activeTool || 'tools'}`;
-        statusText.textContent = `${stepDesc} ${pct}%`;
+        statusText.textContent = isCancelled ? 'Cancelled' : 'Not installed';
         if (btnInstall) {
           btnInstall.classList.remove('hidden');
-          btnInstall.disabled = true;
+          btnInstall.disabled = false;
         }
       }
     }
 
-    if (isReady) {
-      const modal = document.getElementById('tools-install-modal');
-      if (modal) closeModal(modal);
+    if (isDownloading) {
+      toolsWasDownloading = true;
+      if (!toolsToastHidden) {
+        renderToolsToast('downloading', { mbText });
+      }
+    } else if (isReady) {
+      if (toolsWasDownloading) {
+        toolsWasDownloading = false;
+        if (!toolsToastHidden && toolsToastEl && toolsToastEl.isConnected) {
+          renderToolsToast('done');
+        } else {
+          dismissToolsToast(true);
+          if (typeof showToast === 'function') showToast('Playback tools installed', 'success');
+        }
+      } else if (toolsToastEl && toolsToastEl.isConnected) {
+        dismissToolsToast();
+      }
+    } else if (isError) {
+      if (toolsWasDownloading) {
+        toolsWasDownloading = false;
+        if (!toolsToastHidden) {
+          renderToolsToast('error');
+        } else if (typeof showToast === 'function') {
+          showToast('Tools download failed', 'error');
+        }
+      }
+    }
+  }
+
+  function stopToolsPolling() {
+    if (toolsPollInterval) {
+      clearInterval(toolsPollInterval);
+      toolsPollInterval = null;
     }
   }
 
@@ -10304,17 +10446,13 @@ function bindCoverHoldZoom(wrapEl) {
         const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/tools/status`);
         const status = await res.json();
         updateToolsUI(status);
-        const isReady = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp) && Boolean(status.ffmpeg || status.ffmpegOptional);
-        const isError = Boolean(status.error || (status.progress && status.progress.status === 'error'));
-        if (isReady) {
-          clearInterval(toolsPollInterval);
-          toolsPollInterval = null;
-          state.toolsReady = true;
-          const modal = document.getElementById('tools-install-modal');
-          if (modal) closeModal(modal);
-        } else if (isError) {
-          clearInterval(toolsPollInterval);
-          toolsPollInterval = null;
+        const prog = status.progress || {};
+        const isDownloading = prog.status === 'downloading';
+        const isReady = !isDownloading && Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp) && Boolean(status.ffmpeg || status.ffmpegOptional);
+        const isError = Boolean(status.error || prog.status === 'error');
+        const isCancelled = prog.status === 'cancelled';
+        if (isReady || isError || isCancelled) {
+          stopToolsPolling();
         }
       } catch (e) {}
     }, 500);
@@ -10324,20 +10462,10 @@ function bindCoverHoldZoom(wrapEl) {
     const btnInstall = document.getElementById('btn-install-tools');
     if (btnInstall) btnInstall.disabled = true;
 
-    const modal = document.getElementById('tools-install-modal');
-    if (modal) openModal(modal);
-
-    const btnClose = document.getElementById('btn-close-tools-modal');
-    const btnDismiss = document.getElementById('btn-dismiss-tools-modal');
-    const btnDownload = document.getElementById('btn-confirm-install-tools');
-    const btnRetry = document.getElementById('btn-retry-tools');
-    const errEl = document.getElementById('tools-error-msg');
-
-    if (btnClose) btnClose.style.display = 'none';
-    if (btnDismiss) btnDismiss.style.display = 'none';
-    if (btnDownload) btnDownload.style.display = 'none';
-    if (btnRetry) btnRetry.style.display = 'none';
-    if (errEl) errEl.style.display = 'none';
+    toolsToastHidden = false;
+    toolsPromptDismissed = false;
+    toolsWasDownloading = true;
+    renderToolsToast('downloading', { mbText: '' });
 
     if (state.serverPort) {
       fetch(`http://127.0.0.1:${state.serverPort}/api/tools/install`, { method: 'POST' }).catch(() => {
@@ -10347,6 +10475,31 @@ function bindCoverHoldZoom(wrapEl) {
     pollToolsStatus();
   }
 
+  async function cancelToolsInstall() {
+    stopToolsPolling();
+    toolsWasDownloading = false;
+    toolsPromptDismissed = true;
+    if (state.serverPort) {
+      try {
+        await fetch(`http://127.0.0.1:${state.serverPort}/api/tools/cancel`, { method: 'POST' });
+      } catch (_) {
+        try {
+          await fetch(`http://127.0.0.1:${state.serverPort}/api/tools-cancel`, { method: 'POST' });
+        } catch (_) {}
+      }
+    }
+    const statusText = document.getElementById('tools-status-text');
+    const btnInstall = document.getElementById('btn-install-tools');
+    if (statusText) statusText.textContent = 'Not installed';
+    if (btnInstall) {
+      btnInstall.classList.remove('hidden');
+      btnInstall.disabled = false;
+    }
+    if (!toolsToastHidden) {
+      renderToolsToast('cancelled');
+    }
+  }
+
   async function checkToolsStatus(promptUser = false) {
     if (!state.serverPort) return;
     try {
@@ -10354,19 +10507,24 @@ function bindCoverHoldZoom(wrapEl) {
       const status = await res.json();
       updateToolsUI(status);
 
+      const prog = status.progress || {};
+      const isDownloading = prog.status === 'downloading';
       const isYtDlp = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp);
       const isFfmpeg = Boolean(status.ffmpeg || status.ffmpegOptional);
-      if (!isYtDlp || !isFfmpeg) {
+
+      if (isDownloading) {
         state.toolsReady = false;
-        const modal = document.getElementById('tools-install-modal');
-        if (modal) openModal(modal);
-        startToolsInstall();
+        pollToolsStatus();
+      } else if (!isYtDlp || !isFfmpeg) {
+        state.toolsReady = false;
+        if (!toolsPromptDismissed && (promptUser || !toolsStartupPromptHandled)) {
+          toolsStartupPromptHandled = true;
+          toolsToastHidden = false;
+          renderToolsToast('prompt');
+        }
       } else {
         state.toolsReady = true;
-        const modal = document.getElementById('tools-install-modal');
-        if (modal && !modal.classList.contains('hidden')) {
-          closeModal(modal);
-        }
+        toolsStartupPromptHandled = true;
       }
     } catch (e) {}
   }
@@ -10375,51 +10533,6 @@ function bindCoverHoldZoom(wrapEl) {
   if (btnInstallTools) {
     btnInstallTools.addEventListener('click', () => {
       startToolsInstall();
-    });
-  }
-
-  var toolsModal = document.getElementById('tools-install-modal');
-  var btnConfirmInstallTools = document.getElementById('btn-confirm-install-tools');
-  var btnDismissToolsModal = document.getElementById('btn-dismiss-tools-modal');
-  var btnCloseToolsModal = document.getElementById('btn-close-tools-modal');
-  var btnRetryTools = document.getElementById('btn-retry-tools');
-
-  if (btnConfirmInstallTools) {
-    btnConfirmInstallTools.addEventListener('click', () => {
-      startToolsInstall();
-    });
-  }
-
-  if (btnRetryTools) {
-    btnRetryTools.addEventListener('click', () => {
-      startToolsInstall();
-    });
-  }
-
-  if (btnDismissToolsModal && toolsModal) {
-    btnDismissToolsModal.addEventListener('click', () => {
-      if (!state.toolsReady) return;
-      closeModal(toolsModal);
-    });
-  }
-
-  if (btnCloseToolsModal && toolsModal) {
-    btnCloseToolsModal.addEventListener('click', () => {
-      if (!state.toolsReady) return;
-      closeModal(toolsModal);
-    });
-  }
-
-  if (toolsModal) {
-    toolsModal.addEventListener('click', (e) => {
-      if (e.target === toolsModal) {
-        if (!state.toolsReady) {
-          e.stopPropagation();
-          e.preventDefault();
-        } else {
-          closeModal(toolsModal);
-        }
-      }
     });
   }
 

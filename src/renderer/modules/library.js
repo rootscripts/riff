@@ -127,9 +127,8 @@ window.HomeCache = HomeCache;
   } else {
     refreshCachedTrackIds();
   }
-})();
-
   if (typeof checkToolsStatus === 'function') checkToolsStatus(true);
+})();
 
   const rpcEnabled = (() => {
     try {
