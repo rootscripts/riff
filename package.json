@@ -84,6 +84,19 @@
     "mac": {
       "icon": "assets/icon-1024.png",
       "category": "public.app-category.music",
+      "extendInfo": {
+        "CFBundleIconName": "Riff"
+      },
+      "extraResources": [
+        {
+          "from": "dist/mac-icon",
+          "to": ".",
+          "filter": [
+            "Assets.car",
+            "Riff.icns"
+          ]
+        }
+      ],
       "target": [
         {
           "target": "dmg",
@@ -113,6 +126,7 @@
         "releaseType": "release"
       }
     ],
+    "beforePack": "scripts/compile-mac-icon.js",
     "afterPack": "scripts/mac-adhoc-sign.js"
   }
 }
