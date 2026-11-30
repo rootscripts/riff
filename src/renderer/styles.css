@@ -28749,5 +28749,70 @@ body.perf .lan-sync-action-btn .lan-btn-label {
   flex-wrap: wrap;
 }
 
+*,
+*::before,
+*::after {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-thumb,
+.is-scrolling::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb:hover {
+  display: none !important;
+  background: transparent !important;
+}
+
+.sp-chart-country-wrap,
+.sp-chart-country-btn,
+.sp-chart-country-menu {
+  display: none !important;
+}
+
+body:not(.mini) #main-content,
+body:not(.mini) .main-content,
+body:not(.classic-sidebar):not(.mini) .main-content,
+body.classic-sidebar:not(.mini) .main-content,
+body.sidebar-expanded.classic-sidebar:not(.mini) .main-content,
+body:not(.mini) .main-content:is([data-active-view="artist"], [data-active-view="playlist-detail"], [data-active-view="favorites"], [data-active-view="local"], [data-active-view="album"]),
+body:not(.classic-sidebar):not(.mini) .main-content:is([data-active-view="artist"], [data-active-view="playlist-detail"], [data-active-view="favorites"], [data-active-view="local"], [data-active-view="album"]),
+body.classic-sidebar:not(.mini) .main-content:is([data-active-view="artist"], [data-active-view="playlist-detail"], [data-active-view="favorites"], [data-active-view="local"], [data-active-view="album"]),
+body.sidebar-expanded.classic-sidebar:not(.mini) .main-content:is([data-active-view="artist"], [data-active-view="playlist-detail"], [data-active-view="favorites"], [data-active-view="local"], [data-active-view="album"]) {
+  padding-bottom: calc(var(--player-bar-height, 98px) + 48px) !important;
+}
+
+body:not(.mini) #sp-home,
+body:not(.mini) .sp-home,
+body:not(.mini) #sp-category-detail,
+body:not(.mini) .sp-category-detail,
+body:not(.mini) #view-album,
+body:not(.mini) #view-album.is-daily-mix,
+body:not(.mini) #view-artist,
+body:not(.mini) .artist-category-detail,
+body:not(.mini) #playlist-main-content,
+body:not(.mini) #favorites-main-content,
+body:not(.mini) #local-main-content,
+body:not(.mini) .playlist-content-section,
+body:not(.mini) #search-results,
+body:not(.mini) #view-search,
+body:not(.mini) #view-history,
+body:not(.mini) #view-queue,
+body:not(.mini) #view-albums {
+  padding-bottom: 36px !important;
+}
+
+body:not(.mini) #artist-main-content,
+body:not(.mini) .artist-content-section {
+  padding-bottom: 16px !important;
+}
+
 
 

@@ -4647,53 +4647,119 @@ async function fetchYandexRussiaChart() {
   return dedupeTrendingTracks(tracks);
 }
 
+const RIFF_CHART_URL = 'https://raw.githubusercontent.com/rootscripts/riffchart/main/index.json';
+const githubChartTrackCache = new Map();
+let githubChartCache = { ts: 0, updatedAt: '', tracks: [] };
+let githubChartInFlight = null;
+
+async function resolveGithubChartEntry(entry) {
+  const title = String(entry?.title || entry?.name || '').trim();
+  const artist = String(entry?.artist || entry?.author || '').trim();
+  if (!title) return null;
+  const cacheKey = `${artist.toLowerCase()}::${title.toLowerCase()}`;
+  const cached = githubChartTrackCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < 6 * 60 * 60 * 1000) {
+    return { ...cached.track };
+  }
+  const q = artist ? `${artist} - ${title}` : title;
+  let hit = null;
+  const ytmHits = await ytmusicSearch(q, { limit: 1, timeoutMs: 4200, maxRetries: 0, fallback: false }).catch(() => []);
+  if (Array.isArray(ytmHits) && ytmHits[0] && ytmHits[0].id) {
+    hit = ytmHits[0];
+  }
+  if (!hit) {
+    const ytHits = await directYoutubeSearch(q, false, 1).catch(() => []);
+    if (Array.isArray(ytHits) && ytHits[0] && ytHits[0].id) {
+      hit = ytHits[0];
+    }
+  }
+  if (!hit || !hit.id) return null;
+  const cover = hit.thumbnail || hit.cover || entry.cover || entry.thumbnail || '';
+  const track = {
+    id: hit.id,
+    title: title || hit.title,
+    artist: artist || hit.artist || 'Unknown artist',
+    duration: Number(hit.duration) || Number(entry.duration) || 180,
+    thumbnail: cover,
+    cover,
+    searchQuery: q,
+    url: hit.url || `https://www.youtube.com/watch?v=${hit.id}`,
+    platform: hit.platform || 'ytmusic',
+    isExplicit: !!hit.isExplicit
+  };
+  githubChartTrackCache.set(cacheKey, { ts: Date.now(), track });
+  boundMap(githubChartTrackCache, 300);
+  return { ...track };
+}
+
+async function fetchGithubRiffChart() {
+  const payload = await httpGetJson(RIFF_CHART_URL, 8000, {
+    'Accept': 'application/json',
+    'Cache-Control': 'no-cache'
+  }).catch(() => null);
+  const rawList = Array.isArray(payload)
+    ? payload
+    : (Array.isArray(payload?.tracks) ? payload.tracks : []);
+  const updatedAt = (!Array.isArray(payload) && payload?.updatedAt) ? String(payload.updatedAt) : '';
+  if (!rawList.length) return { updatedAt, tracks: [] };
+
+  const seen = new Set();
+  const entries = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const item = rawList[i];
+    if (!item || typeof item !== 'object') continue;
+    const title = String(item.title || item.name || '').trim();
+    const artist = String(item.artist || item.author || '').trim();
+    if (!title) continue;
+    const k = `${artist.toLowerCase()}::${title.toLowerCase()}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    entries.push({ ...item, title, artist });
+    if (entries.length >= 50) break;
+  }
+
+  const results = new Array(entries.length).fill(null);
+  let cursor = 0;
+  const workerCount = Math.min(8, entries.length);
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (cursor < entries.length) {
+      const idx = cursor++;
+      results[idx] = await resolveGithubChartEntry(entries[idx]).catch(() => null);
+    }
+  });
+  await Promise.all(workers);
+
+  const tracks = dedupeTrendingTracks(results.filter(Boolean));
+  return { updatedAt, tracks };
+}
+
 async function handleTopChart(req, res) {
   const parsedUrl = url.parse(req.url, true);
-  const country = String(parsedUrl.query.country || 'ua').toLowerCase().replace(/[^a-z]/g, '') || 'ua';
-  const cached = serverCountryChartCache.get(country);
-  if (cached && Array.isArray(cached.tracks) && cached.tracks.length > 0 && Date.now() - cached.ts < 30 * 60 * 1000) {
+  const force = parsedUrl.query.force === '1' || parsedUrl.query.force === 'true';
+  if (!force && Array.isArray(githubChartCache.tracks) && githubChartCache.tracks.length > 0 && Date.now() - githubChartCache.ts < 30 * 60 * 1000) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, country, tracks: cached.tracks }));
+    return res.end(JSON.stringify({ success: true, updatedAt: githubChartCache.updatedAt, tracks: githubChartCache.tracks }));
   }
 
-  const loadJob = async () => {
-    let tracks = [];
-    if (country === 'ru') {
-      tracks = await fetchYandexRussiaChart().catch(() => []);
-    } else if (country === 'global') {
-      tracks = await fetchYtmCountryChart('global').catch(() => []);
-      if (!tracks || tracks.length < 8) {
-        const dzTracks = await fetchDeezerChart(40).catch(() => []);
-        if (dzTracks && dzTracks.length > 0) tracks = dedupeTrendingTracks([...(tracks || []), ...dzTracks]);
-      }
-    } else {
-      const [ytmTracks, itTracks] = await Promise.all([
-        fetchYtmCountryChart(country).catch(() => []),
-        fetchItunesTopSongs(40, country).catch(() => [])
-      ]);
-      tracks = (ytmTracks && ytmTracks.length >= 8)
-        ? ytmTracks
-        : dedupeTrendingTracks([...(ytmTracks || []), ...(itTracks || [])]);
-      if (!tracks || tracks.length < 6) {
-        const lfmTracks = await fetchLastFmCountryChart(country).catch(() => []);
-        if (lfmTracks && lfmTracks.length > 0) {
-          tracks = dedupeTrendingTracks([...(tracks || []), ...lfmTracks]);
-        }
-      }
-    }
-    return tracks || [];
-  };
+  if (!githubChartInFlight) {
+    githubChartInFlight = fetchGithubRiffChart().finally(() => {
+      githubChartInFlight = null;
+    });
+  }
 
-  let tracks = await Promise.race([
-    loadJob(),
-    new Promise((resolve) => setTimeout(() => resolve([]), 9500))
+  const result = await Promise.race([
+    githubChartInFlight,
+    new Promise((resolve) => setTimeout(() => resolve({ updatedAt: '', tracks: [] }), 18000))
   ]);
 
-  if ((!tracks || tracks.length === 0) && country === 'global') {
-    tracks = await fetchDeezerChart(40).catch(() => []);
+  let tracks = Array.isArray(result?.tracks) ? result.tracks.slice(0, 50) : [];
+  let updatedAt = result?.updatedAt || '';
+
+  if (tracks.length === 0 && Array.isArray(githubChartCache.tracks) && githubChartCache.tracks.length > 0) {
+    tracks = githubChartCache.tracks;
+    updatedAt = githubChartCache.updatedAt;
   }
 
-  tracks = (tracks || []).slice(0, 50);
   tracks.forEach((track, idx) => {
     if (!track.listenersText) {
       const listeners = getDeterministicListeners(track, idx, tracks.length);
@@ -4706,12 +4772,11 @@ async function handleTopChart(req, res) {
   });
 
   if (tracks.length > 0) {
-    serverCountryChartCache.set(country, { ts: Date.now(), tracks });
-    boundMap(serverCountryChartCache, 25);
+    githubChartCache = { ts: Date.now(), updatedAt, tracks };
   }
 
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ success: true, country, tracks }));
+  res.end(JSON.stringify({ success: true, updatedAt, tracks }));
 }
 
 const COMMUNITY_CACHE_FILE = path.join(DATA_DIR, 'community-playlists-cache.json');
