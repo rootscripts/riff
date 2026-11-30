@@ -866,9 +866,26 @@
       album._tracks = albumTrackItems;
 
       if (listEl) {
+        if (listEl._cascadeTimer) {
+          clearTimeout(listEl._cascadeTimer);
+          listEl._cascadeTimer = null;
+        }
+        const allowCascade = !!resetScroll;
+        if (allowCascade) {
+          listEl.classList.remove('cascade-done', 'no-enter-anim');
+        } else {
+          listEl.classList.add('cascade-done', 'no-enter-anim');
+        }
         const frag = document.createDocumentFragment();
         albumTrackItems.forEach((trackItem, idx) => {
           const row = createTrackRow(trackItem, idx, currentCanonicalId, 'album', albumTrackItems, listEl);
+          if (allowCascade) {
+            row.style.setProperty('--row-idx', String(Math.min(idx, 12)));
+          } else {
+            row.classList.add('no-enter-anim');
+            row.style.animation = 'none';
+            row.style.animationDelay = '0ms';
+          }
           row.addEventListener('click', (e) => {
             if (e.target.closest('.track-row-actions')) return;
             if (e.target.classList.contains('track-row-artist')) {
@@ -881,14 +898,32 @@
           }, true);
           frag.appendChild(row);
         });
-        listEl.innerHTML = '';
-        listEl.appendChild(frag);
+        listEl.replaceChildren(frag);
         highlightPlayingRow();
+        if (allowCascade) {
+          listEl._cascadeTimer = setTimeout(() => {
+            listEl._cascadeTimer = null;
+            listEl.classList.add('cascade-done', 'no-enter-anim');
+          }, 320);
+        }
+        const mcEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
         if (resetScroll) {
-          const mcEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
           if (mcEl) mcEl.scrollTop = 0;
           const vAlbEl = document.getElementById('view-album');
           if (vAlbEl) vAlbEl.scrollTop = 0;
+        }
+        if (mcEl && !mcEl._albumCascadeBound) {
+          mcEl._albumCascadeBound = true;
+          mcEl.addEventListener('scroll', () => {
+            const albList = document.getElementById('album-tracks-list');
+            if (albList) {
+              if (albList._cascadeTimer) {
+                clearTimeout(albList._cascadeTimer);
+                albList._cascadeTimer = null;
+              }
+              albList.classList.add('cascade-done', 'no-enter-anim');
+            }
+          }, { passive: true });
         }
         const albumTracksCol = document.querySelector('#view-album .album-tracks-col');
         if (albumTracksCol) {
@@ -897,13 +932,23 @@
           updateFade(albumTracksCol);
           if (!albumTracksCol._fadeBound) {
             albumTracksCol._fadeBound = true;
-            albumTracksCol.addEventListener('scroll', () => updateFade(albumTracksCol), { passive: true });
+            albumTracksCol.addEventListener('scroll', () => {
+              const albList = document.getElementById('album-tracks-list');
+              if (albList) {
+                if (albList._cascadeTimer) {
+                  clearTimeout(albList._cascadeTimer);
+                  albList._cascadeTimer = null;
+                }
+                albList.classList.add('cascade-done', 'no-enter-anim');
+              }
+              updateFade(albumTracksCol);
+            }, { passive: true });
           }
         }
       }
     };
 
-    const albumCacheKey = 'album_tracks_' + album.id;
+    const albumCacheKey = album.remotePlaylistUrl ? ('remote_pl_tracks_' + album.id) : ('album_tracks_' + album.id);
     const cachedAlbum = window.HomeCache && window.HomeCache.get(albumCacheKey, 24 * 3600 * 1000);
 
     let initialTracks = (album.tracks && Array.isArray(album.tracks) && album.tracks.length > 0)
@@ -922,16 +967,15 @@
       }
       renderAlbumTracks(initialTracks, albumArtist, albumYear, true);
     } else if (listEl) {
-      if (typeof window.buildTrackListSkeletonHtml === 'function') {
-        listEl.innerHTML = window.buildTrackListSkeletonHtml(8);
-      } else {
-        listEl.innerHTML = `<div class="riff-skel riff-skel-pill lg" style="margin: 48px auto;"></div>`;
-      }
+      listEl.innerHTML = '<div class="view-loading-spinner-wrap"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
     }
 
     if (!album.tracks || !album.tracks.length || hasRenderedFromCache) {
       try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/albums/tracks?id=${encodeURIComponent(album.id)}&title=${encodeURIComponent(album.title || '')}&artist=${encodeURIComponent(album.artist || '')}`);
+        const fetchUrl = album.remotePlaylistUrl
+          ? `http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(album.remotePlaylistUrl)}`
+          : `http://127.0.0.1:${state.serverPort}/api/albums/tracks?id=${encodeURIComponent(album.id)}&title=${encodeURIComponent(album.title || '')}&artist=${encodeURIComponent(album.artist || '')}`;
+        const res = await fetch(fetchUrl);
         const data = await res.json();
         if (currentAlbumRunId !== runId) return;
 
@@ -940,6 +984,11 @@
             throw new Error(data && data.error ? data.error : 'Failed to load album tracks');
           }
           return;
+        }
+
+        if (data.cover && !resolvedAlbumCover && coverEl && !(album.gridCovers && album.gridCovers.length >= 4)) {
+          album.cover = data.cover;
+          coverEl.innerHTML = `<img src="${escapeHtml(data.cover)}" alt="${escapeHtml(album.title || '')}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`;
         }
 
         if (window.HomeCache) {

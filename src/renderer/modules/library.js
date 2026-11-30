@@ -4947,11 +4947,7 @@ window.HomeCache = HomeCache;
       if (isPreview && pl._loadingTracks) {
         el.playlistTracksList.style.paddingTop = '0px';
         el.playlistTracksList.style.paddingBottom = '0px';
-        if (typeof window.renderTrackListSkeleton === 'function') {
-          window.renderTrackListSkeleton(el.playlistTracksList, 7);
-        } else {
-          el.playlistTracksList.innerHTML = '<div class="riff-skel riff-skel-pill lg" style="margin: 28px auto;" aria-hidden="true"></div>';
-        }
+        el.playlistTracksList.innerHTML = '<div class="view-loading-spinner-wrap"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
       } else {
         renderTracks(el.playlistTracksList, filtered, 'playlist');
       }
@@ -8879,8 +8875,14 @@ window.HomeCache = HomeCache;
       frag.appendChild(autoplayBar);
 
       const startIdx = Math.max(0, state.queueIndex + 1);
-      const upcoming = (state.queue || []).slice(startIdx, startIdx + 40);
-      if (upcoming.length > 0) {
+      const upcoming = state.isRepeat ? [] : (state.queue || []).slice(startIdx, startIdx + 40);
+      if (state.isRepeat) {
+        const repHost = document.createElement('div');
+        repHost.innerHTML = typeof window.buildQueueRepeatStateHtml === 'function'
+          ? window.buildQueueRepeatStateHtml()
+          : `<div class="queue-repeat-state"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" class="solar solar-repeat-bold" aria-hidden="true"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg><span>${escapeHtml(t('Repeat enabled'))}</span></div>`;
+        if (repHost.firstElementChild) frag.appendChild(repHost.firstElementChild);
+      } else if (upcoming.length > 0) {
         const lblNext = document.createElement('div');
         lblNext.className = 'sb-lib-section-label';
         lblNext.textContent = t('Next up');
@@ -8904,7 +8906,7 @@ window.HomeCache = HomeCache;
           frag.appendChild(makeTrackCard(tr, recent, idx));
         });
       }
-      if (!state.currentTrack && upcoming.length === 0 && recent.length === 0) {
+      if (!state.isRepeat && !state.currentTrack && upcoming.length === 0 && recent.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-hint';
         empty.style.padding = '28px 12px';

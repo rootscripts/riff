@@ -1296,27 +1296,16 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           });
         }
 
-        const clickHandler = async () => {
-          try {
-            showToast('Loading playlist...');
-            const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
-            const pData = await pRes.json();
-            if (pData && pData.success && Array.isArray(pData.tracks) && pData.tracks.length > 0) {
-              openAlbum({
-                id: pl.id,
-                title: pl.title,
-                artist: pl.author || 'Public Playlist',
-                cover: pl.cover || pData.cover || '',
-                trackCount: pData.tracks.length,
-                tracks: pData.tracks,
-                type: 'Playlist'
-              });
-            } else {
-              showToast(pData?.error || 'Could not load playlist');
-            }
-          } catch (err) {
-            showToast('Failed to open playlist');
-          }
+        const clickHandler = () => {
+          openAlbum({
+            id: pl.id || ('remote_pl_' + encodeURIComponent(pl.url || pl.title || '')),
+            title: pl.title || 'Playlist',
+            artist: pl.author || 'Public Playlist',
+            cover: pl.cover || '',
+            trackCount: pl.trackCount || 0,
+            type: 'Playlist',
+            remotePlaylistUrl: pl.url
+          });
         };
         card.addEventListener('click', clickHandler);
         card.addEventListener('keydown', (e) => {
@@ -2908,10 +2897,31 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     container._lastStartIndex = -1;
     container._lastEndIndex = -1;
 
+    if (container._cascadeTimer) {
+      clearTimeout(container._cascadeTimer);
+      container._cascadeTimer = null;
+    }
+
     const scrollParent = document.querySelector('.main-content');
     if (container._vScrollHandler && scrollParent) {
       scrollParent.removeEventListener('scroll', container._vScrollHandler);
       container._vScrollHandler = null;
+    }
+
+    const renderKey = context === 'playlist'
+      ? `playlist:${state.currentPlaylistId || ''}`
+      : (context === 'artist'
+        ? `artist:${(state.currentArtistData && state.currentArtistData.name) || ''}`
+        : (context === 'album'
+          ? `album:${(state.currentAlbum && state.currentAlbum.id) || ''}`
+          : String(context || 'default')));
+    const scrollTopNow = scrollParent ? (scrollParent.scrollTop || 0) : 0;
+    const isFreshEntrance = container._cascadeKey !== renderKey && scrollTopNow <= 2;
+    container._cascadeKey = renderKey;
+    if (isFreshEntrance) {
+      container.classList.remove('cascade-done', 'no-enter-anim');
+    } else {
+      container.classList.add('cascade-done', 'no-enter-anim');
     }
 
     container.innerHTML = '';
@@ -2929,18 +2939,50 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       return;
     }
 
+    const disableCascadeOnScroll = () => {
+      if (container._cascadeTimer) {
+        clearTimeout(container._cascadeTimer);
+        container._cascadeTimer = null;
+      }
+      container.classList.add('cascade-done', 'no-enter-anim');
+    };
+
+    const scheduleCascadeDone = () => {
+      if (!isFreshEntrance) return;
+      container._cascadeTimer = setTimeout(() => {
+        container._cascadeTimer = null;
+        container.classList.add('cascade-done', 'no-enter-anim');
+      }, 650);
+    };
+
     const VIRTUAL_THRESHOLD = 60;
     if (tracks.length <= VIRTUAL_THRESHOLD || !scrollParent || context === 'search') {
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
       const fragment = document.createDocumentFragment();
       for (let idx = 0; idx < tracks.length; idx++) {
         const row = createTrackRow(tracks[idx], idx, currentCanonicalId, context, tracks, container);
-        row.style.setProperty('--row-idx', String(Math.min(idx, 20)));
+        if (isFreshEntrance) {
+          row.style.setProperty('--row-idx', String(Math.min(idx, 20)));
+        } else {
+          row.classList.add('no-enter-anim');
+          row.style.animation = 'none';
+          row.style.animationDelay = '0ms';
+        }
         fragment.appendChild(row);
       }
       container.appendChild(fragment);
       highlightPlayingRow();
       if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+      scheduleCascadeDone();
+      if (scrollParent && isFreshEntrance) {
+        const onStaticScroll = () => {
+          disableCascadeOnScroll();
+          scrollParent.removeEventListener('scroll', onStaticScroll);
+          if (container._vScrollHandler === onStaticScroll) container._vScrollHandler = null;
+        };
+        container._vScrollHandler = onStaticScroll;
+        scrollParent.addEventListener('scroll', onStaticScroll, { passive: true });
+      }
       return;
     }
 
@@ -2972,6 +3014,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       container._lastStartIndex = snappedStart;
       container._lastEndIndex = endIndex;
 
+      const suppressAnim = isScrollUpdate || !isFreshEntrance || container.classList.contains('cascade-done') || container.classList.contains('no-enter-anim');
+      if (suppressAnim) {
+        disableCascadeOnScroll();
+      }
+
       container.style.paddingTop = (snappedStart * stride) + 'px';
       container.style.paddingBottom = (Math.max(0, total - endIndex) * stride) + 'px';
 
@@ -2979,22 +3026,27 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const frag = document.createDocumentFragment();
       for (let idx = snappedStart; idx < endIndex; idx++) {
         const row = createTrackRow(list[idx], idx, currentCanonicalId, context, list, container);
-        if (isScrollUpdate) {
+        if (suppressAnim) {
           row.classList.add('no-enter-anim');
           row.style.animation = 'none';
+          row.style.animationDelay = '0ms';
         } else {
           row.style.setProperty('--row-idx', String(Math.min(idx - snappedStart, 16)));
         }
         frag.appendChild(row);
       }
-      container.innerHTML = '';
-      container.appendChild(frag);
+      container.replaceChildren(frag);
 
       if (!container._rowStride) {
         const rows = container.querySelectorAll('.track-row');
         if (rows.length >= 2) {
           const measured = rows[1].offsetTop - rows[0].offsetTop;
-          if (measured > 24 && measured < 150) container._rowStride = measured;
+          if (measured > 24 && measured < 150) {
+            container._rowStride = measured;
+            if (snappedStart === 0 && measured !== stride) {
+              container.style.paddingBottom = (Math.max(0, total - endIndex) * measured) + 'px';
+            }
+          }
         }
       }
       highlightPlayingRow();
@@ -3002,9 +3054,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     };
 
     renderVirtualSlice(false);
+    scheduleCascadeDone();
 
     let scrollRaf = 0;
     const onScroll = () => {
+      disableCascadeOnScroll();
       if (scrollRaf) return;
       scrollRaf = requestAnimationFrame(() => {
         scrollRaf = 0;
@@ -3390,6 +3444,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (mainContentEl) mainContentEl.scrollTop = 0;
     const activeViewNode = mainContentEl ? mainContentEl.querySelector('.content-view.active') : null;
     if (activeViewNode) activeViewNode.scrollTop = 0;
+    document.querySelectorAll('.content-view:not(.active) .tracks-list').forEach(list => {
+      list._cascadeKey = '';
+      list.classList.remove('cascade-done', 'no-enter-anim');
+    });
     refreshNavBadges();
     highlightPlayingRow();
     if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
@@ -4116,6 +4174,12 @@ function updateNavIndicator(animate) {
     if (!body) return;
     body.innerHTML = '';
     const isQueue = type === 'queue';
+    if (isQueue && state.isRepeat) {
+      body.innerHTML = typeof window.buildQueueRepeatStateHtml === 'function'
+        ? window.buildQueueRepeatStateHtml()
+        : `<div class="queue-repeat-state"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" class="solar solar-repeat-bold" aria-hidden="true"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg><span>${escapeHtml(typeof t === 'function' ? t('Repeat enabled') : 'Repeat enabled')}</span></div>`;
+      return;
+    }
     const rawList = isQueue ? (state.queue || []) : (state.history || []);
     const items = rawList.filter(Boolean);
     if (items.length === 0) {
@@ -4863,6 +4927,20 @@ function bindCoverHoldZoom(wrapEl) {
       state.isRepeat = !state.isRepeat;
       localStorage.setItem('riff_repeat', state.isRepeat ? '1' : '0');
       el.btnRepeat.classList.toggle('active', state.isRepeat);
+      if (typeof window.refreshQueuePanel === 'function') {
+        try { window.refreshQueuePanel(); } catch (_) {}
+      }
+      if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
+        renderQueueView();
+      }
+      if (typeof window.refreshCompactSidebarPopovers === 'function') {
+        try { window.refreshCompactSidebarPopovers(); } catch (_) {}
+      }
+      if (typeof renderSidebarLibraryFeed === 'function') {
+        const feed = document.getElementById('sidebar-library-feed');
+        if (feed) feed._lastSig = '';
+        renderSidebarLibraryFeed(false);
+      }
     });
   }
 
@@ -14636,28 +14714,19 @@ function bindCoverHoldZoom(wrapEl) {
             <div class="qs-sub">${escapeHtml(sub)}</div>
           </div>
         `;
-        row.addEventListener('click', async () => {
+        row.addEventListener('click', () => {
           if (typeof recordSearchQuery === 'function') recordSearchQuery(quickSearchState.query, pl.cover || '');
           closeQuickSearch();
-          try {
-            showToast(typeof t === 'function' ? t('Loading playlist...') : 'Loading playlist...');
-            const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
-            const pData = await pRes.json();
-            if (pData && pData.success && Array.isArray(pData.tracks) && pData.tracks.length > 0) {
-              openAlbum({
-                id: pl.id,
-                title: pl.title,
-                artist: pl.author || 'Public Playlist',
-                cover: pl.cover || pData.cover || '',
-                trackCount: pData.tracks.length,
-                tracks: pData.tracks,
-                type: 'Playlist'
-              });
-            } else {
-              showToast(pData?.error || 'Could not load playlist');
-            }
-          } catch (_) {
-            showToast('Failed to open playlist');
+          if (typeof openAlbum === 'function') {
+            openAlbum({
+              id: pl.id || ('remote_pl_' + encodeURIComponent(pl.url || pl.title || '')),
+              title: pl.title || 'Playlist',
+              artist: pl.author || 'Public Playlist',
+              cover: pl.cover || '',
+              trackCount: pl.trackCount || 0,
+              type: 'Playlist',
+              remotePlaylistUrl: pl.url
+            });
           }
         });
         frag.appendChild(row);
