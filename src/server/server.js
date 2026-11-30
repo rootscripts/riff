@@ -9327,11 +9327,38 @@ function mergeSyllableTokens(tokens) {
   return words;
 }
 
+function stripTtmlRoleSpans(xml) {
+  let out = String(xml || '');
+  const openRoleRe = /<span\b[^>]*\bttm:role=["']x-(?:translation|roman|bg)["'][^>]*>/i;
+  let guard = 0;
+  while (guard++ < 500) {
+    const m = openRoleRe.exec(out);
+    if (!m) break;
+    let depth = 1;
+    let cur = m.index + m[0].length;
+    while (depth > 0 && cur < out.length) {
+      const nextOpen = out.indexOf('<span', cur);
+      const nextClose = out.indexOf('</span>', cur);
+      if (nextClose === -1) {
+        cur = out.length;
+        break;
+      }
+      if (nextOpen !== -1 && nextOpen < nextClose) {
+        depth++;
+        cur = nextOpen + 5;
+      } else {
+        depth--;
+        cur = nextClose + 7;
+      }
+    }
+    out = out.slice(0, m.index) + out.slice(cur);
+  }
+  return out;
+}
+
 function parseTtmlLyrics(xml) {
   if (!xml || typeof xml !== 'string') return [];
-  const cleaned = xml
-    .replace(/<span\b[^>]*\bttm:role=["']x-(?:translation|roman)["'][^>]*>[\s\S]*?<\/span>/gi, '')
-    .replace(/<br\s*\/?>/gi, ' ');
+  const cleaned = stripTtmlRoleSpans(xml).replace(/<br\s*\/?>/gi, ' ');
   const pRegex = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
   const spanRegex = /<span\b([^>]*)>([\s\S]*?)<\/span>/gi;
   const attrVal = (attrs, name) => {
@@ -9344,14 +9371,13 @@ function parseTtmlLyrics(xml) {
     const pAttrs = pm[1];
     const pInner = pm[2];
     const pBegin = parseTtmlTime(attrVal(pAttrs, 'begin'));
-    const pEnd = parseTtmlTime(attrVal(pAttrs, 'end'));
     const tokens = [];
     spanRegex.lastIndex = 0;
     let sm;
     let lastEndIdx = 0;
     while ((sm = spanRegex.exec(pInner)) !== null) {
       const sAttrs = sm[1];
-      if (/x-(?:translation|roman)/i.test(sAttrs)) {
+      if (/x-(?:translation|roman|bg)/i.test(sAttrs)) {
         lastEndIdx = spanRegex.lastIndex;
         continue;
       }
@@ -9367,18 +9393,23 @@ function parseTtmlLyrics(xml) {
         tokens.push({
           text: sText,
           start: sBegin,
-          end: !isNaN(sEnd) ? sEnd : sBegin + 0.3,
+          end: (!isNaN(sEnd) && sEnd > sBegin) ? sEnd : (sBegin + 0.25),
           hasSpaceAfter: /\s$/.test(sText)
         });
       }
     }
     const words = mergeSyllableTokens(tokens);
     if (words.length > 0) {
-      const lineStart = !isNaN(pBegin) ? pBegin : words[0].start;
-      const lineEnd = !isNaN(pEnd) ? pEnd : words[words.length - 1].end;
+      const lineStart = words[0].start;
+      const lineEnd = words[words.length - 1].end;
       const fullText = words.map(w => w.text).join(' ').trim();
       if (fullText) {
-        lines.push({ start: lineStart, end: Math.max(lineStart + 0.1, lineEnd), text: fullText, words });
+        lines.push({
+          start: !isNaN(pBegin) ? Math.min(pBegin, lineStart) : lineStart,
+          end: Math.max(lineStart + 0.05, lineEnd),
+          text: fullText,
+          words
+        });
       }
     }
   }
@@ -9408,14 +9439,14 @@ function wordLinesToLrc(lines) {
       for (let j = 0; j < line.words.length; j++) {
         const w = line.words[j];
         if (!w || !w.text) continue;
-        parts.push(`<${formatEnhancedLrcTimestamp(w.start)}>${w.text}`);
+        const wStart = Number(w.start);
+        if (isNaN(wStart)) continue;
+        const rawEnd = Number(w.end);
+        const wEnd = (!isNaN(rawEnd) && rawEnd > wStart) ? Math.max(wStart + 0.05, rawEnd) : (wStart + 0.25);
+        parts.push(`<${formatEnhancedLrcTimestamp(wStart)}>${w.text}<${formatEnhancedLrcTimestamp(wEnd)}>`);
       }
-      const lastWord = line.words[line.words.length - 1];
-      const endSec = (lastWord && Number(lastWord.end) > Number(lastWord.start))
-        ? Number(lastWord.end)
-        : (Number(line.end) > lineStart ? Number(line.end) : lineStart + 0.5);
       if (parts.length > 0) {
-        out.push(`${prefix}${parts.join(' ')}<${formatEnhancedLrcTimestamp(endSec)}>`);
+        out.push(`${prefix}${parts.join(' ')}`);
       }
     } else if (line.text) {
       out.push(`${prefix}${line.text}`);
@@ -9626,7 +9657,14 @@ async function fetchMusixmatchRichsyncWords(title, artist, durationSec = 0) {
         const nextSeg = row.l[i + 1];
         if (!seg || typeof seg.c !== 'string') continue;
         const wStart = lineStart + (Number(seg.o) || 0);
-        const wEnd = nextSeg ? (lineStart + (Number(nextSeg.o) || 0)) : (lineEnd > wStart ? lineEnd : wStart + 0.35);
+        let wEnd;
+        if (nextSeg) {
+          wEnd = lineStart + (Number(nextSeg.o) || 0);
+        } else {
+          const rawTail = lineEnd > wStart ? (lineEnd - wStart) : 0.35;
+          const maxTail = Math.max(0.45, Math.min(2.2, seg.c.trim().length * 0.22));
+          wEnd = wStart + (rawTail > 2.2 ? maxTail : rawTail);
+        }
         tokens.push({
           text: seg.c,
           start: wStart,
@@ -9963,7 +10001,7 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
       return res.end(JSON.stringify({ success: true, instrumental: true, syncedLyrics: '', plainLyrics: '', provider: '' }));
     }
     if (!hasBrokenLyricText(cached.text)) {
-      const cachedProvider = cached.isCustom ? 'local' : normalizeLyricsProvider(cached.provider || '');
+      const cachedProvider = normalizeLyricsProvider(cached.provider || '') || (cached.isCustom ? 'local' : '');
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: true, lyrics: cached.text, isCustom: cached.isCustom || false, provider: cachedProvider, isExplicit: isLyricsExplicit(cached.text) }));
     }
@@ -9976,7 +10014,7 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
   lyricsCache.set(cacheKey, inFlightEntry);
   let outcome = null;
   const sendLyrics = (lyrics, isCustom = false, provider = '') => {
-    const normProvider = isCustom ? 'local' : normalizeLyricsProvider(provider);
+    const normProvider = normalizeLyricsProvider(provider) || (isCustom ? 'local' : '');
     outcome = { success: true, lyrics, isCustom, provider: normProvider, isExplicit: isLyricsExplicit(lyrics) };
     resolveLyrics(outcome);
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -10004,10 +10042,18 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
     if (fs.existsSync(customPath)) {
       try {
         const customLyrics = await fs.promises.readFile(customPath, 'utf-8');
+        let customProvider = '';
+        const customProvPath = `${customPath}.provider`;
+        try {
+          if (fs.existsSync(customProvPath)) {
+            customProvider = normalizeLyricsProvider(await fs.promises.readFile(customProvPath, 'utf-8'));
+          }
+        } catch (_) {}
+        if (!customProvider) customProvider = 'local';
         if (lyricsCache.get(cacheKey) === inFlightEntry) {
-          lyricsCache.set(cacheKey, { text: customLyrics, isCustom: true, provider: 'local' });
+          lyricsCache.set(cacheKey, { text: customLyrics, isCustom: true, provider: customProvider });
         }
-        return sendLyrics(customLyrics, true, 'local');
+        return sendLyrics(customLyrics, true, customProvider);
       } catch (e) {}
     }
 
@@ -10230,14 +10276,44 @@ async function handleSaveCustomLyrics(req, res, title, artist) {
   req.on('data', chunk => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
   req.on('end', async () => {
     try {
-      const { lyrics } = JSON.parse(body);
+      const { lyrics, provider } = JSON.parse(body);
       if (typeof lyrics !== 'string') {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: false, error: 'No lyrics provided' }));
       }
 
       const customPath = getCustomLyricsPath(title, artist);
+      const customProvPath = `${customPath}.provider`;
       await fs.promises.writeFile(customPath, lyrics, 'utf-8');
+
+      if (!lyrics.trim()) {
+        if (fs.existsSync(customProvPath)) {
+          await fs.promises.unlink(customProvPath).catch(() => {});
+        }
+      } else {
+        let resolvedProvider = normalizeLyricsProvider(provider || '');
+        if (!resolvedProvider && fs.existsSync(customProvPath)) {
+          try {
+            resolvedProvider = normalizeLyricsProvider(await fs.promises.readFile(customProvPath, 'utf-8'));
+          } catch (_) {}
+        }
+        if (!resolvedProvider) {
+          const fetchedProbe = [
+            `${getFetchedLyricsPath(title, artist, 'auto')}.provider`,
+            `${getFetchedLyricsPath(title, artist, 'lrclib')}.provider`,
+            `${getFetchedLyricsPath(title, artist, 'genius')}.provider`
+          ];
+          for (const probe of fetchedProbe) {
+            if (fs.existsSync(probe)) {
+              try {
+                resolvedProvider = normalizeLyricsProvider(await fs.promises.readFile(probe, 'utf-8'));
+                if (resolvedProvider) break;
+              } catch (_) {}
+            }
+          }
+        }
+        await fs.promises.writeFile(customProvPath, resolvedProvider || 'local', 'utf-8').catch(() => {});
+      }
 
       lyricsCache.clear();
 

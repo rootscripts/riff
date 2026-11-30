@@ -5,45 +5,13 @@ function updateLyricsBadge(type) {}
 window.updateLyricsBadge = updateLyricsBadge;
 
   var LYRICS_PROVIDER_META = {
-    'apple-music': {
-      label: 'Apple Music',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>'
-    },
-    'musixmatch': {
-      label: 'Musixmatch',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path fill-rule="evenodd" d="M3 5.2C3 3.65 4.72 2.72 6.02 3.55L12 7.36L17.98 3.55C19.28 2.72 21 3.65 21 5.2V18.8C21 20.35 19.28 21.28 17.98 20.45L12 16.64L6.02 20.45C4.72 21.28 3 20.35 3 18.8V5.2ZM6.2 7.5V16.5L10.6 12L6.2 7.5ZM17.8 7.5L13.4 12L17.8 16.5V7.5Z"/></svg>'
-    },
     'genius': {
       label: 'Genius',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13.1 2.2C7.85 2.2 4 6.1 4 12C4 17.9 7.85 21.8 13.1 21.8C15.95 21.8 18.1 20.55 19.25 18.75L19.7 21.3H21.5V11.2H12.8V14.4H17.9C17.55 17 15.75 18.55 13.25 18.55C9.85 18.55 7.7 15.95 7.7 12C7.7 8.05 9.85 5.45 13.15 5.45C15.3 5.45 16.95 6.6 17.6 8.5L21.15 7.2C20.05 4.05 17.1 2.2 13.1 2.2Z"/></svg>'
-    },
-    'lyricsplus': {
-      label: 'LyricsPlus',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9.5 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6zm8.5 8v2.5h-2.5v2H18V18h2v-2.5h2.5v-2H20V11h-2z"/></svg>'
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" role="img" xmlns="http://www.w3.org/2000/svg"><path d="M12.897 1.235c-.36.001-.722.013-1.08.017-.218-.028-.371.225-.352.416-.035 1.012.023 2.025-.016 3.036-.037.841-.555 1.596-1.224 2.08-.5.345-1.118.435-1.671.663.121.78.434 1.556 1.057 2.07 1.189 1.053 3.224.86 4.17-.426.945-1.071.453-2.573.603-3.854.286-.48.937-.132 1.317-.49-.34-1.249-.81-2.529-1.725-3.472a11.125 11.125 0 00-1.08-.04zm-10.42.006C.53 2.992-.386 5.797.154 8.361c.384 2.052 1.682 3.893 3.45 4.997.134-.23.23-.476.09-.73-.95-2.814-.138-6.119 1.986-8.19.014-.986.043-1.976-.003-2.961l-.188-.214c-1.003-.051-2.008 0-3.01-.022zm17.88.055l-.205.356c.265.938.6 1.862.72 2.834.58 3.546-.402 7.313-2.614 10.14-1.816 2.353-4.441 4.074-7.334 4.773-2.66.66-5.514.45-8.064-.543-.068.079-.207.237-.275.318 2.664 2.629 6.543 3.969 10.259 3.498 3.075-.327 5.995-1.865 8.023-4.195 1.935-2.187 3.083-5.07 3.125-7.992.122-3.384-1.207-6.819-3.636-9.19z"/></svg>'
     },
     'lrclib': {
       label: 'LRCLIB',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4.5 4.5A1.5 1.5 0 0 0 3 6a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 6a1.5 1.5 0 0 0-1.5-1.5h-15zm0 6A1.5 1.5 0 0 0 3 12a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 15 12a1.5 1.5 0 0 0-1.5-1.5h-9zm0 6A1.5 1.5 0 0 0 3 18a1.5 1.5 0 0 0 1.5 1.5h12A1.5 1.5 0 0 0 18 18a1.5 1.5 0 0 0-1.5-1.5h-12zm14.5-6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>'
-    },
-    'netease': {
-      label: 'NetEase',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M14.2 3.2c-1.3-.4-2.7.1-3.4 1.3-.4.7-.5 1.5-.3 2.3l.4 1.3C7.2 8.8 4.5 11.9 4.5 15.6c0 3.9 3.3 6.9 7.6 6.9 4.1 0 7.4-3 7.4-6.8 0-3.2-2.2-5.7-5.4-6.3l-.7-2.6c.6-.1 1.2 0 1.7.4.5.4 1.2.3 1.5-.2.4-.5.3-1.2-.2-1.6-.6-.5-1.4-.9-2.2-1.2zm-2.6 7.4l.9 3.4c-.7-.1-1.5.1-2 .6-.9.9-.9 2.3 0 3.1.9.9 2.4.9 3.3 0 .7-.7.9-1.6.7-2.6l-1-3.8c2.2.5 3.7 2.2 3.7 4.4 0 2.6-2.2 4.6-5.1 4.6-3.1 0-5.4-2.1-5.4-4.7 0-2.4 1.7-4.4 4.1-5h.8z"/></svg>'
-    },
-    'qqmusic': {
-      label: 'QQ Music',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.5 4.8v8.4c-.7-.4-1.6-.7-2.5-.7-2.5 0-4.5 1.8-4.5 4s2 4 4.5 4 4.5-1.8 4.5-4V8.5l5-1.4V3.2l-7 1.6z"/></svg>'
-    },
-    'kugou': {
-      label: 'Kugou',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 3.5h3.5v7.2l6.2-7.2H20l-6.6 7.6L20.5 20.5h-4.3l-5.3-7.1-1.4 1.6v5.5H6V3.5z"/></svg>'
-    },
-    'spotify': {
-      label: 'Spotify',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.58 14.42c-.18.3-.56.39-.86.21-2.36-1.44-5.33-1.77-8.83-.97-.34.08-.68-.13-.76-.47-.08-.34.13-.68.47-.76 3.83-.88 7.12-.5 9.77 1.12.3.18.39.57.21.87zm1.22-2.72c-.23.37-.71.49-1.08.26-2.7-1.66-6.82-2.14-10.01-1.17-.42.13-.87-.11-.99-.53-.13-.42.11-.87.53-.99 3.65-1.11 8.19-.57 11.29 1.34.37.23.49.71.26 1.09zm.11-2.83C14.67 8.95 9.33 8.77 6.24 9.71c-.5.15-1.02-.13-1.17-.62-.15-.5.13-1.02.62-1.17 3.55-1.08 9.45-.87 13.18 1.35.45.27.6.85.33 1.3-.27.45-.85.59-1.29.3z"/></svg>'
-    },
-    'local': {
-      label: 'Local',
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6zm7 1.5L18.5 9H13V3.5zM8 13h8v1.8H8V13zm0 3.6h5.5v1.8H8v-1.8z"/></svg>'
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" role="img" xmlns="http://www.w3.org/2000/svg"><g font-family="ui-monospace, \'JetBrains Mono\', \'SFMono-Regular\', Consolas, monospace" font-size="9.2" font-weight="800" text-anchor="middle" fill="currentColor"><text x="4.8" y="10.5">L</text><text x="12" y="10.5">R</text><text x="19.2" y="10.5">C</text><text x="4.8" y="20.5">L</text><text x="12" y="20.5">I</text><text x="19.2" y="20.5">B</text></g></svg>'
     }
   };
 
@@ -74,8 +42,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       Array.isArray(state.syncedLyrics) &&
       state.syncedLyrics.some(l => l && !l.isGap && l.text && String(l.text).trim())
     );
-    const providerKey = normalizeLyricsProviderClient(state.isCustomLyrics ? 'local' : state.lyricsProvider);
-    const meta = providerKey ? LYRICS_PROVIDER_META[providerKey] : null;
+    const providerKey = normalizeLyricsProviderClient(state.lyricsProvider);
+    const meta = (providerKey === 'genius' || providerKey === 'lrclib') ? LYRICS_PROVIDER_META[providerKey] : null;
     if (!hasLyrics || !meta) {
       badge.classList.add('hidden');
       badge.removeAttribute('data-provider');
@@ -238,7 +206,11 @@ window.updateLyricsBadge = updateLyricsBadge;
         if (Date.now() - cachedWords.time < 600000) return;
       } else if (cachedWords.fullLines) {
         if (token !== state.loadToken || !state.currentTrack || (((state.currentTrack.id) || `${artist}:${title}`) !== trackId)) return;
-        state.syncedLyrics = cachedWords.fullLines.map(l => ({ time: l.start, text: l.text, words: l.words }));
+        state.syncedLyrics = cachedWords.fullLines.map(l => {
+          const lastW = Array.isArray(l.words) && l.words.length > 0 ? l.words[l.words.length - 1] : null;
+          const lineEnd = (lastW && Number(lastW.end) > Number(l.start)) ? Number(lastW.end) : (Number(l.end) > Number(l.start) ? Number(l.end) : undefined);
+          return { time: l.start, end: lineEnd, text: l.text, words: l.words };
+        });
         if (cachedWords.provider && !state.isCustomLyrics) state.lyricsProvider = normalizeLyricsProviderClient(cachedWords.provider);
         renderLyricsView();
         setLyricsEmpty(false);
@@ -248,7 +220,12 @@ window.updateLyricsBadge = updateLyricsBadge;
       } else if (cachedWords.wordsByLine) {
         if (token !== state.loadToken || !state.currentTrack || (((state.currentTrack.id) || `${artist}:${title}`) !== trackId)) return;
         state.syncedLyrics.forEach((line, index) => {
-          if (cachedWords.wordsByLine[index]) line.words = cachedWords.wordsByLine[index];
+          const wList = cachedWords.wordsByLine[index];
+          if (wList && wList.length > 0) {
+            line.words = wList;
+            const lastW = wList[wList.length - 1];
+            if (lastW && Number(lastW.end) > Number(line.time)) line.end = Number(lastW.end);
+          }
         });
         if (cachedWords.provider && !state.isCustomLyrics) state.lyricsProvider = normalizeLyricsProviderClient(cachedWords.provider);
         upgradeLyricsWordsInPlace();
@@ -275,7 +252,11 @@ window.updateLyricsBadge = updateLyricsBadge;
       if (state.isCustomLyrics && !hasSync) return;
 
       const adoptWordLinesDirectly = () => {
-        state.syncedLyrics = data.lines.map(l => ({ time: l.start, text: l.text, words: l.words }));
+        state.syncedLyrics = data.lines.map(l => {
+          const lastW = Array.isArray(l.words) && l.words.length > 0 ? l.words[l.words.length - 1] : null;
+          const lineEnd = (lastW && Number(lastW.end) > Number(l.start)) ? Number(lastW.end) : (Number(l.end) > Number(l.start) ? Number(l.end) : undefined);
+          return { time: l.start, end: lineEnd, text: l.text, words: l.words };
+        });
         if (wordProvider && !state.isCustomLyrics) state.lyricsProvider = wordProvider;
         renderLyricsView();
         setLyricsEmpty(false);
@@ -329,8 +310,13 @@ window.updateLyricsBadge = updateLyricsBadge;
         }
 
         for (let i = 0; i < state.syncedLyrics.length; i++) {
-          if (lineWordsMap[i]) {
-            state.syncedLyrics[i].words = lineWordsMap[i];
+          const mappedWords = lineWordsMap[i];
+          if (mappedWords && mappedWords.length > 0) {
+            state.syncedLyrics[i].words = mappedWords;
+            const lastW = mappedWords[mappedWords.length - 1];
+            if (lastW && Number(lastW.end) > Number(state.syncedLyrics[i].time)) {
+              state.syncedLyrics[i].end = Number(lastW.end);
+            }
           }
         }
       } else {
@@ -1215,9 +1201,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
 
       state.isCustomLyrics = !!data.isCustom;
-      state.lyricsProvider = data.isCustom
-        ? 'local'
-        : normalizeLyricsProviderClient(data.provider || data.source || candidateMeta?.provider || (source !== 'auto' ? source : ''));
+      const resolvedProvider = normalizeLyricsProviderClient(data.provider || data.source || candidateMeta?.provider || (source !== 'auto' ? source : ''));
+      state.lyricsProvider = resolvedProvider || (data.isCustom ? 'local' : '');
 
       const raw = data.lyrics;
       const lines = raw.split('\n');
@@ -1251,7 +1236,10 @@ window.updateLyricsBadge = updateLyricsBadge;
           const cleanText = rawText.replace(/<[^>]+>/g, '').trim();
           if (isGarbageHeaderLine(cleanText)) continue;
           const enhWords = parseEnhancedLrcWords(rawText, lineTime, lineTime + 4.0);
-          parsed.push({ time: lineTime, text: cleanText, words: enhWords || undefined });
+          const lineEnd = (enhWords && enhWords.length > 0 && Number(enhWords[enhWords.length - 1].end) > lineTime)
+            ? Number(enhWords[enhWords.length - 1].end)
+            : undefined;
+          parsed.push({ time: lineTime, end: lineEnd, text: cleanText, words: enhWords || undefined });
         } else {
           const cleanPlain = line.replace(headerRegex, '').trim();
           if (cleanPlain) {
@@ -2807,12 +2795,31 @@ window.updateLyricsBadge = updateLyricsBadge;
   function getLineEndTime(idx) {
     const start = getLineStartTime(idx);
     const lines = state.syncedLyrics;
+    let nextStart = -1;
     if (Array.isArray(lines)) {
       for (let j = idx + 1; j < lines.length; j++) {
         const t = getLineStartTime(j);
-        if (t > start) return t;
+        if (t > start) {
+          nextStart = t;
+          break;
+        }
+      }
+      const line = lines[idx];
+      if (line && !line.isGap) {
+        let vocalEnd = -1;
+        if (Array.isArray(line.words) && line.words.length > 0) {
+          const lastW = line.words[line.words.length - 1];
+          const candEnd = lastW ? (lastW.end !== undefined ? Number(lastW.end) : Number(lastW.endTime)) : NaN;
+          if (!isNaN(candEnd) && candEnd > start) vocalEnd = candEnd;
+        } else if (typeof line.end === 'number' && Number.isFinite(line.end) && line.end > start) {
+          vocalEnd = line.end;
+        }
+        if (vocalEnd > start) {
+          return nextStart > start ? Math.min(nextStart, vocalEnd) : vocalEnd;
+        }
       }
     }
+    if (nextStart > start) return nextStart;
     const audioDur = (el.nativeAudio && el.nativeAudio.duration) || (audioEngine && audioEngine.getDuration && audioEngine.getDuration()) || 0;
     if (audioDur > start) return audioDur;
     return start + 4.0;
@@ -2933,7 +2940,10 @@ window.updateLyricsBadge = updateLyricsBadge;
 
   function getEffectiveLineDuration(idx) {
     const start = getLineStartTime(idx);
-    const rawDur = Math.max(0.45, getLineEndTime(idx) - start);
+    const line = Array.isArray(state.syncedLyrics) ? state.syncedLyrics[idx] : null;
+    const hasWordTiming = Boolean(line && !line.isGap && Array.isArray(line.words) && line.words.length > 0);
+    const rawDur = Math.max(0.20, getLineEndTime(idx) - start);
+    if (hasWordTiming) return rawDur;
     const breathTail = rawDur > 2.2 ? Math.min(0.12, rawDur * 0.03) : 0;
     return Math.max(0.40, rawDur - breathTail);
   }
@@ -3058,9 +3068,12 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const idx = parseInt(lineEl.id.replace('lyric-line-', ''), 10);
     if (state.syncedLyrics && state.syncedLyrics[idx]?.isGap) return;
+    const lineObj = state.syncedLyrics ? state.syncedLyrics[idx] : null;
     const start = getLineStartTime(idx);
     const dur = getEffectiveLineDuration(idx);
-    const t = el.nativeAudio.currentTime + (state.isCustomLyrics ? 0.25 : 0) + getCurrentTrackLyricsOffset();
+    const offset = getCurrentTrackLyricsOffset();
+    const t = el.nativeAudio.currentTime + (state.isCustomLyrics ? 0.25 : 0) + offset;
+    const wordT = el.nativeAudio.currentTime + offset;
     const tau = Math.min(1, Math.max(0, (t - start) / dur));
 
     const mainStr = fillMain.textContent || '';
@@ -3068,8 +3081,87 @@ window.updateLyricsBadge = updateLyricsBadge;
     const fullText = mainStr + parenStr;
     const cache = getLineGradientWeights(lineEl, idx, fullText);
 
-    let k = tau;
-    if (cache.N > 0 && cache.totalWeight > 0) {
+    let wordK = null;
+    if (lineObj && Array.isArray(lineObj.words) && lineObj.words.length > 0) {
+      const words = lineObj.words;
+      const totalChars = Math.max(1, Array.from(fullText).length);
+      if (!lineObj._wordGradSpans || lineObj._wordGradText !== fullText || lineObj._wordGradCount !== words.length) {
+        const spans = [];
+        const lowerFull = fullText.toLowerCase();
+        let searchPos = 0;
+        let fallbackCursor = 0;
+        for (let wi = 0; wi < words.length; wi++) {
+          const w = words[wi];
+          const rawTxt = typeof w === 'string' ? w : (w ? (w.word || w.text || '') : '');
+          const cleanTxt = cleanLyricParenWord(rawTxt).trim();
+          const wLen = Math.max(1, Array.from(cleanTxt || rawTxt.trim()).length);
+          const wStart = w ? (w.start !== undefined ? Number(w.start) : Number(w.time)) : NaN;
+          const rawEnd = w ? (w.end !== undefined ? Number(w.end) : Number(w.endTime)) : NaN;
+          if (!isNaN(wStart)) {
+            const wEnd = (!isNaN(rawEnd) && rawEnd > wStart) ? rawEnd : (wStart + 0.25);
+            let cStart = fallbackCursor;
+            let cEnd = fallbackCursor + wLen;
+            if (cleanTxt) {
+              const found = lowerFull.indexOf(cleanTxt.toLowerCase(), searchPos);
+              if (found !== -1 && found <= searchPos + 6) {
+                cStart = Array.from(lowerFull.slice(0, found)).length;
+                cEnd = cStart + Array.from(cleanTxt).length;
+                searchPos = found + cleanTxt.length;
+              }
+            }
+            spans.push({
+              start: wStart,
+              end: wEnd,
+              pStart: Math.min(1, cStart / totalChars),
+              pEnd: Math.min(1, cEnd / totalChars)
+            });
+          }
+          fallbackCursor += wLen + 1;
+        }
+        if (spans.length > 0) {
+          const lastEndP = spans[spans.length - 1].pEnd;
+          if (lastEndP > 0 && lastEndP < 1) {
+            const scale = 1 / lastEndP;
+            if (scale > 0.85 && scale < 1.25) {
+              for (let si = 0; si < spans.length; si++) {
+                spans[si].pStart = Math.min(1, spans[si].pStart * scale);
+                spans[si].pEnd = Math.min(1, spans[si].pEnd * scale);
+              }
+            }
+          }
+          spans[spans.length - 1].pEnd = 1;
+        }
+        lineObj._wordGradSpans = spans;
+        lineObj._wordGradText = fullText;
+        lineObj._wordGradCount = words.length;
+      }
+      const spans = lineObj._wordGradSpans;
+      if (spans && spans.length > 0) {
+        if (wordT <= spans[0].start) {
+          wordK = 0;
+        } else if (wordT >= spans[spans.length - 1].end) {
+          wordK = 1;
+        } else {
+          for (let si = 0; si < spans.length; si++) {
+            const sp = spans[si];
+            if (wordT < sp.start) {
+              wordK = si > 0 ? spans[si - 1].pEnd : 0;
+              break;
+            }
+            if (wordT <= sp.end) {
+              const spDur = Math.max(0.03, sp.end - sp.start);
+              const frac = Math.min(1, Math.max(0, (wordT - sp.start) / spDur));
+              wordK = sp.pStart + frac * (sp.pEnd - sp.pStart);
+              break;
+            }
+          }
+          if (wordK === null) wordK = 1;
+        }
+      }
+    }
+
+    let k = wordK !== null ? wordK : tau;
+    if (wordK === null && cache.N > 0 && cache.totalWeight > 0) {
       if (tau <= 0) k = 0;
       else if (tau >= 1) k = 1;
       else {
@@ -3430,17 +3522,29 @@ window.updateLyricsBadge = updateLyricsBadge;
       const line = state.syncedLyrics[activeIndex];
       const currentLineTime = getLineStartTime(activeIndex);
       const nextLineTime = getLineEndTime(activeIndex);
-      const lineDur = Math.max(0.5, nextLineTime - currentLineTime);
+      const lineDur = Math.max(0.25, nextLineTime - currentLineTime);
       const progress = Math.min(Math.max((matchTime - currentLineTime) / lineDur, 0), 0.999);
 
       if (line) {
-        if (!line._wordsList) {
-          line._wordsList = (line.text || '').replace(/<[^>]+>/g, '').trim().split(/\s+/).filter(Boolean);
+        let currentWordIndex = 0;
+        let activeWordText = '';
+        if (Array.isArray(line.words) && line.words.length > 0) {
+          for (let wi = 0; wi < line.words.length; wi++) {
+            const w = line.words[wi];
+            const ws = w ? (w.start !== undefined ? w.start : (w.time || 0)) : 0;
+            if (wordTime >= ws) currentWordIndex = wi;
+          }
+          const activeW = line.words[currentWordIndex];
+          activeWordText = typeof activeW === 'string' ? activeW : (activeW ? (activeW.word || activeW.text || '') : '');
+        } else {
+          if (!line._wordsList) {
+            line._wordsList = (line.text || '').replace(/<[^>]+>/g, '').trim().split(/\s+/).filter(Boolean);
+          }
+          const words = line._wordsList;
+          const totalWords = words.length;
+          currentWordIndex = totalWords > 0 ? Math.floor(progress * totalWords) : 0;
+          activeWordText = totalWords > 0 ? words[currentWordIndex] : '';
         }
-        const words = line._wordsList;
-        const totalWords = words.length;
-        const currentWordIndex = totalWords > 0 ? Math.floor(progress * totalWords) : 0;
-        const activeWordText = totalWords > 0 ? words[currentWordIndex] : '';
 
         const stateKey = `${activeIndex}-${currentWordIndex}`;
         if (state.lastBroadcastStateKey !== stateKey) {
@@ -3498,7 +3602,7 @@ window.updateLyricsBadge = updateLyricsBadge;
             const wSpan = wordSpans[wIdx];
             const w = line.words[wIdx];
             const wStart = w ? (w.start !== undefined ? w.start : (w.time || 0)) : 0;
-            const wEnd = w ? (w.end !== undefined ? w.end : (w.endTime || getLineEndTime(idx))) : getLineEndTime(idx);
+            const wEnd = w ? (w.end !== undefined ? w.end : (w.endTime || (wStart + 0.3))) : getLineEndTime(idx);
             const isP = wSpan.classList.contains('lyric-paren') ? ' lyric-paren' : '';
             const isKw = wSpan.classList.contains('lyric-keyword');
             const isWordActive = (wordTime >= wStart && wordTime < wEnd);
@@ -5427,6 +5531,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const title = state.currentTrack.title || '';
     const artist = state.currentTrack.artist || '';
+    const preservedProvider = normalizeLyricsProviderClient(state.lyricsProvider) || 'local';
 
     const allOldLines = state.syncedLyrics || [];
     const oldNonGapLines = allOldLines.filter(l => !l.isGap);
@@ -5461,7 +5566,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lyrics: textToSave })
+          body: JSON.stringify({ lyrics: textToSave, provider: text ? preservedProvider : '' })
         }
       );
       const data = await res.json();
@@ -5488,12 +5593,13 @@ window.updateLyricsBadge = updateLyricsBadge;
         updateTvKaraokeMeta();
         updateTvkProviderBadge();
       } else {
-        state.lyricsProvider = 'local';
+        state.lyricsProvider = preservedProvider;
         if (sameLineCount) {
           state.syncedLyrics = newTextLines.map((lineText, idx) => {
             const oldLine = oldLines[idx];
             return {
               time: (oldLine && typeof oldLine.time === 'number') ? oldLine.time : -1,
+              end: (oldLine && oldLine.text === lineText && typeof oldLine.end === 'number') ? oldLine.end : undefined,
               text: lineText,
               words: (oldLine && oldLine.text === lineText) ? oldLine.words : null
             };
@@ -5553,6 +5659,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     syncState.active = true;
     syncState.canTap = false;
     syncState.track = { ...state.currentTrack };
+    syncState.provider = normalizeLyricsProviderClient(state.lyricsProvider) || '';
     syncState.lines = state.syncedLyrics.map(l => {
       const isGap = !!l.isGap || /^\[?\s*(?:instrumental|music|intro|outro|solo)\s*\]?$/i.test(l.text || '');
       const text = isGap ? '[Instrumental]' : (l.text || '').trim();
@@ -5698,6 +5805,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const title = targetTrack.title || '';
     const artist = targetTrack.artist || '';
+    const preservedProvider = normalizeLyricsProviderClient(syncState.provider || state.lyricsProvider) || 'local';
 
     try {
       const res = await fetch(
@@ -5705,7 +5813,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lyrics: lrcContent })
+          body: JSON.stringify({ lyrics: lrcContent, provider: preservedProvider })
         }
       );
       const data = await res.json();
@@ -5715,6 +5823,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       closeSyncMode();
       lyricsSessionCache.clear();
       wordsSessionCache.clear();
+      state.lyricsProvider = preservedProvider;
       state.lastActiveLyricIdx = -1;
       state.forceLyricsScroll = true;
       state.forceSnapLyrics = true;
