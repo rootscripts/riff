@@ -126,6 +126,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   storageSaveSync: (data) => ipcRenderer.sendSync('storage-save-sync', data),
   readCacheFile: () => ipcRenderer.invoke('cache-read'),
   writeCacheFile: (data) => ipcRenderer.send('cache-write', data),
+  parseBraccatoLyrics: (payload) => ipcRenderer.invoke('braccato-parse-lyrics', payload),
   lanSync: {
     getInfo: () => ipcRenderer.invoke('lanSync:getInfo'),
     scanDevices: () => ipcRenderer.invoke('lanSync:scanDevices'),

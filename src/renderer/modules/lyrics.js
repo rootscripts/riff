@@ -4,6 +4,311 @@
 function updateLyricsBadge(type) {}
 window.updateLyricsBadge = updateLyricsBadge;
 
+  var tvkBraccatoScroller = null;
+  var tvkBraccatoEl = null;
+  var tvkBraccatoRafId = 0;
+  var tvkBraccatoLastSig = '';
+  var tvkBraccatoLastSongKey = '';
+
+  function getTvkBraccatoSongKey() {
+    if (!state.currentTrack) return '';
+    return String(state.currentTrack.id || `${state.currentTrack.artist || ''}:${state.currentTrack.title || ''}`);
+  }
+
+  function ensureTvkBraccatoView() {
+    const host = el.tvKaraokeContent || document.getElementById('tv-karaoke-content');
+    if (!host) return null;
+    if (!tvkBraccatoScroller || !tvkBraccatoScroller.isConnected) {
+      tvkBraccatoScroller = document.getElementById('tvk-braccato-scroller');
+      if (!tvkBraccatoScroller) {
+        tvkBraccatoScroller = document.createElement('div');
+        tvkBraccatoScroller.id = 'tvk-braccato-scroller';
+        tvkBraccatoScroller.className = 'tvk-braccato-scroller';
+        host.appendChild(tvkBraccatoScroller);
+      } else if (tvkBraccatoScroller.parentNode !== host) {
+        host.appendChild(tvkBraccatoScroller);
+      }
+    }
+    if (!tvkBraccatoEl || !tvkBraccatoEl.isConnected) {
+      tvkBraccatoEl = document.getElementById('tvk-braccato-lyrics');
+      if (!tvkBraccatoEl) {
+        tvkBraccatoEl = document.createElement('braccato-lyrics');
+        tvkBraccatoEl.id = 'tvk-braccato-lyrics';
+        tvkBraccatoScroller.appendChild(tvkBraccatoEl);
+      } else if (tvkBraccatoEl.parentNode !== tvkBraccatoScroller) {
+        tvkBraccatoScroller.appendChild(tvkBraccatoEl);
+      }
+    }
+    if (!tvkBraccatoEl._riffBraccatoBound) {
+      tvkBraccatoEl._riffBraccatoBound = true;
+      tvkBraccatoEl.host = {
+        getScrollElement: () => tvkBraccatoScroller
+      };
+      tvkBraccatoEl.addEventListener('braccato:line-click', (e) => {
+        const timeS = e && e.detail && typeof e.detail.timeS === 'number' ? e.detail.timeS : -1;
+        if (!Number.isFinite(timeS) || timeS < 0) return;
+        const offset = typeof getCurrentTrackLyricsOffset === 'function' ? getCurrentTrackLyricsOffset() : 0;
+        const customLead = state.isCustomLyrics ? 0.25 : 0;
+        const seekTime = Math.max(0, timeS - offset - customLead + 0.002);
+        const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+        if (audio) {
+          audio.currentTime = seekTime;
+        }
+        tickTvkBraccato(seekTime, true);
+        if (typeof updateSyncedLyricsHighlight === 'function') {
+          updateSyncedLyricsHighlight(seekTime);
+        }
+        if (typeof resetTvIdleTimer === 'function') resetTvIdleTimer();
+      });
+    }
+    return tvkBraccatoEl;
+  }
+
+  function computeTvkBraccatoSignature() {
+    const songKey = getTvkBraccatoSongKey();
+    const lines = Array.isArray(state.syncedLyrics) ? state.syncedLyrics : [];
+    let wordLineCount = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i] && Array.isArray(lines[i].words) && lines[i].words.length > 0) wordLineCount++;
+    }
+    const firstText = lines.length > 0 && lines[0] ? String(lines[0].text || '') : '';
+    const lastText = lines.length > 0 && lines[lines.length - 1] ? String(lines[lines.length - 1].text || '') : '';
+    const parsedMeta = state.braccatoParsed && state.braccatoParsed.songKey === songKey
+      ? `${state.braccatoParsed.format || ''}:${Array.isArray(state.braccatoParsed.lyrics) ? state.braccatoParsed.lyrics.length : 0}`
+      : '';
+    const trCount = state.trActive && Array.isArray(state.currentTranslations) ? state.currentTranslations.length : 0;
+    const writers = Array.isArray(state.braccatoSongwriters) ? state.braccatoSongwriters.join(',') : '';
+    const allowWord = state.lyricsMode === 'word' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
+    return `${songKey}|${lines.length}|${wordLineCount}|${allowWord ? 'w' : 'l'}|${state.trActive ? (state.trLang || '1') : '0'}|${trCount}|${parsedMeta}|${writers}|${firstText}|${lastText}`;
+  }
+
+  function buildBraccatoLyricsPayload() {
+    const songKey = getTvkBraccatoSongKey();
+    const songwriters = Array.isArray(state.braccatoSongwriters) ? state.braccatoSongwriters : [];
+    const allowWordMode = state.lyricsMode === 'word' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
+    const translations = (state.trActive && Array.isArray(state.currentTranslations)) ? state.currentTranslations : null;
+    const synced = Array.isArray(state.syncedLyrics) ? state.syncedLyrics : [];
+    const syncedHasWords = synced.some(l => l && Array.isArray(l.words) && l.words.length > 0);
+
+    const parsed = state.braccatoParsed && state.braccatoParsed.songKey === songKey && Array.isArray(state.braccatoParsed.lyrics) && state.braccatoParsed.lyrics.length > 0
+      ? state.braccatoParsed
+      : null;
+
+    const useNativeParsed = Boolean(
+      parsed &&
+      !state.isCustomLyrics &&
+      (
+        parsed.format === 'ttml' ||
+        parsed.format === 'qrc' ||
+        parsed.format === 'srt' ||
+        (!syncedHasWords && parsed.lyrics.some(l => l && Array.isArray(l.parts) && l.parts.length > 0))
+      )
+    );
+
+    if (useNativeParsed) {
+      const mapped = parsed.lyrics.map((line, idx) => {
+        const clone = {
+          startTimeMs: Number.isFinite(Number(line.startTimeMs)) ? Math.max(0, Math.round(Number(line.startTimeMs))) : 0,
+          durationMs: Number.isFinite(Number(line.durationMs)) ? Math.max(0, Math.round(Number(line.durationMs))) : 0,
+          words: typeof line.words === 'string' ? line.words : ''
+        };
+        if (line.isInstrumental) clone.isInstrumental = true;
+        if (line.agent) clone.agent = line.agent;
+        if (line.romanization) clone.romanization = line.romanization;
+        if (line.timedRomanization) clone.timedRomanization = line.timedRomanization;
+        if (allowWordMode && Array.isArray(line.parts) && line.parts.length > 0) {
+          clone.parts = line.parts.map(p => ({ ...p }));
+        }
+        if (translations && translations[idx]) {
+          clone.translation = String(translations[idx]);
+        } else if (line.translation) {
+          clone.translation = line.translation;
+        }
+        return clone;
+      });
+      return { lyrics: mapped, songKey, songwriters };
+    }
+
+    if (synced.length === 0) {
+      return { lyrics: [], songKey, songwriters };
+    }
+
+    const hasSync = synced.some(p => p && typeof p.time === 'number' && p.time >= 0);
+    if (!hasSync) {
+      const plain = [];
+      for (let i = 0; i < synced.length; i++) {
+        const line = synced[i];
+        if (!line || line.isGap) continue;
+        const text = String(line.text || '').trim();
+        if (!text) continue;
+        const entry = { startTimeMs: 0, durationMs: 0, words: text };
+        if (translations && translations[i]) entry.translation = String(translations[i]);
+        plain.push(entry);
+      }
+      return { lyrics: plain, songKey, songwriters };
+    }
+
+    const result = [];
+    for (let i = 0; i < synced.length; i++) {
+      const line = synced[i];
+      if (!line) continue;
+      const startS = typeof getLineStartTime === 'function' ? getLineStartTime(i) : (typeof line.time === 'number' ? line.time : 0);
+      const safeStartS = Number.isFinite(startS) && startS >= 0 ? startS : 0;
+      const rawEndS = typeof getLineEndTime === 'function' ? getLineEndTime(i) : (typeof line.end === 'number' ? line.end : safeStartS + 3.5);
+      const safeEndS = Number.isFinite(rawEndS) && rawEndS > safeStartS ? rawEndS : (safeStartS + 3.5);
+      const startTimeMs = Math.round(safeStartS * 1000);
+      let durationMs = Math.max(250, Math.round((safeEndS - safeStartS) * 1000));
+
+      if (line.isGap) {
+        result.push({
+          startTimeMs,
+          durationMs,
+          words: '',
+          isInstrumental: true
+        });
+        continue;
+      }
+
+      const text = String(line.text || '');
+      const entry = {
+        startTimeMs,
+        durationMs,
+        words: text
+      };
+
+      if (allowWordMode && Array.isArray(line.words) && line.words.length > 0) {
+        const validWords = [];
+        for (let wIdx = 0; wIdx < line.words.length; wIdx++) {
+          const wObj = line.words[wIdx];
+          const wText = String(typeof wObj === 'string' ? wObj : (wObj ? (wObj.word || wObj.text || '') : '')).trim();
+          if (wText) validWords.push({ obj: wObj, text: wText });
+        }
+        if (validWords.length > 0) {
+          const parts = [];
+          for (let wIdx = 0; wIdx < validWords.length; wIdx++) {
+            const wObj = validWords[wIdx].obj;
+            const wText = validWords[wIdx].text;
+            const rawWStart = wObj && typeof wObj === 'object'
+              ? (wObj.start !== undefined ? Number(wObj.start) : (wObj.time !== undefined ? Number(wObj.time) : safeStartS))
+              : safeStartS;
+            const wStartS = Number.isFinite(rawWStart) && rawWStart >= 0 ? rawWStart : safeStartS;
+            const nextObj = validWords[wIdx + 1] ? validWords[wIdx + 1].obj : null;
+            const nextStartS = nextObj && typeof nextObj === 'object'
+              ? (nextObj.start !== undefined ? Number(nextObj.start) : Number(nextObj.time))
+              : safeEndS;
+            const rawWEnd = wObj && typeof wObj === 'object'
+              ? (wObj.end !== undefined ? Number(wObj.end) : (wObj.endTime !== undefined ? Number(wObj.endTime) : nextStartS))
+              : nextStartS;
+            const wStartMs = Math.max(0, Math.round(wStartS * 1000));
+            const fallbackEndMs = Number.isFinite(nextStartS) && nextStartS > wStartS ? Math.round(nextStartS * 1000) : (wStartMs + 300);
+            const wEndMs = Math.max(wStartMs + 60, Number.isFinite(rawWEnd) && rawWEnd > wStartS ? Math.round(rawWEnd * 1000) : fallbackEndMs);
+            parts.push({
+              startTimeMs: wStartMs,
+              durationMs: wEndMs - wStartMs,
+              words: wIdx < validWords.length - 1 ? `${wText} ` : wText
+            });
+          }
+          if (parts.length > 0) {
+            entry.parts = parts;
+            const lastPart = parts[parts.length - 1];
+            const partsEndMs = lastPart.startTimeMs + lastPart.durationMs;
+            if (partsEndMs > startTimeMs) {
+              entry.durationMs = Math.max(durationMs, partsEndMs - startTimeMs);
+            }
+          }
+        }
+      }
+
+      if (translations && translations[i]) {
+        entry.translation = String(translations[i]);
+      }
+
+      result.push(entry);
+    }
+
+    return { lyrics: result, songKey, songwriters };
+  }
+
+  function syncTvkBraccatoLyrics(force = false) {
+    const view = ensureTvkBraccatoView();
+    if (!view) return;
+    const sig = computeTvkBraccatoSignature();
+    if (!force && sig === tvkBraccatoLastSig) return;
+    tvkBraccatoLastSig = sig;
+    const payload = buildBraccatoLyricsPayload();
+    const isNewSong = payload.songKey !== tvkBraccatoLastSongKey;
+    tvkBraccatoLastSongKey = payload.songKey;
+    view.lyricsOptions = {
+      songKey: payload.songKey || undefined,
+      songwriters: payload.songwriters,
+      noLyrics: payload.lyrics.length === 0
+    };
+    view.lyrics = payload.lyrics;
+    if (isNewSong && tvkBraccatoScroller) {
+      tvkBraccatoScroller.scrollTop = 0;
+    }
+    if (state.isTvKaraokeOpen) {
+      const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+      tickTvkBraccato(audio ? (audio.currentTime || 0) : 0, true);
+    }
+  }
+
+  function tickTvkBraccato(currentTimeOverride, forceTick = false) {
+    if (!state.isTvKaraokeOpen) return;
+    const view = tvkBraccatoEl || ensureTvkBraccatoView();
+    if (!view) return;
+    if (computeTvkBraccatoSignature() !== tvkBraccatoLastSig) {
+      syncTvkBraccatoLyrics(true);
+    }
+    const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+    const isPlaying = Boolean(state.isPlaying && audio && !audio.paused);
+    const rawTime = typeof currentTimeOverride === 'number' && Number.isFinite(currentTimeOverride)
+      ? currentTimeOverride
+      : ((isPlaying && typeof getSmoothAudioTime === 'function') ? getSmoothAudioTime() : (audio ? (audio.currentTime || 0) : 0));
+    const offset = typeof getCurrentTrackLyricsOffset === 'function' ? getCurrentTrackLyricsOffset() : 0;
+    const customLead = state.isCustomLyrics ? 0.25 : 0;
+    const adjustedTime = Math.max(0, rawTime + offset + customLead);
+    const playbackRate = (audio && Number.isFinite(audio.playbackRate) && audio.playbackRate > 0) ? audio.playbackRate : 1;
+    view.tickOptions = {
+      playbackRate,
+      sampledAtMs: performance.now(),
+      passiveScroll: false
+    };
+    view.playing = isPlaying;
+    view.currentTime = adjustedTime;
+    if (forceTick && !isPlaying) {
+      view.currentTime = adjustedTime;
+    }
+  }
+
+  function stopTvkBraccatoLoop() {
+    if (tvkBraccatoRafId) {
+      cancelAnimationFrame(tvkBraccatoRafId);
+      tvkBraccatoRafId = 0;
+    }
+  }
+
+  function startTvkBraccatoLoop() {
+    stopTvkBraccatoLoop();
+    if (!state.isTvKaraokeOpen || document.hidden) return;
+    const step = () => {
+      tvkBraccatoRafId = 0;
+      if (!state.isTvKaraokeOpen || document.hidden) return;
+      tickTvkBraccato();
+      tvkBraccatoRafId = requestAnimationFrame(step);
+    };
+    tvkBraccatoRafId = requestAnimationFrame(step);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopTvkBraccatoLoop();
+    } else if (state.isTvKaraokeOpen) {
+      tickTvkBraccato(undefined, true);
+      startTvkBraccatoLoop();
+    }
+  });
+
   var LYRICS_PROVIDER_META = {
     'genius': {
       label: 'Genius',
@@ -229,6 +534,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         });
         if (cachedWords.provider && !state.isCustomLyrics) state.lyricsProvider = normalizeLyricsProviderClient(cachedWords.provider);
         upgradeLyricsWordsInPlace();
+        syncTvkBraccatoLyrics(true);
         updateTvkProviderBadge();
         return;
       }
@@ -1081,8 +1387,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     state.forceLyricsScroll = true;
     state.forceSnapLyrics = true;
     state.syncedLyrics = [];
+    state.braccatoParsed = null;
+    state.braccatoSongwriters = [];
     state.isCustomLyrics = false;
     state.lyricsProvider = '';
+    syncTvkBraccatoLyrics(true);
     updateTvkProviderBadge();
     if (typeof updateTvkOffsetUI === 'function') updateTvkOffsetUI();
     if (typeof renderMiniLyrics === 'function') renderMiniLyrics();
@@ -1205,8 +1514,61 @@ window.updateLyricsBadge = updateLyricsBadge;
       state.lyricsProvider = resolvedProvider || (data.isCustom ? 'local' : '');
 
       const raw = data.lyrics;
-      const lines = raw.split('\n');
-      let parsed = [];
+      let braccatoResult = null;
+      if (window.electronAPI && typeof window.electronAPI.parseBraccatoLyrics === 'function') {
+        const trackDurSec = (state.currentTrack && Number(state.currentTrack.duration)) || (el.nativeAudio && Number(el.nativeAudio.duration)) || 0;
+        braccatoResult = await window.electronAPI.parseBraccatoLyrics({
+          raw,
+          durationMs: trackDurSec > 0 ? Math.round(trackDurSec * 1000) : 0,
+          title,
+          artist
+        }).catch(() => null);
+        if (token !== state.loadToken || (state.currentTrack && (state.currentTrack.title || '') !== title)) return;
+      }
+      if (braccatoResult && braccatoResult.success) {
+        state.braccatoSongwriters = Array.isArray(braccatoResult.songwriters) ? braccatoResult.songwriters : [];
+        if (Array.isArray(braccatoResult.lyrics) && braccatoResult.lyrics.length > 0) {
+          state.braccatoParsed = {
+            songKey: getTvkBraccatoSongKey(),
+            format: braccatoResult.format || 'plain',
+            lyrics: braccatoResult.lyrics
+          };
+        }
+      }
+      const useBraccatoDirectLines = Boolean(
+        braccatoResult &&
+        braccatoResult.success &&
+        (braccatoResult.format === 'ttml' || braccatoResult.format === 'qrc' || braccatoResult.format === 'srt') &&
+        Array.isArray(braccatoResult.lyrics) &&
+        braccatoResult.lyrics.length > 0
+      );
+      const lines = useBraccatoDirectLines ? [] : raw.split('\n');
+      let parsed = useBraccatoDirectLines
+        ? braccatoResult.lyrics.map((item) => {
+            const startS = Number(item.startTimeMs) >= 0 ? Number(item.startTimeMs) / 1000 : -1;
+            const durS = Number(item.durationMs) > 0 ? Number(item.durationMs) / 1000 : 0;
+            const textStr = String(item.words || '').trim();
+            const isGap = Boolean(item.isInstrumental || (!textStr && startS >= 0));
+            const words = Array.isArray(item.parts) && item.parts.length > 0
+              ? item.parts
+                  .map((p) => {
+                    const pw = String(p.words || '').trim();
+                    if (!pw) return null;
+                    const ps = Number(p.startTimeMs) / 1000;
+                    const pe = (Number(p.startTimeMs) + Math.max(50, Number(p.durationMs) || 0)) / 1000;
+                    return { text: pw, start: ps, end: pe };
+                  })
+                  .filter(Boolean)
+              : null;
+            return {
+              time: startS,
+              end: durS > 0 && startS >= 0 ? startS + durS : undefined,
+              text: isGap ? '' : textStr,
+              isGap,
+              words: words && words.length > 0 ? words : undefined
+            };
+          })
+        : [];
       const lrcRegex = /\[(\d+):(\d+(\.\d+)?)\](.*)/;
       const headerRegex = /\[(?!(?:\d+:\d+|instrumental|music|intro|outro|solo)\b)[^\]]*\]/gi;
 
@@ -1353,14 +1715,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
       if (typeof syncTvLayout === 'function') syncTvLayout(false);
       if (state.isTvKaraokeOpen) {
-        if (el.tvKaraokeContent && el.lyricsContainer && el.lyricsContainer.parentNode !== el.tvKaraokeContent) {
-          el.tvKaraokeContent.appendChild(el.lyricsContainer);
-        }
-        updateLyricsPadding();
-        state.forceSnapLyrics = true;
-        state.forceLyricsScroll = true;
-        state.lastActiveLyricIdx = -1;
-        if (el.nativeAudio) updateSyncedLyricsHighlight(el.nativeAudio.currentTime || 0);
+        syncTvkBraccatoLyrics(true);
+        if (el.nativeAudio) tickTvkBraccato(el.nativeAudio.currentTime || 0, true);
       }
       if (el.lyricsContainer) {
         el.lyricsContainer.scrollTop = 0;
@@ -1543,12 +1899,10 @@ window.updateLyricsBadge = updateLyricsBadge;
     cachedActiveGapEl = null;
     cachedLyricsValidLines = null;
     cachedLyricsRef = null;
+    syncTvkBraccatoLyrics(true);
     if (!el.lyricsContainer) return;
     if (state.syncedLyrics.length === 0) return;
     if (state.isTvKaraokeOpen) {
-      if (el.tvKaraokeContent && el.lyricsContainer.parentNode !== el.tvKaraokeContent) {
-        el.tvKaraokeContent.appendChild(el.lyricsContainer);
-      }
       if (typeof syncTvLayout === 'function') syncTvLayout(false);
       if (typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
     }
@@ -2926,9 +3280,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     el.lyricsContainer.addEventListener('wheel', handleLyricsWheel, { passive: false });
     ['touchstart', 'pointerdown'].forEach((ev) => el.lyricsContainer.addEventListener(ev, () => cancelAnimationFrame(lyricsScrollRaf), { passive: true }));
   }
-  if (el.tvKaraokeContent) {
-    el.tvKaraokeContent.addEventListener('wheel', handleLyricsWheel, { passive: false });
-  }
   applyLyricsEase();
   applyLyricsGradientTightness();
 
@@ -3507,6 +3858,10 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!isTvkVisible && !isRightPanelVisible) return;
 
     const forced = Boolean(state.forceLyricsScroll || state.forceSnapLyrics || state.lastActiveLyricIdx === -1);
+    if (isTvkVisible) {
+      tickTvkBraccato(currentTime, forced);
+      if (!isRightPanelVisible) return;
+    }
     if (!forced && Math.abs(currentTime - lastLyricsTime) < 0.016) return;
     lastLyricsTime = currentTime;
 
@@ -4481,17 +4836,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const btnPlaybarKaraoke = el.btnPlaybarKaraoke || document.getElementById('btn-playbar-karaoke');
     if (btnPlaybarKaraoke) btnPlaybarKaraoke.classList.toggle('active', state.isTvKaraokeOpen);
 
-    lyricsContainerParent = el.lyricsContainer.parentElement;
-    lyricsContainerSibling = el.lyricsContainer.nextSibling;
-
-    if (el.tvKaraokeContent) {
-      el.tvKaraokeContent.appendChild(el.lyricsContainer);
-    }
-    if (el.lyricsContainer) {
-      el.lyricsContainer.style.paddingTop = '';
-      el.lyricsContainer.style.paddingBottom = '';
-      el.lyricsContainer.scrollTop = 0;
-    }
+    ensureTvkBraccatoView();
     updateTvKaraokeMeta();
     syncTvBanner();
     syncTvLayout();
@@ -4527,16 +4872,14 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
 
     cancelAnimationFrame(lyricsScrollRaf);
-    renderLyricsView();
+    syncTvkBraccatoLyrics(true);
+    startTvkBraccatoLoop();
     const syncTvLyrics = () => {
-      updateLyricsPadding();
-      state.forceSnapLyrics = true;
-      state.forceLyricsScroll = true;
-      state.lastActiveLyricIdx = -1;
+      syncTvkBraccatoLyrics(true);
       if (el.nativeAudio) {
         const cur = el.nativeAudio.currentTime || 0;
         const dur = el.nativeAudio.duration || (state.currentTrack ? state.currentTrack.duration : 0);
-        updateSyncedLyricsHighlight(cur);
+        tickTvkBraccato(cur, true);
         if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = formatDuration(cur);
         if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = formatDuration(dur);
         if (el.tvkSeekSlider && dur > 0) el.tvkSeekSlider.value = Math.round((cur / dur) * 1000);
@@ -4554,6 +4897,10 @@ window.updateLyricsBadge = updateLyricsBadge;
   function closeTvKaraoke() {
     if (!state.isTvKaraokeOpen || !el.tvKaraoke) return;
     state.isTvKaraokeOpen = false;
+    stopTvkBraccatoLoop();
+    if (tvkBraccatoEl) {
+      tvkBraccatoEl.playing = false;
+    }
     const btnPlaybarKaraoke = el.btnPlaybarKaraoke || document.getElementById('btn-playbar-karaoke');
     if (btnPlaybarKaraoke) btnPlaybarKaraoke.classList.toggle('active', state.isTvKaraokeOpen);
     syncTvkAmbientPlayback();
@@ -5024,8 +5371,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     tv.style.setProperty('--tvk-bg-blur', `${Math.max(0, Math.min(60, bgBlur))}px`);
     tv.classList.toggle('no-bg-blur', bgBlur <= 1);
     syncTvkAmbientBg();
-    if (typeof layoutLyricsCascade === 'function' && state.isTvKaraokeOpen) {
-      layoutLyricsCascade(state.lastActiveLyricIdx, true);
+    if (state.isTvKaraokeOpen) {
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event('resize'));
+        tickTvkBraccato(undefined, true);
+      });
     }
   }
 

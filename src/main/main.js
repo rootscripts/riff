@@ -2142,6 +2142,63 @@ function runGUI() {
         }
       });
 
+      let braccatoParsersPromise = null;
+      const loadBraccatoParsers = () => {
+        if (!braccatoParsersPromise) {
+          braccatoParsersPromise = import('@braccato/parsers');
+        }
+        return braccatoParsersPromise;
+      };
+
+      ipcMain.handle('braccato-parse-lyrics', async (_event, payload) => {
+        try {
+          const raw = payload && typeof payload.raw === 'string' ? payload.raw : '';
+          const durationMs = payload && Number.isFinite(Number(payload.durationMs)) && Number(payload.durationMs) > 0
+            ? Number(payload.durationMs)
+            : 0;
+          if (!raw.trim()) {
+            return { success: false, format: 'plain', lyrics: [], songwriters: [] };
+          }
+          const mod = await loadBraccatoParsers();
+          const format = typeof mod.detectFormat === 'function' ? mod.detectFormat(raw) : 'plain';
+          const parser = mod.detectParser(raw);
+          let lyrics = [];
+          if (format === 'ttml' && typeof mod.parseTTMLContent === 'function') {
+            const parsed = mod.parseTTMLContent(
+              raw,
+              durationMs > 0
+                ? { songDurationMs: durationMs, instrumentalGapMs: 5000 }
+                : { instrumentalGapMs: 5000 }
+            );
+            lyrics = Array.isArray(parsed && parsed.lyrics) ? parsed.lyrics : [];
+          } else if (format === 'lrc' && typeof mod.parseLRC === 'function') {
+            lyrics = mod.parseLRC(raw, durationMs, { instrumentalGapMs: 5000 });
+          } else if (format === 'qrc' && typeof mod.parseQRC === 'function') {
+            lyrics = mod.parseQRC(raw, durationMs, {
+              title: (payload && payload.title) || '',
+              artist: (payload && payload.artist) || ''
+            });
+          } else if (parser && typeof parser.parse === 'function') {
+            lyrics = parser.parse(raw, durationMs);
+          }
+          const meta = parser && typeof parser.metadata === 'function' ? parser.metadata(raw) : { songwriters: [] };
+          return {
+            success: true,
+            format,
+            lyrics: Array.isArray(lyrics) ? lyrics : [],
+            songwriters: Array.isArray(meta && meta.songwriters) ? meta.songwriters : []
+          };
+        } catch (error) {
+          return {
+            success: false,
+            format: 'plain',
+            lyrics: [],
+            songwriters: [],
+            error: error && error.message ? error.message : String(error)
+          };
+        }
+      });
+
       let exportCookiesPromise = null;
       function exportYoutubeCookiesToDisk() {
         if (exportCookiesPromise) return exportCookiesPromise;
