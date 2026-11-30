@@ -9,6 +9,9 @@ window.updateLyricsBadge = updateLyricsBadge;
   var tvkBraccatoRafId = 0;
   var tvkBraccatoLastSig = '';
   var tvkBraccatoLastSongKey = '';
+  var tvkBraccatoLastTimeS = -1;
+  var tvkBraccatoLastFramePerf = 0;
+  var tvkBraccatoLastPlaying = null;
 
   function getTvkBraccatoSongKey() {
     if (!state.currentTrack) return '';
@@ -73,27 +76,96 @@ window.updateLyricsBadge = updateLyricsBadge;
     return num;
   }
 
+  function getTokenPunctuationPauseSpec(tok) {
+    const str = String(tok || '').trim();
+    if (!str) return { weight: 0, minMs: 0, maxMs: 0 };
+    const cleanLen = str.replace(/[^\p{L}\p{N}]/gu, '').length;
+    if (cleanLen === 0) {
+      if (/\.{2,}|…/.test(str)) return { weight: 2.5, minMs: 120, maxMs: 380 };
+      if (/[\u2012\u2013\u2014\u2015\-]/.test(str)) return { weight: 1.6, minMs: 80, maxMs: 240 };
+      if (/[.!?。！？]/.test(str)) return { weight: 2.1, minMs: 110, maxMs: 340 };
+      if (/[,;:、，；：]/.test(str)) return { weight: 1.35, minMs: 65, maxMs: 210 };
+      return { weight: 0.6, minMs: 40, maxMs: 120 };
+    }
+    const tail = str.replace(/["'”’»)\]}>]+$/u, '');
+    if (/(?:\.{2,}|…)$/.test(tail)) return { weight: 2.5, minMs: 130, maxMs: 400 };
+    if (/[.!?。！？]+$/.test(tail)) return { weight: 2.2, minMs: 120, maxMs: 380 };
+    if (/[\u2012\u2013\u2014\u2015\-]+$/.test(tail)) return { weight: 1.55, minMs: 75, maxMs: 240 };
+    if (/[,;:、，；：]+$/.test(tail)) return { weight: 1.35, minMs: 70, maxMs: 230 };
+    if (/[)\]]+$/.test(str)) return { weight: 0.9, minMs: 50, maxMs: 160 };
+    return { weight: 0, minMs: 0, maxMs: 0 };
+  }
+
   function buildEstimatedWordParts(text, startTimeMs, durationMs) {
     const trimmed = String(text || '').trim();
     if (!trimmed) return null;
     const tokens = trimmed.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) return null;
-    const weights = tokens.map(tok => Math.max(1, tok.replace(/[^\p{L}\p{N}]/gu, '').length) + 0.75);
-    const totalWeight = weights.reduce((a, b) => a + b, 0) || tokens.length;
-    const rawDurMs = Math.max(250, durationMs);
-    const naturalMaxMs = Math.max(2200, Math.round(totalWeight * 190 + tokens.length * 160));
-    const activeDurMs = rawDurMs > naturalMaxMs ? naturalMaxMs : Math.max(220, Math.round(rawDurMs * 0.94));
-    const parts = [];
-    let accWeight = 0;
+    const speakWeights = new Array(tokens.length);
+    const pauseSpecs = new Array(tokens.length);
+    let totalSpeakWeight = 0;
+    let totalPauseWeight = 0;
     for (let i = 0; i < tokens.length; i++) {
-      const pStartMs = startTimeMs + Math.round((activeDurMs * accWeight) / totalWeight);
-      accWeight += weights[i];
-      const pEndMs = startTimeMs + Math.round((activeDurMs * accWeight) / totalWeight);
+      const tok = tokens[i];
+      const cleanChars = tok.replace(/[^\p{L}\p{N}]/gu, '');
+      const cleanLen = cleanChars.length;
+      const cjkCount = (cleanChars.match(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu) || []).length;
+      const sw = cleanLen === 0
+        ? 0.35
+        : Math.max(1.0, (cleanLen - cjkCount) * 0.62 + cjkCount * 1.45 + 0.85);
+      speakWeights[i] = sw;
+      totalSpeakWeight += sw;
+      const pSpec = i < tokens.length - 1 ? getTokenPunctuationPauseSpec(tok) : { weight: 0, minMs: 0, maxMs: 0 };
+      pauseSpecs[i] = pSpec;
+      totalPauseWeight += pSpec.weight;
+    }
+    const rawDurMs = Math.max(250, durationMs);
+    const totalUnits = Math.max(1, totalSpeakWeight + totalPauseWeight);
+    const naturalSingMs = Math.max(700, Math.round(totalSpeakWeight * 215 + totalPauseWeight * 165));
+    let activeLineMs;
+    if (rawDurMs > naturalSingMs) {
+      activeLineMs = naturalSingMs;
+    } else {
+      const endBreathMs = rawDurMs > 1100
+        ? Math.min(460, Math.max(130, Math.round(rawDurMs * 0.14)))
+        : Math.round(rawDurMs * 0.08);
+      activeLineMs = Math.max(200, rawDurMs - endBreathMs);
+    }
+    const msPerUnit = activeLineMs / totalUnits;
+    const pauseMs = new Array(tokens.length);
+    let totalPauseMs = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const spec = pauseSpecs[i];
+      if (spec.weight > 0) {
+        const p = Math.round(Math.max(spec.minMs, Math.min(spec.maxMs, spec.weight * msPerUnit)));
+        pauseMs[i] = p;
+        totalPauseMs += p;
+      } else {
+        pauseMs[i] = 0;
+      }
+    }
+    const maxPauseBudget = Math.floor(activeLineMs * 0.36);
+    if (totalPauseMs > maxPauseBudget && totalPauseMs > 0) {
+      const scale = maxPauseBudget / totalPauseMs;
+      totalPauseMs = 0;
+      for (let i = 0; i < tokens.length; i++) {
+        pauseMs[i] = Math.round(pauseMs[i] * scale);
+        totalPauseMs += pauseMs[i];
+      }
+    }
+    const speakBudgetMs = Math.max(160, activeLineMs - totalPauseMs);
+    const parts = [];
+    let cursorMs = startTimeMs;
+    for (let i = 0; i < tokens.length; i++) {
+      const rawWordMs = Math.round((speakBudgetMs * speakWeights[i]) / Math.max(0.1, totalSpeakWeight));
+      const maxWordMs = Math.max(380, Math.round(speakWeights[i] * 330));
+      const wordDurMs = Math.max(60, Math.min(rawWordMs, maxWordMs));
       parts.push({
-        startTimeMs: pStartMs,
-        durationMs: Math.max(60, pEndMs - pStartMs),
+        startTimeMs: cursorMs,
+        durationMs: wordDurMs,
         words: i < tokens.length - 1 ? `${tokens[i]} ` : tokens[i]
       });
+      cursorMs += wordDurMs + pauseMs[i];
     }
     return parts;
   }
@@ -159,17 +231,29 @@ window.updateLyricsBadge = updateLyricsBadge;
         }
       }
       const wStartMs = Math.max(0, Math.round(wStartS * 1000));
-      const fallbackEndS = Number.isFinite(nextStartS) && nextStartS > wStartS
-        ? nextStartS
-        : Math.max(wStartS + 0.28, wIdx === validWords.length - 1 ? safeEndS : wStartS + totalSpanS / validWords.length);
-      const wEndMs = Math.max(
-        wStartMs + 60,
-        Number.isFinite(wEndS) && wEndS > wStartS ? Math.round(wEndS * 1000) : Math.round(fallbackEndS * 1000)
-      );
+      let wEndMs;
+      if (Number.isFinite(wEndS) && wEndS > wStartS) {
+        wEndMs = Math.max(wStartMs + 40, Math.round(wEndS * 1000));
+      } else {
+        const cleanLen = wText.replace(/[^\p{L}\p{N}]/gu, '').length;
+        const estMaxDurS = Math.max(0.28, Math.min(1.1, cleanLen * 0.105 + 0.22));
+        if (Number.isFinite(nextStartS) && nextStartS > wStartS) {
+          const gapS = nextStartS - wStartS;
+          const pSpec = getTokenPunctuationPauseSpec(wText);
+          const punctHoldS = pSpec.weight > 0 && gapS > 0.28 ? Math.min(gapS * 0.32, pSpec.maxMs / 1000) : 0;
+          const cappedDurS = gapS > estMaxDurS + 0.35 ? estMaxDurS : Math.max(0.06, gapS - punctHoldS);
+          wEndMs = Math.max(wStartMs + 60, Math.round((wStartS + cappedDurS) * 1000));
+        } else {
+          const remainS = Math.max(0.18, safeEndS - wStartS);
+          const endBreathS = remainS > 0.6 ? Math.min(0.4, Math.max(0.14, remainS * 0.22)) : 0;
+          const lastWordDurS = Math.min(estMaxDurS, Math.max(0.16, remainS - endBreathS));
+          wEndMs = Math.max(wStartMs + 60, Math.round((wStartS + lastWordDurS) * 1000));
+        }
+      }
       const wordsStr = wIdx < validWords.length - 1 ? (/\s$/.test(wRaw) ? wRaw : `${wText} `) : wText;
       const partObj = {
         startTimeMs: wStartMs,
-        durationMs: wEndMs - wStartMs,
+        durationMs: Math.max(40, wEndMs - wStartMs),
         words: wordsStr
       };
       if (wObj && typeof wObj === 'object' && wObj.isBackground === true) {
@@ -202,7 +286,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const trCount = state.trActive && Array.isArray(state.currentTranslations) ? state.currentTranslations.length : 0;
     const writers = Array.isArray(state.braccatoSongwriters) ? state.braccatoSongwriters.join(',') : '';
     const allowWord = state.lyricsMode === 'word' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
-    return `${songKey}|${lines.length}|${wordLineCount}|${firstWordStamp}|${allowWord ? 'w' : 'l'}|${state.trActive ? (state.trLang || '1') : '0'}|${trCount}|${parsedMeta}|${writers}|${firstText}|${lastText}`;
+    return `${songKey}|${lines.length}|${wordLineCount}|${firstWordStamp}|${allowWord ? 'w' : 'l'}|${state.isCustomLyrics ? 'c' : 'n'}|${state.trActive ? (state.trLang || '1') : '0'}|${trCount}|${parsedMeta}|${writers}|${firstText}|${lastText}`;
   }
 
   function buildBraccatoLyricsPayload() {
@@ -242,14 +326,18 @@ window.updateLyricsBadge = updateLyricsBadge;
         if (!clone.isInstrumental && words.trim()) {
           if (allowWordMode) {
             const nativeTimedParts = Array.isArray(line.parts) && line.parts.some(p => Number(p.durationMs) > 0)
-              ? line.parts.map(p => ({
-                  startTimeMs: Math.max(0, Math.round(Number(p.startTimeMs) || startTimeMs)),
-                  durationMs: Math.max(60, Math.round(Number(p.durationMs) || 60)),
-                  words: typeof p.words === 'string' ? p.words : '',
-                  ...(p.isBackground === true ? { isBackground: true } : {}),
-                  ...(p.backgroundGroup !== undefined ? { backgroundGroup: p.backgroundGroup } : {}),
-                  ...(p.explicit === true ? { explicit: true } : {})
-                }))
+              ? line.parts.map(p => {
+                  const pStart = Number.isFinite(Number(p.startTimeMs)) ? Math.max(0, Math.round(Number(p.startTimeMs))) : startTimeMs;
+                  const pDur = Number.isFinite(Number(p.durationMs)) && Number(p.durationMs) > 0 ? Math.max(40, Math.round(Number(p.durationMs))) : 60;
+                  return {
+                    startTimeMs: pStart,
+                    durationMs: pDur,
+                    words: typeof p.words === 'string' ? p.words : '',
+                    ...(p.isBackground === true ? { isBackground: true } : {}),
+                    ...(p.backgroundGroup !== undefined ? { backgroundGroup: p.backgroundGroup } : {}),
+                    ...(p.explicit === true ? { explicit: true } : {})
+                  };
+                })
               : buildEstimatedWordParts(words, startTimeMs, durationMs > 0 ? durationMs : 3000);
             if (nativeTimedParts && nativeTimedParts.length > 0) {
               clone.parts = nativeTimedParts;
@@ -346,15 +434,26 @@ window.updateLyricsBadge = updateLyricsBadge;
     return { lyrics: result, songKey, songwriters };
   }
 
+  function resetTvkBraccatoClock() {
+    tvkBraccatoLastTimeS = -1;
+    tvkBraccatoLastFramePerf = 0;
+    tvkBraccatoLastPlaying = null;
+  }
+
   function syncTvkBraccatoLyrics(force = false) {
     const view = ensureTvkBraccatoView();
     if (!view) return;
     const sig = computeTvkBraccatoSignature();
-    if (!force && sig === tvkBraccatoLastSig) return;
+    const alreadyPopulated = Array.isArray(view.lyrics);
+    if (sig === tvkBraccatoLastSig && alreadyPopulated && !force) return;
+    if (sig === tvkBraccatoLastSig && alreadyPopulated && view.lyrics.length > 0) return;
     tvkBraccatoLastSig = sig;
     const payload = buildBraccatoLyricsPayload();
     const isNewSong = payload.songKey !== tvkBraccatoLastSongKey;
     tvkBraccatoLastSongKey = payload.songKey;
+    if (isNewSong) {
+      resetTvkBraccatoClock();
+    }
     view.lyricsOptions = {
       songKey: payload.songKey || undefined,
       songwriters: payload.songwriters,
@@ -375,7 +474,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const view = tvkBraccatoEl || ensureTvkBraccatoView();
     if (!view) return;
     if (computeTvkBraccatoSignature() !== tvkBraccatoLastSig) {
-      syncTvkBraccatoLyrics(true);
+      syncTvkBraccatoLyrics(false);
     }
     const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
     const isPlaying = Boolean(state.isPlaying && audio && !audio.paused);
@@ -385,16 +484,44 @@ window.updateLyricsBadge = updateLyricsBadge;
       : ((isPlaying && typeof getSmoothAudioTime === 'function') ? getSmoothAudioTime() : (audio ? (audio.currentTime || 0) : 0));
     const offset = typeof getCurrentTrackLyricsOffset === 'function' ? getCurrentTrackLyricsOffset() : 0;
     const customLead = state.isCustomLyrics ? 0.25 : 0;
-    const adjustedTime = Math.max(0, rawTime + offset + customLead);
+    const targetTime = Math.max(0, rawTime + offset + customLead);
     const playbackRate = (audio && Number.isFinite(audio.playbackRate) && audio.playbackRate > 0) ? audio.playbackRate : 1;
+    const nowPerf = performance.now();
+
+    let nextTime = targetTime;
+    if (forceTick || !isPlaying || tvkBraccatoLastTimeS < 0 || tvkBraccatoLastPlaying !== isPlaying) {
+      nextTime = targetTime;
+    } else {
+      const dtS = Math.max(0, Math.min(0.12, (nowPerf - tvkBraccatoLastFramePerf) / 1000));
+      const predicted = tvkBraccatoLastTimeS + dtS * playbackRate;
+      const err = targetTime - predicted;
+      if (Math.abs(err) > 0.35) {
+        nextTime = targetTime;
+      } else if (targetTime < tvkBraccatoLastTimeS) {
+        nextTime = Math.max(tvkBraccatoLastTimeS, predicted);
+      } else {
+        nextTime = Math.max(tvkBraccatoLastTimeS, predicted + err * 0.14);
+      }
+    }
+
+    if (!forceTick && !isPlaying && tvkBraccatoLastPlaying === false && Math.abs(nextTime - tvkBraccatoLastTimeS) < 0.0005) {
+      return;
+    }
+
+    tvkBraccatoLastTimeS = nextTime;
+    tvkBraccatoLastFramePerf = nowPerf;
+    tvkBraccatoLastPlaying = isPlaying;
+
     view.tickOptions = {
       playbackRate,
       passiveScrollEnabled: false,
       followPausedSeeks: true,
       smoothScroll: true
     };
-    view.playing = isPlaying;
-    view.currentTime = adjustedTime;
+    if (view.playing !== isPlaying) {
+      view.playing = isPlaying;
+    }
+    view.currentTime = nextTime;
   }
 
   function stopTvkBraccatoLoop() {
@@ -402,6 +529,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       cancelAnimationFrame(tvkBraccatoRafId);
       tvkBraccatoRafId = 0;
     }
+    resetTvkBraccatoClock();
   }
 
   function startTvkBraccatoLoop() {
@@ -748,7 +876,6 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (wordProvider && !state.isCustomLyrics) state.lyricsProvider = wordProvider;
       upgradeLyricsWordsInPlace();
-      syncTvkBraccatoLyrics(true);
       updateTvkProviderBadge();
       wordsSessionCache.set(trackId, { wordsByLine: state.syncedLyrics.map(l => l.words), provider: wordProvider, time: Date.now() });
     } catch (_) {
@@ -5002,10 +5129,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
 
     cancelAnimationFrame(lyricsScrollRaf);
-    syncTvkBraccatoLyrics(true);
+    resetTvkBraccatoClock();
+    syncTvkBraccatoLyrics(false);
     startTvkBraccatoLoop();
     const syncTvLyrics = () => {
-      syncTvkBraccatoLyrics(true);
+      syncTvkBraccatoLyrics(false);
       if (el.nativeAudio) {
         const cur = el.nativeAudio.currentTime || 0;
         const dur = el.nativeAudio.duration || (state.currentTrack ? state.currentTrack.duration : 0);
