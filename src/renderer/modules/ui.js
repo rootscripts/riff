@@ -2002,6 +2002,25 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z" clip-rule="evenodd"/><path fill="currentColor" d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>',
         action: () => addTrackToQueue(track)
       },
+      ...((() => {
+        const getVid = typeof getTrackRadioVideoId === 'function' ? getTrackRadioVideoId : window.getTrackRadioVideoId;
+        const vid = typeof getVid === 'function'
+          ? (getVid(track) || (state.currentTrack && isSameTrack(state.currentTrack, track) ? getVid(state.currentTrack) : ''))
+          : '';
+        if (!track || track.platform === 'local' || track.isLocal || track.filePath || track.path || !vid) return [];
+        const isRu = String(localStorage.getItem('riff_ui_lang') || '').toLowerCase().startsWith('ru');
+        const trLbl = typeof t === 'function' ? t('Start Radio') : 'Start Radio';
+        const radioLabel = (trLbl && trLbl !== 'Start Radio') ? trLbl : (isRu ? 'Радио по треку' : 'Start Radio');
+        return [{
+          id: 'start-radio',
+          label: radioLabel,
+          icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12 9.5A2.5 2.5 0 1 0 12 14.5A2.5 2.5 0 1 0 12 9.5Z"/><path fill="currentColor" d="M8.71 8.71A4.65 4.65 0 0 0 8.71 15.29A0.85 0.85 0 0 1 7.51 16.49A6.35 6.35 0 0 1 7.51 7.51A0.85 0.85 0 0 1 8.71 8.71Z"/><path fill="currentColor" d="M15.29 8.71A0.85 0.85 0 0 1 16.49 7.51A6.35 6.35 0 0 1 16.49 16.49A0.85 0.85 0 0 1 15.29 15.29A4.65 4.65 0 0 0 15.29 8.71Z"/><path fill="currentColor" d="M6.24 6.24A8.15 8.15 0 0 0 6.24 17.76A0.85 0.85 0 0 1 5.04 18.96A9.85 9.85 0 0 1 5.04 5.04A0.85 0.85 0 0 1 6.24 6.24Z"/><path fill="currentColor" d="M17.76 6.24A0.85 0.85 0 0 1 18.96 5.04A9.85 9.85 0 0 1 18.96 18.96A0.85 0.85 0 0 1 17.76 17.76A8.15 8.15 0 0 0 17.76 6.24Z"/></svg>',
+          action: () => {
+            if (typeof startTrackRadio === 'function') startTrackRadio(track);
+            else if (typeof window.startTrackRadio === 'function') window.startTrackRadio(track);
+          }
+        }];
+      })()),
       {
         id: 'add-sidebar-lib',
         active: isTrackInSidebarLibrary(track),

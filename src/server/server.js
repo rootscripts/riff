@@ -9255,6 +9255,7 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/translate',
   '/api/i18n-batch',
   '/api/vibe',
+  '/api/track-radio',
   '/api/search',
   '/api/artist',
   '/api/artist/meta',
@@ -13440,6 +13441,99 @@ async function requestHandler(req, res) {
     req.on('end', () => {
       const payload = safeJsonParse(body, {});
       handleVibeRecommendations(req, res, payload);
+    });
+    return;
+  }
+
+  if (parsedUrl.pathname === '/api/track-radio' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+    req.on('end', async () => {
+      if (res.writableEnded) return;
+      try {
+        const payload = safeJsonParse(body, {});
+        const rawSeedId = String(payload.id || '').trim();
+        const cleanArtist = String(payload.artist || '').trim();
+        const cleanTitle = String(payload.title || '').trim();
+        const maxLimit = Math.min(50, Math.max(5, parseInt(payload.limit, 10) || 25));
+        let vid = extractYtIdFromAny(payload.videoId || payload.resolvedYtId || payload.id || payload.url || '');
+        if (!vid && (cleanArtist || cleanTitle)) {
+          const query = (cleanArtist && cleanTitle) ? `${cleanArtist} - ${cleanTitle}` : (cleanArtist || cleanTitle);
+          const resolved = await searchYtmTracks(query, 1).catch(() => []);
+          if (resolved && resolved[0] && resolved[0].id) {
+            vid = extractYtIdFromAny(resolved[0].id);
+          }
+        }
+        if (!vid) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, tracks: [], error: 'No valid track ID' }));
+        }
+        const nextData = await ytmNextRequest({
+          context: {
+            client: {
+              clientName: 'WEB_REMIX',
+              clientVersion: typeof YTM_CLIENT_VERSION !== 'undefined' ? YTM_CLIENT_VERSION : '1.20250101.01.00',
+              hl: 'en',
+              gl: 'US'
+            }
+          },
+          videoId: vid,
+          playlistId: 'RDAMVM' + vid,
+          isAudioOnly: true
+        }, 8000).catch(() => null);
+        const playlistContents = nextData?.contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer?.watchNextTabbedResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.musicQueueRenderer?.content?.playlistPanelRenderer?.contents;
+        const seenIds = new Set([vid]);
+        if (rawSeedId) seenIds.add(rawSeedId);
+        if (payload.avoid && Array.isArray(payload.avoid.ids)) {
+          payload.avoid.ids.forEach(x => { if (x) seenIds.add(String(x)); });
+        }
+        const seenKeys = new Set();
+        if (cleanArtist && cleanTitle) {
+          seenKeys.add(`${cleanArtist.toLowerCase()}::${cleanTitle.toLowerCase()}`);
+        }
+        if (payload.avoid && Array.isArray(payload.avoid.keys)) {
+          payload.avoid.keys.forEach(k => { if (k) seenKeys.add(String(k).toLowerCase()); });
+        }
+        const tracks = [];
+        if (Array.isArray(playlistContents)) {
+          for (const wrap of playlistContents) {
+            if (tracks.length >= maxLimit) break;
+            const p = wrap?.playlistPanelVideoRenderer || wrap?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer;
+            if (!p || !p.videoId) continue;
+            if (seenIds.has(p.videoId)) continue;
+            const title = (p.title?.runs?.[0]?.text || '').trim();
+            const artist = stripYoutubeTopic(p.longBylineText?.runs?.[0]?.text || p.shortBylineText?.runs?.[0]?.text || '').trim();
+            const lengthStr = p.lengthText?.runs?.[0]?.text || '';
+            const duration = typeof parseYtmDuration === 'function' ? parseYtmDuration(lengthStr) : 0;
+            if (!title) continue;
+            if (isSpamOrUnofficial(title, duration, artist)) continue;
+            const normKey = `${artist.toLowerCase()}::${title.toLowerCase()}`;
+            if (artist && seenKeys.has(normKey)) continue;
+            seenIds.add(p.videoId);
+            if (artist) seenKeys.add(normKey);
+            const thumbs = p.thumbnail?.thumbnails || [];
+            let thumbnail = (thumbs.length ? thumbs[thumbs.length - 1].url : `https://i.ytimg.com/vi/${p.videoId}/hqdefault.jpg`) || '';
+            thumbnail = thumbnail.replace(/=w\d+-h\d+[^&]*$/, '=w544-h544');
+            tracks.push({
+              id: p.videoId,
+              videoId: p.videoId,
+              title,
+              artist: artist || 'Unknown Artist',
+              duration: duration || 0,
+              thumbnail,
+              url: `https://www.youtube.com/watch?v=${p.videoId}`,
+              platform: 'ytmusic'
+            });
+          }
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, videoId: vid, tracks }));
+      } catch (err) {
+        if (!res.writableEnded) {
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, tracks: [], error: (err && err.message) ? err.message : 'Track radio failed' }));
+        }
+      }
     });
     return;
   }

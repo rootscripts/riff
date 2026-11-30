@@ -1370,6 +1370,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state._autoplayKey = '';
       state._autoplayLastAttemptKey = '';
       state._autoplayAnchorSeeds = null;
+      if (context !== 'radio') {
+        state._trackRadioLoading = false;
+        state._trackRadioToken = (state._trackRadioToken || 0) + 1;
+      }
     } else {
       let existingIndex = -1;
       if (queueList === state.queue && startIndex >= 0 && startIndex < state.queue.length) {
@@ -2328,6 +2332,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   async function ensureAutoplayBuffer(force = false) {
+    if (state._trackRadioLoading) return 0;
     if (!autoplayEnabled() || !state.currentTrack || state.myWaveActive) return 0;
     if (!force && state.isRepeat) return 0;
     if (!Array.isArray(state.queue)) state.queue = [];
@@ -2383,6 +2388,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   function maybePrepareAutoplay(force = false) {
+    if (state._trackRadioLoading) return;
     if (!autoplayEnabled() || state.myWaveActive) return;
     if (!force && state.isRepeat) return;
     if (!state.currentTrack || !Array.isArray(state.queue)) return;
@@ -2438,6 +2444,268 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     showToast('Autoplay: similar tracks');
     return true;
   }
+
+  function getTrackRadioVideoId(track) {
+    if (!track || typeof track !== 'object') return '';
+    const extract = (val) => {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const urlMatch = s.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      if (urlMatch) return urlMatch[1];
+      const prefMatch = s.match(/^(?:yt|ytm|ytmusic|youtube)[_: -]([a-zA-Z0-9_-]{11})$/i);
+      if (prefMatch) return prefMatch[1];
+      return '';
+    };
+    return extract(track.videoId)
+      || extract(track.resolvedYtId)
+      || extract(track._sourceMeta && track._sourceMeta.id)
+      || extract(track.id)
+      || extract(track.url)
+      || extract(track._sourceMeta && track._sourceMeta.url)
+      || '';
+  }
+
+  function trackRadioLabel(en, ru) {
+    const tr = typeof t === 'function' ? t(en) : en;
+    if (tr && tr !== en) return tr;
+    const lang = String(localStorage.getItem('riff_ui_lang') || '').toLowerCase();
+    return lang.startsWith('ru') ? ru : en;
+  }
+
+  async function startTrackRadio(track) {
+    if (!track || typeof track !== 'object') return false;
+    const isSameAsCurrent = Boolean(state.currentTrack && isSameTrack(state.currentTrack, track));
+    const vid = getTrackRadioVideoId(track) || (isSameAsCurrent ? getTrackRadioVideoId(state.currentTrack) : '');
+    if (track.platform === 'local' || track.isLocal || track.filePath || track.path || !vid) {
+      if (typeof showToast === 'function') {
+        showToast(trackRadioLabel('Radio is not available for local tracks', 'Радио недоступно для локальных треков'), 'warn');
+      }
+      return false;
+    }
+
+    const radioToken = (state._trackRadioToken || 0) + 1;
+    state._trackRadioToken = radioToken;
+    state._trackRadioLoading = true;
+    state.isRadioQueue = false;
+    state.myWaveActive = false;
+    state._autoplayEpoch = (state._autoplayEpoch || 0) + 1;
+    state._autoplayBuffering = false;
+    state._autoplayPool = [];
+    state._autoplayPromise = null;
+    state._autoplayKey = '';
+    state._autoplayLastAttemptKey = '';
+
+    const isAlreadyActiveLoaded = Boolean(isSameAsCurrent && el.nativeAudio && el.nativeAudio.getAttribute('src'));
+    let activeSeed;
+    if (isAlreadyActiveLoaded) {
+      activeSeed = state.currentTrack;
+      state.queue = [activeSeed];
+      state.queueIndex = 0;
+      state.queueHistory = [0];
+      state.currentTrackContext = 'radio';
+      state._shufflePlayedIndices = new Set([0]);
+      state._shufflePlayedIds = new Set();
+      const seedShuffleCid = getShuffleTrackId(activeSeed, 0);
+      if (seedShuffleCid) state._shufflePlayedIds.add(seedShuffleCid);
+      state._shuffleOrder = state.isShuffle ? [0] : [];
+      state._shuffleOrderPos = state.isShuffle ? 0 : -1;
+      state._autoplayAnchorSeeds = [{
+        artist: activeSeed.artist || '',
+        title: activeSeed.title || '',
+        id: vid,
+        weight: 3
+      }];
+      if (el.nativeAudio.paused && !state.isLoadingTrack && typeof playSmooth === 'function') {
+        playSmooth();
+      }
+      if (typeof updateQueueBadge === 'function') updateQueueBadge();
+      if (state.currentView === 'queue' && typeof renderQueueView === 'function') renderQueueView();
+      if (typeof window.refreshQueuePanel === 'function') {
+        try { window.refreshQueuePanel(); } catch (_) {}
+      }
+      if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
+        renderSidebarLibraryFeed(false);
+      }
+    } else {
+      activeSeed = Object.assign({}, track);
+      delete activeSeed._isAutoplay;
+      delete activeSeed._userQueued;
+      delete activeSeed._playNext;
+      delete activeSeed._playNextPriority;
+      playTrack(activeSeed, [activeSeed], 0, 'radio');
+      state._autoplayAnchorSeeds = [{
+        artist: activeSeed.artist || '',
+        title: activeSeed.title || '',
+        id: vid,
+        weight: 3
+      }];
+    }
+
+    const port = state.serverPort || 38472;
+    const getTid = (tr) => (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || (tr && tr.id ? String(tr.id) : '');
+    const getTkey = (tr) => (tr && tr.title && typeof getTrackNormalizedKey === 'function') ? getTrackNormalizedKey(tr.artist, tr.title) : '';
+    const seedTid = getTid(activeSeed);
+    const seedTkey = getTkey(activeSeed);
+    const blockedArtists = typeof getBlockedArtists === 'function' ? getBlockedArtists() : [];
+
+    const fetchWithTimeout = async (url, options, ms) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, Object.assign({ signal: ctrl.signal }, options || {}));
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    try {
+      let rawTracks = [];
+      try {
+        const data = await fetchWithTimeout(`http://127.0.0.1:${port}/api/track-radio`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: activeSeed.id || vid,
+            videoId: vid,
+            resolvedYtId: activeSeed.resolvedYtId || vid,
+            url: activeSeed.url || '',
+            title: activeSeed.title || '',
+            artist: activeSeed.artist || '',
+            limit: 25,
+            avoid: {
+              ids: [vid, seedTid].filter(Boolean),
+              keys: seedTkey ? [seedTkey] : [],
+              artists: blockedArtists
+            }
+          })
+        }, 10000);
+        if (data && data.success && Array.isArray(data.tracks)) {
+          rawTracks = data.tracks;
+        }
+      } catch (_) {}
+
+      if (state._trackRadioToken !== radioToken) return false;
+
+      if (rawTracks.length === 0) {
+        try {
+          const vibeData = await fetchWithTimeout(`http://127.0.0.1:${port}/api/vibe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              platform: 'youtube',
+              limit: 20,
+              refresh: true,
+              history: [],
+              favorites: [],
+              seeds: [{
+                artist: activeSeed.artist || '',
+                title: activeSeed.title || '',
+                id: vid,
+                weight: 3
+              }],
+              avoid: {
+                ids: [vid, seedTid].filter(Boolean),
+                keys: seedTkey ? [seedTkey] : [],
+                artists: blockedArtists
+              }
+            })
+          }, 8000);
+          if (vibeData && vibeData.success && Array.isArray(vibeData.tracks)) {
+            rawTracks = vibeData.tracks;
+          }
+        } catch (_) {}
+      }
+
+      if (state._trackRadioToken !== radioToken) return false;
+      if (!state.currentTrack || !isSameTrack(state.currentTrack, activeSeed)) return false;
+
+      const seenIds = new Set([vid]);
+      const seenKeys = new Set();
+      const addSeen = (tr) => {
+        if (!tr) return;
+        const cid = getTid(tr);
+        if (cid) seenIds.add(cid);
+        const rvid = getTrackRadioVideoId(tr);
+        if (rvid) seenIds.add(rvid);
+        const k = getTkey(tr);
+        if (k) seenKeys.add(k);
+      };
+      addSeen(activeSeed);
+      (state.queue || []).forEach(addSeen);
+
+      const radioTracks = [];
+      for (const tr of rawTracks) {
+        if (!tr || !tr.title) continue;
+        if (typeof isTrackBlocked === 'function' && isTrackBlocked(tr)) continue;
+        if (typeof isArtistBlocked === 'function' && isArtistBlocked(tr.artist)) continue;
+        if (typeof isTrackFailedOrUnavailable === 'function' && isTrackFailedOrUnavailable(tr)) continue;
+        const cid = getTid(tr);
+        const rvid = getTrackRadioVideoId(tr);
+        const k = getTkey(tr);
+        if ((cid && seenIds.has(cid)) || (rvid && seenIds.has(rvid)) || (k && seenKeys.has(k))) continue;
+        if (typeof isDuplicateOrVariantTrack === 'function') {
+          if (isDuplicateOrVariantTrack(tr, activeSeed)) continue;
+          if ((state.queue || []).some(q => q && isDuplicateOrVariantTrack(tr, q))) continue;
+          if (radioTracks.some(p => p && isDuplicateOrVariantTrack(tr, p))) continue;
+        }
+        if (cid) seenIds.add(cid);
+        if (rvid) seenIds.add(rvid);
+        if (k) seenKeys.add(k);
+        const copy = Object.assign({}, tr, { _isTrackRadio: true });
+        delete copy._isAutoplay;
+        delete copy._userQueued;
+        delete copy._playNext;
+        delete copy._playNextPriority;
+        radioTracks.push(copy);
+        if (radioTracks.length >= 25) break;
+      }
+
+      if (radioTracks.length === 0) {
+        if (typeof showToast === 'function') {
+          showToast(trackRadioLabel('Could not find radio tracks', 'Не удалось подобрать треки для радио'), 'warn');
+        }
+        return false;
+      }
+
+      if (!Array.isArray(state.queue)) state.queue = [activeSeed];
+      state.queue.push(...radioTracks);
+      if (state.isShuffle && typeof extendSmartShuffleOrder === 'function') {
+        extendSmartShuffleOrder(false);
+      }
+      if (typeof updateQueueBadge === 'function') updateQueueBadge();
+      if (state.currentView === 'queue' && typeof renderQueueView === 'function') renderQueueView();
+      if (typeof window.refreshQueuePanel === 'function') {
+        try { window.refreshQueuePanel(); } catch (_) {}
+      }
+      if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
+        renderSidebarLibraryFeed(false);
+      }
+      if (typeof prefetchUpcomingQueueStreams === 'function') {
+        try { prefetchUpcomingQueueStreams(); } catch (_) {}
+      }
+
+      const seedTitle = String(activeSeed.title || activeSeed.artist || '').trim();
+      const startedText = trackRadioLabel('Radio started', 'Радио запущено');
+      if (typeof showToast === 'function') {
+        showToast(seedTitle ? `${startedText}: ${seedTitle}` : startedText);
+      }
+      return true;
+    } catch (_) {
+      if (state._trackRadioToken === radioToken && typeof showToast === 'function') {
+        showToast(trackRadioLabel('Could not start radio', 'Не удалось запустить радио'), 'error');
+      }
+      return false;
+    } finally {
+      if (state._trackRadioToken === radioToken) {
+        state._trackRadioLoading = false;
+      }
+    }
+  }
+
+  window.getTrackRadioVideoId = getTrackRadioVideoId;
+  window.startTrackRadio = startTrackRadio;
 
   function getShuffleTrackId(track, fallbackIdx) {
     if (!track) return typeof fallbackIdx === 'number' && fallbackIdx >= 0 ? String(fallbackIdx) : '';
