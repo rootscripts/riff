@@ -8264,46 +8264,55 @@ body.viz-swift .tvk-visualizer {
 .tools-toast-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 4px;
+  gap: 8px;
+  margin-left: 6px;
   flex-shrink: 0;
 }
 .tools-toast-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 11px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
   border: none;
   outline: none;
-  border-radius: 9999px;
-  font-size: calc(12px * var(--font-scale, 1));
-  font-weight: 600;
+  border-radius: 10px;
+  font-size: calc(12.5px * var(--font-scale, 1));
+  font-weight: 500;
   font-family: inherit;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: none;
-  background: var(--md-sys-color-surface-container);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 11%, transparent);
   color: var(--md-sys-color-on-surface);
-  transition: background-color 140ms ease, opacity 140ms ease;
+  transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, transform 0.15s ease;
+}
+.tools-toast-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 .tools-toast-btn:hover {
-  background: var(--md-sys-color-surface-container-high);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 19%, transparent);
+}
+.tools-toast-btn:active {
+  transform: scale(0.97);
 }
 .tools-toast-btn.primary {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--btn-primary-bg, var(--md-sys-color-primary));
+  color: var(--btn-primary-fg, var(--md-sys-color-on-primary));
 }
 .tools-toast-btn.primary:hover {
+  background: var(--btn-primary-hover, var(--md-sys-color-primary));
   opacity: 0.9;
 }
 .tools-toast-btn.danger {
-  background: color-mix(in srgb, var(--md-sys-color-error, #ff5449) 18%, var(--md-sys-color-surface-container));
+  background: color-mix(in srgb, var(--md-sys-color-error, #ff5449) 18%, transparent);
   color: var(--md-sys-color-error, #ff5449);
 }
 .tools-toast-btn.danger:hover {
-  background: color-mix(in srgb, var(--md-sys-color-error, #ff5449) 28%, var(--md-sys-color-surface-container));
+  background: color-mix(in srgb, var(--md-sys-color-error, #ff5449) 28%, transparent);
 }
 .tools-toast-btn:disabled {
   opacity: 0.5;
