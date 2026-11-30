@@ -2,7 +2,7 @@
 'use strict';
 
 function attachRiffStorageDaemon() {
-  if (window.__riffStorageDaemonAttached) return;
+  if (window.__riffStorageDaemonAttached || window.__riffIdbShimActive) return;
   if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
   window.__riffStorageDaemonAttached = true;
 

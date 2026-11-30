@@ -10991,7 +10991,7 @@ function bindCoverHoldZoom(wrapEl) {
         btnRestore.style.display = 'none';
       }
 
-      btnRestore.addEventListener('click', () => {
+      btnRestore.addEventListener('click', async () => {
         try {
           const backupRaw = localStorage.getItem('riff_owner_profile_backup');
           if (!backupRaw) return;
@@ -11003,7 +11003,9 @@ function bindCoverHoldZoom(wrapEl) {
             }
           }
           localStorage.removeItem('riff_owner_profile_backup');
-          if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
+          if (typeof window.__riffFlushIdbStorage === 'function') {
+            try { await window.__riffFlushIdbStorage(); } catch (_) {}
+          } else if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
             const diskMap = window.__RIFF_STORAGE_MAP__ || {};
             window.electronAPI.storageSaveSync(diskMap);
           }
@@ -11051,7 +11053,7 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     if (btnTest) {
-      btnTest.addEventListener('click', () => {
+      btnTest.addEventListener('click', async () => {
         try {
           const allLocalStorage = {};
           for (let i = 0; i < localStorage.length; i++) {
@@ -11070,7 +11072,9 @@ function bindCoverHoldZoom(wrapEl) {
             }
           }
 
-          if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
+          if (typeof window.__riffFlushIdbStorage === 'function') {
+            try { await window.__riffFlushIdbStorage(); } catch (_) {}
+          } else if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
             const diskMap = window.__RIFF_STORAGE_MAP__ || {};
             window.electronAPI.storageSaveSync(diskMap);
           }

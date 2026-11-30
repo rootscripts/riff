@@ -1505,9 +1505,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   }
 
   if (btnConfirmLangRestart) {
-    btnConfirmLangRestart.addEventListener('click', () => {
+    btnConfirmLangRestart.addEventListener('click', async () => {
+      if (typeof window.__riffFlushIdbStorage === 'function') {
+        try { await window.__riffFlushIdbStorage(); } catch (_) {}
+      }
       if (window.electronAPI && window.electronAPI.restartApp) {
-        if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
+        if (!window.__riffIdbShimActive && window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
           window.electronAPI.storageSaveSync(window.__RIFF_STORAGE_MAP__);
         }
         window.electronAPI.restartApp();

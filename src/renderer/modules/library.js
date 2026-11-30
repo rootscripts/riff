@@ -5632,7 +5632,9 @@ window.HomeCache = HomeCache;
 
       try { await window.electronAPI?.googleLogout?.(); } catch (_) {}
       try { localStorage.clear(); } catch (_) {}
-      if (window.electronAPI?.storageSaveSync) {
+      if (typeof window.__riffFlushIdbStorage === 'function') {
+        try { await window.__riffFlushIdbStorage(); } catch (_) {}
+      } else if (window.electronAPI?.storageSaveSync) {
         try { window.electronAPI.storageSaveSync({}); } catch (_) {}
       }
       showToast('Logged out! Restarting...', 'info');

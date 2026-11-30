@@ -250,6 +250,27 @@ function runGUI() {
     }
   }
 
+  ipcMain.handle('read-legacy-storage-json', async () => {
+    const seen = new Set();
+    const candidates = [getActiveStorageFile(), FALLBACK_STORAGE_FILE, PRIMARY_STORAGE_FILE];
+    for (const file of candidates) {
+      if (!file || seen.has(file)) continue;
+      seen.add(file);
+      try {
+        if (fs.existsSync(file)) {
+          const raw = (await fs.promises.readFile(file, 'utf8')).trim();
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+              return parsed;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  });
+
   ipcMain.on('storage-get-all-sync', (event) => {
     event.returnValue = latestStorageSnapshot || readStorageDiskSync();
   });

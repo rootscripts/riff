@@ -5245,25 +5245,59 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
     </div>
   </div>
 
-  <script src="../../assets/hls.min.js"></script>
-  <script src="audio.js"></script>
-  <script src="shapes.js"></script>
-  <script src="lyrics-rtl.js"></script>
-  <script src="track-sort.js"></script>
-    
-  <script src="modules/state.js"></script>
-  <script src="modules/utils.js"></script>
-  <script src="modules/theme.js"></script>
-  <script src="modules/audio.js"></script>
-  <script src="modules/visualizer.js"></script>
-  <script src="modules/eq.js"></script>
-  <script src="modules/audioeditor.js"></script>
-  <script src="modules/lyrics.js"></script>
-  <script src="modules/library.js"></script>
-  <script src="modules/import.js"></script>
-  <script src="modules/artist.js"></script>
-  <script src="modules/lan-sync.js"></script>
-  <script src="modules/ui.js"></script>
-  <script src="app.js"></script>
+  <script src="modules/storage-shim.js"></script>
+  <script>
+    (async () => {
+      const waitForDomReady = () => (
+        document.readyState !== 'loading'
+          ? Promise.resolve()
+          : new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+      );
+      await Promise.all([
+        typeof window.initStorageShim === 'function' ? window.initStorageShim() : Promise.resolve(),
+        waitForDomReady()
+      ]);
+      try {
+        document.body.classList.toggle('sidebar-expanded', localStorage.getItem('riff_sidebar_width') !== '84');
+      } catch (_) {}
+      const scripts = [
+        '../../assets/hls.min.js',
+        'audio.js',
+        'shapes.js',
+        'lyrics-rtl.js',
+        'track-sort.js',
+        'modules/state.js',
+        'modules/utils.js',
+        'modules/theme.js',
+        'modules/audio.js',
+        'modules/visualizer.js',
+        'modules/eq.js',
+        'modules/audioeditor.js',
+        'modules/lyrics.js',
+        'modules/library.js',
+        'modules/import.js',
+        'modules/artist.js',
+        'modules/lan-sync.js',
+        'modules/ui.js',
+        'app.js'
+      ];
+      const loadScript = (src) => new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = () => resolve();
+        s.onerror = () => resolve();
+        document.body.appendChild(s);
+      });
+      const loadFiredBeforeScripts = document.readyState === 'complete';
+      for (const src of scripts) {
+        await loadScript(src);
+      }
+      document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+      if (loadFiredBeforeScripts) {
+        window.dispatchEvent(new Event('load'));
+      }
+    })();
+  </script>
 </body>
 </html>

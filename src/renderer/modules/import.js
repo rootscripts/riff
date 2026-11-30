@@ -3089,7 +3089,9 @@
             } catch (_) {}
           }
         }
-        if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
+        if (typeof window.__riffFlushIdbStorage === 'function') {
+          try { await window.__riffFlushIdbStorage(); } catch (_) {}
+        } else if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
           try { window.electronAPI.storageSaveSync(window.__RIFF_STORAGE_MAP__); } catch (_) {}
         }
       }
