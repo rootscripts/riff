@@ -131,6 +131,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const s = hsl.s || 60;
     const intensityFactor = (typeof intensity === 'number' ? intensity : 100) / 100;
     const root = document.documentElement;
+    const likedHueDiff = Math.round((h - 252 + 360) % 360);
+    const localHueDiff = Math.round((h - 35 + 360) % 360);
+    root.style.setProperty('--liked-hue-rotate', `${likedHueDiff}deg`);
+    root.style.setProperty('--local-hue-rotate', `${localHueDiff}deg`);
     const applyBgIntensity = getAdv('intensity_bg', false);
 
     const setToken = (prop, val) => {
@@ -600,6 +604,25 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
   var coverBgBakedCache = new Map();
+  var coverBgOffscreenCanvas = null;
+  var coverBgOffscreenCtx = null;
+
+  function bakeCoverBgTexture(img) {
+    if (!coverBgOffscreenCanvas) {
+      coverBgOffscreenCanvas = document.createElement('canvas');
+      coverBgOffscreenCanvas.width = 128;
+      coverBgOffscreenCanvas.height = 128;
+      coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
+    }
+    const ctx = coverBgOffscreenCtx;
+    if (!ctx) return '';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.filter = 'blur(2px) saturate(1.22)';
+    ctx.drawImage(img, -8, -8, 144, 144);
+    ctx.filter = 'none';
+    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.78);
+  }
 
   function setCoverBg(url) {
     const enabled = getAdv('cover_bg', false);
@@ -637,20 +660,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     const img = new Image();
+    img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
       if (activeCoverBgUrl !== url) return;
       let baked = url;
       try {
-        const c = document.createElement('canvas');
-        c.width = 96;
-        c.height = 96;
-        const ctx = c.getContext('2d');
-        ctx.filter = 'blur(4px) saturate(1.25)';
-        ctx.drawImage(img, -6, -6, 108, 108);
-        baked = c.toDataURL('image/jpeg', 0.82);
-        coverBgBakedCache.set(url, baked);
-        if (coverBgBakedCache.size > 30) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        const downscaled = bakeCoverBgTexture(img);
+        if (downscaled) {
+          baked = downscaled;
+          coverBgBakedCache.set(url, baked);
+          if (coverBgBakedCache.size > 24) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        }
       } catch (_) {}
       applyBakedUrl(baked);
     };
@@ -899,6 +920,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
     refreshCachedThemeColors();
     updateLikedCoverTint(hexColor, mode, intensity, brightness);
+    updateLocalCoverTint(hexColor, mode, intensity, brightness);
   }
 
   var _likedBaseImg = null;
@@ -1022,6 +1044,108 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
   }
 
+  var _localBaseImg = null;
+  var _localBaseCanvas = null;
+  var _localBaseData = null;
+  var _lastLocalTintKey = '';
+
+  function updateLocalCoverTint(hexColor, mode, intensity, brightness) {
+    const styleKey = state.paletteStyle || 'classic';
+    const monoBr = typeof state.monoBrightness === 'number' ? state.monoBrightness : 100;
+    const key = `${hexColor}_${mode}_${intensity}_${brightness}_${styleKey}_${monoBr}`;
+    if (key === _lastLocalTintKey) return;
+
+    const runTransform = () => {
+      if (!_localBaseData || !_localBaseCanvas) return;
+      _lastLocalTintKey = key;
+      const rgb = hexToRgb(hexColor || '#5247d1');
+      const targetHsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
+      const intensityFactor = Math.max(0, Math.min(1, (typeof intensity === 'number' ? intensity : 85) / 100));
+      const isMono = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
+      const brFactor = (typeof brightness === 'number' ? brightness : 20) / 100;
+      const monoFactor = monoBr / 100;
+
+      const w = _localBaseCanvas.width;
+      const h = _localBaseCanvas.height;
+      const ctx = _localBaseCanvas.getContext('2d');
+      const outImg = ctx.createImageData(w, h);
+      const src = _localBaseData;
+      const dst = outImg.data;
+      const baseRefHue = 35;
+      const hueSpread = style.secHueShift ? 0.55 : 0.35;
+      const satBoost = (style.priSatScale || 1.0) * intensityFactor * (0.65 + (targetHsl.s / 100) * 0.65);
+
+      for (let i = 0; i < src.length; i += 4) {
+        const r = src[i] / 255;
+        const g = src[i + 1] / 255;
+        const b = src[i + 2] / 255;
+        const a = src[i + 3];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const d = max - min;
+        const l = (max + min) / 2;
+        const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+        let hDeg = 0;
+        if (d > 0) {
+          if (max === r) hDeg = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) hDeg = ((b - r) / d + 2) * 60;
+          else hDeg = ((r - g) / d + 4) * 60;
+        }
+
+        const iconPreserve = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
+
+        let newH, newS, newL;
+        if (isMono) {
+          newH = 0;
+          newS = 0;
+          const mScale = mode === 'light' ? (0.45 + monoFactor * 0.45) : (0.35 + monoFactor * 0.55);
+          newL = Math.max(0.05, Math.min(0.96, l * mScale));
+        } else {
+          let deltaH = ((hDeg - baseRefHue + 540) % 360) - 180;
+          newH = (targetHsl.h + deltaH * hueSpread + (style.secHueShift || 0) * (l * 0.25) + 360) % 360;
+          newS = Math.max(0, Math.min(1, s * satBoost * 1.15));
+          const lOffset = (brFactor - 0.3) * 0.14;
+          newL = Math.max(0.04, Math.min(0.95, l + lOffset * (1 - Math.abs(2 * l - 1))));
+        }
+
+        const [tr, tg, tb] = hslToRgbTuple(newH, newS, newL);
+        dst[i]     = Math.round(tr * (1 - iconPreserve) + src[i] * iconPreserve);
+        dst[i + 1] = Math.round(tg * (1 - iconPreserve) + src[i + 1] * iconPreserve);
+        dst[i + 2] = Math.round(tb * (1 - iconPreserve) + src[i + 2] * iconPreserve);
+        dst[i + 3] = a;
+      }
+
+      ctx.putImageData(outImg, 0, 0);
+      const dataUrl = _localBaseCanvas.toDataURL('image/png');
+      document.documentElement.style.setProperty('--local-cover-img', `url("${dataUrl}")`);
+      const heroHex = isMono
+        ? hslToHex(0, 0, Math.round(25 + monoFactor * 35))
+        : hslToHex(targetHsl.h, Math.min(100, Math.round(65 * intensityFactor * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
+      document.documentElement.style.setProperty('--local-hero-accent', heroHex);
+    };
+
+    if (_localBaseData) {
+      runTransform();
+    } else if (!_localBaseImg) {
+      _localBaseImg = new Image();
+      _localBaseImg.crossOrigin = 'Anonymous';
+      _localBaseImg.onload = () => {
+        try {
+          const size = 200;
+          _localBaseCanvas = document.createElement('canvas');
+          _localBaseCanvas.width = size;
+          _localBaseCanvas.height = size;
+          const ctx = _localBaseCanvas.getContext('2d');
+          ctx.drawImage(_localBaseImg, 0, 0, size, size);
+          _localBaseData = new Uint8ClampedArray(ctx.getImageData(0, 0, size, size).data);
+          runTransform();
+        } catch (_) {}
+      };
+      _localBaseImg.src = '../../assets/local.png';
+    }
+  }
+
   function updateThemeFromState() {
     if (state.themeMode === 'auto') {
       const coverThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
@@ -1081,7 +1205,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const link = document.createElement('link');
       link.id = 'riff-font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
       document.head.appendChild(link);
     }
   }
@@ -1123,6 +1247,25 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
   window.applyFont = applyFont;
 
+  function applyBannerFit(fit) {
+    const root = document.documentElement;
+    const val = fit || 'zoom';
+    if (val === 'fit') {
+      root.style.setProperty('--banner-fit', 'contain');
+      root.style.setProperty('--banner-object-fit', 'contain');
+      root.style.setProperty('--banner-scale', 'none');
+    } else if (val === 'stretch') {
+      root.style.setProperty('--banner-fit', '100% 100%');
+      root.style.setProperty('--banner-object-fit', 'fill');
+      root.style.setProperty('--banner-scale', 'none');
+    } else {
+      root.style.setProperty('--banner-fit', 'cover');
+      root.style.setProperty('--banner-object-fit', 'cover');
+      root.style.setProperty('--banner-scale', 'scale(1.06)');
+    }
+  }
+  window.applyBannerFit = applyBannerFit;
+
   var savedBannerBlur = parseInt(localStorage.getItem('riff_banner_blur') || '3', 10);
   var savedBannerOpacity = parseInt(localStorage.getItem('riff_banner_opacity') || '100', 10);
   var savedBannerFade = parseInt(localStorage.getItem('riff_banner_fade') || '100', 10);
@@ -1140,6 +1283,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     document.documentElement.style.setProperty('--ui-alpha', `${uiAlpha}%`);
     document.documentElement.style.setProperty('--text-alpha', `100%`);
+    document.body.classList.toggle('ui-translucent', uiAlpha < 100);
 
     if (el.sliderUiAlpha) el.sliderUiAlpha.value = uiAlpha;
     if (el.valUiAlpha) el.valUiAlpha.textContent = `${uiAlpha}%`;
@@ -1156,10 +1300,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     document.body.classList.toggle('play-btn-nobg', !savedPlayBtnBg);
     if (el.btnPlayBtnBg) el.btnPlayBtnBg.classList.toggle('active', savedPlayBtnBg);
 
-    const isHomeNext = localStorage.getItem('riff_home_next_to_search') !== '0';
-    document.body.classList.toggle('home-next-to-search', isHomeNext);
+    document.body.classList.remove('home-next-to-search');
     const btnHomeNext = document.getElementById('btn-home-next-to-search');
-    if (btnHomeNext) btnHomeNext.classList.toggle('active', isHomeNext);
+    if (btnHomeNext) btnHomeNext.classList.remove('active');
   }
 
   applyUiOpacity();
@@ -1272,6 +1415,35 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.setItem('riff_font_scale', val.toString());
       requestAnimationFrame(updateEngineWidthVar);
     });
+  }
+
+  function applyAppFontWeight(weight) {
+    let w = parseInt(weight, 10);
+    if (!Number.isFinite(w)) w = 400;
+    w = Math.min(700, Math.max(300, Math.round(w / 25) * 25));
+    const root = document.documentElement;
+    root.style.setProperty('--app-font-weight', String(w));
+    root.style.setProperty('--app-font-weight-medium', String(Math.min(800, w + 100)));
+    root.style.setProperty('--app-font-weight-semibold', String(Math.min(850, w + 200)));
+    root.style.setProperty('--app-font-weight-bold', String(Math.min(900, w + 300)));
+    const sl = document.getElementById('slider-font-weight');
+    const vl = document.getElementById('val-font-weight');
+    if (sl && String(sl.value) !== String(w)) sl.value = String(w);
+    if (vl) vl.textContent = String(w);
+    return w;
+  }
+  window.applyAppFontWeight = applyAppFontWeight;
+
+  applyAppFontWeight(localStorage.getItem('riff_font_weight') || '400');
+
+  var sliderFontWeight = document.getElementById('slider-font-weight');
+  if (sliderFontWeight) {
+    const onFontWeight = (e) => {
+      const w = applyAppFontWeight(e.target.value);
+      localStorage.setItem('riff_font_weight', String(w));
+    };
+    sliderFontWeight.addEventListener('input', onFontWeight);
+    sliderFontWeight.addEventListener('change', onFontWeight);
   }
 
   var fontOptGoogle = document.getElementById('font-opt-google');
@@ -1434,7 +1606,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   var btnChooseCustomBg = document.getElementById('btn-choose-custom-bg');
-  var btnChooseCustomBg = document.getElementById('btn-choose-custom-bg');
   var btnRemoveCustomBg = document.getElementById('btn-remove-custom-bg');
   var sliderBgOpacity = document.getElementById('slider-bg-opacity');
   var valBgOpacity = document.getElementById('val-bg-opacity');
@@ -1449,6 +1620,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           localStorage.setItem('riff_bg_url', url);
           updateCustomBg();
           onBackgroundChanged('custom', true);
+          if (typeof window.flushSync === 'function') window.flushSync();
         }
       }
     });
@@ -1459,29 +1631,24 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.removeItem('riff_bg_url');
       updateCustomBg();
       onBackgroundChanged('custom', false);
+      if (typeof window.flushSync === 'function') window.flushSync();
     });
   }
 
   if (sliderBgOpacity) {
-    sliderBgOpacity.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valBgOpacity) valBgOpacity.textContent = `${v}%`;
-    });
-    sliderBgOpacity.addEventListener('change', (e) => {
+    const onBgOpacity = (e) => {
       const v = parseInt(e.target.value, 10);
       if (valBgOpacity) valBgOpacity.textContent = `${v}%`;
       localStorage.setItem('riff_bg_opacity', String(v));
       const customBg = document.getElementById('custom-bg');
       if (customBg) customBg.style.opacity = (v / 100).toString();
-    });
+    };
+    sliderBgOpacity.addEventListener('input', onBgOpacity);
+    sliderBgOpacity.addEventListener('change', onBgOpacity);
   }
 
   if (sliderBgBlur) {
-    sliderBgBlur.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valBgBlur) valBgBlur.textContent = `${v}px`;
-    });
-    sliderBgBlur.addEventListener('change', (e) => {
+    const onBgBlur = (e) => {
       const v = parseInt(e.target.value, 10);
       if (valBgBlur) valBgBlur.textContent = `${v}px`;
       localStorage.setItem('riff_bg_blur', String(v));
@@ -1498,7 +1665,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           media.style.filter = v > 0 ? `blur(${v / q}px)` : 'none';
         }
       }
-    });
+    };
+    sliderBgBlur.addEventListener('input', onBgBlur);
+    sliderBgBlur.addEventListener('change', onBgBlur);
   }
 
   updateCustomBg();
@@ -1511,16 +1680,37 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${savedBrightness}%`;
     document.documentElement.style.setProperty('--cover-bg-brightness', (savedBrightness / 100).toString());
 
-    sliderCoverBgBrightness.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${v}%`;
-    });
-    sliderCoverBgBrightness.addEventListener('change', (e) => {
+    const onCoverBrightness = (e) => {
       const v = parseInt(e.target.value, 10);
       if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${v}%`;
       localStorage.setItem('riff_cover_bg_brightness', String(v));
       document.documentElement.style.setProperty('--cover-bg-brightness', (v / 100).toString());
-    });
+    };
+    sliderCoverBgBrightness.addEventListener('input', onCoverBrightness);
+    sliderCoverBgBrightness.addEventListener('change', onCoverBrightness);
+  }
+
+  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '56', 10);
+  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 56;
+  savedCoverBgBlur = Math.min(120, Math.max(20, savedCoverBgBlur));
+  document.documentElement.style.setProperty('--cover-bg-blur', `${savedCoverBgBlur}px`);
+
+  var sliderCoverBgBlur = document.getElementById('slider-cover-bg-blur');
+  var valCoverBgBlur = document.getElementById('val-cover-bg-blur');
+  if (sliderCoverBgBlur) {
+    sliderCoverBgBlur.value = String(savedCoverBgBlur);
+    if (valCoverBgBlur) valCoverBgBlur.textContent = `${savedCoverBgBlur}px`;
+
+    const onCoverBlur = (e) => {
+      let v = parseInt(e.target.value, 10);
+      if (!Number.isFinite(v)) v = 56;
+      v = Math.min(120, Math.max(20, v));
+      if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
+      localStorage.setItem('riff_cover_bg_blur', String(v));
+      document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);
+    };
+    sliderCoverBgBlur.addEventListener('input', onCoverBlur);
+    sliderCoverBgBlur.addEventListener('change', onCoverBlur);
   }
 
   var savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
@@ -1530,7 +1720,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   function ensureCoverBgSettingsDOM() {
     if (document.getElementById('setting-cover-bg-drift')) return;
-    const refInput = document.getElementById('slider-cover-bg-brightness');
+    const refInput = document.getElementById('slider-cover-bg-blur') || document.getElementById('slider-cover-bg-brightness');
     const refItem = refInput ? refInput.closest('.setting-item') : null;
     if (!refItem || !refItem.parentNode) return;
 
@@ -2476,8 +2666,100 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         likedBaseImg.src = '../../assets/liked.png';
       }
     };
+    var localBaseImg = null;
+    var localCanvas = null;
+    var localBasePixels = null;
+    var lastLocalTintSig = '';
+
+    var refreshLocalCoverTint = () => {
+      const accent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || state.themeAccent || '#5247d1';
+      const mode = document.body.classList.contains('theme-light') ? 'light' : 'dark';
+      const intensity = state.themeIntensity ?? 85;
+      const brightness = state.themeBrightness ?? 20;
+      const monoBr = state.monoBrightness ?? 100;
+      const styleKey = state.paletteStyle || 'classic';
+      const sig = `${accent}|${mode}|${intensity}|${brightness}|${monoBr}|${styleKey}`;
+      if (sig === lastLocalTintSig && localBasePixels) return;
+
+      const applyPixels = () => {
+        if (!localBasePixels || !localCanvas) return;
+        lastLocalTintSig = sig;
+        const rgb = hexToRgb(accent.startsWith('#') ? accent : (state.themeAccent || '#5247d1'));
+        const thsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
+        const intF = Math.max(0, Math.min(1, intensity / 100));
+        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05);
+        const brF = brightness / 100;
+        const monoF = monoBr / 100;
+        const ctx = localCanvas.getContext('2d');
+        const out = ctx.createImageData(localCanvas.width, localCanvas.height);
+        const dst = out.data;
+
+        for (let i = 0; i < localBasePixels.length; i += 4) {
+          const r = localBasePixels[i] / 255;
+          const g = localBasePixels[i + 1] / 255;
+          const b = localBasePixels[i + 2] / 255;
+          const a = localBasePixels[i + 3];
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          const d = max - min;
+          const l = (max + min) / 2;
+          const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+          let h = 0;
+          if (d > 0) {
+            if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+            else if (max === g) h = ((b - r) / d + 2) * 60;
+            else h = ((r - g) / d + 4) * 60;
+          }
+          const iconKeep = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
+          let nh, ns, nl;
+          if (isMono) {
+            nh = 0;
+            ns = 0;
+            nl = Math.max(0.05, Math.min(0.96, l * (mode === 'light' ? (0.45 + monoF * 0.45) : (0.35 + monoF * 0.55))));
+          } else {
+            const dh = ((h - 35 + 540) % 360) - 180;
+            nh = (thsl.h + dh * (style.secHueShift ? 0.55 : 0.35) + (style.secHueShift || 0) * l * 0.25 + 360) % 360;
+            ns = Math.max(0, Math.min(1, s * (style.priSatScale || 1) * intF * 1.2));
+            nl = Math.max(0.04, Math.min(0.95, l + (brF - 0.3) * 0.14 * (1 - Math.abs(2 * l - 1))));
+          }
+          const [tr, tg, tb] = hslToRgbArr(nh, ns, nl);
+          dst[i]     = Math.round(tr * (1 - iconKeep) + localBasePixels[i] * iconKeep);
+          dst[i + 1] = Math.round(tg * (1 - iconKeep) + localBasePixels[i + 1] * iconKeep);
+          dst[i + 2] = Math.round(tb * (1 - iconKeep) + localBasePixels[i + 2] * iconKeep);
+          dst[i + 3] = a;
+        }
+        ctx.putImageData(out, 0, 0);
+        document.documentElement.style.setProperty('--local-cover-img', `url("${localCanvas.toDataURL('image/png')}")`);
+        const heroHex = isMono
+          ? hslToHex(0, 0, Math.round(25 + monoF * 35))
+          : hslToHex(thsl.h, Math.min(100, Math.round(65 * intF * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
+        document.documentElement.style.setProperty('--local-hero-accent', heroHex);
+      };
+
+      if (localBasePixels) {
+        applyPixels();
+      } else if (!localBaseImg) {
+        localBaseImg = new Image();
+        localBaseImg.crossOrigin = 'Anonymous';
+        localBaseImg.onload = () => {
+          localCanvas = document.createElement('canvas');
+          localCanvas.width = 200;
+          localCanvas.height = 200;
+          const ctx = localCanvas.getContext('2d');
+          ctx.drawImage(localBaseImg, 0, 0, 200, 200);
+          localBasePixels = new Uint8ClampedArray(ctx.getImageData(0, 0, 200, 200).data);
+          applyPixels();
+        };
+        localBaseImg.src = '../../assets/local.png';
+      }
+    };
+
     refreshLikedCoverTint();
-    new MutationObserver(refreshLikedCoverTint).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    refreshLocalCoverTint();
+    new MutationObserver(() => {
+      refreshLikedCoverTint();
+      refreshLocalCoverTint();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
 
 

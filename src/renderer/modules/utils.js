@@ -3,6 +3,12 @@
 
 var REVERSE_TO_EN = window.REVERSE_TO_EN || {};
 window.REVERSE_TO_EN = REVERSE_TO_EN;
+if (typeof window.refreshOverflowFades !== 'function') {
+  window._earlyOverflowRoots = window._earlyOverflowRoots || [];
+  window.refreshOverflowFades = function(root) {
+    window._earlyOverflowRoots.push(root || document);
+  };
+}
 
 
 window.addEventListener('error', (e) => {
@@ -15,7 +21,7 @@ window.addEventListener('error', (e) => {
   if (parent && (parent.classList.contains('sp-card-cover') || parent.classList.contains('sb-lib-cover') || parent.classList.contains('search-album-cover-box') || parent.classList.contains('np-queue-art')) && !parent.querySelector('.riff-img-fallback')) {
     const fb = document.createElement('span');
     fb.className = 'riff-img-fallback';
-    fb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    fb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 2 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" clip-rule="evenodd"/></svg>';
     parent.appendChild(fb);
   }
 }, true);
@@ -87,8 +93,25 @@ var EXCLUDED_PERSONAL_KEYS = new Set([
   'riff_track_art', 'riff_welcome_bg', 'riff_track_renames',
   'riff_last_playback_state', 'riff_sidebar_library_tracks',
   'riff_blocked_tracks', 'riff_top_moments', 'riff_blocked_audio_sources',
-  'riff_lottie_lib_cache'
+  'riff_lottie_lib_cache', 'riff_track_stats',
+  'riff_playlist_folders', 'riff_blocked_artists', 'riff_custom_css',
+  'riff_custom_css_backup', 'riff_removed_local_paths',
+  'riff_sidebar_custom_order', 'riff_rejected_lyrics', 'riff_lyrics_offsets',
+  'riff_mobile_themes', 'riff_solar_hud_pos', 'riff_defaults_hash',
+  'riff_artist_profile_cache_v1', 'riff_home_discovery_cache',
+  'riff_trending_region', 'undefined', 'null'
 ]);
+
+function isExcludedPersonalKey(key) {
+  if (!key || typeof key !== 'string') return true;
+  const k = key.trim();
+  if (!k || k === 'undefined' || k === 'null') return true;
+  if (EXCLUDED_PERSONAL_KEYS.has(k)) return true;
+  if (k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_search_history_') || k.startsWith('riff_wave_') || k.startsWith('riff_community_playlists_cache_')) return true;
+  return false;
+}
+window.EXCLUDED_PERSONAL_KEYS = EXCLUDED_PERSONAL_KEYS;
+window.isExcludedPersonalKey = isExcludedPersonalKey;
 
 function getDefaultsJsonSync() {
   const paths = ['./defaults.json', 'defaults.json', '../../src/renderer/defaults.json'];
@@ -110,7 +133,7 @@ try {
     const defs = getDefaultsJsonSync();
     if (defs && typeof defs === 'object') {
       for (const [k, v] of Object.entries(defs)) {
-        if (EXCLUDED_PERSONAL_KEYS.has(k)) continue;
+        if (isExcludedPersonalKey(k)) continue;
         if (localStorage.getItem(k) === null) {
           localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
         }
@@ -378,9 +401,16 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (!str || typeof str !== 'string') return str;
     if (str === 'Plays') return '▶';
     const lang = localStorage.getItem('riff_ui_lang') || 'en';
-    if (lang === 'en') return str;
-    if (typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT[lang] && BUILTIN_UI_DICT[lang][str]) {
-      return BUILTIN_UI_DICT[lang][str];
+    if (!lang || lang === 'en') return str;
+    const dictSrc = (typeof window !== 'undefined' && window.BUILTIN_UI_DICT && typeof window.BUILTIN_UI_DICT === 'object')
+      ? window.BUILTIN_UI_DICT
+      : ((typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT && typeof BUILTIN_UI_DICT === 'object') ? BUILTIN_UI_DICT : null);
+    if (dictSrc && dictSrc[lang] && dictSrc[lang][str]) {
+      return dictSrc[lang][str];
+    }
+    const sessionDict = i18nSessionMap.get(lang);
+    if (sessionDict && sessionDict.has(str)) {
+      return sessionDict.get(str);
     }
     return str;
   }
@@ -404,6 +434,44 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   var activeToastRows = [];
   var MAX_TOAST_ROWS = 4;
 
+  function animateToastWidth(toastEl, updateFn) {
+    if (!toastEl || !toastEl.isConnected || document.body.classList.contains('perf')) {
+      if (typeof updateFn === 'function') updateFn();
+      if (toastEl) {
+        if (toastEl._widthTimer) {
+          clearTimeout(toastEl._widthTimer);
+          toastEl._widthTimer = null;
+        }
+        toastEl.style.width = '';
+      }
+      return;
+    }
+    const prevWidth = toastEl.getBoundingClientRect().width;
+    if (toastEl._widthTimer) {
+      clearTimeout(toastEl._widthTimer);
+      toastEl._widthTimer = null;
+    }
+    if (typeof updateFn === 'function') updateFn();
+    toastEl.style.transition = 'none';
+    toastEl.style.width = 'auto';
+    void toastEl.offsetWidth;
+    const nextWidth = toastEl.getBoundingClientRect().width;
+    if (prevWidth > 0 && Math.abs(nextWidth - prevWidth) >= 1) {
+      toastEl.style.width = `${prevWidth}px`;
+      void toastEl.offsetWidth;
+      toastEl.style.transition = '';
+      toastEl.style.width = `${nextWidth}px`;
+      toastEl._widthTimer = setTimeout(() => {
+        toastEl._widthTimer = null;
+        toastEl.style.width = '';
+      }, 200);
+    } else {
+      toastEl.style.width = '';
+      toastEl.style.transition = '';
+    }
+  }
+  window.animateToastWidth = animateToastWidth;
+
   function showToast(message, type = 'info', duration = null) {
     if (!message) return;
     if (typeof message === 'string') {
@@ -426,30 +494,32 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     const existing = activeToastRows.find(r => r.cleanMessage === cleanMessage && r.type === type);
     if (existing) {
       existing.count++;
-      let badge = existing.el.querySelector('.toast-badge');
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'toast-badge';
-        existing.el.appendChild(badge);
-      }
-      badge.textContent = `x${existing.count}`;
-      badge.classList.remove('badge-pop');
-      void badge.offsetWidth;
-      badge.classList.add('badge-pop');
+      animateToastWidth(activeToastGroup, () => {
+        let badge = existing.el.querySelector('.toast-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'toast-badge';
+          existing.el.appendChild(badge);
+        }
+        badge.textContent = `x${existing.count}`;
+        badge.classList.remove('badge-pop');
+        void badge.offsetWidth;
+        badge.classList.add('badge-pop');
+      });
 
       if (existing.timer) clearTimeout(existing.timer);
       existing.timer = setTimeout(() => removeToastRow(existing), rowLifetime);
       return;
     }
 
-                                    
+    let isNewGroup = false;
     if (!activeToastGroup || !activeToastGroup.isConnected || activeToastGroup.classList.contains('leaving')) {
       activeToastGroup = document.createElement('div');
       activeToastGroup.className = 'riff-toast';
       container.appendChild(activeToastGroup);
+      isNewGroup = true;
     }
 
-                                                                    
     if (activeToastRows.length >= MAX_TOAST_ROWS) {
       const oldest = activeToastRows[0];
       removeToastRow(oldest, true);
@@ -457,13 +527,13 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     let iconSvg = '';
     if (type === 'error') {
-      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff5449" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12ZM12 6.25C12.4142 6.25 12.75 6.58579 12.75 7V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V7C11.25 6.58579 11.5858 6.25 12 6.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z" clip-rule="evenodd"/></svg>';
     } else if (type === 'success') {
-      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7.5"/></svg>';
+      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM16.0303 8.96967C16.3232 9.26256 16.3232 9.73744 16.0303 10.0303L11.0303 15.0303C10.7374 15.3232 10.2626 15.3232 9.96967 15.0303L7.96967 13.0303C7.67678 12.7374 7.67678 12.2626 7.96967 11.9697C8.26256 11.6768 8.73744 11.6768 9.03033 11.9697L10.5 13.4393L12.7348 11.2045L14.9697 8.96967C15.2626 8.67678 15.7374 8.67678 16.0303 8.96967Z" clip-rule="evenodd"/></svg>';
     } else if (type === 'warning') {
-      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M5.31171 10.7615C8.23007 5.58716 9.68925 3 12 3C14.3107 3 15.7699 5.58716 18.6883 10.7615L19.0519 11.4063C21.4771 15.7061 22.6897 17.856 21.5937 19.428C20.4978 21 17.7864 21 12.3637 21H11.6363C6.21356 21 3.50217 21 2.40626 19.428C1.31034 17.856 2.52291 15.7061 4.94805 11.4063L5.31171 10.7615ZM12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V8C11.25 7.58579 11.5858 7.25 12 7.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z" clip-rule="evenodd"/></svg>';
     } else {
-      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" clip-rule="evenodd"/></svg>';
     }
 
     const rowEl = document.createElement('div');
@@ -487,7 +557,13 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     });
 
     activeToastRows.push(rowObj);
-    activeToastGroup.appendChild(rowEl);
+    if (isNewGroup) {
+      activeToastGroup.appendChild(rowEl);
+    } else {
+      animateToastWidth(activeToastGroup, () => {
+        activeToastGroup.appendChild(rowEl);
+      });
+    }
 
     rowObj.timer = setTimeout(() => {
       removeToastRow(rowObj);
@@ -524,15 +600,24 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       return;
     }
 
+    const parentGroup = activeToastGroup;
     if (immediate) {
-      rowObj.el.remove();
+      if (parentGroup && parentGroup.isConnected) {
+        animateToastWidth(parentGroup, () => rowObj.el.remove());
+      } else {
+        rowObj.el.remove();
+      }
     } else {
       rowObj.el.classList.add('row-leaving');
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
-        rowObj.el.remove();
+        if (parentGroup && parentGroup.isConnected) {
+          animateToastWidth(parentGroup, () => rowObj.el.remove());
+        } else {
+          rowObj.el.remove();
+        }
       };
       rowObj.el.addEventListener('animationend', finish, { once: true });
       setTimeout(finish, 240);
@@ -804,9 +889,8 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
   function dismissBootSkeleton() {
     const s = document.getElementById('boot-skeleton');
-    if (!s || s.classList.contains('hide')) return;
-    s.classList.add('hide');
-    setTimeout(() => { try { s.remove(); } catch (_) {} }, 180);
+    if (!s) return;
+    try { s.remove(); } catch (_) {}
   }
   window.dismissBootSkeleton = dismissBootSkeleton;
 
@@ -828,13 +912,23 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   window.getReliableTrackDuration = getReliableTrackDuration;
 
 
+  function getAutoI18nSelectorStr() {
+    const raw = (typeof window !== 'undefined' && window.AUTO_I18N_SELECTORS) || (typeof AUTO_I18N_SELECTORS !== 'undefined' ? AUTO_I18N_SELECTORS : null);
+    if (Array.isArray(raw) && raw.length > 0) return raw.join(', ');
+    if (typeof raw === 'string' && raw.trim()) return raw;
+    return '[data-i18n]';
+  }
+
   function collectI18n() {
     const list = new Set();
-    document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
+    const selStr = getAutoI18nSelectorStr();
+    const rev = (typeof window !== 'undefined' && window.REVERSE_TO_EN && typeof window.REVERSE_TO_EN === 'object')
+      ? window.REVERSE_TO_EN
+      : ((typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN && typeof REVERSE_TO_EN === 'object') ? REVERSE_TO_EN : {});
+    document.querySelectorAll(selStr).forEach(elNode => {
       if (isI18nFixed(elNode)) return;
       if (!elNode.dataset.i18nEn) {
         const raw = elNode.textContent.trim();
-        const rev = (typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN) ? REVERSE_TO_EN : {};
         elNode.dataset.i18nEn = rev[raw] || raw;
       }
       elNode.dataset.i18nOrig = elNode.dataset.i18nEn;
@@ -844,7 +938,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (isI18nFixed(input)) return;
       if (!input.dataset.i18nEnPlaceholder) {
         const raw = input.placeholder.trim();
-        const rev = (typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN) ? REVERSE_TO_EN : {};
         input.dataset.i18nEnPlaceholder = rev[raw] || raw;
       }
       input.dataset.origPlaceholder = input.dataset.i18nEnPlaceholder;
@@ -856,16 +949,19 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   var i18nApplyVersion = 0;
   async function applyI18n(lang) {
     const applyVersion = ++i18nApplyVersion;
-    lang = String(lang || localStorage.getItem('riff_ui_lang') || 'en').trim();
-    syncDocumentDirection(lang);
+    lang = String(lang || localStorage.getItem('riff_ui_lang') || 'en').trim() || 'en';
+    if (typeof syncDocumentDirection === 'function') syncDocumentDirection(lang);
     localStorage.setItem('riff_ui_lang', lang);
 
-    const found = TRANSLATION_LANGUAGES.find(l => l.code === lang);
+    const found = (typeof TRANSLATION_LANGUAGES !== 'undefined' && Array.isArray(TRANSLATION_LANGUAGES))
+      ? TRANSLATION_LANGUAGES.find(l => l.code === lang)
+      : null;
     const uiLangLabel = document.getElementById('ui-lang-label');
     if (uiLangLabel && found) {
       uiLangLabel.textContent = `${found.flag} ${found.name} (${found.code})`;
     }
 
+    const selStr = getAutoI18nSelectorStr();
     const texts = collectI18n();
 
     if (!state.currentTrack) {
@@ -881,7 +977,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
 
     if (lang === 'en') {
-      document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
+      document.querySelectorAll(selStr).forEach(elNode => {
         if (isI18nFixed(elNode)) return;
         const enKey = elNode.dataset.i18nEn;
         if (enKey && elNode.textContent !== enKey) elNode.textContent = enKey;
@@ -903,7 +999,10 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     if (!i18nSessionMap.has(lang)) i18nSessionMap.set(lang, new Map());
     const dict = i18nSessionMap.get(lang);
-    const staticDict = BUILTIN_UI_DICT[lang] || {};
+    const builtinSource = (typeof window !== 'undefined' && window.BUILTIN_UI_DICT && typeof window.BUILTIN_UI_DICT === 'object')
+      ? window.BUILTIN_UI_DICT
+      : ((typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT && typeof BUILTIN_UI_DICT === 'object') ? BUILTIN_UI_DICT : {});
+    const staticDict = (builtinSource && builtinSource[lang] && typeof builtinSource[lang] === 'object') ? builtinSource[lang] : {};
     for (const [k, v] of Object.entries(staticDict)) {
       dict.set(k, v);
     }
@@ -917,8 +1016,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
     } catch (_) {}
 
+    const revMap = (typeof window !== 'undefined' && window.REVERSE_TO_EN && typeof window.REVERSE_TO_EN === 'object')
+      ? window.REVERSE_TO_EN
+      : ((typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN && typeof REVERSE_TO_EN === 'object') ? REVERSE_TO_EN : {});
+
     const renderDictToDom = () => {
-      document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
+      document.querySelectorAll(selStr).forEach(elNode => {
         if (isI18nFixed(elNode)) return;
         const enKey = elNode.dataset.i18nEn;
         if (!enKey) return;
@@ -934,7 +1037,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       document.querySelectorAll('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search, #btn-edit-playlist-title, #favorites-sort-trigger, #playlist-sort-trigger').forEach(btn => {
         if (!btn.dataset.i18nEnTitle) {
           const raw = (btn.getAttribute('title') || '').trim();
-          if (raw) btn.dataset.i18nEnTitle = REVERSE_TO_EN[raw] || raw;
+          if (raw) btn.dataset.i18nEnTitle = revMap[raw] || raw;
         }
         if (btn.dataset.i18nEnTitle) {
           const next = dict.get(btn.dataset.i18nEnTitle) || btn.dataset.i18nEnTitle;
@@ -987,7 +1090,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   }
   window.collectI18n = collectI18n;
   window.applyI18n = applyI18n;
-  window.BUILTIN_UI_DICT = BUILTIN_UI_DICT;
+  window.BUILTIN_UI_DICT = window.BUILTIN_UI_DICT || BUILTIN_UI_DICT || {};
   function scheduleI18nApply() {}
 
   collectI18n();
@@ -1031,7 +1134,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (!container) return () => {};
     const toast = document.createElement('div');
     toast.className = 'riff-toast info riff-share-spinner-toast';
-    toast.innerHTML = '<span class="riff-dots-loader" aria-hidden="true"><i></i><i></i><i></i></span>';
+    toast.innerHTML = '<svg class="riff-g-spinner md" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     container.appendChild(toast);
     return () => {
       toast.classList.add('leaving');
@@ -1421,10 +1524,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     let result = { ok: false };
     try {
-      const [r] = await Promise.all([
-        typeof taskFn === 'function' ? taskFn() : Promise.resolve({ ok: true }),
-        new Promise(res => setTimeout(res, 600))
-      ]);
+      const r = typeof taskFn === 'function' ? await taskFn() : { ok: true };
       result = r || { ok: true };
     } catch (error) {
       result = { ok: false, error: error && error.message ? error.message : String(error) };
@@ -1460,9 +1560,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   }
 
   if (btnConfirmLangRestart) {
-    btnConfirmLangRestart.addEventListener('click', () => {
+    btnConfirmLangRestart.addEventListener('click', async () => {
+      if (typeof window.__riffFlushIdbStorage === 'function') {
+        try { await window.__riffFlushIdbStorage(); } catch (_) {}
+      }
       if (window.electronAPI && window.electronAPI.restartApp) {
-        if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
+        if (!window.__riffIdbShimActive && window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
           window.electronAPI.storageSaveSync(window.__RIFF_STORAGE_MAP__);
         }
         window.electronAPI.restartApp();
@@ -1713,8 +1816,8 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   (function initUpdateUI() {
     const api = window.electronAPI;
     const $ = (id) => document.getElementById(id);
-    let currentAppVersion = '0.7.6';
-    const formatDisplayVer = (v) => (!v || v.startsWith('44.')) ? '0.7.6' : v;
+    let currentAppVersion = '0.8.0';
+    const formatDisplayVer = (v) => v || '0.8.0';
     if (api && api.getAppVersion) {
       api.getAppVersion().then((v) => {
         if (v) {
@@ -1722,13 +1825,17 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           const displayV = formatDisplayVer(v);
           const a = $('about-version'); if (a) a.textContent = 'Version ' + displayV;
           const t = document.querySelector('.settings-version-tag'); if (t) t.textContent = 'v' + displayV;
+          const b = $('about-banner-version'); if (b) b.textContent = 'v' + displayV;
         }
       }).catch(() => {});
     } else {
       const a = $('about-version');
       if (a && a.textContent) {
         const match = a.textContent.match(/[\d.]+/);
-        if (match) currentAppVersion = match[0];
+        if (match) {
+          currentAppVersion = match[0];
+          const b = $('about-banner-version'); if (b) b.textContent = 'v' + currentAppVersion;
+        }
       }
     }
 
@@ -1797,7 +1904,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (!manualUpdateCheck && rawVer && ignoredVer === rawVer) return;
 
       const displayVer = rawVer.endsWith('.0.0') ? ('v' + rawVer.slice(0, -4)) : (rawVer.endsWith('.0') ? ('v' + rawVer.slice(0, -2)) : ('v' + rawVer));
-      if (verEl) verEl.textContent = displayVer || 'v0.7.6';
+      if (verEl) verEl.textContent = displayVer || 'v0.8.0';
       if (timeEl) timeEl.textContent = formatRelativeReleaseTime(info?.publishedAt || info?.releaseDate || '');
 
       const { cleanText, bannerUrl } = parseGithubReleaseBodyAndBanner(info?.releaseNotes || '');
@@ -1839,15 +1946,48 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
     }
 
+    function parseSemver(v) {
+      if (!v) return { major: 0, minor: 0, patch: 0, prerelease: null };
+      const str = String(v).trim().replace(/^v/i, '');
+      const [verPart] = str.split('+');
+      const [corePart, ...preParts] = verPart.split('-');
+      const prerelease = preParts.length ? preParts.join('-') : null;
+      const nums = corePart.split('.').map(n => parseInt(n, 10) || 0);
+      return {
+        major: nums[0] || 0,
+        minor: nums[1] || 0,
+        patch: nums[2] || 0,
+        prerelease
+      };
+    }
+
     function isNewerVersion(latest, current) {
-      const p1 = String(latest || '').split('.').map(n => parseInt(n, 10) || 0);
-      const p2 = String(current || '').split('.').map(n => parseInt(n, 10) || 0);
-      if (p2[0] >= 40 && p1[0] < 40) return true;
-      for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
-        const a = p1[i] || 0;
-        const b = p2[i] || 0;
-        if (a > b) return true;
-        if (a < b) return false;
+      const l = parseSemver(latest);
+      const c = parseSemver(current);
+      if (c.major >= 40 && l.major < 40) return true;
+      if (l.major !== c.major) return l.major > c.major;
+      if (l.minor !== c.minor) return l.minor > c.minor;
+      if (l.patch !== c.patch) return l.patch > c.patch;
+      if (!l.prerelease && c.prerelease) return true;
+      if (l.prerelease && !c.prerelease) return false;
+      if (l.prerelease && c.prerelease) {
+        const lParts = l.prerelease.split('.');
+        const cParts = c.prerelease.split('.');
+        for (let i = 0; i < Math.max(lParts.length, cParts.length); i++) {
+          const lp = lParts[i];
+          const cp = cParts[i];
+          if (lp === undefined) return false;
+          if (cp === undefined) return true;
+          if (lp === cp) continue;
+          const ln = Number(lp);
+          const cn = Number(cp);
+          if (!Number.isNaN(ln) && !Number.isNaN(cn)) {
+            if (ln !== cn) return ln > cn;
+          } else {
+            const cmp = String(lp).localeCompare(String(cp));
+            if (cmp !== 0) return cmp > 0;
+          }
+        }
       }
       return false;
     }
@@ -1856,15 +1996,28 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       try {
         if (!navigator.onLine) {
           restoreButton();
-          showToast('Could not check for updates', 'error');
+          showToast('Could not check for updates: No internet connection', 'error');
           return;
         }
-        const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
-          headers: { 'User-Agent': 'Riff-Player' }
+        if (api && api.getAppVersion) {
+          try {
+            const v = await api.getAppVersion();
+            if (v) currentAppVersion = v;
+          } catch (_) {}
+        }
+        const cacheBuster = Date.now();
+        const res = await fetch(`https://api.github.com/repos/rootscripts/riff/releases/latest?_=${cacheBuster}`, {
+          headers: {
+            'User-Agent': 'Riff-Player',
+            'Accept': 'application/vnd.github.v3+json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          }
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
-        const latestVersion = (json.tag_name || '').replace(/^v/i, '');
+        const latestVersion = (json.tag_name || '').replace(/^v/i, '').trim();
         fallbackReleaseUrl = json.html_url || 'https://github.com/rootscripts/riff/releases/latest';
         if (isNewerVersion(latestVersion, currentAppVersion)) {
           latestUpdateInfo = {
@@ -1876,6 +2029,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           };
           populateOtaUpdateSheet(latestUpdateInfo);
           restoreButton();
+          showToast(`Update available: v${latestVersion}`, 'info');
         } else {
           restoreButton();
           showToast('You are using the latest version of Riff!', 'success');
@@ -1891,29 +2045,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         if (manualUpdateCheck) return;
         manualUpdateCheck = true;
         btn.disabled = true;
-        btn.innerHTML = `<span class="riff-dots-loader sm" style="margin-right:6px;" aria-hidden="true"><i></i><i></i><i></i></span><span>Checking...</span>`;
+        btn.innerHTML = `<svg class="riff-g-spinner sm" style="margin-right:8px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Checking...</span>`;
 
-        if (!api || !api.checkForUpdates) {
-          checkDirectFromRenderer();
-          return;
+        if (api && api.checkForUpdates) {
+          try { api.checkForUpdates().catch(() => {}); } catch (_) {}
         }
-
-        checkTimeoutId = setTimeout(() => {
-          if (manualUpdateCheck) {
-            checkDirectFromRenderer();
-          }
-        }, 6000);
-
-        try {
-          const r = await api.checkForUpdates();
-          if (r && r.ok === false) {
-            if (checkTimeoutId) clearTimeout(checkTimeoutId);
-            checkDirectFromRenderer();
-          }
-        } catch (_) {
-          if (checkTimeoutId) clearTimeout(checkTimeoutId);
-          checkDirectFromRenderer();
-        }
+        await checkDirectFromRenderer();
       });
     }
 
@@ -1928,8 +2065,14 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
         if (!hasImg || !hasPublishedAt) {
           try {
-            const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
-              headers: { 'User-Agent': 'Riff-Player' }
+            const res = await fetch(`https://api.github.com/repos/rootscripts/riff/releases/latest?_=${Date.now()}`, {
+              headers: {
+                'User-Agent': 'Riff-Player',
+                'Accept': 'application/vnd.github.v3+json',
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache',
+                'Expires': '0'
+              }
             });
             if (res.ok) {
               const gh = await res.json();
@@ -1975,17 +2118,13 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     if (api && api.onUpdateNotAvailable) {
       api.onUpdateNotAvailable(() => {
-        const wasManual = manualUpdateCheck;
-        restoreButton();
-        if (wasManual) {
-          showToast('You are using the latest version of Riff!', 'success');
-        }
+        if (manualUpdateCheck) return;
       });
     }
 
     if (api && api.onUpdateError) {
       api.onUpdateError(() => {
-        const wasManual = manualUpdateCheck;
+        if (manualUpdateCheck) return;
         restoreButton();
         if (isWaitingToRestart) {
           isWaitingToRestart = false;
@@ -2141,7 +2280,7 @@ function decorateSwitches(root) {
     if (t.dataset.enhanced === 'true' || t.classList.contains('has-icon')) return;
     t.dataset.enhanced = 'true';
     t.classList.add('has-icon');
-    t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sw-icon"/></svg>';
+    t.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="sw-icon"/></svg>';
   });
 }
 window.decorateSwitches = decorateSwitches;

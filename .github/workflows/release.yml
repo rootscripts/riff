@@ -41,6 +41,10 @@ jobs:
         shell: bash
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
       - run: npm ci
+      - name: Compile macOS 26 Liquid Glass app icon
+        if: runner.os == 'macOS'
+        shell: bash
+        run: node scripts/compile-mac-icon.js
       - name: Build and upload to the release
         shell: bash
         env:

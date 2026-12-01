@@ -2,51 +2,100 @@
 const RPC = require('discord-rpc');
 
 const CLIENT_ID = '1520100510877749358';
-const RECONNECT_DELAY_MS = 15000;
+const RECONNECT_BASE_MS = 15000;
+const RECONNECT_MAX_MS = 60000;
 
 let rpcClient = null;
 let isConnected = false;
-let isEnabled = true;
+let isConnecting = false;
+let isEnabled = false;
 let lastTrackInfo = null;
 let reconnectTimer = null;
-let isDestroying = false;
+let reconnectDelayMs = RECONNECT_BASE_MS;
+let lastLoggedError = '';
+let connectionSeq = 0;
+
+function clearReconnectTimer() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+function disposeClient(client) {
+  if (!client) return;
+  try { client.removeAllListeners(); } catch (_) {}
+  try {
+    const p = client.destroy();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (_) {}
+}
 
 function initRPC() {
-  if (rpcClient || isDestroying) return;
+  if (!isEnabled || isConnecting || isConnected || rpcClient) return;
+  clearReconnectTimer();
+  isConnecting = true;
+  const seq = ++connectionSeq;
+  const client = new RPC.Client({ transport: 'ipc' });
+  rpcClient = client;
 
-  rpcClient = new RPC.Client({ transport: 'ipc' });
-
-  rpcClient.on('ready', () => {
+  client.on('ready', () => {
+    if (seq !== connectionSeq || rpcClient !== client || !isEnabled) {
+      disposeClient(client);
+      return;
+    }
+    isConnecting = false;
     isConnected = true;
-    console.log('[Discord RPC] Connected as', rpcClient.user?.username || 'unknown');
+    reconnectDelayMs = RECONNECT_BASE_MS;
+    lastLoggedError = '';
+    console.log('[Discord RPC] Connected as', client.user?.username || 'unknown');
     if (lastTrackInfo && isEnabled) {
       _setActivity(lastTrackInfo);
     }
   });
 
-  rpcClient.on('disconnected', () => {
-    console.log('[Discord RPC] Disconnected');
+  client.on('disconnected', () => {
+    if (seq !== connectionSeq || rpcClient !== client) return;
+    const wasConnected = isConnected;
+    isConnecting = false;
     isConnected = false;
     rpcClient = null;
+    disposeClient(client);
+    if (wasConnected) {
+      console.log('[Discord RPC] Disconnected');
+    }
     scheduleReconnect();
   });
 
-  rpcClient.login({ clientId: CLIENT_ID }).catch(err => {
-    console.warn('[Discord RPC] Login failed:', err.message || err);
+  client.login({ clientId: CLIENT_ID }).catch((err) => {
+    if (seq !== connectionSeq || rpcClient !== client) {
+      disposeClient(client);
+      return;
+    }
+    const msg = String(err && err.message ? err.message : err || 'unknown error');
+    if (msg !== lastLoggedError) {
+      lastLoggedError = msg;
+      console.warn('[Discord RPC] Login failed:', msg);
+    }
+    isConnecting = false;
     isConnected = false;
     rpcClient = null;
+    disposeClient(client);
     scheduleReconnect();
   });
 }
 
 function scheduleReconnect() {
-  if (reconnectTimer || isDestroying || !isEnabled) return;
+  if (!isEnabled || isConnecting || isConnected) return;
+  clearReconnectTimer();
+  const delay = reconnectDelayMs;
+  reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_MS);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
-    if (isEnabled && !isDestroying) {
+    if (isEnabled && !isConnecting && !isConnected && !rpcClient) {
       initRPC();
     }
-  }, RECONNECT_DELAY_MS);
+  }, delay);
 }
 
 function _setActivity(trackInfo) {
@@ -85,14 +134,11 @@ function _setActivity(trackInfo) {
 
 function updatePresence(trackInfo) {
   if (!trackInfo) return;
-
   lastTrackInfo = trackInfo;
-
   if (!isEnabled) return;
-
   if (isConnected && rpcClient) {
     _setActivity(trackInfo);
-  } else if (!rpcClient && !reconnectTimer) {
+  } else if (!rpcClient && !isConnecting && !reconnectTimer) {
     initRPC();
   }
 }
@@ -105,18 +151,25 @@ function clearPresence() {
 }
 
 function setEnabled(enabled) {
-  isEnabled = !!enabled;
-
-  if (isEnabled) {
-    if (!rpcClient) {
+  const next = !!enabled;
+  if (next === isEnabled) {
+    if (isEnabled && !rpcClient && !isConnecting && !reconnectTimer) {
       initRPC();
-    } else if (lastTrackInfo) {
+    } else if (isEnabled && isConnected && rpcClient && lastTrackInfo) {
+      _setActivity(lastTrackInfo);
+    }
+    return;
+  }
+  isEnabled = next;
+  if (isEnabled) {
+    reconnectDelayMs = RECONNECT_BASE_MS;
+    lastLoggedError = '';
+    if (!rpcClient && !isConnecting) {
+      initRPC();
+    } else if (isConnected && rpcClient && lastTrackInfo) {
       _setActivity(lastTrackInfo);
     }
   } else {
-    if (rpcClient && isConnected) {
-      rpcClient.clearActivity().catch(() => {});
-    }
     destroyRPC();
   }
 }
@@ -130,24 +183,30 @@ function getConnected() {
 }
 
 function destroyRPC() {
-  isDestroying = true;
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-  }
-  if (rpcClient) {
-    try {
-      rpcClient.destroy().catch(() => {});
-    } catch (e) {}
-    rpcClient = null;
-  }
+  connectionSeq++;
+  clearReconnectTimer();
+  const wasConnected = isConnected;
+  isConnecting = false;
   isConnected = false;
-  setTimeout(() => { isDestroying = false; }, 500);
+  const client = rpcClient;
+  rpcClient = null;
+  if (client) {
+    if (wasConnected) {
+      try {
+        const p = client.clearActivity();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+    disposeClient(client);
+  }
 }
 
 function reconnectRPC() {
+  if (!isEnabled) return;
   destroyRPC();
-  setTimeout(() => initRPC(), 600);
+  reconnectDelayMs = RECONNECT_BASE_MS;
+  lastLoggedError = '';
+  initRPC();
 }
 
 module.exports = {

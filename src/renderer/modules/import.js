@@ -2486,7 +2486,7 @@
       if (typeof showToast === 'function') showToast('No playlists to export', 'error');
       return;
     }
-    let appVer = '0.7.6';
+    let appVer = '0.8.0';
     try {
       if (window.electronAPI && window.electronAPI.getAppVersion) {
         const v = await window.electronAPI.getAppVersion();
@@ -3089,7 +3089,9 @@
             } catch (_) {}
           }
         }
-        if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
+        if (typeof window.__riffFlushIdbStorage === 'function') {
+          try { await window.__riffFlushIdbStorage(); } catch (_) {}
+        } else if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
           try { window.electronAPI.storageSaveSync(window.__RIFF_STORAGE_MAP__); } catch (_) {}
         }
       }

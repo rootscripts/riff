@@ -1,134 +1,171 @@
 
 'use strict';
 
-(function initRiffDiskStorageDaemon() {
-if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
-const origGet = Storage.prototype.getItem;
-const origSet = Storage.prototype.setItem;
-const origRemove = Storage.prototype.removeItem;
-const origClear = Storage.prototype.clear;
-const origKey = Storage.prototype.key;
+function attachRiffStorageDaemon() {
+  if (window.__riffStorageDaemonAttached || window.__riffIdbShimActive) return;
+  if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
+  window.__riffStorageDaemonAttached = true;
 
-let diskMap = window.electronAPI.storageInitSync();
-let migrated = false;
+  const origGet = Storage.prototype.getItem;
+  const origSet = Storage.prototype.setItem;
+  const origRemove = Storage.prototype.removeItem;
+  const origClear = Storage.prototype.clear;
+  const origKey = Storage.prototype.key;
 
-if (!diskMap || typeof diskMap !== 'object' || Object.keys(diskMap).length === 0) {
-diskMap = {};
-try {
-const len = window.localStorage.length;
-for (let i = 0; i < len; i++) {
-const k = origKey.call(window.localStorage, i);
-if (k) diskMap[k] = origGet.call(window.localStorage, k);
-}
-if (Object.keys(diskMap).length > 0) migrated = true;
-} catch (_) {}
-} else {
-try {
-const len = window.localStorage.length;
-for (let i = 0; i < len; i++) {
-const k = origKey.call(window.localStorage, i);
-if (k && !Object.prototype.hasOwnProperty.call(diskMap, k)) {
-diskMap[k] = origGet.call(window.localStorage, k);
-migrated = true;
-}
-}
-} catch (_) {}
-}
+  let diskMap = window.electronAPI.storageInitSync();
+  let migrated = false;
 
-try { origClear.call(window.localStorage); } catch (_) {}
-window.__RIFF_STORAGE_MAP__ = diskMap;
-
-if (migrated) {
-window.electronAPI.storageSaveSync(diskMap);
-}
-
-let flushTimer = null;
-function flushAsync() {
-  if (flushTimer) return;
-  flushTimer = setTimeout(() => {
-    flushTimer = null;
-    window.electronAPI.storageSaveBatch(diskMap);
-  }, 200);
-}
-window.flushAsync = flushAsync;
-window.flushSync = flushAsync;
-window.addEventListener('beforeunload', () => {
-  if (flushTimer) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
-    try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
+  if (!diskMap || typeof diskMap !== 'object' || Object.keys(diskMap).length === 0) {
+    diskMap = {};
+    try {
+      const len = window.localStorage.length;
+      for (let i = 0; i < len; i++) {
+        const k = origKey.call(window.localStorage, i);
+        if (k) diskMap[k] = origGet.call(window.localStorage, k);
+      }
+      if (Object.keys(diskMap).length > 0) migrated = true;
+    } catch (_) {}
+  } else {
+    try {
+      const len = window.localStorage.length;
+      for (let i = 0; i < len; i++) {
+        const k = origKey.call(window.localStorage, i);
+        if (k && !Object.prototype.hasOwnProperty.call(diskMap, k)) {
+          diskMap[k] = origGet.call(window.localStorage, k);
+          migrated = true;
+        }
+      }
+    } catch (_) {}
   }
-});
 
-Storage.prototype.getItem = function(key) {
-if (this === window.localStorage) {
-const k = String(key);
-return Object.prototype.hasOwnProperty.call(diskMap, k) ? diskMap[k] : null;
-}
-return origGet.call(this, key);
-};
+  if (diskMap['undefined']) {
+    try {
+      const brokenData = JSON.parse(diskMap['undefined']);
+      if (Array.isArray(brokenData) && brokenData.length > 0) {
+        let existingSkips = [];
+        try { existingSkips = JSON.parse(diskMap['riff_wave_skips'] || '[]'); } catch (_) {}
+        const merged = Array.from(new Set([...existingSkips, ...brokenData]));
+        diskMap['riff_wave_skips'] = JSON.stringify(merged);
+      }
+    } catch (_) {}
+    delete diskMap['undefined'];
+    migrated = true;
+  }
+  if (diskMap['null']) {
+    delete diskMap['null'];
+    migrated = true;
+  }
 
-Storage.prototype.setItem = function(key, val) {
-if (this === window.localStorage) {
-const k = String(key);
-const v = String(val);
-if (diskMap[k] === v) return;
-diskMap[k] = v;
-flushAsync();
-return;
-}
-origSet.call(this, key, val);
-};
+  try { origClear.call(window.localStorage); } catch (_) {}
+  window.__RIFF_STORAGE_MAP__ = diskMap;
 
-Storage.prototype.removeItem = function(key) {
-if (this === window.localStorage) {
-const k = String(key);
-if (Object.prototype.hasOwnProperty.call(diskMap, k)) {
-delete diskMap[k];
-flushAsync();
-}
-return;
-}
-origRemove.call(this, key);
-};
+  if (migrated) {
+    window.electronAPI.storageSaveSync(diskMap);
+  }
 
-Storage.prototype.clear = function() {
-if (this === window.localStorage) {
-diskMap = {};
-window.__RIFF_STORAGE_MAP__ = diskMap;
-flushAsync();
-return;
-}
-origClear.call(this);
-};
+  let flushTimer = null;
+  function flushAsync() {
+    if (flushTimer) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      if (window.electronAPI && typeof window.electronAPI.storageSaveBatch === 'function') {
+        window.electronAPI.storageSaveBatch(diskMap);
+      }
+    }, 200);
+  }
 
-Storage.prototype.key = function(index) {
-if (this === window.localStorage) {
-const keys = Object.keys(diskMap);
-return keys[index] !== undefined ? keys[index] : null;
-}
-return origKey.call(this, index);
-};
+  function flushSync() {
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    try {
+      if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
+        window.electronAPI.storageSaveSync(diskMap);
+      }
+    } catch (_) {}
+  }
 
-try {
-Object.defineProperty(Storage.prototype, 'length', {
-configurable: true,
-get: function() {
-if (this === window.localStorage) return Object.keys(diskMap).length;
-return 0;
-}
-});
-} catch (_) {}
+  window.flushAsync = flushAsync;
+  window.flushSync = flushSync;
 
-window.addEventListener('beforeunload', () => {
-try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
-});
-})();
+  window.addEventListener('beforeunload', flushSync);
+  window.addEventListener('pagehide', flushSync);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSync();
+  });
+
+  Storage.prototype.getItem = function(key) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      return Object.prototype.hasOwnProperty.call(diskMap, k) ? diskMap[k] : null;
+    }
+    return origGet.call(this, key);
+  };
+
+  Storage.prototype.setItem = function(key, val) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      const v = String(val);
+      if (diskMap[k] === v) return;
+      diskMap[k] = v;
+      flushAsync();
+      return;
+    }
+    origSet.call(this, key, val);
+  };
+
+  Storage.prototype.removeItem = function(key) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      if (Object.prototype.hasOwnProperty.call(diskMap, k)) {
+        delete diskMap[k];
+        flushAsync();
+      }
+      return;
+    }
+    origRemove.call(this, key);
+  };
+
+  Storage.prototype.clear = function() {
+    if (this === window.localStorage) {
+      diskMap = {};
+      window.__RIFF_STORAGE_MAP__ = diskMap;
+      flushAsync();
+      return;
+    }
+    origClear.call(this);
+  };
+
+  Storage.prototype.key = function(index) {
+    if (this === window.localStorage) {
+      const keys = Object.keys(diskMap);
+      return keys[index] !== undefined ? keys[index] : null;
+    }
+    return origKey.call(this, index);
+  };
+
+  try {
+    Object.defineProperty(Storage.prototype, 'length', {
+      configurable: true,
+      get: function() {
+        if (this === window.localStorage) return Object.keys(diskMap).length;
+        return 0;
+      }
+    });
+  } catch (_) {}
+}
+
+window.__attachRiffStorageDaemon = attachRiffStorageDaemon;
+attachRiffStorageDaemon();
 
   var currentSidebarLibFilter = 'playlists';
   var SIDEBAR_PINNED_TRACKS_KEY = 'riff_sidebar_pinned_tracks';
   var SIDEBAR_LIBRARY_TRACKS_KEY = 'riff_sidebar_library_tracks';
   var PINNED_PLAYLISTS_KEY = 'riff_pinned_playlists';
+  var PLAYLIST_FOLDERS_KEY = 'riff_playlist_folders';
+  var HOME_DISCOVERY_CACHE_KEY = 'riff_home_discovery_cache';
+  var HOME_DISCOVERY_TTL_MS = 12 * 60 * 60 * 1000;
   var playlistRecsCache = new Map();
   var manualLyricsOffset = 0, manualLyricsTargetOffset = 0, wheelRafId = 0, wheelReturnTimer = null;
   var cachedActiveGapEl = null, cachedTvkScrubber = null, cachedLyricsValidLines = null, cachedLyricsRef = null;
@@ -142,13 +179,20 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
     audioSettings: { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     hqSettings: { engine: 'hqmusic-3', preset: 'studio', vocal: 0, air: 0, bass: 0 },
     playlists: [],
+    playlistFolders: [],
     favorites: [],
     localTracks: [],
     history: [],
     queue: [],
-    queueIndex: 0,
+    queueIndex: -1,
+    recentShuffledIds: [],
+    recentShuffledArtists: [],
+    _shuffleOrder: [],
+    _shuffleOrderPos: -1,
+    homeDiscovery: null,
     currentTrack: null,
-    isPlaying: false
+    isPlaying: false,
+    isShuffle: false
   };
   var myWaveCurrentTracks = [];
   var maybeShowYtAuthSheet = async function() {};
@@ -253,6 +297,9 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
 window.normalizePreset = normalizePreset;
 window.safeJson = safeJson;
 window.safeArray = safeArray;
+window.HOME_DISCOVERY_CACHE_KEY = HOME_DISCOVERY_CACHE_KEY;
+window.HOME_DISCOVERY_TTL_MS = HOME_DISCOVERY_TTL_MS;
+state.homeDiscovery = safeJson(HOME_DISCOVERY_CACHE_KEY, null);
 
   var savedVolumeRaw = parseFloat(localStorage.getItem('riff_volume'));
   var savedVolume = Number.isFinite(savedVolumeRaw) ? Math.max(0, Math.min(1, savedVolumeRaw)) : 0.85;
@@ -296,12 +343,19 @@ window.safeArray = safeArray;
                           searchInput: document.getElementById('search-input'),
                           searchClearBtn: document.getElementById('search-clear-btn'),
                           searchIconBtn: document.getElementById('search-icon-btn'),
+                          quickSearchOverlay: document.getElementById('quick-search-overlay'),
+                          quickSearchDialog: document.getElementById('quick-search-dialog'),
+                          quickSearchInput: document.getElementById('quick-search-input'),
+                          quickSearchClearBtn: document.getElementById('quick-search-clear-btn'),
+                          quickSearchIconBtn: document.getElementById('quick-search-icon-btn'),
+                          quickSearchHistory: document.getElementById('quick-search-history'),
                           platformYt: document.getElementById('platform-yt'),
                           platformYtm: document.getElementById('platform-ytm'),
                           platformSc: document.getElementById('platform-sc'),
 
                           navActiveIndicator: document.getElementById('nav-active-indicator'),
                           navDiscover: document.getElementById('nav-discover'),
+                          navLibrary: document.getElementById('nav-library'),
                           navFavorites: document.getElementById('nav-favorites'),
                           navAlbums: document.getElementById('nav-albums'),
                           navLocal: document.getElementById('nav-local'),
@@ -330,6 +384,7 @@ window.safeArray = safeArray;
                           btnNewPlaylist: document.getElementById('btn-new-playlist'),
 
                           viewDiscover: document.getElementById('view-discover'),
+                          viewLibrary: document.getElementById('view-library'),
                           viewFavorites: document.getElementById('view-favorites'),
                           viewAlbums: document.getElementById('view-albums'),
                           savedAlbumsGrid: document.getElementById('saved-albums-grid'),
@@ -402,6 +457,7 @@ window.safeArray = safeArray;
                           btnToggleLyricsPanel: document.getElementById('btn-toggle-lyrics-panel'),
                           btnPlaybarKaraoke: document.getElementById('btn-playbar-karaoke'),
                           btnLyricsMode: document.getElementById('btn-lyrics-mode'),
+                          btnTvkLyricsMode: document.getElementById('btn-tvk-lyrics-mode'),
                           coverContainer: document.getElementById('cover-container'),
                           rightPanelArtworkBox: document.getElementById('right-panel-artwork-box'),
                           rightPanelCover: document.getElementById('right-panel-cover'),
@@ -592,6 +648,7 @@ window.safeArray = safeArray;
 state.audioSettings = state.audioSettings || { ...DEFAULT_AUDIO_SETTINGS };
 state.hqSettings = state.hqSettings || { ...DEFAULT_HQ_SETTINGS };
 state.playlists = Array.isArray(state.playlists) ? state.playlists : [];
+state.playlistFolders = Array.isArray(state.playlistFolders) && state.playlistFolders.length > 0 ? state.playlistFolders : safeArray(PLAYLIST_FOLDERS_KEY);
 state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
 state.localTracks = Array.isArray(state.localTracks) ? state.localTracks : [];
 state.history = Array.isArray(state.history) ? state.history : [];

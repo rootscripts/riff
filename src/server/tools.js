@@ -7,8 +7,41 @@ const { spawn } = require('child_process');
 const { IS_WIN, BIN_DIR, resolveBinary, clearBinaryCache } = require('../shared/platform');
 const logger = require('../shared/logger');
 
-const state = { status: 'idle', tool: '', percent: 0, error: '', ffmpegError: '' };
+const state = { status: 'idle', tool: '', percent: 0, downloadedBytes: 0, totalBytes: 0, error: '', ffmpegError: '' };
 const STAMP = path.join(BIN_DIR, '.ytdlp-update-stamp');
+let simulateMissingActive = process.env.RIFF_SIMULATE_MISSING_TOOLS === '1';
+let activeAbortController = null;
+const activeRequests = new Set();
+const activeTempFiles = new Set();
+const toolBytes = {
+  ytdlp: { downloaded: 0, total: 0 },
+  ffmpeg: { downloaded: 0, total: 0 }
+};
+
+function setSimulateMissingTools(enabled) {
+  simulateMissingActive = !!enabled;
+}
+
+function createAbortError() {
+  const err = new Error('Download cancelled');
+  err.name = 'AbortError';
+  return err;
+}
+
+function syncCombinedProgress() {
+  const dl = (toolBytes.ytdlp.downloaded || 0) + (toolBytes.ffmpeg.downloaded || 0);
+  const tot = (toolBytes.ytdlp.total || 0) + (toolBytes.ffmpeg.total || 0);
+  state.downloadedBytes = dl;
+  state.totalBytes = tot;
+  state.percent = tot > 0 ? Math.min(99, Math.floor((dl / tot) * 100)) : 0;
+}
+
+function cleanupTempFiles() {
+  for (const p of Array.from(activeTempFiles)) {
+    try { fs.rmSync(p, { recursive: true, force: true }); } catch (_) {}
+  }
+  activeTempFiles.clear();
+}
 
 function ytDlpAsset() {
   const a = process.arch;
@@ -24,33 +57,171 @@ function ffmpegAsset() {
   return null;
 }
 
-function get(url, redirects = 6, extraHeaders = {}) {
+function get(url, redirects = 6, extraHeaders = {}, signal = null) {
   return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) return reject(createAbortError());
+    let settled = false;
     const req = https.get(url, {
       headers: Object.assign({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Riff/43.1' }, extraHeaders),
       timeout: 25000
     }, (res) => {
+      activeRequests.delete(req);
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (settled) {
+        res.destroy();
+        return;
+      }
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects > 0) {
         res.resume();
-        return resolve(get(new URL(res.headers.location, url).toString(), redirects - 1, extraHeaders));
+        settled = true;
+        return resolve(get(new URL(res.headers.location, url).toString(), redirects - 1, extraHeaders, signal));
       }
       if (res.statusCode !== 200 && res.statusCode !== 206) {
         res.resume();
+        settled = true;
         return reject(new Error(`HTTP ${res.statusCode} for ${url}`));
       }
+      settled = true;
       resolve(res);
     });
+    const onAbort = () => {
+      activeRequests.delete(req);
+      if (!settled) {
+        settled = true;
+        try { req.destroy(createAbortError()); } catch (_) {}
+        reject(createAbortError());
+      }
+    };
+    activeRequests.add(req);
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
     req.on('timeout', () => { req.destroy(new Error('Request timeout')); });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      activeRequests.delete(req);
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (!settled) {
+        settled = true;
+        reject(signal && signal.aborted ? createAbortError() : err);
+      }
+    });
   });
 }
 
-async function getText(url) {
-  const res = await get(url);
-  let out = '';
-  res.setEncoding('utf8');
-  for await (const chunk of res) out += chunk;
-  return out;
+async function getText(url, signal = null) {
+  const res = await get(url, 6, {}, signal);
+  return new Promise((resolve, reject) => {
+    let out = '';
+    let settled = false;
+    const onAbort = () => {
+      if (!settled) {
+        settled = true;
+        try { res.destroy(); } catch (_) {}
+        reject(createAbortError());
+      }
+    };
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+    res.setEncoding('utf8');
+    res.on('data', (chunk) => { out += chunk; });
+    res.on('end', () => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (!settled) { settled = true; resolve(out); }
+    });
+    res.on('error', (err) => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (!settled) { settled = true; reject(signal && signal.aborted ? createAbortError() : err); }
+    });
+  });
+}
+
+async function downloadToolFile(url, dest, toolKey, signal = null, baseOffset = 0) {
+  if (signal && signal.aborted) throw createAbortError();
+  activeTempFiles.add(dest);
+  const res = await get(url, 6, {}, signal);
+  const len = parseInt(res.headers['content-length'] || '0', 10) || 0;
+  if (toolKey && toolBytes[toolKey] && len > 0) {
+    toolBytes[toolKey].total = baseOffset + len;
+    syncCombinedProgress();
+  }
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const out = fs.createWriteStream(dest);
+    let localBytes = 0;
+    let settled = false;
+    const cleanup = () => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      try { res.destroy(); } catch (_) {}
+      try { out.destroy(); } catch (_) {}
+      try { fs.rmSync(dest, { force: true }); } catch (_) {}
+      activeTempFiles.delete(dest);
+    };
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+    const onAbort = () => fail(createAbortError());
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+    res.on('data', (chunk) => {
+      if (settled) return;
+      hash.update(chunk);
+      localBytes += chunk.length;
+      if (toolKey && toolBytes[toolKey]) {
+        toolBytes[toolKey].downloaded = baseOffset + localBytes;
+        syncCombinedProgress();
+      }
+    });
+    res.on('error', (err) => fail(signal && signal.aborted ? createAbortError() : err));
+    res.on('aborted', () => fail(signal && signal.aborted ? createAbortError() : new Error('Connection aborted')));
+    out.on('error', (err) => fail(err));
+    out.on('finish', () => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (settled) return;
+      if (signal && signal.aborted) return fail(createAbortError());
+      settled = true;
+      resolve(hash.digest('hex'));
+    });
+    res.pipe(out);
+  });
+}
+
+function runAbortable(cmd, args, timeoutMs = 180000, signal = null) {
+  return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) return reject(createAbortError());
+    const p = spawn(cmd, args, { windowsHide: true });
+    let settled = false;
+    let errText = '';
+    const timer = timeoutMs > 0 ? setTimeout(() => {
+      try { p.kill('SIGKILL'); } catch (_) {}
+      if (!settled) { settled = true; reject(new Error(`${cmd} timed out`)); }
+    }, timeoutMs) : null;
+    const onAbort = () => {
+      if (timer) clearTimeout(timer);
+      try { p.kill('SIGKILL'); } catch (_) {}
+      if (!settled) { settled = true; reject(createAbortError()); }
+    };
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    if (p.stderr) p.stderr.on('data', (d) => { errText += String(d); });
+    p.on('error', (err) => {
+      if (timer) clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (!settled) { settled = true; reject(err); }
+    });
+    p.on('close', (code) => {
+      if (timer) clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+      if (settled) return;
+      settled = true;
+      if (signal && signal.aborted) return reject(createAbortError());
+      if (code === 0) resolve();
+      else reject(new Error(errText.trim() || `${cmd} exited with ${code}`));
+    });
+  });
 }
 
 async function downloadFile(url, dest) {
@@ -187,55 +358,74 @@ async function tryWingetInstall(pkgId) {
   }
 }
 
-async function installYtDlp() {
+async function installYtDlp(signal = null, opts = {}) {
   const asset = ytDlpAsset();
   const base = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download';
-  const sums = await getText(`${base}/SHA2-256SUMS`);
+  const sums = await getText(`${base}/SHA2-256SUMS`, signal);
   const want = expectedHash(sums, asset);
   if (!want) throw new Error(`No checksum published for ${asset}`);
   const target = path.join(BIN_DIR, IS_WIN ? 'yt-dlp.exe' : 'yt-dlp');
-  const tmp = `${target}.download`;
-  const got = await downloadFile(`${base}/${asset}`, tmp);
-  if (got !== want) { fs.rmSync(tmp, { force: true }); throw new Error('yt-dlp checksum mismatch'); }
+  const tmp = opts.dryRun ? path.join(os.tmpdir(), `riff-sim-${Date.now()}-${asset}`) : `${target}.download`;
+  const got = await downloadToolFile(`${base}/${asset}`, tmp, 'ytdlp', signal);
+  if (got !== want) {
+    try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+    activeTempFiles.delete(tmp);
+    throw new Error('yt-dlp checksum mismatch');
+  }
+  if (opts.dryRun) {
+    try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+    activeTempFiles.delete(tmp);
+    return;
+  }
   if (!IS_WIN) fs.chmodSync(tmp, 0o755);
   await safeMoveBinary(tmp, target);
+  activeTempFiles.delete(tmp);
 }
 
-async function installFfmpeg() {
+async function installFfmpeg(signal = null, opts = {}) {
   const asset = ffmpegAsset();
   if (process.platform === 'darwin' && !asset) {
-    await installFfmpegMac();
+    await installFfmpegMac(signal, opts);
     return;
   }
   if (!asset) throw new Error('No ffmpeg build for this system. Install ffmpeg with your package manager (for macOS: brew install ffmpeg).');
   const base = 'https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download';
-  const sums = await getText(`${base}/checksums.sha256`);
+  const sums = await getText(`${base}/checksums.sha256`, signal);
   const want = expectedHash(sums, asset.name);
   if (!want) throw new Error(`No checksum published for ${asset.name}`);
-  const archive = path.join(os.tmpdir(), `riff-${asset.name}`);
-  const got = await downloadFile(`${base}/${asset.name}`, archive);
-  if (got !== want) { fs.rmSync(archive, { force: true }); throw new Error('ffmpeg checksum mismatch'); }
+  const archive = path.join(os.tmpdir(), `riff-${opts.dryRun ? `sim-${Date.now()}-` : ''}${asset.name}`);
+  const got = await downloadToolFile(`${base}/${asset.name}`, archive, 'ffmpeg', signal);
+  if (got !== want) {
+    try { fs.rmSync(archive, { force: true }); } catch (_) {}
+    activeTempFiles.delete(archive);
+    throw new Error('ffmpeg checksum mismatch');
+  }
+  if (opts.dryRun) {
+    try { fs.rmSync(archive, { force: true }); } catch (_) {}
+    activeTempFiles.delete(archive);
+    return;
+  }
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'riff-ffmpeg-'));
+  activeTempFiles.add(work);
   try {
     if (IS_WIN) {
       try {
-        await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `[System.IO.Compression.ZipFile]::ExtractToDirectory('${archive.replace(/'/g, "''")}', '${work.replace(/'/g, "''")}')`]);
-      } catch (_) {
+        await runAbortable('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `[System.IO.Compression.ZipFile]::ExtractToDirectory('${archive.replace(/'/g, "''")}', '${work.replace(/'/g, "''")}')`], 180000, signal);
+      } catch (psErr) {
+        if (signal && signal.aborted) throw createAbortError();
         try {
-          await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${archive.replace(/'/g, "''")}' -DestinationPath '${work.replace(/'/g, "''")}' -Force`]);
+          await runAbortable('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${archive.replace(/'/g, "''")}' -DestinationPath '${work.replace(/'/g, "''")}' -Force`], 180000, signal);
         } catch (_) {
+          if (signal && signal.aborted) throw createAbortError();
           const sys32Tar = 'C:\\Windows\\System32\\tar.exe';
           const tarCmd = fs.existsSync(sys32Tar) ? sys32Tar : 'tar.exe';
-          await new Promise((resolve, reject) => {
-            const p = spawn(tarCmd, ['-xf', path.basename(archive), '-C', work], { cwd: path.dirname(archive), windowsHide: true });
-            p.on('error', (err) => reject(new Error(`Failed to extract archive: ${err.message}`)));
-            p.on('close', code => code === 0 ? resolve() : reject(new Error(`tar exited with ${code}`)));
-          });
+          await runAbortable(tarCmd, ['-xf', archive, '-C', work], 180000, signal);
         }
       }
     } else {
-      await run('tar', ['-xf', archive, '-C', work]);
+      await runAbortable('tar', ['-xf', archive, '-C', work], 180000, signal);
     }
+    if (signal && signal.aborted) throw createAbortError();
     for (const name of ['ffmpeg', 'ffprobe']) {
       const exe = IS_WIN ? `${name}.exe` : name;
       const src = findFile(work, exe);
@@ -245,26 +435,36 @@ async function installFfmpeg() {
       if (!IS_WIN) fs.chmodSync(dest, 0o755);
     }
   } finally {
-    fs.rmSync(work, { recursive: true, force: true });
-    fs.rmSync(archive, { force: true });
+    try { fs.rmSync(work, { recursive: true, force: true }); } catch (_) {}
+    try { fs.rmSync(archive, { force: true }); } catch (_) {}
+    activeTempFiles.delete(work);
+    activeTempFiles.delete(archive);
   }
 }
 
-async function installFfmpegMac() {
+async function installFfmpegMac(signal = null, opts = {}) {
   const failures = [];
   for (const name of ['ffmpeg', 'ffprobe']) {
-    const archive = path.join(os.tmpdir(), `riff-${name}-macos.zip`);
+    if (signal && signal.aborted) throw createAbortError();
+    const archive = path.join(os.tmpdir(), `riff-${opts.dryRun ? `sim-${Date.now()}-` : ''}${name}-macos.zip`);
     const dest = path.join(BIN_DIR, name);
+    const offset = toolBytes.ffmpeg.downloaded || 0;
     try {
-      await downloadFile(`https://evermeet.cx/ffmpeg/getrelease/${name}/zip`, archive);
-      await run('/usr/bin/unzip', ['-o', archive, '-d', BIN_DIR]);
-      fs.chmodSync(dest, 0o755);
-      await run(dest, ['-version'], 30000);
+      await downloadToolFile(`https://evermeet.cx/ffmpeg/getrelease/${name}/zip`, archive, 'ffmpeg', signal, offset);
+      if (!opts.dryRun) {
+        await runAbortable('/usr/bin/unzip', ['-o', archive, '-d', BIN_DIR], 180000, signal);
+        fs.chmodSync(dest, 0o755);
+        await runAbortable(dest, ['-version'], 30000, signal);
+      }
     } catch (e) {
-      try { fs.rmSync(dest, { force: true }); } catch (_) {}
+      if (signal && signal.aborted) throw createAbortError();
+      if (!opts.dryRun) {
+        try { fs.rmSync(dest, { force: true }); } catch (_) {}
+      }
       failures.push(`${name}: ${e.message}`);
     } finally {
       try { fs.rmSync(archive, { force: true }); } catch (_) {}
+      activeTempFiles.delete(archive);
     }
   }
   if (failures.length) {
@@ -276,37 +476,80 @@ async function installFfmpegMac() {
 }
 
 function toolsStatus() {
-  const ytdlp = !!resolveBinary('yt-dlp');
-  const ffmpeg = !!resolveBinary('ffmpeg');
+  const ytdlp = simulateMissingActive ? false : !!resolveBinary('yt-dlp');
+  const ffmpeg = simulateMissingActive ? false : !!resolveBinary('ffmpeg');
   const status = {
     ytDlp: ytdlp,
     ytdlp,
     ffmpeg,
     percent: state.percent,
+    downloadedBytes: state.downloadedBytes,
+    totalBytes: state.totalBytes,
     step: state.tool ? `downloading ${state.tool}` : '',
     error: state.error,
     progress: Object.assign({}, state)
   };
-  status.ffmpegOptional = process.platform === 'darwin';
+  status.ffmpegOptional = !simulateMissingActive && process.platform === 'darwin';
   status.ffmpegError = state.ffmpegError;
   return status;
 }
 
 const checkStatus = toolsStatus;
 
+function cancelToolsInstall() {
+  if (activeAbortController) {
+    try { activeAbortController.abort(); } catch (_) {}
+    activeAbortController = null;
+  }
+  for (const req of Array.from(activeRequests)) {
+    try { req.destroy(createAbortError()); } catch (_) {}
+  }
+  activeRequests.clear();
+  cleanupTempFiles();
+  toolBytes.ytdlp.downloaded = 0;
+  toolBytes.ytdlp.total = 0;
+  toolBytes.ffmpeg.downloaded = 0;
+  toolBytes.ffmpeg.total = 0;
+  state.status = 'cancelled';
+  state.tool = '';
+  state.percent = 0;
+  state.downloadedBytes = 0;
+  state.totalBytes = 0;
+  state.error = '';
+  return toolsStatus();
+}
+
 async function ensureTools() {
   if (state.status === 'downloading') return toolsStatus();
   fs.mkdirSync(BIN_DIR, { recursive: true });
+  activeAbortController = new AbortController();
+  const signal = activeAbortController.signal;
+  toolBytes.ytdlp.downloaded = 0;
+  toolBytes.ytdlp.total = 0;
+  toolBytes.ffmpeg.downloaded = 0;
+  toolBytes.ffmpeg.total = 0;
   state.status = 'downloading';
   state.error = '';
-  try {
-    if (!resolveBinary('yt-dlp')) {
-      state.tool = 'yt-dlp';
-      state.percent = 0;
+  state.ffmpegError = '';
+  state.percent = 0;
+  state.downloadedBytes = 0;
+  state.totalBytes = 0;
+
+  const hasRealYtDlp = !!resolveBinary('yt-dlp');
+  const hasRealFfmpeg = !!resolveBinary('ffmpeg');
+  const needYtDlp = simulateMissingActive || !hasRealYtDlp;
+  const needFfmpeg = simulateMissingActive || !hasRealFfmpeg;
+  state.tool = needYtDlp && needFfmpeg ? 'yt-dlp & ffmpeg' : (needYtDlp ? 'yt-dlp' : (needFfmpeg ? 'ffmpeg' : ''));
+
+  const tasks = [];
+
+  if (needYtDlp) {
+    tasks.push((async () => {
       try {
-        await installYtDlp();
+        await installYtDlp(signal, { dryRun: simulateMissingActive && hasRealYtDlp });
       } catch (err) {
-        if (IS_WIN) {
+        if (signal.aborted || (err && err.name === 'AbortError')) throw createAbortError();
+        if (IS_WIN && !simulateMissingActive) {
           await tryWingetInstall('yt-dlp.yt-dlp');
           clearBinaryCache();
           if (!resolveBinary('yt-dlp')) throw err;
@@ -314,16 +557,18 @@ async function ensureTools() {
           throw err;
         }
       }
-      clearBinaryCache();
-    }
-    if (!resolveBinary('ffmpeg')) {
-      state.tool = 'ffmpeg';
-      state.percent = 0;
+      if (!simulateMissingActive) clearBinaryCache();
+    })());
+  }
+
+  if (needFfmpeg) {
+    tasks.push((async () => {
       try {
-        await installFfmpeg();
+        await installFfmpeg(signal, { dryRun: simulateMissingActive && hasRealFfmpeg });
         state.ffmpegError = '';
       } catch (err) {
-        if (IS_WIN) {
+        if (signal.aborted || (err && err.name === 'AbortError')) throw createAbortError();
+        if (IS_WIN && !simulateMissingActive) {
           await tryWingetInstall('Gyan.FFmpeg');
           clearBinaryCache();
           if (!resolveBinary('ffmpeg')) {
@@ -331,20 +576,46 @@ async function ensureTools() {
           } else {
             state.ffmpegError = '';
           }
-        } else if (process.platform !== 'darwin') {
+        } else if (process.platform !== 'darwin' || simulateMissingActive) {
           throw err;
         } else {
           state.ffmpegError = err.message;
           try { logger.error('ffmpeg install failed', err); } catch (_) {}
         }
       }
-      clearBinaryCache();
+      if (!simulateMissingActive) clearBinaryCache();
+    })());
+  }
+
+  try {
+    await Promise.all(tasks);
+    if (signal.aborted) {
+      cleanupTempFiles();
+      state.status = 'cancelled';
+      state.tool = '';
+      return toolsStatus();
     }
+    clearBinaryCache();
+    simulateMissingActive = false;
     state.status = 'done';
+    state.percent = 100;
+    state.tool = '';
   } catch (e) {
-    try { logger.error(`Tool download failed: ${state.tool}`, e); } catch (_) {}
-    state.status = 'error';
-    state.error = e.message;
+    if (signal.aborted || (e && e.name === 'AbortError')) {
+      cleanupTempFiles();
+      state.status = 'cancelled';
+      state.tool = '';
+      state.error = '';
+    } else {
+      try { activeAbortController && activeAbortController.abort(); } catch (_) {}
+      cleanupTempFiles();
+      try { logger.error(`Tool download failed: ${state.tool}`, e); } catch (_) {}
+      state.status = 'error';
+      state.error = e && e.message ? e.message : String(e);
+    }
+  } finally {
+    activeAbortController = null;
+    activeRequests.clear();
   }
   return toolsStatus();
 }
@@ -373,4 +644,4 @@ async function updateYtDlpIfManaged() {
   }
 }
 
-module.exports = { ensureTools, toolsStatus, checkStatus, updateYtDlpIfManaged, expectedHash, ytDlpAsset, ffmpegAsset, tryWingetInstall, safeMoveBinary };
+module.exports = { ensureTools, cancelToolsInstall, setSimulateMissingTools, toolsStatus, checkStatus, updateYtDlpIfManaged, expectedHash, ytDlpAsset, ffmpegAsset, tryWingetInstall, safeMoveBinary };

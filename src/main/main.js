@@ -195,17 +195,20 @@ function runGUI() {
   }
 
   function readStorageDiskSync() {
-    const file = getActiveStorageFile();
-    try {
-      if (fs.existsSync(file)) {
-        const raw = fs.readFileSync(file, 'utf8').trim();
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+    const primary = getActiveStorageFile();
+    const candidates = primary === FALLBACK_STORAGE_FILE ? [primary] : [primary, FALLBACK_STORAGE_FILE];
+    for (const file of candidates) {
+      try {
+        if (fs.existsSync(file)) {
+          const raw = fs.readFileSync(file, 'utf8').trim();
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+          }
         }
+      } catch (e) {
+        console.warn('[riff] storage.json read warning:', e.message);
       }
-    } catch (e) {
-      console.warn('[riff] storage.json read warning:', e.message);
     }
     return null;
   }
@@ -214,12 +217,20 @@ function runGUI() {
     if (!data || typeof data !== 'object') return;
     const file = getActiveStorageFile();
     const tmpFile = file + '.tmp';
+    const serialized = JSON.stringify(data, null, 2);
     try {
-      fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
-      fs.renameSync(tmpFile, file);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(tmpFile, serialized, 'utf8');
+      try {
+        fs.renameSync(tmpFile, file);
+      } catch (_) {
+        fs.writeFileSync(file, serialized, 'utf8');
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
+      }
     } catch (_) {
       try {
-        fs.writeFileSync(FALLBACK_STORAGE_FILE, JSON.stringify(data, null, 2), 'utf8');
+        fs.mkdirSync(path.dirname(FALLBACK_STORAGE_FILE), { recursive: true });
+        fs.writeFileSync(FALLBACK_STORAGE_FILE, serialized, 'utf8');
       } catch (_) {}
     }
   }
@@ -227,6 +238,38 @@ function runGUI() {
   let storageFlushTimer = null;
   let latestStorageSnapshot = null;
   let storageDirty = false;
+
+  function flushPendingStorageSync() {
+    if (storageFlushTimer) {
+      clearTimeout(storageFlushTimer);
+      storageFlushTimer = null;
+    }
+    if (storageDirty && latestStorageSnapshot) {
+      storageDirty = false;
+      writeStorageDiskSync(latestStorageSnapshot);
+    }
+  }
+
+  ipcMain.handle('read-legacy-storage-json', async () => {
+    const seen = new Set();
+    const candidates = [getActiveStorageFile(), FALLBACK_STORAGE_FILE, PRIMARY_STORAGE_FILE];
+    for (const file of candidates) {
+      if (!file || seen.has(file)) continue;
+      seen.add(file);
+      try {
+        if (fs.existsSync(file)) {
+          const raw = (await fs.promises.readFile(file, 'utf8')).trim();
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+              return parsed;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  });
 
   ipcMain.on('storage-get-all-sync', (event) => {
     event.returnValue = latestStorageSnapshot || readStorageDiskSync();
@@ -255,14 +298,7 @@ function runGUI() {
   });
 
   app.on('before-quit', () => {
-    if (storageFlushTimer) {
-      clearTimeout(storageFlushTimer);
-      storageFlushTimer = null;
-    }
-    if (storageDirty && latestStorageSnapshot) {
-      storageDirty = false;
-      writeStorageDiskSync(latestStorageSnapshot);
-    }
+    flushPendingStorageSync();
   });
 
   ipcMain.handle('cache-read', async () => {
@@ -285,7 +321,13 @@ function runGUI() {
     }
   });
 
+  let lastNormalBounds = null;
+  let lastIsMaximized = false;
+  let windowStateSaveTimer = null;
+  let windowStateReady = false;
+
   app.on('before-quit', () => {
+    persistWindowState();
     if (storageFlushTimer) {
       clearTimeout(storageFlushTimer);
       storageFlushTimer = null;
@@ -306,37 +348,80 @@ function runGUI() {
 
   function clampBoundsToDisplay(bounds) {
     const primaryDisplay = screen.getPrimaryDisplay();
-    const primaryWorkArea = primaryDisplay.workArea;
-    const scaleFactor = primaryDisplay.scaleFactor;
-
-    const sourceBounds = bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height)
-    ? { ...bounds }
-    : {};
-
+    const displays = screen.getAllDisplays();
     const minW = 800;
     const minH = 540;
 
-    const width = Math.max(minW, Math.min(sourceBounds.width || 0, primaryWorkArea.width));
-    const height = Math.max(minH, Math.min(sourceBounds.height || 0, primaryWorkArea.height));
+    const hasSize = bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height);
+    const hasPos = bounds && Number.isFinite(bounds.x) && Number.isFinite(bounds.y);
+    const rawW = hasSize ? Math.round(bounds.width) : Math.round(primaryDisplay.workArea.width * 0.82);
+    const rawH = hasSize ? Math.round(bounds.height) : Math.round(primaryDisplay.workArea.height * 0.86);
 
-    const display = screen.getDisplayMatching({
-      x: sourceBounds.x ?? primaryWorkArea.x,
-      y: sourceBounds.y ?? primaryWorkArea.y,
-      width,
-      height
-    }) || primaryDisplay;
+    let targetDisplay = null;
+    if (hasPos && hasSize) {
+      let bestArea = 0;
+      const checkW = Math.max(minW, rawW);
+      const checkH = Math.max(minH, rawH);
+      for (const display of displays) {
+        const wa = display.workArea;
+        const ix = Math.max(0, Math.min(bounds.x + checkW, wa.x + wa.width) - Math.max(bounds.x, wa.x));
+        const iy = Math.max(0, Math.min(bounds.y + checkH, wa.y + wa.height) - Math.max(bounds.y, wa.y));
+        const area = ix * iy;
+        if (area > bestArea) {
+          bestArea = area;
+          targetDisplay = display;
+        }
+      }
+      if (bestArea < 4000) {
+        targetDisplay = null;
+      }
+    }
 
+    const display = targetDisplay || primaryDisplay;
     const workArea = display.workArea;
-    const x = Math.min(
-      Math.max(sourceBounds.x ?? workArea.x + Math.round((workArea.width - width) / 2), workArea.x),
-                       workArea.x + Math.max(0, workArea.width - width)
-    );
-    const y = Math.min(
-      Math.max(sourceBounds.y ?? workArea.y + Math.round((workArea.height - height) / 2), workArea.y),
-                       workArea.y + Math.max(0, workArea.height - height)
-    );
+    const maxW = Math.max(minW, workArea.width);
+    const maxH = Math.max(minH, workArea.height);
+    const width = Math.round(Math.max(minW, Math.min(rawW, maxW)));
+    const height = Math.round(Math.max(minH, Math.min(rawH, maxH)));
+
+    if (!targetDisplay || !hasPos) {
+      const centeredX = workArea.x + Math.round(Math.max(0, workArea.width - width) / 2);
+      const centeredY = workArea.y + Math.round(Math.max(0, workArea.height - height) / 2);
+      return { x: centeredX, y: centeredY, width, height };
+    }
+
+    const x = Math.round(Math.min(
+      Math.max(bounds.x, workArea.x),
+      workArea.x + Math.max(0, workArea.width - width)
+    ));
+    const y = Math.round(Math.min(
+      Math.max(bounds.y, workArea.y),
+      workArea.y + Math.max(0, workArea.height - height)
+    ));
 
     return { x, y, width, height };
+  }
+
+  const IS_WAYLAND = process.platform === 'linux' && (
+    !!process.env.WAYLAND_DISPLAY ||
+    String(process.env.XDG_SESSION_TYPE || '').toLowerCase() === 'wayland' ||
+    !!process.env.HYPRLAND_INSTANCE_SIGNATURE
+  );
+
+  function isPositionWithinDisplays(x, y, width, height) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const displays = screen.getAllDisplays();
+    const w = Number.isFinite(width) && width > 0 ? width : 800;
+    const h = Number.isFinite(height) && height > 0 ? height : 540;
+    for (const display of displays) {
+      const area = display.workArea || display.bounds;
+      const overlapW = Math.min(x + w, area.x + area.width) - Math.max(x, area.x);
+      const overlapH = Math.min(y + h, area.y + area.height) - Math.max(y, area.y);
+      if (overlapW >= Math.min(120, w) && overlapH >= Math.min(120, h)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function getResponsiveWindowBounds() {
@@ -348,73 +433,184 @@ function runGUI() {
       x: workArea.x + Math.round(workArea.width * 0.09),
       y: workArea.y + Math.round(workArea.height * 0.07)
     };
-    const merged = {
-      ...responsiveBounds,
-      ...(persisted && persisted.bounds ? persisted.bounds : {})
+    const savedBounds = persisted && persisted.bounds && typeof persisted.bounds === 'object'
+      ? persisted.bounds
+      : persisted;
+    const hasSavedSize = savedBounds &&
+      Number.isFinite(savedBounds.width) &&
+      Number.isFinite(savedBounds.height) &&
+      savedBounds.width > 0 &&
+      savedBounds.height > 0;
+    const hasSavedPos = !IS_WAYLAND &&
+      hasSavedSize &&
+      isPositionWithinDisplays(savedBounds.x, savedBounds.y, savedBounds.width, savedBounds.height);
+    const candidate = hasSavedSize
+      ? {
+          x: hasSavedPos ? savedBounds.x : undefined,
+          y: hasSavedPos ? savedBounds.y : undefined,
+          width: savedBounds.width,
+          height: savedBounds.height
+        }
+      : responsiveBounds;
+    const clamped = clampBoundsToDisplay(candidate);
+    return {
+      ...clamped,
+      hasValidPosition: hasSavedPos
     };
-    return clampBoundsToDisplay(merged);
   }
 
-  function persistWindowState() {
+  function captureNormalBounds() {
     if (isMiniWindow) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    const isMaximized = mainWindow.isMaximized();
-    const isFullScreen = mainWindow.isFullScreen();
-    const bounds = isMaximized || isFullScreen ? mainWindow.getNormalBounds() : mainWindow.getBounds();
-    try {
-      fs.mkdirSync(path.dirname(windowStatePath), { recursive: true });
-      fs.writeFileSync(windowStatePath, JSON.stringify({
-        bounds,
-        isMaximized,
-        isFullScreen
-      }, null, 2));
-    } catch (error) {
-      console.warn('Failed to persist window state:', error);
+    if (!mainWindow.isVisible() || mainWindow.isMinimized() || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
+    const b = mainWindow.getBounds();
+    if (b && Number.isFinite(b.width) && Number.isFinite(b.height) && b.width >= 400 && b.height >= 300) {
+      lastNormalBounds = {
+        x: Number.isFinite(b.x) ? Math.round(b.x) : 0,
+        y: Number.isFinite(b.y) ? Math.round(b.y) : 0,
+        width: Math.round(b.width),
+        height: Math.round(b.height)
+      };
     }
   }
 
+  function persistWindowState() {
+    if (windowStateSaveTimer) {
+      clearTimeout(windowStateSaveTimer);
+      windowStateSaveTimer = null;
+    }
+    if (!windowStateReady || isMiniWindow) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const isMinimized = mainWindow.isMinimized();
+    const isHidden = !mainWindow.isVisible();
+    const isMaximized = (isMinimized || isHidden) ? lastIsMaximized : mainWindow.isMaximized();
+    const isFullScreen = (isMinimized || isHidden) ? false : mainWindow.isFullScreen();
+    if (!isMaximized && !isFullScreen && !isMinimized && !isHidden) {
+      captureNormalBounds();
+    }
+    let bounds = lastNormalBounds;
+    if (!bounds) {
+      const rawBounds = (isMaximized || isFullScreen || isMinimized || isHidden)
+        ? mainWindow.getNormalBounds()
+        : mainWindow.getBounds();
+      if (rawBounds && Number.isFinite(rawBounds.width) && Number.isFinite(rawBounds.height) && rawBounds.width >= 400 && rawBounds.height >= 300) {
+        bounds = {
+          x: Number.isFinite(rawBounds.x) ? Math.round(rawBounds.x) : 0,
+          y: Number.isFinite(rawBounds.y) ? Math.round(rawBounds.y) : 0,
+          width: Math.round(rawBounds.width),
+          height: Math.round(rawBounds.height)
+        };
+      }
+    }
+    if (!bounds) return;
+    const payload = JSON.stringify({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      bounds,
+      isMaximized,
+      isFullScreen
+    }, null, 2);
+    const tmpPath = `${windowStatePath}.tmp`;
+    try {
+      fs.mkdirSync(path.dirname(windowStatePath), { recursive: true });
+      fs.writeFileSync(tmpPath, payload, 'utf8');
+      fs.renameSync(tmpPath, windowStatePath);
+    } catch (error) {
+      try { fs.unlinkSync(tmpPath); } catch (_) {}
+      try {
+        fs.writeFileSync(windowStatePath, payload, 'utf8');
+      } catch (err) {
+        console.warn('Failed to persist window state:', err);
+      }
+    }
+  }
+
+  function schedulePersistWindowState(delayMs = 250) {
+    if (!windowStateReady || isMiniWindow) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized() || !mainWindow.isVisible()) return;
+    if (!mainWindow.isMaximized() && !mainWindow.isFullScreen()) {
+      captureNormalBounds();
+    }
+    if (windowStateSaveTimer) clearTimeout(windowStateSaveTimer);
+    windowStateSaveTimer = setTimeout(() => {
+      windowStateSaveTimer = null;
+      persistWindowState();
+    }, delayMs);
+  }
+
+  function isDiscordRpcConfiguredEnabled() {
+    try {
+      const startupCfg = typeof readStartupConfig === 'function' ? readStartupConfig() : {};
+      if (startupCfg.discordRpc !== undefined) return !!startupCfg.discordRpc;
+      const storage = readStorageDiskSync();
+      if (storage) {
+        const val = storage['riff_discord_rpc'] ?? storage['devsize_discord_rpc'];
+        if (val !== undefined && val !== null) {
+          try { return JSON.parse(val) !== false; } catch (_) { return val !== '0' && val !== 'false'; }
+        }
+      }
+    } catch (_) {}
+    return true;
+  }
+
   async function createWindow() {
+    if (process.env.RIFF_SIMULATE_MISSING_TOOLS === '1') {
+      try { require('../server/tools').setSimulateMissingTools(true); } catch (_) {}
+    }
     serverPort = await startServer(PORT);
     const firstRun = !tutorialDone();
     const initialBounds = getResponsiveWindowBounds();
     const savedState = readWindowState();
+    windowStateReady = false;
+    lastNormalBounds = {
+      x: initialBounds.x,
+      y: initialBounds.y,
+      width: initialBounds.width,
+      height: initialBounds.height
+    };
+    lastIsMaximized = !!savedState?.isMaximized;
 
     const primaryDisplay = screen.getPrimaryDisplay();
     const scaleFactor = primaryDisplay.scaleFactor;
 
     mainWindow = new BrowserWindow({
-      x: initialBounds.x,
-      y: initialBounds.y,
+      ...(initialBounds.hasValidPosition ? { x: initialBounds.x, y: initialBounds.y } : {}),
       width: initialBounds.width,
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-                                   backgroundColor: firstRun ? '#8d5ef2' : '#000000',
-                                   title: 'Riff',
-                                   icon: path.join(__dirname, '../../assets', 'icon.png'),
-                                   frame: IS_MAC,
-                                   titleBarStyle: IS_MAC ? 'hiddenInset' : 'hidden',
-                                   ...(IS_MAC ? { trafficLightPosition: { x: 14, y: 13 } } : {}),
-                                   show: false,
-                                   useContentSize: true,
-                                   webPreferences: {
-                                     preload: path.join(__dirname, 'preload.js'),
-                                   additionalArguments: [`--riff-token=${getServerToken()}`],
-                                   nodeIntegration: false,
-                                   contextIsolation: true,
-                                   webSecurity: false,
-                                   backgroundThrottling: true,
-                                   spellcheck: false
-                                   }
+      backgroundColor: firstRun ? '#8d5ef2' : '#000000',
+      title: 'Riff',
+      icon: path.join(__dirname, '../../assets', 'icon.png'),
+      frame: IS_MAC,
+      titleBarStyle: IS_MAC ? 'hiddenInset' : 'hidden',
+      ...(IS_MAC ? { trafficLightPosition: { x: 14, y: 13 } } : {}),
+      show: false,
+      useContentSize: false,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        additionalArguments: [`--riff-token=${getServerToken()}`],
+        nodeIntegration: false,
+        contextIsolation: true,
+        webSecurity: false,
+        backgroundThrottling: true,
+        spellcheck: false
+      }
     });
-
-    if (savedState?.isMaximized) {
-      mainWindow.maximize();
-    }
 
     mainWindow.once('ready-to-show', () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (savedState?.isMaximized && process.platform !== 'linux') {
+        mainWindow.maximize();
+      }
       mainWindow.show();
+      if (savedState?.isMaximized && process.platform === 'linux') {
+        mainWindow.maximize();
+      }
+      windowStateReady = true;
     });
 
     let _trimDebounceTimer = null;
@@ -487,21 +683,33 @@ function runGUI() {
     mainWindow.once('ready-to-show', () => {
       updateWindowsThumbar(false);
     });
-    mainWindow.on('resize', persistWindowState);
-    mainWindow.on('move', persistWindowState);
-    mainWindow.on('maximize', persistWindowState);
-    mainWindow.on('unmaximize', persistWindowState);
+    mainWindow.on('resize', () => schedulePersistWindowState(250));
+    mainWindow.on('move', () => schedulePersistWindowState(250));
+    mainWindow.on('maximize', () => {
+      lastIsMaximized = true;
+      persistWindowState();
+    });
+    mainWindow.on('unmaximize', () => {
+      lastIsMaximized = false;
+      captureNormalBounds();
+      persistWindowState();
+    });
     mainWindow.on('enter-full-screen', persistWindowState);
-    mainWindow.on('leave-full-screen', persistWindowState);
+    mainWindow.on('leave-full-screen', () => {
+      captureNormalBounds();
+      persistWindowState();
+    });
     mainWindow.on('close', (e) => {
       persistWindowState();
+      flushPendingStorageSync();
       if (trayOnClose && tray && !isQuitting) {
         e.preventDefault();
         mainWindow.hide();
       }
     });
 
-    discordRPC.initRPC();
+    const rpcEnabled = isDiscordRpcConfiguredEnabled();
+    discordRPC.setEnabled(rpcEnabled);
   }
 
   ipcMain.removeHandler('get-server-port');
@@ -710,6 +918,7 @@ function runGUI() {
       ipcMain.handle('get-audio-output-info', async () => getSystemAudioOutputInfo());
       require('./themes').register(() => mainWindow);
       require('./plugins').register(() => mainWindow);
+      require('./lan-sync').register(() => mainWindow);
 
       ipcMain.on('discord-rpc-update', (event, trackInfo) => {
         discordRPC.updatePresence(trackInfo);
@@ -722,17 +931,35 @@ function runGUI() {
       });
 
       ipcMain.on('discord-rpc-set-enabled', (event, enabled) => {
-        discordRPC.setEnabled(enabled);
+        if (enabled === undefined || enabled === null) {
+          enabled = isDiscordRpcConfiguredEnabled();
+        }
+        const nextEnabled = !!enabled;
+        discordRPC.setEnabled(nextEnabled);
+        try { writeStartupConfig({ discordRpc: nextEnabled }); } catch (_) {}
+        const snapshot = (latestStorageSnapshot && typeof latestStorageSnapshot === 'object')
+          ? latestStorageSnapshot
+          : (readStorageDiskSync() || {});
+        snapshot['riff_discord_rpc'] = JSON.stringify(nextEnabled);
+        snapshot['devsize_discord_rpc'] = JSON.stringify(nextEnabled);
+        latestStorageSnapshot = snapshot;
+        storageDirty = false;
+        writeStorageDiskSync(latestStorageSnapshot);
       });
 
       ipcMain.handle('discord-rpc-get-enabled', () => discordRPC.getEnabled());
       ipcMain.handle('discord-rpc-get-connected', () => discordRPC.getConnected());
       ipcMain.handle('discord-rpc-reconnect', () => {
-        if (discordRPC && discordRPC.reconnectRPC) discordRPC.reconnectRPC();
-        return true;
+        if (discordRPC && discordRPC.getEnabled() && discordRPC.reconnectRPC) {
+          discordRPC.reconnectRPC();
+          return true;
+        }
+        return false;
       });
       ipcMain.on('discord-rpc-reconnect', () => {
-        if (discordRPC && discordRPC.reconnectRPC) discordRPC.reconnectRPC();
+        if (discordRPC && discordRPC.getEnabled() && discordRPC.reconnectRPC) {
+          discordRPC.reconnectRPC();
+        }
       });
 
       ipcMain.handle('get-cache-size', async () => {
@@ -798,6 +1025,37 @@ function runGUI() {
         } catch(e) {}
 
         return true;
+      });
+
+      ipcMain.handle('get-cache-limit', async () => {
+        const fs = require('fs');
+        const path = require('path');
+        const dataDir = require('../shared/platform').DATA_DIR;
+        const limitPath = path.join(dataDir, 'cache-limit.json');
+        const allowed = [0, 1, 5, 10];
+        try {
+          if (fs.existsSync(limitPath)) {
+            const parsed = JSON.parse(fs.readFileSync(limitPath, 'utf-8'));
+            const v = Number(parsed && parsed.limitGb);
+            if (allowed.includes(v)) return { success: true, limitGb: v };
+          }
+        } catch (_) {}
+        return { success: true, limitGb: 5 };
+      });
+
+      ipcMain.handle('set-cache-limit', async (_event, rawLimitGb) => {
+        const fs = require('fs');
+        const path = require('path');
+        const dataDir = require('../shared/platform').DATA_DIR;
+        const limitPath = path.join(dataDir, 'cache-limit.json');
+        const allowed = [0, 1, 5, 10];
+        const v = Number(rawLimitGb);
+        const limitGb = allowed.includes(v) ? v : 5;
+        try {
+          if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+          fs.writeFileSync(limitPath, JSON.stringify({ limitGb }), 'utf-8');
+        } catch (_) {}
+        return { success: true, limitGb };
       });
 
       ipcMain.handle('pick-media', async () => {
@@ -1321,6 +1579,7 @@ function runGUI() {
       });
 
       ipcMain.on('restart-app', () => {
+        flushPendingStorageSync();
         app.relaunch();
         app.exit(0);
       });
@@ -1926,6 +2185,63 @@ function runGUI() {
         }
       });
 
+      let braccatoParsersPromise = null;
+      const loadBraccatoParsers = () => {
+        if (!braccatoParsersPromise) {
+          braccatoParsersPromise = import('@braccato/parsers');
+        }
+        return braccatoParsersPromise;
+      };
+
+      ipcMain.handle('braccato-parse-lyrics', async (_event, payload) => {
+        try {
+          const raw = payload && typeof payload.raw === 'string' ? payload.raw : '';
+          const durationMs = payload && Number.isFinite(Number(payload.durationMs)) && Number(payload.durationMs) > 0
+            ? Number(payload.durationMs)
+            : 0;
+          if (!raw.trim()) {
+            return { success: false, format: 'plain', lyrics: [], songwriters: [] };
+          }
+          const mod = await loadBraccatoParsers();
+          const format = typeof mod.detectFormat === 'function' ? mod.detectFormat(raw) : 'plain';
+          const parser = mod.detectParser(raw);
+          let lyrics = [];
+          if (format === 'ttml' && typeof mod.parseTTMLContent === 'function') {
+            const parsed = mod.parseTTMLContent(
+              raw,
+              durationMs > 0
+                ? { songDurationMs: durationMs, instrumentalGapMs: 5000 }
+                : { instrumentalGapMs: 5000 }
+            );
+            lyrics = Array.isArray(parsed && parsed.lyrics) ? parsed.lyrics : [];
+          } else if (format === 'lrc' && typeof mod.parseLRC === 'function') {
+            lyrics = mod.parseLRC(raw, durationMs, { instrumentalGapMs: 5000 });
+          } else if (format === 'qrc' && typeof mod.parseQRC === 'function') {
+            lyrics = mod.parseQRC(raw, durationMs, {
+              title: (payload && payload.title) || '',
+              artist: (payload && payload.artist) || ''
+            });
+          } else if (parser && typeof parser.parse === 'function') {
+            lyrics = parser.parse(raw, durationMs);
+          }
+          const meta = parser && typeof parser.metadata === 'function' ? parser.metadata(raw) : { songwriters: [] };
+          return {
+            success: true,
+            format,
+            lyrics: Array.isArray(lyrics) ? lyrics : [],
+            songwriters: Array.isArray(meta && meta.songwriters) ? meta.songwriters : []
+          };
+        } catch (error) {
+          return {
+            success: false,
+            format: 'plain',
+            lyrics: [],
+            songwriters: [],
+            error: error && error.message ? error.message : String(error)
+          };
+        }
+      });
+
       let exportCookiesPromise = null;
       function exportYoutubeCookiesToDisk() {
         if (exportCookiesPromise) return exportCookiesPromise;
@@ -2512,6 +2828,8 @@ function runGUI() {
 
       app.on('before-quit', () => {
         isQuitting = true;
+        discordRPC.destroyRPC();
+        try { require('./lan-sync').stop(); } catch (_) {}
       });
 
       app.whenReady().then(() => {
@@ -2597,6 +2915,7 @@ function runGUI() {
       });
 
       app.on('window-all-closed', () => {
+        flushPendingStorageSync();
         discordRPC.destroyRPC();
         if (process.platform !== 'darwin') app.quit();
       });

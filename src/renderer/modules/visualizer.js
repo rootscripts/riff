@@ -29,13 +29,76 @@ window.scrubProgress = scrubProgress;
   var cachedTvkWidth = 0;
   var cachedTvkHeight = 0;
   var cachedTvkProgWidth = 320;
+  var cachedBarBgWidth = 0;
+  var cachedBarBgHeight = 0;
   var tvkSmoothedHeights = null;
   var barBgSmoothedHeights = null;
   var vizPrev = null;
+  var barBgSymHeights = new Float32Array(52);
+  var npSymHeights = new Float32Array(52);
+  var cachedVizSmooth = 0.55;
+  var cachedVizSens = 1.0;
+  var vizSettingsReadAt = 0;
+  var cachedWavyProgress = localStorage.getItem('riff_wavy_progress') === 'true';
+  var cachedProgressKnob = localStorage.getItem('riff_progress_knob') === 'true';
+  var resizeCanvasesRaf = 0;
+
   function vizSettings() {
-    const smooth = Math.min(0.95, Math.max(0, (parseInt(localStorage.getItem('riff_viz_smooth') || '55', 10)) / 100));
-    const sens = Math.min(3, Math.max(0, (parseInt(localStorage.getItem('riff_viz_sens') || '100', 10)) / 100));
-    return { smooth, sens };
+    const now = performance.now();
+    if (now - vizSettingsReadAt > 1000) {
+      vizSettingsReadAt = now;
+      cachedVizSmooth = Math.min(0.95, Math.max(0, (parseInt(localStorage.getItem('riff_viz_smooth') || '55', 10)) / 100));
+      cachedVizSens = Math.min(3, Math.max(0, (parseInt(localStorage.getItem('riff_viz_sens') || '100', 10)) / 100));
+      cachedWavyProgress = localStorage.getItem('riff_wavy_progress') === 'true';
+      cachedProgressKnob = localStorage.getItem('riff_progress_knob') === 'true';
+    }
+    return { smooth: cachedVizSmooth, sens: cachedVizSens };
+  }
+
+  function scheduleResizeCanvases() {
+    if (resizeCanvasesRaf) return;
+    resizeCanvasesRaf = requestAnimationFrame(() => {
+      resizeCanvasesRaf = 0;
+      resizeCanvases();
+    });
+  }
+
+  function syncBarBgCanvasSize(barBgCanvas) {
+    if (!barBgCanvas) return null;
+    const dpr = window.devicePixelRatio || 1;
+    if (barBgCanvas.style.width) barBgCanvas.style.width = '';
+    if (barBgCanvas.style.height) barBgCanvas.style.height = '';
+    let rect = barBgCanvas.getBoundingClientRect();
+    if ((!rect || rect.width < 1 || rect.height < 1) && el.playbar) {
+      rect = el.playbar.getBoundingClientRect();
+    }
+    if (!rect || rect.width < 1 || rect.height < 1) return null;
+    const bw = rect.width;
+    const bh = rect.height;
+    const targetW = Math.max(1, Math.round(bw * dpr));
+    const targetH = Math.max(1, Math.round(bh * dpr));
+    cachedBarBgWidth = bw;
+    cachedBarBgHeight = bh;
+    if (barBgCanvas.width !== targetW || barBgCanvas.height !== targetH || barBgCanvas._dpr !== dpr) {
+      barBgCanvas.width = targetW;
+      barBgCanvas.height = targetH;
+      barBgCanvas._dpr = dpr;
+    }
+    const bctx = barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'));
+    if (bctx) bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { bw, bh, bctx };
+  }
+
+  function observeBarBgCanvas(barBgCanvas) {
+    if (!barBgCanvas || !window.ResizeObserver) return;
+    if (!barBgCanvas._roBound) {
+      barBgCanvas._roBound = true;
+      new ResizeObserver(scheduleResizeCanvases).observe(barBgCanvas);
+    }
+    if (el.playbar && !el.playbar._vizRoBound) {
+      el.playbar._vizRoBound = true;
+      new ResizeObserver(scheduleResizeCanvases).observe(el.playbar);
+    }
   }
 
   function resizeCanvases() {
@@ -51,39 +114,48 @@ window.scrubProgress = scrubProgress;
       el.scrubberCanvas = scrubberCanvas;
       if (!el.scrubberTrack._roBound && window.ResizeObserver) {
         el.scrubberTrack._roBound = true;
-        new ResizeObserver(() => resizeCanvases()).observe(el.scrubberTrack);
+        new ResizeObserver(scheduleResizeCanvases).observe(el.scrubberTrack);
       }
-      const rw = Math.max(100, el.scrubberTrack.clientWidth || Math.round(el.scrubberTrack.getBoundingClientRect().width) || 300);
-      const rh = 40;
-      cachedTrackWidth = rw;
-      cachedTrackHeight = rh;
-      hasDrawnPausedFrame = false;
-      scrubberCanvas.width = Math.round(rw * dpr);
-      scrubberCanvas.height = Math.round(rh * dpr);
-      scrubberCanvas.style.width = `${rw}px`;
-      scrubberCanvas.style.height = '40px';
-      const ctx = scrubberCanvas.getContext('2d');
-      ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+      if (el.scrubberTrack.offsetParent !== null) {
+        const rw = Math.max(100, el.scrubberTrack.clientWidth || 300);
+        const rh = 40;
+        const targetW = Math.round(rw * dpr);
+        const targetH = Math.round(rh * dpr);
+        cachedTrackWidth = rw;
+        cachedTrackHeight = rh;
+        if (scrubberCanvas.width !== targetW || scrubberCanvas.height !== targetH || scrubberCanvas._dpr !== dpr) {
+          hasDrawnPausedFrame = false;
+          scrubberCanvas.width = targetW;
+          scrubberCanvas.height = targetH;
+          scrubberCanvas._dpr = dpr;
+          scrubberCanvas.style.width = `${rw}px`;
+          scrubberCanvas.style.height = '40px';
+          const ctx = scrubberCanvas._ctx || (scrubberCanvas._ctx = scrubberCanvas.getContext('2d'));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
     }
     if (el.visualizerCanvas) {
-      el.visualizerCanvas.width = 60 * dpr;
-      el.visualizerCanvas.height = 24 * dpr;
-      el.visualizerCanvas.style.width = '60px';
-      el.visualizerCanvas.style.height = '24px';
-      const ctx = el.visualizerCanvas.getContext('2d');
-      ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+      const targetW = Math.round(60 * dpr);
+      const targetH = Math.round(24 * dpr);
+      if (el.visualizerCanvas.width !== targetW || el.visualizerCanvas.height !== targetH || el.visualizerCanvas._dpr !== dpr) {
+        el.visualizerCanvas.width = targetW;
+        el.visualizerCanvas.height = targetH;
+        el.visualizerCanvas._dpr = dpr;
+        el.visualizerCanvas.style.width = '60px';
+        el.visualizerCanvas.style.height = '24px';
+        const ctx = el.visualizerCanvas._ctx || (el.visualizerCanvas._ctx = el.visualizerCanvas.getContext('2d'));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
     }
     const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
-    if (tvkCanvas) {
-      const isNoLyrics = el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics');
-      const isSwift = isNoLyrics || (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
+    if (tvkCanvas && (state.isTvKaraokeOpen || tvkCanvas.offsetParent !== null)) {
+      const isNoLyrics = el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode'));
+      const isSwift = !isNoLyrics && (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
       let cssW, cssH;
       if (isNoLyrics) {
-        const sideW = Math.min(620, Math.max(340, Math.round(window.innerWidth * 0.42)));
-        cssW = sideW;
-        cssH = sideW;
+        cssW = 0;
+        cssH = 0;
       } else {
         cssW = isSwift
           ? Math.min(1200, Math.max(640, Math.round(window.innerWidth * 0.85)))
@@ -94,38 +166,43 @@ window.scrubProgress = scrubProgress;
       }
       cachedTvkWidth = cssW;
       cachedTvkHeight = cssH;
-      tvkCanvas.width = Math.round(cssW * dpr);
-      tvkCanvas.height = Math.round(cssH * dpr);
-      tvkCanvas.style.width = `${cssW}px`;
-      tvkCanvas.style.height = `${cssH}px`;
-      const ctx = tvkCanvas.getContext('2d');
-      if (ctx) {
-        ctx.resetTransform();
-        ctx.scale(dpr, dpr);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (tvkCanvas.width !== targetW || tvkCanvas.height !== targetH || tvkCanvas._dpr !== dpr) {
+        tvkCanvas.width = targetW;
+        tvkCanvas.height = targetH;
+        tvkCanvas._dpr = dpr;
+        tvkCanvas.style.width = `${cssW}px`;
+        tvkCanvas.style.height = `${cssH}px`;
+        const ctx = tvkCanvas._ctx || (tvkCanvas._ctx = tvkCanvas.getContext('2d'));
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (isNoLyrics) {
+            ctx.clearRect(0, 0, tvkCanvas.width, tvkCanvas.height);
+          }
+        }
       }
     }
     const barBgCanvas = document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer');
-    if (barBgCanvas && el.playbar) {
-      const dpr = window.devicePixelRatio || 1;
-      const bw = el.playbar.clientWidth;
-      const bh = el.playbar.clientHeight || 88;
-      barBgCanvas.width = Math.round(bw * dpr);
-      barBgCanvas.height = Math.round(bh * dpr);
-      barBgCanvas.style.width = `${bw}px`;
-      barBgCanvas.style.height = `${bh}px`;
-      const bctx = barBgCanvas.getContext('2d');
-      if (bctx) { bctx.resetTransform(); bctx.scale(dpr, dpr); }
+    if (barBgCanvas) {
+      observeBarBgCanvas(barBgCanvas);
+      syncBarBgCanvasSize(barBgCanvas);
     }
     const npCanvas = document.getElementById('np-visualizer-canvas');
-    if (npCanvas && el.rightPanel) {
+    if (npCanvas && el.rightPanel && el.rightPanel.offsetParent !== null) {
       const nw = el.rightPanel.clientWidth || 320;
       const nh = el.rightPanel.clientHeight || 480;
-      npCanvas.width = Math.round(nw * dpr);
-      npCanvas.height = Math.round(nh * dpr);
-      npCanvas.style.width = nw + 'px';
-      npCanvas.style.height = nh + 'px';
-      const nctx = npCanvas.getContext('2d');
-      if (nctx) { nctx.resetTransform(); nctx.scale(dpr, dpr); }
+      const targetW = Math.round(nw * dpr);
+      const targetH = Math.round(nh * dpr);
+      if (npCanvas.width !== targetW || npCanvas.height !== targetH || npCanvas._dpr !== dpr) {
+        npCanvas.width = targetW;
+        npCanvas.height = targetH;
+        npCanvas._dpr = dpr;
+        npCanvas.style.width = nw + 'px';
+        npCanvas.style.height = nh + 'px';
+        const nctx = npCanvas._ctx || (npCanvas._ctx = npCanvas.getContext('2d'));
+        if (nctx) nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
     }
     const tvkProgRow = document.getElementById('tvk-progress-row') || document.querySelector('.tvk-progress-row');
     if (tvkProgRow) {
@@ -136,22 +213,29 @@ window.scrubProgress = scrubProgress;
         tvkSquiggly.className = 'tvk-squiggly-canvas';
         tvkProgRow.appendChild(tvkSquiggly);
       }
-      const rect = tvkProgRow.getBoundingClientRect();
-      cachedTvkProgWidth = Math.max(220, Math.round(rect.width || tvkProgRow.clientWidth || 320));
-      const rw = cachedTvkProgWidth;
-      const rh = 36;
-      tvkSquiggly.width = Math.round(rw * dpr);
-      tvkSquiggly.height = Math.round(rh * dpr);
-      tvkSquiggly.style.width = '100%';
-      tvkSquiggly.style.height = '100%';
-      const tctx = tvkSquiggly.getContext('2d');
-      if (tctx) {
-        tctx.resetTransform();
-        tctx.scale(dpr, dpr);
+      if (!tvkProgRow._roBound && window.ResizeObserver) {
+        tvkProgRow._roBound = true;
+        new ResizeObserver(scheduleResizeCanvases).observe(tvkProgRow);
+      }
+      if (tvkProgRow.offsetParent !== null) {
+        cachedTvkProgWidth = Math.max(220, Math.round(tvkProgRow.clientWidth || 320));
+        const rw = cachedTvkProgWidth;
+        const rh = 36;
+        const targetW = Math.round(rw * dpr);
+        const targetH = Math.round(rh * dpr);
+        if (tvkSquiggly.width !== targetW || tvkSquiggly.height !== targetH || tvkSquiggly._dpr !== dpr) {
+          tvkSquiggly.width = targetW;
+          tvkSquiggly.height = targetH;
+          tvkSquiggly._dpr = dpr;
+          tvkSquiggly.style.width = '100%';
+          tvkSquiggly.style.height = '100%';
+          const tctx = tvkSquiggly._ctx || (tvkSquiggly._ctx = tvkSquiggly.getContext('2d'));
+          if (tctx) tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
       }
     }
   }
-  window.addEventListener('resize', resizeCanvases);
+  window.addEventListener('resize', scheduleResizeCanvases);
   setTimeout(resizeCanvases, 100);
 
   var smoothAmplitude = 0;
@@ -259,6 +343,9 @@ window.scrubProgress = scrubProgress;
     cachedNpVizEnabled = localStorage.getItem('riff_np_viz') !== '0';
     cachedProgressBgEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
     cachedBarVizBehind = document.body ? document.body.classList.contains('bar-viz-behind') : ((localStorage.getItem('riff_bar_viz_pos') || 'behind') === 'behind');
+    cachedWavyProgress = localStorage.getItem('riff_wavy_progress') === 'true';
+    cachedProgressKnob = localStorage.getItem('riff_progress_knob') === 'true';
+    vizSettingsReadAt = 0;
   }
 
   function isAnyVisualizerNeeded(overrideBarWave) {
@@ -376,13 +463,12 @@ window.scrubProgress = scrubProgress;
     swiftRot = (swiftRot + dtRot * 0.14) % (Math.PI * 2);
 
     const isTvk = Boolean(state && state.isTvKaraokeOpen);
-    const isTvkNoLyrics = isTvk && Boolean(el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics'));
-    const isFullCircle = isTvkNoLyrics || (isTvk && Math.abs(w - h) < 140);
+    const isFullCircle = false;
     const cx = w / 2;
     const maxR = Math.min(w, h) / 2;
-    const barMax = isFullCircle ? (maxR * 0.28) : (h * 0.40);
-    const R = isFullCircle ? Math.max(36, maxR - barMax - 18) : (isTvk ? Math.min(w * 0.32, h * 0.60) : Math.min(w * 0.44, Math.max(260, h * 3.6)));
-    const cy = isFullCircle ? (h / 2) : (isTvk ? (h + 10) : (h + R * 0.84 - (h * 0.44)));
+    const barMax = h * 0.40;
+    const R = isTvk ? Math.min(w * 0.32, h * 0.60) : Math.min(w * 0.44, Math.max(260, h * 3.6));
+    const cy = isTvk ? (h + 10) : (h + R * 0.84 - (h * 0.44));
     const cookieR = (theta) => R * (0.84 + 0.08 * Math.cos(8 * (theta - swiftRot)));
 
     ctx.save();
@@ -399,7 +485,7 @@ window.scrubProgress = scrubProgress;
     ctx.closePath();
     ctx.clip();
 
-    if (m3c && m3c.imgReady && m3c.img) {
+    if (!isTvk && m3c && m3c.imgReady && m3c.img) {
       try {
         ctx.drawImage(m3c.img, cx - R, cy - R, R * 2, R * 2);
       } catch (_) {
@@ -474,7 +560,11 @@ window.scrubProgress = scrubProgress;
     const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
     const tvkCtx = tvkCanvas ? tvkCanvas.getContext('2d') : null;
     const barBgCanvas = document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer');
-    const barBgCtx = barBgCanvas ? barBgCanvas.getContext('2d') : null;
+    const barBgCtx = barBgCanvas ? (barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'))) : null;
+    if (barBgCanvas) {
+      observeBarBgCanvas(barBgCanvas);
+      syncBarBgCanvasSize(barBgCanvas);
+    }
     const npCanvas = document.getElementById('np-visualizer-canvas');
     const npCtx = npCanvas ? npCanvas.getContext('2d') : null;
 
@@ -488,6 +578,10 @@ window.scrubProgress = scrubProgress;
 
     let bufferLength = analyserNode ? analyserNode.frequencyBinCount : 0;
     let freqData = bufferLength > 0 ? new Uint8Array(bufferLength) : null;
+    let cachedPin1 = document.getElementById('top-moment-pin');
+    let cachedPin2 = document.getElementById('tvk-top-moment-pin');
+    let cachedTvkRow = document.getElementById('tvk-progress-row');
+    let lastGapTime = -1;
 
     function renderLoop(timestamp) {
       if (document.hidden || !state.isWindowVisible) {
@@ -496,7 +590,8 @@ window.scrubProgress = scrubProgress;
         return;
       }
 
-      if (!state.isPlaying && !isDraggingScrubber) {
+      const isScrubAnimating = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005;
+      if (!state.isPlaying && !isScrubAnimating) {
         if (hasDrawnPausedFrame) {
           animationFrameId = null;
           if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
@@ -508,6 +603,32 @@ window.scrubProgress = scrubProgress;
       }
 
       animationFrameId = requestAnimationFrame(renderLoop);
+
+      const isPerf = document.body.classList.contains('perf');
+      const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;
+      const isTvkNoLyrics = Boolean(el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode')));
+      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden && !isTvkNoLyrics;
+      const isBehindVizVisible = (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
+      const isTvkOpenVisible = Boolean((state.isTvKaraokeOpen || document.body.classList.contains('tv-open')) && el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden'));
+      const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
+      const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
+      const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
+      const hasAnyViz = !isPerf && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse);
+      const hasActiveLyrics = Boolean((isTvkOpenVisible || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0);
+      const isWavyOn = !document.body.classList.contains('no-wavy') && cachedWavyProgress;
+      const activeGap = cachedActiveGapEl;
+
+      let minFrameInterval;
+      if (hasAnyViz || isScrubAnimating || isWavyOn || activeGap) {
+        minFrameInterval = (isPerf || !document.hasFocus()) ? 32 : 15.5;
+      } else if (hasActiveLyrics) {
+        minFrameInterval = isPerf ? 50 : 32;
+      } else {
+        minFrameInterval = 100;
+      }
+      if (timestamp - lastFrameTime < minFrameInterval) return;
+      lastFrameTime = timestamp;
+
       const dpr = window.devicePixelRatio || 1;
 
       try {
@@ -535,25 +656,16 @@ window.scrubProgress = scrubProgress;
         if (ccPlayhead.style.transform) ccPlayhead.style.transform = '';
       }
 
-      const isPerfOrUnfocused = document.body.classList.contains('perf') || !document.hasFocus();
-      const minFrameInterval = isPerfOrUnfocused ? 32 : 15.5;
-      if (timestamp - lastFrameTime < minFrameInterval) return;
-      lastFrameTime = timestamp;
-
-      const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;
-      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden;
-      const isBehindVizVisible = (cachedBarVizBehind || document.body.classList.contains('viz-swift')) && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
-      const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
-      const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
-      const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
-      const activeGap = cachedActiveGapEl;
-      if (activeGap && state.isPlaying && state.syncedLyrics) {
+      if (activeGap && (isTvkOpenVisible || isNpOpen) && state.isPlaying && state.syncedLyrics) {
         const curTime = getSmoothAudioTime();
-        const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
-        updateActiveGapProgress(activeGap, curTime + lookAhead);
+        if (Math.abs(curTime - lastGapTime) >= 0.016) {
+          lastGapTime = curTime;
+          const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
+          updateActiveGapProgress(activeGap, curTime + lookAhead);
+        }
       }
 
-      if (!document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
+      if (hasAnyViz) {
         if (!freqData && audioEngine && audioEngine.getAnalyserNode) {
           const an = audioEngine.getAnalyserNode();
           if (an && an.frequencyBinCount) {
@@ -624,8 +736,7 @@ window.scrubProgress = scrubProgress;
               tvkCtx.clearRect(0, 0, w, h);
 
               const vizStyle = getVizStyle();
-              const isTvkNoLyrics = Boolean(el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics'));
-              if (isTvkNoLyrics || vizStyle === 'swift') {
+              if (vizStyle === 'swift') {
                 drawSwiftVisualizer(tvkCtx, w, h, (state.isPlaying ? freqData : null), tvkVisColor);
               } else if (state.isPlaying && freqData) {
                 const data = freqData;
@@ -719,95 +830,123 @@ window.scrubProgress = scrubProgress;
 
           try {
             if (barBgCtx && barBgCanvas && isBehindVizVisible && !state.isTvKaraokeOpen) {
-              barBgCanvasHasDrawn = true;
-              const bw = (barBgCanvas.width / (window.devicePixelRatio || 1)) || 200;
-              const bh = (barBgCanvas.height / (window.devicePixelRatio || 1)) || 88;
-              barBgCtx.clearRect(0, 0, bw, bh);
+              const curDpr = window.devicePixelRatio || 1;
+              const expectedW = Math.max(1, Math.round(cachedBarBgWidth * curDpr));
+              const expectedH = Math.max(1, Math.round(cachedBarBgHeight * curDpr));
+              if (!barBgCanvasHasDrawn || !cachedBarBgWidth || !cachedBarBgHeight || barBgCanvas.width !== expectedW || barBgCanvas.height !== expectedH || barBgCanvas._dpr !== curDpr) {
+                observeBarBgCanvas(barBgCanvas);
+                syncBarBgCanvasSize(barBgCanvas);
+              }
+              const bw = cachedBarBgWidth || (barBgCanvas.width / curDpr) || 0;
+              const bh = cachedBarBgHeight || (barBgCanvas.height / curDpr) || 0;
+              if (bw > 0 && bh > 0) {
+                barBgCanvasHasDrawn = true;
+                barBgCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+                barBgCtx.clearRect(0, 0, bw, bh);
 
-              const vizStyle = getVizStyle();
-              const color = cachedPrimaryColor || '#ffffff';
-              if (vizStyle === 'swift') {
-                drawSwiftVisualizer(barBgCtx, bw, bh, (state.isPlaying ? freqData : null), color);
-              } else if (state.isPlaying && freqData) {
-                const { smooth, sens } = vizSettings();
-                const halfCount = 26;
-                if (!barBgSmoothedHeights || barBgSmoothedHeights.length !== halfCount) {
-                  barBgSmoothedHeights = new Float32Array(halfCount);
-                }
-                const usableHeight = bh - 6;
-                const minHeight = 3;
-                for (let i = 0; i < halfCount; i++) {
-                  const b0 = i * 2;
-                  const b1 = Math.min(freqData.length - 1, b0 + 1);
-                  const raw = (((freqData[b0] || 0) + (freqData[b1] || 0)) * 0.5) * sens;
-                  const norm = Math.min(1, Math.max(0, raw / 255));
-                  const targetH = minHeight + Math.pow(norm, 1.25) * usableHeight;
-                  barBgSmoothedHeights[i] = barBgSmoothedHeights[i] * smooth + targetH * (1 - smooth);
-                }
-
-                const symCount = halfCount * 2;
-                const symHeights = new Float32Array(symCount);
-                for (let i = 0; i < halfCount; i++) {
-                  const hVal = barBgSmoothedHeights[i];
-                  symHeights[halfCount - 1 - i] = hVal;
-                  symHeights[halfCount + i] = hVal;
-                }
-
-                const isConn = isVizConnectedMode();
-                barBgCtx.fillStyle = color;
-                if (isConn) {
-                  drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
-                } else {
-                  const gap = 2;
-                  const totalGap = gap * (symCount - 1);
-                  const barW = Math.max(2, (bw - totalGap) / symCount);
-                  const actualTotal = symCount * barW + totalGap;
-                  const startX = Math.max(0, (bw - actualTotal) / 2);
-                  for (let i = 0; i < symCount; i++) {
-                    const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
-                    const x = startX + i * (barW + gap);
-                    barBgCtx.beginPath();
-                    barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), 3);
-                    barBgCtx.fill();
+                const vizStyle = getVizStyle();
+                const color = cachedPrimaryColor || '#ffffff';
+                if (vizStyle === 'swift') {
+                  drawSwiftVisualizer(barBgCtx, bw, bh, (state.isPlaying ? freqData : null), color);
+                } else if (state.isPlaying && freqData) {
+                  const { smooth, sens } = vizSettings();
+                  const isConn = isVizConnectedMode();
+                  const halfCount = isConn ? 26 : Math.min(80, Math.max(20, Math.floor(bw / 22)));
+                  const symCount = halfCount * 2;
+                  if (!barBgSmoothedHeights || barBgSmoothedHeights.length !== halfCount) {
+                    barBgSmoothedHeights = new Float32Array(halfCount);
                   }
-                }
-              } else if (barBgSmoothedHeights) {
-                let anyActive = false;
-                const halfCount = 26;
-                const minHeight = 3;
-                for (let i = 0; i < halfCount; i++) {
-                  barBgSmoothedHeights[i] += (minHeight - barBgSmoothedHeights[i]) * 0.15;
-                  if (barBgSmoothedHeights[i] > minHeight + 0.5) anyActive = true;
-                }
-                const symCount = halfCount * 2;
-                const symHeights = new Float32Array(symCount);
-                for (let i = 0; i < halfCount; i++) {
-                  const hVal = barBgSmoothedHeights[i];
-                  symHeights[halfCount - 1 - i] = hVal;
-                  symHeights[halfCount + i] = hVal;
-                }
-                const isConn = isVizConnectedMode();
-                barBgCtx.fillStyle = color;
-                if (isConn) {
-                  drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
-                } else {
-                  const gap = 2;
-                  const totalGap = gap * (symCount - 1);
-                  const barW = Math.max(2, (bw - totalGap) / symCount);
-                  const actualTotal = symCount * barW + totalGap;
-                  const startX = Math.max(0, (bw - actualTotal) / 2);
-                  for (let i = 0; i < symCount; i++) {
-                    const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
-                    const x = startX + i * (barW + gap);
-                    barBgCtx.beginPath();
-                    barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), 3);
-                    barBgCtx.fill();
+                  if (!barBgSymHeights || barBgSymHeights.length !== symCount) {
+                    barBgSymHeights = new Float32Array(symCount);
                   }
-                }
-                if (!anyActive) {
-                  barBgSmoothedHeights = null;
+                  const usableHeight = bh - 6;
+                  const minHeight = 3;
+                  const maxBin = Math.min(freqData.length - 1, 52);
+                  for (let i = 0; i < halfCount; i++) {
+                    const pos = halfCount > 1 ? (i / (halfCount - 1)) * maxBin : 0;
+                    const b0 = Math.floor(pos);
+                    const b1 = Math.min(freqData.length - 1, b0 + 1);
+                    const frac = pos - b0;
+                    const raw = ((freqData[b0] || 0) * (1 - frac) + (freqData[b1] || 0) * frac) * sens;
+                    const norm = Math.min(1, Math.max(0, raw / 255));
+                    const targetH = minHeight + Math.pow(norm, 1.25) * usableHeight;
+                    barBgSmoothedHeights[i] = barBgSmoothedHeights[i] * smooth + targetH * (1 - smooth);
+                  }
+
+                  const symHeights = barBgSymHeights;
+                  for (let i = 0; i < halfCount; i++) {
+                    const hVal = barBgSmoothedHeights[i];
+                    symHeights[halfCount - 1 - i] = hVal;
+                    symHeights[halfCount + i] = hVal;
+                  }
+
+                  barBgCtx.fillStyle = color;
+                  if (isConn) {
+                    drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
+                  } else {
+                    const gap = Math.max(3, Math.min(5, Math.round(bw / 320)));
+                    const totalGap = gap * (symCount - 1);
+                    const barW = Math.max(2, (bw - totalGap) / symCount);
+                    const radius = Math.min(barW * 0.5, 3);
+                    const actualTotal = symCount * barW + totalGap;
+                    const startX = Math.max(0, (bw - actualTotal) / 2);
+                    for (let i = 0; i < symCount; i++) {
+                      const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
+                      const x = startX + i * (barW + gap);
+                      barBgCtx.beginPath();
+                      barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), radius);
+                      barBgCtx.fill();
+                    }
+                  }
+                } else if (barBgSmoothedHeights) {
+                  let anyActive = false;
+                  const halfCount = barBgSmoothedHeights.length;
+                  const symCount = halfCount * 2;
+                  if (!barBgSymHeights || barBgSymHeights.length !== symCount) {
+                    barBgSymHeights = new Float32Array(symCount);
+                  }
+                  const minHeight = 3;
+                  for (let i = 0; i < halfCount; i++) {
+                    barBgSmoothedHeights[i] += (minHeight - barBgSmoothedHeights[i]) * 0.15;
+                    if (barBgSmoothedHeights[i] > minHeight + 0.5) anyActive = true;
+                  }
+                  const symHeights = barBgSymHeights;
+                  for (let i = 0; i < halfCount; i++) {
+                    const hVal = barBgSmoothedHeights[i];
+                    symHeights[halfCount - 1 - i] = hVal;
+                    symHeights[halfCount + i] = hVal;
+                  }
+                  const isConn = isVizConnectedMode();
+                  barBgCtx.fillStyle = color;
+                  if (isConn) {
+                    drawConnectedLiquidWave(barBgCtx, bw, bh, symHeights, color);
+                  } else {
+                    const gap = Math.max(3, Math.min(5, Math.round(bw / 320)));
+                    const totalGap = gap * (symCount - 1);
+                    const barW = Math.max(2, (bw - totalGap) / symCount);
+                    const radius = Math.min(barW * 0.5, 3);
+                    const actualTotal = symCount * barW + totalGap;
+                    const startX = Math.max(0, (bw - actualTotal) / 2);
+                    for (let i = 0; i < symCount; i++) {
+                      const barH = Math.max(2, Math.min(bh - 2, symHeights[i]));
+                      const x = startX + i * (barW + gap);
+                      barBgCtx.beginPath();
+                      barBgCtx.roundRect(x, bh - barH, Math.max(0, barW), Math.max(0, barH), radius);
+                      barBgCtx.fill();
+                    }
+                  }
+                  if (!anyActive) {
+                    barBgSmoothedHeights = null;
+                  }
                 }
               }
+            } else if (barBgCtx && barBgCanvas && barBgCanvasHasDrawn) {
+              const curDpr = window.devicePixelRatio || 1;
+              const bw = cachedBarBgWidth || (barBgCanvas.width / curDpr) || 200;
+              const bh = cachedBarBgHeight || (barBgCanvas.height / curDpr) || 88;
+              barBgCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+              barBgCtx.clearRect(0, 0, bw, bh);
+              barBgCanvasHasDrawn = false;
             }
           } catch (_) {}
 
@@ -831,7 +970,7 @@ window.scrubProgress = scrubProgress;
                 const targetArea = vizH;
                 const halfCount = 26;
                 const symCount = halfCount * 2;
-                const symHeights = new Float32Array(symCount);
+                const symHeights = npSymHeights;
                 const minH = 3;
                 const usableH = targetArea - 6;
 
@@ -898,8 +1037,10 @@ window.scrubProgress = scrubProgress;
         } catch (_) {}
         try {
           if (barBgCtx && barBgCanvas && barBgCanvasHasDrawn) {
-            const bw = (barBgCanvas.width / (window.devicePixelRatio || 1)) || 200;
-            const bh = (barBgCanvas.height / (window.devicePixelRatio || 1)) || 88;
+            const curDpr = window.devicePixelRatio || 1;
+            const bw = cachedBarBgWidth || (barBgCanvas.width / curDpr) || 200;
+            const bh = cachedBarBgHeight || (barBgCanvas.height / curDpr) || 88;
+            barBgCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
             barBgCtx.clearRect(0, 0, bw, bh);
             barBgCanvasHasDrawn = false;
           }
@@ -916,14 +1057,13 @@ window.scrubProgress = scrubProgress;
 
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
       if (scrubberCanvas && el.scrubberTrack) {
-        const liveW = el.scrubberTrack.clientWidth;
-        if (liveW > 0 && Math.abs(liveW - cachedTrackWidth) > 1) {
+        if (!cachedTrackWidth && el.scrubberTrack.offsetParent !== null) {
           resizeCanvases();
         }
-        const sCtx = scrubberCanvas.getContext('2d');
-        const sw = cachedTrackWidth || liveW || 0;
+        const sCtx = scrubberCanvas._ctx || (scrubberCanvas._ctx = scrubberCanvas.getContext('2d'));
+        const sw = cachedTrackWidth || 0;
         const sh = cachedTrackHeight || 40;
-        if (!state.isTvKaraokeOpen) sCtx.clearRect(0, 0, sw, sh);
+        if (!state.isTvKaraokeOpen && sw > 0) sCtx.clearRect(0, 0, sw, sh);
 
         const nowMs = performance.now();
         const dt = (scrubLastTime <= 0 || nowMs <= scrubLastTime) ? 0.016 : Math.min((nowMs - scrubLastTime) / 1000, 0.05);
@@ -976,9 +1116,10 @@ window.scrubProgress = scrubProgress;
         if (state.currentTrack) {
           const momentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
           if (momentTime !== null && dur > 0) {
-            const pin1 = document.getElementById('top-moment-pin');
+            if (!cachedPin1 || !cachedPin1.isConnected) cachedPin1 = document.getElementById('top-moment-pin');
+            const pin1 = cachedPin1;
             if (pin1 && pin1.classList.contains('visible')) {
-              const trackW = sw || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
+              const trackW = sw;
               if (trackW > 0) {
                 const padLeft = 5.5;
                 const padRight = 5.5;
@@ -993,7 +1134,8 @@ window.scrubProgress = scrubProgress;
                 }
               }
             }
-            const pin2 = document.getElementById('tvk-top-moment-pin');
+            if (!cachedPin2 || !cachedPin2.isConnected) cachedPin2 = document.getElementById('tvk-top-moment-pin');
+            const pin2 = cachedPin2;
             if (pin2 && pin2.classList.contains('visible')) {
               const tvkW = cachedTvkProgWidth || 0;
               if (tvkW > 0) {
@@ -1065,42 +1207,57 @@ window.scrubProgress = scrubProgress;
           const dimColor = cachedDimColor;
 
           const centerY = sh / 2;
+          const isLightTheme = document.body.classList.contains('light') || document.body.classList.contains('theme-light') || document.body.getAttribute('data-theme') === 'light';
+          const trackBgColor = isLightTheme ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.20)';
+          const activeFillColor = isLightTheme ? '#111111' : '#ffffff';
+          const halfH = currentLineWidth / 2;
+          const trackLeft = padLeft - halfH;
+          const trackRight = bgEndX + halfH;
+          const trackTotalW = Math.max(0, trackRight - trackLeft);
+          const topY = centerY - halfH;
 
           const showProgressBg = cachedProgressBgEnabled;
           sCtx.shadowBlur = 0;
           sCtx.shadowColor = 'transparent';
 
-          if (showProgressBg && padLeft < bgEndX - 1) {
+          if (showProgressBg && trackTotalW > 1) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
-            sCtx.globalAlpha = 0.20;
             sCtx.beginPath();
-            sCtx.lineWidth = currentLineWidth;
-            sCtx.lineCap = 'round';
-            sCtx.strokeStyle = '#ffffff';
-            sCtx.moveTo(padLeft, centerY);
-            sCtx.lineTo(bgEndX, centerY);
-            sCtx.stroke();
+            sCtx.roundRect(trackLeft, topY, trackTotalW, currentLineWidth, halfH);
+            sCtx.fillStyle = trackBgColor;
+            sCtx.fill();
             sCtx.restore();
           }
 
-          if (waveEnd > waveStart) {
+          if (scrubProgress > 0 && trackTotalW > 0) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
-            sCtx.beginPath();
-            sCtx.lineWidth = currentLineWidth;
-            sCtx.lineCap = 'round';
-            sCtx.lineJoin = 'round';
-            sCtx.strokeStyle = '#ffffff';
 
-            const isWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+            const isWavy = !document.body.classList.contains('no-wavy') && cachedWavyProgress;
             if (!isWavy) {
-              sCtx.moveTo(waveStart, centerY);
-              sCtx.lineTo(waveEnd, centerY);
-              sCtx.stroke();
-            } else {
+              const fillW = Math.max(0, Math.min(trackTotalW, scrubProgress * trackTotalW));
+              sCtx.beginPath();
+              sCtx.roundRect(trackLeft, topY, trackTotalW, currentLineWidth, halfH);
+              sCtx.clip();
+              sCtx.beginPath();
+              sCtx.roundRect(trackLeft, topY, fillW, currentLineWidth, [halfH, 0, 0, halfH]);
+              sCtx.fillStyle = activeFillColor;
+              sCtx.fill();
+            } else if (waveEnd > waveStart) {
+              const startY = centerY + Math.sin(scrubPhase) * 3;
+              sCtx.beginPath();
+              sCtx.arc(waveStart, startY, halfH, 0, Math.PI * 2);
+              sCtx.fillStyle = activeFillColor;
+              sCtx.fill();
+
+              sCtx.beginPath();
+              sCtx.lineWidth = currentLineWidth;
+              sCtx.lineCap = 'butt';
+              sCtx.lineJoin = 'round';
+              sCtx.strokeStyle = activeFillColor;
               const step = 2;
               for (let x = waveStart; x <= waveEnd; x += step) {
                 const angle = (x - waveStart) * k + scrubPhase;
@@ -1121,9 +1278,9 @@ window.scrubProgress = scrubProgress;
           if (state.currentTrack) {
             const momentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
             if (momentTime !== null && dur > 0) {
-              const pin1 = document.getElementById('top-moment-pin');
+              const pin1 = cachedPin1;
               if (pin1 && pin1.classList.contains('visible')) {
-                const trackW = sw || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
+                const trackW = sw;
                 if (trackW > 0) {
                   const padLeft = 5.5;
                   const padRight = 5.5;
@@ -1140,30 +1297,32 @@ window.scrubProgress = scrubProgress;
             }
           }
 
-          
-          const isKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
+          const isKnobExplicit = !noKnob && cachedProgressKnob;
           const showKnob = isKnobExplicit && (isDraggingScrubber || isHoveringScrubber);
           if (showKnob) {
             sCtx.beginPath();
             sCtx.arc(knobCenterX, centerY, 6.5, 0, Math.PI * 2);
-            sCtx.fillStyle = '#ffffff';
+            sCtx.fillStyle = activeFillColor;
             sCtx.fill();
           }
         } else {
           const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
-          if (tvkScrubber && (!el.tvKaraoke || !el.tvKaraoke.classList.contains('tv-idle') || isDraggingScrubber || isHoveringTvkScrubber)) {
-            const tCtx = tvkScrubber.getContext('2d');
-            const tvkRow = document.getElementById('tvk-progress-row');
-            const actualTvkW = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
-            const curDpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : (window.devicePixelRatio || 1);
+          if (tvkScrubber) {
+            const tCtx = tvkScrubber._ctx || (tvkScrubber._ctx = tvkScrubber.getContext('2d'));
+            if (!cachedTvkProgWidth) {
+              if (!cachedTvkRow || !cachedTvkRow.isConnected) cachedTvkRow = document.getElementById('tvk-progress-row');
+              if (cachedTvkRow && cachedTvkRow.clientWidth > 0) cachedTvkProgWidth = Math.round(cachedTvkRow.clientWidth);
+            }
+            const actualTvkW = cachedTvkProgWidth || 320;
+            const curDpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : dpr;
             const targetCanvasW = Math.round(actualTvkW * curDpr);
             const targetCanvasH = Math.round(36 * curDpr);
-            if (actualTvkW > 0 && (tvkScrubber.width !== targetCanvasW || tvkScrubber.height !== targetCanvasH)) {
-              cachedTvkProgWidth = actualTvkW;
+            if (actualTvkW > 0 && (tvkScrubber.width !== targetCanvasW || tvkScrubber.height !== targetCanvasH || tvkScrubber._dpr !== curDpr)) {
               tvkScrubber.width = targetCanvasW;
               tvkScrubber.height = targetCanvasH;
+              tvkScrubber._dpr = curDpr;
+              tCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
             }
-            tCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
             const tw = actualTvkW;
             const th = 36;
             tCtx.clearRect(0, 0, tw, th);
@@ -1207,36 +1366,50 @@ window.scrubProgress = scrubProgress;
 
             const centerY = th / 2;
             const tvkFgColor = (state && state.tvkFg) || '#ffffff';
+            const tvkHalfH = currentTvkLineWidth / 2;
+            const tvkTrackLeft = padLeft - tvkHalfH;
+            const tvkTrackRight = bgEndX + tvkHalfH;
+            const tvkTrackTotalW = Math.max(0, tvkTrackRight - tvkTrackLeft);
+            const tvkTopY = centerY - tvkHalfH;
 
-            tCtx.save();
-            tCtx.shadowBlur = 0;
-            tCtx.shadowColor = 'transparent';
-            tCtx.globalAlpha = 0.20;
-            tCtx.beginPath();
-            tCtx.lineWidth = currentTvkLineWidth;
-            tCtx.lineCap = 'round';
-            tCtx.strokeStyle = '#ffffff';
-            tCtx.moveTo(padLeft, centerY);
-            tCtx.lineTo(bgEndX, centerY);
-            tCtx.stroke();
-            tCtx.restore();
-
-            if (waveEnd > waveStart) {
+            if (tvkTrackTotalW > 1) {
               tCtx.save();
               tCtx.shadowBlur = 0;
               tCtx.shadowColor = 'transparent';
               tCtx.beginPath();
-              tCtx.lineWidth = currentTvkLineWidth;
-              tCtx.lineCap = 'round';
-              tCtx.lineJoin = 'round';
-              tCtx.strokeStyle = '#ffffff';
+              tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkTrackTotalW, currentTvkLineWidth, tvkHalfH);
+              tCtx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+              tCtx.fill();
+              tCtx.restore();
+            }
 
-              const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+            if (scrubProgress > 0 && tvkTrackTotalW > 0) {
+              tCtx.save();
+              tCtx.shadowBlur = 0;
+              tCtx.shadowColor = 'transparent';
+
+              const isTvkWavy = !document.body.classList.contains('no-wavy') && cachedWavyProgress;
               if (!isTvkWavy) {
-                tCtx.moveTo(waveStart, centerY);
-                tCtx.lineTo(waveEnd, centerY);
-                tCtx.stroke();
-              } else {
+                const tvkFillW = Math.max(0, Math.min(tvkTrackTotalW, scrubProgress * tvkTrackTotalW));
+                tCtx.beginPath();
+                tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkTrackTotalW, currentTvkLineWidth, tvkHalfH);
+                tCtx.clip();
+                tCtx.beginPath();
+                tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkFillW, currentTvkLineWidth, [tvkHalfH, 0, 0, tvkHalfH]);
+                tCtx.fillStyle = '#ffffff';
+                tCtx.fill();
+              } else if (waveEnd > waveStart) {
+                const tvkStartY = centerY + Math.sin(scrubPhase) * 3;
+                tCtx.beginPath();
+                tCtx.arc(waveStart, tvkStartY, tvkHalfH, 0, Math.PI * 2);
+                tCtx.fillStyle = '#ffffff';
+                tCtx.fill();
+
+                tCtx.beginPath();
+                tCtx.lineWidth = currentTvkLineWidth;
+                tCtx.lineCap = 'butt';
+                tCtx.lineJoin = 'round';
+                tCtx.strokeStyle = '#ffffff';
                 const step = 2;
                 for (let x = waveStart; x <= waveEnd; x += step) {
                   const angle = (x - waveStart) * k + scrubPhase;
@@ -1257,7 +1430,7 @@ window.scrubProgress = scrubProgress;
             if (state.currentTrack) {
               const tvkMomentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
               if (tvkMomentTime !== null && dur > 0) {
-                const pin2 = document.getElementById('tvk-top-moment-pin');
+                const pin2 = cachedPin2;
                 if (pin2 && pin2.classList.contains('visible')) {
                   const padLeft = 10;
                   const padRight = 10;
@@ -1271,8 +1444,12 @@ window.scrubProgress = scrubProgress;
                   tCtx.fill();
                   tCtx.restore();
 
-                  pin2.style.left = tvkMomentPx + 'px';
-                  pin2.style.top = centerY + 'px';
+                  const leftStr = `${tvkMomentPx}px`;
+                  if (pin2._lastLeft !== leftStr) {
+                    pin2._lastLeft = leftStr;
+                    pin2.style.left = leftStr;
+                    pin2.style.top = `${centerY}px`;
+                  }
                   const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
                   const fillStr = `${tvkFillPct.toFixed(1)}%`;
                   if (pin2._lastFill !== fillStr) {
@@ -1283,8 +1460,7 @@ window.scrubProgress = scrubProgress;
               }
             }
 
-            
-            const isTvkKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
+            const isTvkKnobExplicit = !noKnob && cachedProgressKnob;
             const showTvkKnob = isTvkKnobExplicit && (isDraggingScrubber || isHoveringTvkScrubber);
             if (showTvkKnob) {
               tCtx.beginPath();
@@ -1415,6 +1591,7 @@ window.scrubProgress = scrubProgress;
       hasDrawnPausedFrame = false;
       if (!animationFrameId) startVisualizers();
       el.scrubberTrack.classList.add('dragging');
+      if (el.playbar) el.playbar.classList.add('scrubber-dragging');
       updateScrubberPositionFromEvent(e);
     });
     el.scrubberTrack.addEventListener('contextmenu', (e) => {
@@ -1435,6 +1612,7 @@ window.scrubProgress = scrubProgress;
     if (!isDraggingScrubber || isDraggingTvkScrubber) return;
     isDraggingScrubber = false;
     if (el.scrubberTrack) el.scrubberTrack.classList.remove('dragging');
+    if (el.playbar) el.playbar.classList.remove('scrubber-dragging');
     const targetTime = updateScrubberPositionFromEvent(e);
     if (!isNaN(targetTime) && el.nativeAudio) {
       el.nativeAudio.currentTime = targetTime;
@@ -1558,6 +1736,7 @@ window.scrubProgress = scrubProgress;
 
   function updateWavyProgressUI() {
     const isWavy = localStorage.getItem('riff_wavy_progress') === 'true';
+    cachedWavyProgress = isWavy;
     const isPerf = localStorage.getItem('riff_perf_mode') === '1' || localStorage.getItem('riff_perf_mode') === 'true';
     document.body.classList.toggle('no-wavy', isPerf ? true : !isWavy);
     if (btnWavyProgress) {
@@ -1568,6 +1747,7 @@ window.scrubProgress = scrubProgress;
   var btnProgressKnob = document.getElementById('btn-progress-knob');
   function updateProgressKnobUI() {
     const isEnabled = localStorage.getItem('riff_progress_knob') === 'true';
+    cachedProgressKnob = isEnabled;
     document.body.classList.toggle('no-knob', !isEnabled);
     if (btnProgressKnob) {
       btnProgressKnob.classList.toggle('active', isEnabled);
@@ -1577,6 +1757,7 @@ window.scrubProgress = scrubProgress;
   var btnProgressBg = document.getElementById('btn-progress-bg');
   function updateProgressBgUI() {
     const isEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
+    cachedProgressBgEnabled = isEnabled;
     document.body.classList.toggle('no-progress-bg', !isEnabled);
     if (btnProgressBg) {
       btnProgressBg.classList.toggle('active', isEnabled);
@@ -1708,7 +1889,7 @@ window.scrubProgress = scrubProgress;
     }
     ctx.closePath();
     ctx.clip();
-    const heroPath = document.getElementById('m3-hero-shape-path');
+    const heroPath = m3c.heroPath || (m3c.heroPath = document.getElementById('m3-hero-shape-path'));
     if (heroPath && document.body.classList.contains('m3-hero-covers-on')) {
       const baseScale = (COVER_PX / 2) / 160 * 1.02;
       let heroD = '';
@@ -1771,7 +1952,7 @@ window.scrubProgress = scrubProgress;
   }
   function m3cLoop(now) {
     m3c.raf = 0;
-    if (!m3cEnabled() || document.hidden) return;
+    if (!m3cEnabled() || document.hidden || !m3c.canvas || m3c.canvas.offsetParent === null) return;
 
     const isPerf = document.body.classList.contains('perf') || !document.hasFocus();
     const minM3cInterval = isPerf ? 50 : 32;
