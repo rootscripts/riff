@@ -601,17 +601,20 @@ function runGUI() {
       }
     });
 
-    mainWindow.once('ready-to-show', () => {
+    const showMainWindow = () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
       if (savedState?.isMaximized && process.platform !== 'linux') {
         mainWindow.maximize();
       }
-      mainWindow.show();
+      if (!mainWindow.isVisible()) mainWindow.show();
       if (savedState?.isMaximized && process.platform === 'linux') {
         mainWindow.maximize();
       }
       windowStateReady = true;
-    });
+    };
+
+    mainWindow.once('ready-to-show', showMainWindow);
+    setTimeout(showMainWindow, 4000);
 
     let _trimDebounceTimer = null;
     const scheduleWindowTrim = (delayMs = 1500) => {

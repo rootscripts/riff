@@ -14,7 +14,7 @@
           version = "0.8.0";
           src = self;
 
-          npmDepsHash = "sha256-eyAg2Ba0VMq081H3NoUCVgUBbA+r+w5MhKfXiLiA7/o=";
+          npmDepsHash = "sha256-XvZfqfQI5zVvS3CtzQiHLnyEOWzSEJIqXssPH2eT7BE=";
 
           ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
           forceGitDeps = true;
@@ -44,7 +44,7 @@
 
               mkdir -p $out/bin
               makeWrapper ${pkgs.electron}/bin/electron $out/bin/riff \
-                --add-flags ${appDir}/package.json \
+                --add-flags ${appDir} \
                 --prefix PATH : ${runtimeDeps}
 
               mkdir -p $out/share/applications
