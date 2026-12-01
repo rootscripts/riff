@@ -6613,6 +6613,21 @@ function bindCoverHoldZoom(wrapEl) {
     applyPlaybarHardcodedIcons();
   }
 
+  try {
+    const rawSolarCustom = localStorage.getItem('riff_solar_customizations');
+    if (rawSolarCustom) {
+      const parsedSolarCustom = JSON.parse(rawSolarCustom);
+      if (parsedSolarCustom && typeof parsedSolarCustom === 'object' && parsedSolarCustom['#btn-open-settings svg'] && parsedSolarCustom['#btn-open-settings svg'].iconName === 'tuning-2-bold') {
+        delete parsedSolarCustom['#btn-open-settings svg'];
+        localStorage.setItem('riff_solar_customizations', JSON.stringify(parsedSolarCustom));
+        const audioBtnSvg = document.querySelector('#btn-open-settings svg');
+        if (audioBtnSvg && ICON_PACKS.solar && ICON_PACKS.solar['#btn-open-settings svg']) {
+          audioBtnSvg.innerHTML = ICON_PACKS.solar['#btn-open-settings svg'];
+        }
+      }
+    }
+  } catch (_) {}
+
   var savedIconPack = localStorage.getItem('riff_icon_pack') || 'solar';
   if (savedIconPack.startsWith('material')) {
     savedIconPack = 'solar';
