@@ -3249,7 +3249,12 @@ async function prefetchTrack(trackUrl, trackId, platform) {
   prefetchingSet.add(cacheKey);
   let resolveInflight;
   const inflightPromise = new Promise(resolve => { resolveInflight = resolve; });
-  streamInfoInflight.set(cacheKey, inflightPromise);
+  const inflightEntry = {
+    promise: inflightPromise,
+    addWaiter: () => {},
+    removeWaiter: () => {}
+  };
+  streamInfoInflight.set(cacheKey, inflightEntry);
   let streamUrl = null;
   try {
     if (platform === 'soundcloud' || (trackUrl && trackUrl.includes('soundcloud.com'))) {
@@ -3270,12 +3275,12 @@ async function prefetchTrack(trackUrl, trackId, platform) {
         isHls: isHls
       };
       cacheSet(streamUrlCache, cacheKey, { timestamp: Date.now(), data });
-      if (cleanId) cacheSet(streamUrlCache, cleanId + '_' + quality, { timestamp: Date.now(), data });
+      if (cleanId) cacheSet(streamUrlCache, cleanId.toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
     }
   } catch (_) {
   } finally {
-    resolveInflight(streamUrl);
-    if (streamInfoInflight.get(cacheKey) === inflightPromise) {
+    resolveInflight(streamUrl || null);
+    if (streamInfoInflight.get(cacheKey) === inflightEntry) {
       streamInfoInflight.delete(cacheKey);
     }
     prefetchingSet.delete(cacheKey);
@@ -5838,6 +5843,8 @@ function buildIntactSearchQueries(artist, title, fallbackQuery = '') {
 async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube', title = '', artist = '', duration = 0, thumbnail = '', timeoutSec = 20) {
   const deadlineAt = Date.now() + timeoutSec * 1000;
   let timedOut = false;
+  let inflightWaiters = 0;
+  let releaseInflightOnTimeout = null;
   const activeYtDlps = new Set();
   const stopActiveYtDlps = () => {
     for (const proc of activeYtDlps) {
@@ -5846,16 +5853,20 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   };
   const deadlineTimer = setTimeout(() => {
     timedOut = true;
-    stopActiveYtDlps();
+    if (inflightWaiters <= 0) stopActiveYtDlps();
+    if (typeof releaseInflightOnTimeout === 'function') releaseInflightOnTimeout();
     if (!res.writableEnded) {
       res.writeHead(504, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: false, error: 'Stream resolution timed out' }));
     }
   }, timeoutSec * 1000);
   deadlineTimer.unref();
+  res.once('finish', () => {
+    clearTimeout(deadlineTimer);
+  });
   res.once('close', () => {
     clearTimeout(deadlineTimer);
-    if (!res.writableEnded) stopActiveYtDlps();
+    if (!res.writableEnded && inflightWaiters <= 0) stopActiveYtDlps();
   });
   const runYtDlp = (args, limit, extraOpts = {}) => {
     const remaining = deadlineAt - Date.now();
@@ -5996,20 +6007,42 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   }
 
   if (!bust && !forceYtDlp && !forceReset && !isSwitchingSource && streamInfoInflight.has(cacheKey)) {
-    const inflightUrl = await streamInfoInflight.get(cacheKey).catch(() => null);
-    if (inflightUrl) {
-      const isHls = inflightUrl.includes('.m3u8');
-      const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(inflightUrl);
-      const data = {
-        success: true,
-        isLocal: false,
-        streamUrl: isHls ? inflightUrl : proxied,
-        rawStreamUrl: inflightUrl,
-        proxyUrl: proxied,
-        isHls
-      };
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify(data));
+    const existingInflight = streamInfoInflight.get(cacheKey);
+    const inflightProm = existingInflight && typeof existingInflight.then === 'function'
+      ? existingInflight
+      : existingInflight?.promise;
+    if (inflightProm) {
+      if (existingInflight && typeof existingInflight.addWaiter === 'function') existingInflight.addWaiter();
+      const waitMs = Math.max(1000, Math.min(15000, deadlineAt - Date.now()));
+      let waitTimer = null;
+      const inflightUrl = await Promise.race([
+        inflightProm.catch(() => null),
+        new Promise((resolve) => { waitTimer = setTimeout(() => resolve(null), waitMs); })
+      ]);
+      if (waitTimer) clearTimeout(waitTimer);
+      if (existingInflight && typeof existingInflight.removeWaiter === 'function') existingInflight.removeWaiter();
+      if (res.writableEnded || timedOut) return;
+      if (inflightUrl) {
+        const freshCached = (cacheKey && streamUrlCache.get(cacheKey)) ||
+          (cleanId ? streamUrlCache.get(cleanId.toLowerCase() + '_' + quality) : null) ||
+          (metaStreamKey ? streamUrlCache.get(metaStreamKey) : null);
+        if (freshCached && !isStreamCacheExpired(freshCached) && freshCached.data) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify(freshCached.data));
+        }
+        const isHls = inflightUrl.includes('.m3u8');
+        const proxied = 'http://127.0.0.1:' + ACTIVE_PORT + '/api/audio-proxy?url=' + encodeURIComponent(inflightUrl);
+        const data = {
+          success: true,
+          isLocal: false,
+          streamUrl: isHls ? inflightUrl : proxied,
+          rawStreamUrl: inflightUrl,
+          proxyUrl: proxied,
+          isHls
+        };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify(data));
+      }
     }
   }
 
@@ -6020,9 +6053,24 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   let streamUrl = null;
   let needYtAuth = false;
   let shareWebUrl = '';
-  let resolveInflight, rejectInflight;
-  const inflightPromise = new Promise((res, rej) => { resolveInflight = res; rejectInflight = rej; });
-  streamInfoInflight.set(cacheKey, inflightPromise);
+  let resolveInflight;
+  let inflightSettled = false;
+  const inflightPromise = new Promise((resolve) => { resolveInflight = resolve; });
+  const inflightEntry = {
+    promise: inflightPromise,
+    addWaiter: () => { inflightWaiters++; },
+    removeWaiter: () => { inflightWaiters = Math.max(0, inflightWaiters - 1); }
+  };
+  const finishInflight = (val) => {
+    if (inflightSettled) return;
+    inflightSettled = true;
+    resolveInflight(val || null);
+    if (streamInfoInflight.get(cacheKey) === inflightEntry) {
+      streamInfoInflight.delete(cacheKey);
+    }
+  };
+  releaseInflightOnTimeout = () => finishInflight(null);
+  streamInfoInflight.set(cacheKey, inflightEntry);
 
   try {
     needYtAuth = false;
@@ -6039,15 +6087,18 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     const cycleKey = exactMetaKey || cleanId || queries[0] || '';
 
     const sendStreamResponse = (resolvedStreamUrl, resolvedId = null, sourceMetaObj = null) => {
-      if (res.writableEnded) return;
       if (!resolvedStreamUrl) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: false, error: 'could not extract audio stream' }));
+        finishInflight(null);
+        if (!res.writableEnded) {
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: 'could not extract audio stream' }));
+        }
+        return;
       }
-      resolveInflight(resolvedStreamUrl);
-      streamInfoInflight.delete(cacheKey);
       const finalId = resolvedId || cleanId;
       if (forShare) {
+        finishInflight(resolvedStreamUrl);
+        if (res.writableEnded) return;
         const shareWebUrl = (finalId && isStrictYtVideoId(finalId)) ? `https://www.youtube.com/watch?v=${finalId}` : (trackUrl || '');
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: true, streamUrl: resolvedStreamUrl, shareWebUrl }));
@@ -6098,6 +6149,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       if (effectiveResolvedId) streamUrlCache.set(String(effectiveResolvedId).toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
       if (cleanId) streamUrlCache.set(cleanId.toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
       if (metaStreamKey) streamUrlCache.set(metaStreamKey, { timestamp: Date.now(), data });
+      finishInflight(resolvedStreamUrl);
       if (allowDiskCache && !forShare && resolvedStreamUrl) {
         const metaId = getMetaCacheId(artist, title);
         const enrichedMeta = { ...meta, sourceMeta: effectiveSourceMeta };
@@ -6105,6 +6157,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
           cacheResolvedStreamToDisk(resolvedStreamUrl, cleanId || metaId, effectiveResolvedId || metaId || cleanId, effectiveSourceMeta?.platform || platform, enrichedMeta).catch(() => {});
         }, 600);
       }
+      if (res.writableEnded) return;
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(data));
     };
@@ -6209,8 +6262,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     if (!forShare && canUseExactScUrl) {
       streamUrl = await resolveScCandidateStream(trackUrl, cleanId);
       if (streamUrl) return sendStreamResponse(streamUrl, cleanId);
-      resolveInflight(null);
-      streamInfoInflight.delete(cacheKey);
+      finishInflight(null);
       if (!res.writableEnded) {
         res.writeHead(502, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, exact: true, needAuth: needYtAuth, error: 'could not extract exact audio stream' }));
@@ -6463,20 +6515,23 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       }
     }
 
-    resolveInflight(streamUrl);
+    finishInflight(streamUrl);
   } catch (e) {
-    rejectInflight(e);
+    finishInflight(null);
   } finally {
-    streamInfoInflight.delete(cacheKey);
+    finishInflight(null);
   }
 
   if (forShare) {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({
-      success: true,
-      streamUrl: streamUrl || '',
-      shareWebUrl: shareWebUrl || ''
-    }));
+    if (!res.writableEnded) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: true,
+        streamUrl: streamUrl || '',
+        shareWebUrl: shareWebUrl || ''
+      }));
+    }
+    return;
   }
 
   if (!streamUrl) {
@@ -6499,9 +6554,8 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
     isHls: isHls
   };
 
-  const finalId = cleanId;
   if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
-  if (cleanId && cleanId !== cacheKey) streamUrlCache.set(cleanId, { timestamp: Date.now(), data });
+  if (cleanId) streamUrlCache.set(cleanId.toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
 
   const reqQueryTail = (parsedUrl && parsedUrl.query) || {};
   const isPrefetchTail = reqQueryTail.prefetch === '1' || reqQueryTail.prefetch === 'true';
@@ -7840,6 +7894,7 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
         if (proxyRes.statusCode === 403 || proxyRes.statusCode === 410) {
           evictStreamCache(initialUrl);
           evictStreamCache(targetUrl);
+          gvRedirectCache.delete(initialUrl);
         }
         proxyRes.resume();
         res.writeHead(502, { 'Access-Control-Allow-Origin': '*' });
@@ -7861,11 +7916,16 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       proxyRes.pipe(res);
     });
 
-    proxyReq.setTimeout(120000, () => {
+    proxyReq.setTimeout(20000, () => {
       proxyReq.destroy(new Error('Proxy timeout'));
     });
 
+    proxyReq.on('response', () => {
+      proxyReq.setTimeout(120000);
+    });
+
     proxyReq.on('error', () => {
+      gvRedirectCache.delete(initialUrl);
       if (!res.headersSent) {
         res.writeHead(502, { 'Access-Control-Allow-Origin': '*' });
         res.end('Proxy error');
@@ -7875,8 +7935,8 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
     });
 
     req.on('error', () => { try { proxyReq.destroy(); } catch (e) {} });
-    req.on('close', () => {
-      if (!res.writableEnded) {
+    res.on('close', () => {
+      if (!res.writableFinished) {
         try { proxyReq.destroy(); } catch (e) {}
       }
     });
