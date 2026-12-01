@@ -50,6 +50,8 @@
       "src/**/*",
       "assets/**/*",
       "vendor/**/*",
+      "search-text.js",
+      "library-tools.js",
       "package.json"
     ],
     "win": {

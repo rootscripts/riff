@@ -15306,27 +15306,30 @@ function startServer(port = PORT) {
     return Promise.resolve(address && typeof address === 'object' ? address.port : port);
   }
   return new Promise((resolve, reject) => {
-    server.listen(port, '127.0.0.1', () => {
+    let retriedFallback = false;
+    const onListening = () => {
+      server.removeListener('error', onError);
       const p = server.address().port;
       ACTIVE_PORT = p;
-      try { logger.log('info', `server.js build fix9 listening on ${p} (ACTIVE_PORT)`); } catch (_) {}
+      try { logger.log(retriedFallback ? 'warn' : 'info', `server.js listening on ${p} (ACTIVE_PORT)`); } catch (_) {}
       console.log(`devsize internal server running on http://127.0.0.1:${p}`);
       require('./tools').updateYtDlpIfManaged().catch(() => {});
       resolve(p);
-    }).on('error', (err) => {
-      if (err.code === 'EADDRINUSE') {
-        server.listen(0, '127.0.0.1', () => {
-          const p = server.address().port;
-          ACTIVE_PORT = p;
-          try { logger.log('warn', `server.js build fix9: port ${PORT} busy, fallback to ${p}`); } catch (_) {}
-          console.log(`devsize internal server running on fallback port http://127.0.0.1:${p}`);
-          require('./tools').updateYtDlpIfManaged().catch(() => {});
-          resolve(p);
-        });
-      } else {
-        reject(err);
+    };
+    const onError = (err) => {
+      if (!retriedFallback && (err.code === 'EADDRINUSE' || err.code === 'EACCES')) {
+        retriedFallback = true;
+        try { logger.log('warn', `server.js port ${port} unavailable (${err.code}), falling back to ephemeral port`); } catch (_) {}
+        server.listen(0, '127.0.0.1');
+        return;
       }
-    });
+      server.removeListener('listening', onListening);
+      server.removeListener('error', onError);
+      reject(err);
+    };
+    server.once('listening', onListening);
+    server.on('error', onError);
+    server.listen(port, '127.0.0.1');
   });
 }
 
