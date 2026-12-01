@@ -13,4 +13,15 @@ function normalizeSearch(value) {
     .trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { normalizeSearch };
+function tokenizeSearch(value) {
+  const normalized = normalizeSearch(value)
+    .normalize('NFC')
+    .replace(/[\u2018\u2019\u02bc`´]/g, "'");
+  if (!normalized) return [];
+  return normalized
+    .split(/[\s\u3010\u3011\u300e\u300f\u300c\u300d()\[\]\-_.,:;!?\/\\|"\u201c\u201d\u00ab\u00bb\u2013\u2014\u30fb\u3001\u3002]+/)
+    .map(t => t.replace(/^'+|'+$/g, ''))
+    .filter(Boolean);
+}
+
+if (typeof module !== 'undefined') module.exports = { normalizeSearch, tokenizeSearch };

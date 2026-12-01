@@ -1,6 +1,6 @@
 {
   "name": "riff",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "main": "src/main/main.js",
   "bin": {
     "riff": "src/main/cli.js"
@@ -51,7 +51,6 @@
       "assets/**/*",
       "vendor/**/*",
       "search-text.js",
-      "library-tools.js",
       "package.json"
     ],
     "win": {

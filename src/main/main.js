@@ -58,29 +58,8 @@ try {
   if (process.stderr && typeof process.stderr.on === 'function') process.stderr.on('error', () => {});
 } catch (_) {}
 
-let mainWindowEverCreated = false;
-let fatalStartupHandled = false;
-
-function handleFatalStartupError(context, err) {
-  const errorObj = err instanceof Error ? err : new Error(String(err));
-  try { logger.error(context, errorObj); } catch (_) {}
-  try {
-    if (errorObj.stack) log('ERROR', errorObj.stack);
-  } catch (_) {}
-  if (mainWindowEverCreated || fatalStartupHandled) return;
-  fatalStartupHandled = true;
-  try {
-    dialog.showErrorBox('Riff failed to start', `${context}: ${errorObj.message || String(errorObj)}\n\nLogs: ${LOG_DIR}`);
-  } catch (_) {}
-  try { app.exit(1); } catch (_) { process.exit(1); }
-}
-
 process.on('uncaughtException', (err) => {
   if (err && (err.code === 'EPIPE' || /EPIPE|broken pipe/i.test(err.message || ''))) return;
-  if (!mainWindowEverCreated) {
-    handleFatalStartupError('Uncaught exception during startup', err);
-    return;
-  }
   try { logger.error('Uncaught exception in main', err); } catch (_) {}
 });
 process.on('unhandledRejection', (reason) => {
@@ -138,7 +117,8 @@ function performAppMemoryTrim() {
   } catch (_) {}
 }
 
-setInterval(performAppMemoryTrim, 180000).unref();
+const _memTrimInterval = setInterval(performAppMemoryTrim, 180000);
+if (_memTrimInterval && typeof _memTrimInterval.unref === 'function') _memTrimInterval.unref();
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;
@@ -169,11 +149,7 @@ if (process.argv.includes('lyrics') || process.argv.includes('--lyrics')) {
   const child = spawn(process.execPath, [cliPath, 'lyrics'], { stdio: 'inherit', env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }) });
   child.on('exit', (code) => process.exit(code || 0));
 } else {
-  try {
-    runGUI();
-  } catch (err) {
-    handleFatalStartupError('Failed to initialize Riff', err);
-  }
+  runGUI();
 }
 
 function runGUI() {
@@ -625,7 +601,6 @@ function runGUI() {
         spellcheck: false
       }
     });
-    mainWindowEverCreated = true;
 
     const showMainWindow = () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -2929,23 +2904,19 @@ function runGUI() {
             }
           );
         } catch (_) {}
-        createWindow().catch((err) => handleFatalStartupError('Failed to create main window', err));
-        try { syncGlobalShortcuts(); } catch (err) { logger.error('syncGlobalShortcuts failed', err); }
-        try {
-          if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
-        } catch (err) {
-          logger.error('initUpdater failed', err);
-        }
+        createWindow();
+        syncGlobalShortcuts();
+        if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
         app.on('activate', () => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             if (mainWindow.isMinimized()) mainWindow.restore();
             mainWindow.show();
             mainWindow.focus();
           } else {
-            createWindow().catch((err) => logger.error('Failed to recreate main window', err));
+            createWindow();
           }
         });
-      }).catch((err) => handleFatalStartupError('app.whenReady failed', err));
+      });
 
       app.on('window-all-closed', () => {
         flushPendingStorageSync();
