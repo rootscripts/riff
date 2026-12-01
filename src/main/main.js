@@ -402,6 +402,28 @@ function runGUI() {
     return { x, y, width, height };
   }
 
+  const IS_WAYLAND = process.platform === 'linux' && (
+    !!process.env.WAYLAND_DISPLAY ||
+    String(process.env.XDG_SESSION_TYPE || '').toLowerCase() === 'wayland' ||
+    !!process.env.HYPRLAND_INSTANCE_SIGNATURE
+  );
+
+  function isPositionWithinDisplays(x, y, width, height) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const displays = screen.getAllDisplays();
+    const w = Number.isFinite(width) && width > 0 ? width : 800;
+    const h = Number.isFinite(height) && height > 0 ? height : 540;
+    for (const display of displays) {
+      const area = display.workArea || display.bounds;
+      const overlapW = Math.min(x + w, area.x + area.width) - Math.max(x, area.x);
+      const overlapH = Math.min(y + h, area.y + area.height) - Math.max(y, area.y);
+      if (overlapW >= Math.min(120, w) && overlapH >= Math.min(120, h)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function getResponsiveWindowBounds() {
     const { workArea } = screen.getPrimaryDisplay();
     const persisted = readWindowState();
@@ -414,29 +436,38 @@ function runGUI() {
     const savedBounds = persisted && persisted.bounds && typeof persisted.bounds === 'object'
       ? persisted.bounds
       : persisted;
-    const hasSavedBounds = savedBounds &&
+    const hasSavedSize = savedBounds &&
       Number.isFinite(savedBounds.width) &&
-      Number.isFinite(savedBounds.height);
-    const candidate = hasSavedBounds
+      Number.isFinite(savedBounds.height) &&
+      savedBounds.width > 0 &&
+      savedBounds.height > 0;
+    const hasSavedPos = !IS_WAYLAND &&
+      hasSavedSize &&
+      isPositionWithinDisplays(savedBounds.x, savedBounds.y, savedBounds.width, savedBounds.height);
+    const candidate = hasSavedSize
       ? {
-          x: Number.isFinite(savedBounds.x) ? savedBounds.x : undefined,
-          y: Number.isFinite(savedBounds.y) ? savedBounds.y : undefined,
+          x: hasSavedPos ? savedBounds.x : undefined,
+          y: hasSavedPos ? savedBounds.y : undefined,
           width: savedBounds.width,
           height: savedBounds.height
         }
       : responsiveBounds;
-    return clampBoundsToDisplay(candidate);
+    const clamped = clampBoundsToDisplay(candidate);
+    return {
+      ...clamped,
+      hasValidPosition: hasSavedPos
+    };
   }
 
   function captureNormalBounds() {
     if (isMiniWindow) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.isMinimized() || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
+    if (!mainWindow.isVisible() || mainWindow.isMinimized() || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
     const b = mainWindow.getBounds();
-    if (b && Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.width) && Number.isFinite(b.height) && b.width >= 800 && b.height >= 540) {
+    if (b && Number.isFinite(b.width) && Number.isFinite(b.height) && b.width >= 400 && b.height >= 300) {
       lastNormalBounds = {
-        x: Math.round(b.x),
-        y: Math.round(b.y),
+        x: Number.isFinite(b.x) ? Math.round(b.x) : 0,
+        y: Number.isFinite(b.y) ? Math.round(b.y) : 0,
         width: Math.round(b.width),
         height: Math.round(b.height)
       };
@@ -451,20 +482,21 @@ function runGUI() {
     if (!windowStateReady || isMiniWindow) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
     const isMinimized = mainWindow.isMinimized();
-    const isMaximized = isMinimized ? lastIsMaximized : mainWindow.isMaximized();
-    const isFullScreen = mainWindow.isFullScreen();
-    if (!isMaximized && !isFullScreen && !isMinimized) {
+    const isHidden = !mainWindow.isVisible();
+    const isMaximized = (isMinimized || isHidden) ? lastIsMaximized : mainWindow.isMaximized();
+    const isFullScreen = (isMinimized || isHidden) ? false : mainWindow.isFullScreen();
+    if (!isMaximized && !isFullScreen && !isMinimized && !isHidden) {
       captureNormalBounds();
     }
     let bounds = lastNormalBounds;
     if (!bounds) {
-      const rawBounds = (isMaximized || isFullScreen || isMinimized)
+      const rawBounds = (isMaximized || isFullScreen || isMinimized || isHidden)
         ? mainWindow.getNormalBounds()
         : mainWindow.getBounds();
-      if (rawBounds && Number.isFinite(rawBounds.width) && Number.isFinite(rawBounds.height) && rawBounds.width >= 800 && rawBounds.height >= 540) {
+      if (rawBounds && Number.isFinite(rawBounds.width) && Number.isFinite(rawBounds.height) && rawBounds.width >= 400 && rawBounds.height >= 300) {
         bounds = {
-          x: Math.round(rawBounds.x),
-          y: Math.round(rawBounds.y),
+          x: Number.isFinite(rawBounds.x) ? Math.round(rawBounds.x) : 0,
+          y: Number.isFinite(rawBounds.y) ? Math.round(rawBounds.y) : 0,
           width: Math.round(rawBounds.width),
           height: Math.round(rawBounds.height)
         };
@@ -472,6 +504,10 @@ function runGUI() {
     }
     if (!bounds) return;
     const payload = JSON.stringify({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
       bounds,
       isMaximized,
       isFullScreen
@@ -494,7 +530,7 @@ function runGUI() {
   function schedulePersistWindowState(delayMs = 250) {
     if (!windowStateReady || isMiniWindow) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.isMinimized()) return;
+    if (mainWindow.isMinimized() || !mainWindow.isVisible()) return;
     if (!mainWindow.isMaximized() && !mainWindow.isFullScreen()) {
       captureNormalBounds();
     }
@@ -529,15 +565,19 @@ function runGUI() {
     const initialBounds = getResponsiveWindowBounds();
     const savedState = readWindowState();
     windowStateReady = false;
-    lastNormalBounds = { ...initialBounds };
+    lastNormalBounds = {
+      x: initialBounds.x,
+      y: initialBounds.y,
+      width: initialBounds.width,
+      height: initialBounds.height
+    };
     lastIsMaximized = !!savedState?.isMaximized;
 
     const primaryDisplay = screen.getPrimaryDisplay();
     const scaleFactor = primaryDisplay.scaleFactor;
 
     mainWindow = new BrowserWindow({
-      x: initialBounds.x,
-      y: initialBounds.y,
+      ...(initialBounds.hasValidPosition ? { x: initialBounds.x, y: initialBounds.y } : {}),
       width: initialBounds.width,
       height: initialBounds.height,
       minWidth: 800,
@@ -563,10 +603,13 @@ function runGUI() {
 
     mainWindow.once('ready-to-show', () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
-      if (savedState?.isMaximized) {
+      if (savedState?.isMaximized && process.platform !== 'linux') {
         mainWindow.maximize();
       }
       mainWindow.show();
+      if (savedState?.isMaximized && process.platform === 'linux') {
+        mainWindow.maximize();
+      }
       windowStateReady = true;
     });
 
