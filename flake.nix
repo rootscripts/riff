@@ -14,7 +14,7 @@
           version = "0.8.0";
           src = self;
 
-          npmDepsHash = "sha256-XIVNvOuoXpaxBC63DMuMguZibXqqBcT0GljxVSrJ2K8=";
+          npmDepsHash = "sha256-eyAg2Ba0VMq081H3NoUCVgUBbA+r+w5MhKfXiLiA7/o=";
 
           ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
           forceGitDeps = true;
