@@ -10884,30 +10884,50 @@ function bindCoverHoldZoom(wrapEl) {
     window.addEventListener('keydown', onKey, true);
   }
 
+  function syncShortcutsDisabledToggleUI() {
+    const disabled = areShortcutsDisabled();
+    const btnToggle = document.getElementById('btn-toggle-shortcuts-disabled');
+    if (btnToggle) {
+      btnToggle.classList.toggle('active', disabled);
+      btnToggle.setAttribute('aria-checked', disabled ? 'true' : 'false');
+    }
+    const rowsList = shortcutsModal ? shortcutsModal.querySelector('.shortcuts-rows-list') : null;
+    if (rowsList) {
+      rowsList.classList.toggle('shortcuts-list-disabled', disabled);
+    }
+  }
+
+  var btnToggleShortcutsDisabled = document.getElementById('btn-toggle-shortcuts-disabled');
+  if (btnToggleShortcutsDisabled && !btnToggleShortcutsDisabled._boundShortcutsToggle) {
+    btnToggleShortcutsDisabled._boundShortcutsToggle = true;
+    btnToggleShortcutsDisabled.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const nextDisabled = !areShortcutsDisabled();
+      setShortcutsDisabled(nextDisabled);
+      stopShortcutRecording();
+      syncShortcutsDisabledToggleUI();
+      if (typeof showToast === 'function') {
+        const msg = nextDisabled ? 'Keyboard shortcuts disabled' : 'Keyboard shortcuts enabled';
+        showToast(typeof t === 'function' ? t(msg) : msg, 'info');
+      }
+    });
+  }
+
   function renderShortcutsModalBody() {
     if (!shortcutsModal) return;
-    const bodyContainer = shortcutsModal.querySelector('.shortcuts-modal-body') || shortcutsModal.querySelector('.dialog-card > div:nth-child(2)');
+    const bodyContainer = shortcutsModal.querySelector('.shortcuts-modal-body');
     if (!bodyContainer) return;
 
     const disabled = areShortcutsDisabled();
     const trLabel = (txt) => (typeof t === 'function' ? t(txt) : txt);
-    const toggleTitle = trLabel('Disable keyboard shortcuts');
-    const toggleSub = trLabel('Ignore all app shortcuts (useful while gaming)');
+    const toggleTitleEl = shortcutsModal.querySelector('.shortcut-toggle-title');
+    if (toggleTitleEl) toggleTitleEl.textContent = trLabel('Disable keyboard shortcuts');
+    const toggleSubEl = shortcutsModal.querySelector('.shortcut-toggle-sub');
+    if (toggleSubEl) toggleSubEl.textContent = trLabel('Ignore all app shortcuts (useful while gaming)');
     const hintText = trLabel('Click to rebind · Esc to cancel');
     const resetText = trLabel('Reset to defaults');
 
-    let rowsHtml = `
-      <div class="shortcut-toggle-row">
-        <div class="shortcut-toggle-text">
-          <span class="shortcut-toggle-title">${escapeHtml(toggleTitle)}</span>
-          <span class="shortcut-toggle-sub">${escapeHtml(toggleSub)}</span>
-        </div>
-        <button type="button" class="shortcut-toggle-switch${disabled ? ' active' : ''}" id="btn-toggle-shortcuts-disabled" role="switch" aria-checked="${disabled ? 'true' : 'false'}" aria-label="${escapeHtml(toggleTitle)}">
-          <span class="shortcut-toggle-thumb"></span>
-        </button>
-      </div>
-      <div class="shortcuts-rows-list${disabled ? ' shortcuts-list-disabled' : ''}">
-    `;
+    let rowsHtml = `<div class="shortcuts-rows-list${disabled ? ' shortcuts-list-disabled' : ''}">`;
 
     for (const item of shortcutMetadata) {
       const binding = activeShortcuts[item.key] || defaultShortcuts[item.key];
@@ -10932,20 +10952,7 @@ function bindCoverHoldZoom(wrapEl) {
     `;
 
     bodyContainer.innerHTML = rowsHtml;
-
-    const btnToggleDisabled = bodyContainer.querySelector('#btn-toggle-shortcuts-disabled');
-    if (btnToggleDisabled) {
-      btnToggleDisabled.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        const nextDisabled = !areShortcutsDisabled();
-        setShortcutsDisabled(nextDisabled);
-        stopShortcutRecording();
-        renderShortcutsModalBody();
-        if (typeof showToast === 'function') {
-          showToast(trLabel(nextDisabled ? 'Keyboard shortcuts disabled' : 'Keyboard shortcuts enabled'), 'info');
-        }
-      });
-    }
+    syncShortcutsDisabledToggleUI();
 
     bodyContainer.querySelectorAll('.shortcut-edit-btn').forEach(btn => {
       btn.addEventListener('click', (ev) => {
