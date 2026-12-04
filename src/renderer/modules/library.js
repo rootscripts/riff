@@ -177,7 +177,7 @@ window.HomeCache = HomeCache;
     const text = content.replace(/^\ufeff/, '').trim();
     const cleanFileName = filename ? filename.replace(/\.[^/.]+$/, '').trim() : 'Apple Music Playlist';
 
-    // 1. Apple Music / iTunes XML & plist format
+    
     if (/<plist|<\?xml|<!DOCTYPE\s+plist|<key>Tracks<\/key>/i.test(text)) {
       const tracksMap = new Map();
       const trackRegex = /<dict>[\s\S]*?<key>Track ID<\/key>\s*<integer>(\d+)<\/integer>([\s\S]*?)<\/dict>/gi;
@@ -228,7 +228,7 @@ window.HomeCache = HomeCache;
       return { likes: allTracks, playlists: allTracks.length > 0 ? [{ name: cleanFileName, tracks: allTracks }] : [] };
     }
 
-    // 2. M3U / M3U8 Playlist
+    
     if (text.startsWith('#EXTM3U') || text.includes('#EXTINF:') || /\.m3u8?$/i.test(filename)) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const tracks = [];
@@ -262,7 +262,7 @@ window.HomeCache = HomeCache;
       return { likes: tracks, playlists: tracks.length > 0 ? [{ name: cleanFileName, tracks }] : [] };
     }
 
-    // 3. Apple Music Tab-delimited (.txt)
+    
     if (text.includes('\t') || filename.toLowerCase().endsWith('.txt')) {
       const lines = text.split(/\r?\n/).filter(l => l.trim());
       if (lines.length > 1 && lines[0].includes('\t')) {
@@ -291,7 +291,7 @@ window.HomeCache = HomeCache;
       }
     }
 
-    // 4. JSON Format (privacy.apple.com / Apple Music Activity JSON)
+    
     if (text.startsWith('{') || text.startsWith('[')) {
       try {
         const json = JSON.parse(text);
@@ -352,7 +352,7 @@ window.HomeCache = HomeCache;
       } catch (_) {}
     }
 
-    // 5. CSV Format (Comma / Semicolon separated)
+    
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (lines.length > 0) {
       const delim = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',');
@@ -1376,6 +1376,8 @@ window.HomeCache = HomeCache;
       return true;
     };
 
+    const isRemovingCurrent = Boolean(state.currentTrack && !shouldKeep(state.currentTrack));
+
     if (Array.isArray(state.localTracks)) {
       state.localTracks = state.localTracks.filter(shouldKeep);
     }
@@ -1383,6 +1385,10 @@ window.HomeCache = HomeCache;
       state.localFiles = state.localFiles.filter(shouldKeep);
     }
     const updated = state.localTracks || state.localFiles || [];
+
+    if (isRemovingCurrent && typeof window.stopAndResetPlayback === 'function') {
+      window.stopAndResetPlayback();
+    }
 
     fetch('http://127.0.0.1:' + state.serverPort + '/api/library-remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: tracksToRemove.map(t => t?.id).filter(Boolean), clearAll: (state.localFiles || []).length === 0 }) }).catch(() => {});
 
@@ -1408,7 +1414,14 @@ window.HomeCache = HomeCache;
 
   function animateRemoveFavoriteTrackRow(track, sourceRow = null) {
     if (!el.favoritesTracksList) return;
-    let targetRow = sourceRow;
+    if (Array.isArray(el.favoritesTracksList._virtualTracks) && el.favoritesTracksList._virtualTracks.length > 60) {
+      const mainEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+      const savedTop = mainEl ? mainEl.scrollTop : 0;
+      renderFavoritesView();
+      if (mainEl) mainEl.scrollTop = savedTop;
+      return;
+    }
+    let targetRow = (sourceRow && sourceRow.isConnected && sourceRow.classList && sourceRow.classList.contains('track-row') && el.favoritesTracksList.contains(sourceRow)) ? sourceRow : null;
     if (!targetRow || !targetRow.isConnected) {
       const canId = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '') || track.id;
       el.favoritesTracksList.querySelectorAll('.track-row').forEach(r => {
@@ -1485,20 +1498,34 @@ window.HomeCache = HomeCache;
     if (!track) return;
     repairTikTokTrack(track);
     const exists = state.favorites.some(f => isSameTrack(f, track));
-    
+    const isRemovingCurrentFav = Boolean(
+      exists &&
+      state.currentTrack &&
+      isSameTrack(state.currentTrack, track) &&
+      (state.currentView === 'favorites' || state.currentTrackContext === 'favorites')
+    );
+
     if (exists) {
       state.favorites = state.favorites.filter(f => !isSameTrack(f, track));
     } else {
       state.favorites.unshift(stampAddedAt(track));
     }
-    
+
     localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+    if (isRemovingCurrentFav && typeof window.stopAndResetPlayback === 'function') {
+      window.stopAndResetPlayback();
+    }
     updateFavoritesBadge();
     updateFavoriteIcon();
     updateRpSaveButton();
     if (state.currentView === 'favorites') {
       if (exists) {
         animateRemoveFavoriteTrackRow(track, sourceRow);
+      } else if (Array.isArray(el.favoritesTracksList?._virtualTracks) && el.favoritesTracksList._virtualTracks.length > 60) {
+        const mainEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+        const savedTop = mainEl ? mainEl.scrollTop : 0;
+        renderFavoritesView();
+        if (mainEl) mainEl.scrollTop = savedTop;
       } else {
         animateAddFavoriteTrackRow(state.favorites[0]);
       }
@@ -4989,7 +5016,14 @@ window.HomeCache = HomeCache;
 
   function animateRemovePlaylistTrackRow(trackId, pl, sourceRow = null) {
     if (!el.playlistTracksList) return;
-    let targetRow = sourceRow;
+    if (Array.isArray(el.playlistTracksList._virtualTracks) && el.playlistTracksList._virtualTracks.length > 60) {
+      const mainEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+      const savedTop = mainEl ? mainEl.scrollTop : 0;
+      if (state.currentPlaylistId) openPlaylistDetail(state.currentPlaylistId);
+      if (mainEl) mainEl.scrollTop = savedTop;
+      return;
+    }
+    let targetRow = (sourceRow && sourceRow.isConnected && sourceRow.classList && sourceRow.classList.contains('track-row') && el.playlistTracksList.contains(sourceRow)) ? sourceRow : null;
     if (!targetRow || !targetRow.isConnected) {
       el.playlistTracksList.querySelectorAll('.track-row').forEach(r => {
         if (!targetRow && ((r._trackData && (r._trackData.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(r._trackData) === trackId))) || (r.dataset && (r.dataset.trackId === trackId || r.dataset.canonicalId === trackId)))) {
@@ -5088,17 +5122,33 @@ window.HomeCache = HomeCache;
   function removeTrackFromCurrentPlaylist(trackId, sourceRow = null, targetIndex = -1) {
     const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
     if (!pl || !Array.isArray(pl.tracks)) return;
+    let removedTrack = null;
     if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < pl.tracks.length) {
+      removedTrack = pl.tracks[targetIndex] || null;
       pl.tracks.splice(targetIndex, 1);
     } else {
       const idx = pl.tracks.findIndex(t => (t && (t.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(t) === trackId))));
       if (idx !== -1) {
+        removedTrack = pl.tracks[idx] || null;
         pl.tracks.splice(idx, 1);
       } else {
+        removedTrack = pl.tracks.find(t => t && t.id === trackId) || null;
         pl.tracks = pl.tracks.filter(t => t && t.id !== trackId);
       }
     }
+    const isRemovingCurrent = Boolean(
+      state.currentTrack && (
+        (removedTrack && isSameTrack(state.currentTrack, removedTrack)) ||
+        (trackId && (
+          state.currentTrack.id === trackId ||
+          (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(state.currentTrack) === trackId)
+        ))
+      )
+    );
     localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    if (isRemovingCurrent && typeof window.stopAndResetPlayback === 'function') {
+      window.stopAndResetPlayback();
+    }
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     renderPlaylistsList();
     animateRemovePlaylistTrackRow(trackId, pl, sourceRow);
@@ -6225,7 +6275,7 @@ window.HomeCache = HomeCache;
     el.btnPlaybarMore.addEventListener('click', (e) => {
       e.stopPropagation();
       if (state.currentTrack) {
-        openTrackContextMenu(e, state.currentTrack, { row: el.btnPlaybarMore, index: state.queueIndex });
+        openTrackContextMenu(e, state.currentTrack, { row: null, index: state.queueIndex });
       } else {
         showToast('No track currently playing', 'info');
       }
@@ -8950,7 +9000,7 @@ window.HomeCache = HomeCache;
     const frag = document.createDocumentFragment();
     const pinBadgeSvg = '<svg class="sp-card-pin-icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path fill="currentColor" d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>';
 
-    // 1) Liked Songs card (.sp-card)
+    
     const favCount = (state.favorites || []).length;
     const likedCard = document.createElement('div');
     likedCard.className = 'sp-card sp-card-liked';
@@ -8965,7 +9015,7 @@ window.HomeCache = HomeCache;
     likedCard.addEventListener('click', () => switchView('favorites'));
     frag.appendChild(likedCard);
 
-    // 2) Local Files card (.sp-card)
+    
     if (localStorage.getItem('riff_show_local') !== 'false') {
       const localCount = (state.localTracks && state.localTracks.length) || 0;
       const localCard = document.createElement('div');
@@ -8982,7 +9032,7 @@ window.HomeCache = HomeCache;
       frag.appendChild(localCard);
     }
 
-    // 3) User Playlists cards (.sp-card)
+    
     const sortedPlaylists = [...(state.playlists || [])].sort((a, b) => {
       const aPinned = isPlaylistPinned(a.id) ? 1 : 0;
       const bPinned = isPlaylistPinned(b.id) ? 1 : 0;
@@ -9046,7 +9096,7 @@ window.HomeCache = HomeCache;
       frag.appendChild(plCard);
     });
 
-    // 4) Saved Tracks (Pinned + Added to Library via context menu) / Albums cards (.sp-card)
+    
     const pinnedTracks = typeof getSidebarPinnedTracks === 'function' ? getSidebarPinnedTracks() : [];
     const savedLibTracks = typeof getSidebarLibraryTracks === 'function'
       ? getSidebarLibraryTracks().filter(tr => {

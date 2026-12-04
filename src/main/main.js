@@ -117,7 +117,8 @@ function performAppMemoryTrim() {
   } catch (_) {}
 }
 
-setInterval(performAppMemoryTrim, 180000);
+const _memTrimInterval = setInterval(performAppMemoryTrim, 180000);
+if (_memTrimInterval && typeof _memTrimInterval.unref === 'function') _memTrimInterval.unref();
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;
@@ -601,17 +602,20 @@ function runGUI() {
       }
     });
 
-    mainWindow.once('ready-to-show', () => {
+    const showMainWindow = () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
       if (savedState?.isMaximized && process.platform !== 'linux') {
         mainWindow.maximize();
       }
-      mainWindow.show();
+      if (!mainWindow.isVisible()) mainWindow.show();
       if (savedState?.isMaximized && process.platform === 'linux') {
         mainWindow.maximize();
       }
       windowStateReady = true;
-    });
+    };
+
+    mainWindow.once('ready-to-show', showMainWindow);
+    setTimeout(showMainWindow, 4000);
 
     let _trimDebounceTimer = null;
     const scheduleWindowTrim = (delayMs = 1500) => {

@@ -11813,7 +11813,7 @@ body[data-icon-pack="solar"] svg:not(.riff-heart-icon):not([stroke]):not([data-i
   stroke-width: 0 !important;
 }
 
-/* Custom self-filling Heart Icon across Playbar, Track rows, Albums & Menus */
+
 svg.riff-heart-icon,
 #fav-icon.riff-heart-icon {
   fill: none !important;
@@ -11837,7 +11837,7 @@ svg.riff-heart-icon.is-liked path,
   stroke: var(--md-sys-color-primary, currentColor) !important;
 }
 
-/* Strictly preserve playbar playback controls morphology, rounding and stroke */
+
 .btn-play-pause svg:not([stroke]) path:not([stroke]) {
   stroke: none !important;
   stroke-width: 0 !important;
@@ -18156,7 +18156,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
       
-      /* Collapsed Rail Layout & Clean-up */
+      
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav {
         display: flex !important;
         flex-direction: column !important;
@@ -18173,7 +18173,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         pointer-events: none !important;
       }
 
-      /* Collapsed Rail: Riff App Icon at the very top */
+      
       html body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-discover {
         display: flex !important;
         visibility: visible !important;
@@ -18211,7 +18211,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border-radius: 12px !important;
       }
 
-      /* Collapsed Rail Icons: Top group (0-4) & Bottom group (5-6), permanently visible */
+      
       body:not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav :is(#btn-rail-expand-lib, #nav-library, #nav-queue, #nav-history, #btn-toggle-presets-drawer, #nav-settings) {
         display: flex !important;
         visibility: visible !important;
@@ -18284,7 +18284,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-primary, #ffffff) !important;
       }
 
-      /* Unified Library View (#view-library) */
+      
       #view-library {
         width: 100% !important;
         height: 100% !important;
@@ -21734,11 +21734,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-/* ========================================================
-   BATCH 5: Playbar & TVK Redesign
-   ======================================================== */
 
-/* 1. Smooth Volume Mute Morph */
+
+
 #volume-muted-icon {
   display: none !important;
 }
@@ -21780,7 +21778,7 @@ document.addEventListener('DOMContentLoaded', () => {
   opacity: 1 !important;
 }
 
-/* 2. Playbar TVK Open Cursors */
+
 #playbar-artwork-wrapper,
 #playbar-title,
 #playbar-artist {
@@ -21802,7 +21800,7 @@ document.addEventListener('DOMContentLoaded', () => {
   transition: opacity 0.15s ease;
 }
 
-/* 3. TVK Title Row, Artist Row & Library Save Button */
+
 .tv-karaoke-title-row {
   display: flex !important;
   align-items: center !important;
@@ -21858,7 +21856,7 @@ document.addEventListener('DOMContentLoaded', () => {
   opacity: 1 !important;
 }
 
-/* 4. TVK Controls Layout & Button Sizing */
+
 .tv-karaoke .tvk-controls,
 .tv-karaoke #tvk-controls {
   position: static !important;
@@ -21915,7 +21913,7 @@ document.addEventListener('DOMContentLoaded', () => {
   height: 34px !important;
 }
 
-/* 5. TVK Progress Bar & Volume Slider */
+
 .tv-karaoke #tvk-progress-row,
 .tv-karaoke .tvk-progress-row,
 .tv-karaoke.tv-idle #tvk-progress-row,
@@ -22062,7 +22060,7 @@ document.addEventListener('DOMContentLoaded', () => {
   transition: transform 0.15s ease !important;
 }
 
-/* 6. Three-Dots Context Menus (TVK & Now Playing) */
+
 .tv-karaoke #btn-tvk-more {
   position: absolute !important;
   top: 28px !important;
@@ -22189,7 +22187,7 @@ document.addEventListener('DOMContentLoaded', () => {
   opacity: 0.9 !important;
 }
 
-/* 7. Remove hover scale/zoom on Playbar transport buttons */
+
 .playback-controls .control-btn:hover,
 .playback-controls .btn-play-pause:hover,
 #btn-shuffle:hover,
@@ -25134,6 +25132,11 @@ body.perf #sp-home .sp-tile {
 #view-playlist-detail .playlist-cover-wrapper img,
 #view-favorites .playlist-cover-wrapper img,
 #view-local .playlist-cover-wrapper img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  display: block !important;
   border-radius: 10px !important;
   border: none !important;
   box-shadow: none !important;
@@ -26645,10 +26648,33 @@ html body:not(.mini) .playbar .m3c-wrap {
 
 html body:not(.mini) .playbar .track-artwork,
 html body:not(.mini) .playbar .m3c-wrap > img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
   margin: 0 !important;
   top: 0 !important;
   transform: none !important;
   display: block !important;
+}
+
+.track-row-thumb,
+.track-row-thumb-wrap img,
+.playbar .track-artwork,
+#playbar-artwork,
+.playbar .m3c-wrap > img,
+#right-panel-cover,
+.playlist-cover-wrapper img,
+#playlist-detail-cover img,
+.album-cover-wrapper img,
+#album-detail-cover img,
+.sp-card-cover img,
+.sb-lib-cover img,
+.hd-card-cover img,
+.comm-card-cover img,
+.search-album-card img {
+  object-fit: cover !important;
+  object-position: center !important;
 }
 
 html body:not(.sidebar-expanded) #view-library .unified-library-view {

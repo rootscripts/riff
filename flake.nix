@@ -11,7 +11,7 @@
       mkRiff = pkgs:
         pkgs.buildNpmPackage rec {
           pname = "riff";
-          version = "0.7.6";
+          version = "0.8.1";
           src = self;
 
           npmDepsHash = "sha256-XvZfqfQI5zVvS3CtzQiHLnyEOWzSEJIqXssPH2eT7BE=";
@@ -40,11 +40,11 @@
               runHook preInstall
 
               mkdir -p ${appDir}
-              cp -r src assets package.json node_modules ${appDir}/
+              cp -r src assets search-text.js package.json node_modules ${appDir}/
 
               mkdir -p $out/bin
               makeWrapper ${pkgs.electron}/bin/electron $out/bin/riff \
-                --add-flags ${appDir}/package.json \
+                --add-flags ${appDir} \
                 --prefix PATH : ${runtimeDeps}
 
               mkdir -p $out/share/applications

@@ -4822,15 +4822,40 @@ function upgradeGoogleThumbUrl(raw, size = 544) {
   let u = raw.trim();
   if (!u) return '';
   if (u[0] === '/' && u[1] === '/') u = 'https:' + u;
-  u = u.replace(/=w\d+-h\d+[^?&#]*/i, `=w${size}-h${size}-l90-rj`);
-  u = u.replace(/=s\d+([^?&#]*)/i, `=s${size}$1`);
-  if (/i\.ytimg\.com\/vi\/[^/]+\/(?:default|mqdefault|sddefault)\.jpg/i.test(u)) {
-    u = u.replace(/\/(?:default|mqdefault|sddefault)\.jpg/i, '/hqdefault.jpg');
+  if (/(?:googleusercontent\.com|ggpht\.com)/i.test(u)) {
+    if (/=w\d+-h\d+/i.test(u)) {
+      u = u.replace(/=w\d+-h\d+[^?&#]*/i, `=w${size}-h${size}-p-l90-rj`);
+    } else if (/=s\d+/i.test(u)) {
+      u = u.replace(/=s\d+([^?&#]*)/i, (_, rest) => {
+        const flags = String(rest || '');
+        return /(?:^|-)[cp](?:-|$)/i.test(flags) ? `=s${size}${flags}` : `=s${size}-p${flags}`;
+      });
+    } else if (!/=[^/?&#]+$/.test(u)) {
+      u = u + `=w${size}-h${size}-p-l90-rj`;
+    }
+  } else {
+    u = u.replace(/=w\d+-h\d+[^?&#]*/i, `=w${size}-h${size}-p-l90-rj`);
+    u = u.replace(/=s\d+([^?&#]*)/i, (_, rest) => {
+      const flags = String(rest || '');
+      return /(?:^|-)[cp](?:-|$)/i.test(flags) ? `=s${size}${flags}` : `=s${size}-p${flags}`;
+    });
+  }
+  if (/i\.ytimg\.com\/vi\/[^/]+\/(?:default|sddefault)\.jpg/i.test(u)) {
+    u = u.replace(/\/(?:default|sddefault)\.jpg/i, '/hqdefault.jpg');
   }
   return u;
 }
 
 function normalizeYtmThumb(thumbs, size = 544) {
+  if (!Array.isArray(thumbs) || thumbs.length === 0) return '';
+  const googleThumbs = thumbs.filter(t => t && t.url && /(?:googleusercontent\.com|ggpht\.com)/i.test(String(t.url)));
+  if (googleThumbs.length > 0) {
+    return upgradeGoogleThumbUrl(pickLargestThumbUrl(googleThumbs), size);
+  }
+  const squareThumbs = thumbs.filter(t => t && t.url && Number(t.width) > 0 && Number(t.height) > 0 && Math.abs(Number(t.width) - Number(t.height)) <= 8);
+  if (squareThumbs.length > 0) {
+    return upgradeGoogleThumbUrl(pickLargestThumbUrl(squareThumbs), size);
+  }
   const raw = pickLargestThumbUrl(thumbs);
   if (!raw) return '';
   return upgradeGoogleThumbUrl(raw, size);
@@ -10546,7 +10571,7 @@ async function handleLyricsCandidates(req, res, query) {
 
   const tasks = [];
 
-  // LRCLIB search queries
+  
   const lrclibQueries = [
     `track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`,
     `q=${encodeURIComponent(`${cleanArtist} ${cleanTitle}`.trim())}`
@@ -10582,7 +10607,7 @@ async function handleLyricsCandidates(req, res, query) {
     })());
   }
 
-  // LRCLIB direct get
+  
   tasks.push((async () => {
     try {
       const u = `https://lrclib.net/api/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`;
@@ -10603,7 +10628,7 @@ async function handleLyricsCandidates(req, res, query) {
     } catch (_) {}
   })());
 
-  // Genius search
+  
   tasks.push((async () => {
     try {
       const gCands = await fetchGeniusCandidates(title, artist, duration);
@@ -11404,29 +11429,64 @@ async function fetchYoutubePlaylistDirect(listId, platform) {
   const result = { name: 'YouTube Playlist', cover: '', tracks: [] };
   try {
     const browseId = listId.startsWith('VL') ? listId : ('VL' + listId);
-    const body = {
-      context: {
-        client: {
-          clientName: 'WEB',
-          clientVersion: '2.20250101.00.00',
-          hl: 'en',
-          gl: 'US'
+    let json = null;
+
+    if (platform === 'ytmusic') {
+      try {
+        const ytmRes = await fetch('https://music.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Origin': 'https://music.youtube.com',
+            'Referer': 'https://music.youtube.com/',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+          },
+          body: JSON.stringify({
+            context: {
+              client: {
+                clientName: 'WEB_REMIX',
+                clientVersion: '1.20240101.01.00',
+                hl: 'en',
+                gl: 'US'
+              }
+            },
+            browseId
+          })
+        });
+        if (ytmRes.ok) {
+          const ytmJson = await ytmRes.json();
+          if (ytmJson && (ytmJson.contents || ytmJson.header)) {
+            json = ytmJson;
+          }
         }
-      },
-      browseId
-    };
+      } catch (_) {}
+    }
 
-    const res = await fetch('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-      },
-      body: JSON.stringify(body)
-    });
+    if (!json) {
+      const body = {
+        context: {
+          client: {
+            clientName: 'WEB',
+            clientVersion: '2.20250101.00.00',
+            hl: 'en',
+            gl: 'US'
+          }
+        },
+        browseId
+      };
 
-    if (!res.ok) return result;
-    const json = await res.json();
+      const res = await fetch('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) return result;
+      json = await res.json();
+    }
 
     function getText(obj) {
       if (!obj) return '';
@@ -11441,22 +11501,29 @@ async function fetchYoutubePlaylistDirect(listId, platform) {
       if (phr) {
         if (phr.title) result.name = getText(phr.title) || result.name;
         if (phr.playlistHeaderBannerRenderer?.heroImage?.thumbnails) {
-          const thumbs = phr.playlistHeaderBannerRenderer.heroImage.thumbnails;
-          if (thumbs.length > 0) result.cover = thumbs[thumbs.length - 1].url || '';
+          result.cover = normalizeYtmThumb(phr.playlistHeaderBannerRenderer.heroImage.thumbnails) || result.cover;
         }
       }
       const mdhr = json.header.musicDetailHeaderRenderer;
       if (mdhr) {
         if (mdhr.title) result.name = getText(mdhr.title) || result.name;
-        if (mdhr.thumbnail?.croppedSquareThumbnailRenderer?.thumbnail?.thumbnails) {
-          const thumbs = mdhr.thumbnail.croppedSquareThumbnailRenderer.thumbnail.thumbnails;
-          if (thumbs.length > 0) result.cover = thumbs[thumbs.length - 1].url || '';
+        const mdThumbs = mdhr.thumbnail?.croppedSquareThumbnailRenderer?.thumbnail?.thumbnails
+          || mdhr.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
+        if (mdThumbs) {
+          result.cover = normalizeYtmThumb(mdThumbs) || result.cover;
+        }
+      }
+      const mrhr = json.header.musicResponsiveHeaderRenderer;
+      if (mrhr) {
+        if (mrhr.title) result.name = getText(mrhr.title) || result.name;
+        const mrThumbs = mrhr.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
+        if (mrThumbs) {
+          result.cover = normalizeYtmThumb(mrThumbs) || result.cover;
         }
       }
     }
     if (!result.cover && json.microformat?.microformatDataRenderer?.thumbnail?.thumbnails) {
-      const thumbs = json.microformat.microformatDataRenderer.thumbnail.thumbnails;
-      if (thumbs.length > 0) result.cover = thumbs[thumbs.length - 1].url || '';
+      result.cover = normalizeYtmThumb(json.microformat.microformatDataRenderer.thumbnail.thumbnails) || result.cover;
     }
     if (json.microformat?.microformatDataRenderer?.title) {
       result.name = getText(json.microformat.microformatDataRenderer.title) || result.name;
@@ -11496,7 +11563,7 @@ async function fetchYoutubePlaylistDirect(listId, platform) {
 
           let thumbnail = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
           if (item.thumbnail?.thumbnails?.length) {
-            thumbnail = item.thumbnail.thumbnails[item.thumbnail.thumbnails.length - 1].url || thumbnail;
+            thumbnail = normalizeYtmThumb(item.thumbnail.thumbnails) || thumbnail;
           }
 
           result.tracks.push({
@@ -11540,7 +11607,7 @@ async function fetchYoutubePlaylistDirect(listId, platform) {
           let thumbnail = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
           if (item.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.length) {
             const ths = item.thumbnail.musicThumbnailRenderer.thumbnail.thumbnails;
-            thumbnail = ths[ths.length - 1].url || thumbnail;
+            thumbnail = normalizeYtmThumb(ths) || thumbnail;
           }
 
           result.tracks.push({
@@ -11892,7 +11959,15 @@ async function handlePlaylistImport(req, res, inputUrl) {
 
       let thumbnail = '';
       if (isYouTube) {
-        thumbnail = `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+        if (Array.isArray(item.thumbnails) && item.thumbnails.length > 0) {
+          thumbnail = normalizeYtmThumb(item.thumbnails) || '';
+        }
+        if (!thumbnail && item.thumbnail) {
+          thumbnail = upgradeGoogleThumbUrl(item.thumbnail, 544);
+        }
+        if (!thumbnail) {
+          thumbnail = `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+        }
       } else {
         if (Array.isArray(item.thumbnails) && item.thumbnails.length > 0) {
           const t = item.thumbnails.find(x => x.id === 't500x500' || x.id === 'large' || x.id === 'crop' || x.id === 'original') || item.thumbnails[item.thumbnails.length - 1];

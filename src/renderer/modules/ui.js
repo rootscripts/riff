@@ -1,4 +1,4 @@
-// Riff - modules/ui.js
+
 'use strict';
 
 var pluginsCache = window.pluginsCache || [];
@@ -591,6 +591,60 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   }
 
   function updateNowPlayingUI(track) {
+    if (!track) {
+      const noTrackText = typeof t === 'function' ? t('No track playing') : 'No track playing';
+      const selectTrackText = typeof t === 'function' ? t('Select a track to listen') : 'Select a track to listen';
+      if (el.playbarTitle) {
+        el.playbarTitle.textContent = noTrackText;
+        delete el.playbarTitle.dataset.origTitle;
+      }
+      if (el.playbarArtist) {
+        el.playbarArtist.textContent = selectTrackText;
+      }
+      const artWrap = document.getElementById('playbar-artwork-wrapper');
+      if (artWrap) artWrap.classList.remove('has-artwork');
+      if (el.playbarArtwork) {
+        el.playbarArtwork.onload = null;
+        el.playbarArtwork.onerror = null;
+        delete el.playbarArtwork.dataset.loadedThumb;
+        el.playbarArtwork.removeAttribute('src');
+        el.playbarArtwork.style.display = 'none';
+      }
+      if (typeof m3cSetImage === 'function') m3cSetImage('');
+      if (el.artworkFallback) el.artworkFallback.style.display = 'flex';
+      if (el.rightPanelCover) {
+        el.rightPanelCover.onload = null;
+        el.rightPanelCover.onerror = null;
+        delete el.rightPanelCover.dataset.loadedThumb;
+        el.rightPanelCover.removeAttribute('src');
+        el.rightPanelCover.style.display = 'none';
+      }
+      if (el.rightPanelFallback) el.rightPanelFallback.style.display = 'flex';
+      el.rightPanelArtworkBox?.classList.remove('has-cover');
+      if (el.rightPanelTitle) {
+        el.rightPanelTitle.innerHTML = '<span class="rp-title-inner">' + escapeHtml(noTrackText) + '</span>';
+      }
+      if (el.rightPanelArtist) {
+        el.rightPanelArtist.textContent = selectTrackText;
+      }
+      if (el.timeCurrent) el.timeCurrent.textContent = '0:00';
+      if (el.timeDuration) el.timeDuration.textContent = '0:00';
+      if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = '0:00';
+      if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = '0:00';
+      if (typeof updateRightPanelBanner === 'function') updateRightPanelBanner('');
+      if (typeof updateRightPanelGradientColor === 'function') updateRightPanelGradientColor('');
+      if (typeof refreshMeshCover === 'function') refreshMeshCover();
+      if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
+      if (typeof syncTvkAmbientBg === 'function') syncTvkAmbientBg();
+      if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
+      if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
+      if (typeof syncTvkSaveButton === 'function') syncTvkSaveButton();
+      if (typeof highlightPlayingRow === 'function') highlightPlayingRow();
+      if (typeof window.syncHdTrackCardPlayButtons === 'function') window.syncHdTrackCardPlayButtons();
+      if (typeof updateThemeFromState === 'function') updateThemeFromState();
+      if (typeof updateMediaSession === 'function') updateMediaSession(null);
+      return;
+    }
     if (el.playbarTitle) {
       el.playbarTitle.textContent = track.title || 'Untitled';
       el.playbarTitle.dataset.origTitle = track.title || '';
@@ -2133,9 +2187,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         action: () => {
           const targetTrack = track || options.track;
           const targetId = targetTrack ? (targetTrack.id || targetTrack._id || (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(targetTrack) : null)) : null;
-          const targetRow = options.row || null;
+          const isValidTrackRow = Boolean(options.row && options.row.classList && options.row.classList.contains('track-row'));
+          const targetRow = isValidTrackRow ? options.row : null;
           const targetIdx = typeof options.index === 'number' ? options.index : -1;
-          const delBtn = options.row ? options.row.querySelector('.btn-delete, .btn-remove, .btn-row-remove-playlist') : null;
+          const delBtn = targetRow ? targetRow.querySelector('.btn-delete, .btn-remove, .btn-row-remove-playlist') : null;
           if (delBtn) {
             delBtn.click();
           } else if (targetId) {
@@ -2275,7 +2330,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   if (playbarLeftEl) {
     playbarLeftEl.addEventListener('contextmenu', (e) => {
       if (state.currentTrack) {
-        openTrackContextMenu(e, state.currentTrack, { row: playbarLeftEl, index: state.queueIndex });
+        openTrackContextMenu(e, state.currentTrack, { row: null, index: state.queueIndex });
       }
     });
   }
@@ -2896,17 +2951,37 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     container._virtualTracks = tracks;
     container._lastStartIndex = -1;
     container._lastEndIndex = -1;
+    container._rowStride = 0;
 
     if (container._cascadeTimer) {
       clearTimeout(container._cascadeTimer);
       container._cascadeTimer = null;
     }
 
-    const scrollParent = document.querySelector('.main-content');
-    if (container._vScrollHandler && scrollParent) {
-      scrollParent.removeEventListener('scroll', container._vScrollHandler);
+    if (container._vScrollHandler && container._vScrollTarget) {
+      container._vScrollTarget.removeEventListener('scroll', container._vScrollHandler);
       container._vScrollHandler = null;
+      container._vScrollTarget = null;
     }
+    if (container._vResizeHandler) {
+      window.removeEventListener('resize', container._vResizeHandler);
+      container._vResizeHandler = null;
+    }
+    if (container._vResizeObserver) {
+      try { container._vResizeObserver.disconnect(); } catch (_) {}
+      container._vResizeObserver = null;
+    }
+
+    const findScrollParent = (node) => {
+      let cur = node ? node.parentElement : null;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const oy = getComputedStyle(cur).overflowY || '';
+        if (/(auto|scroll|overlay)/.test(oy)) return cur;
+        cur = cur.parentElement;
+      }
+      return document.getElementById('main-content') || document.querySelector('.main-content');
+    };
+    const scrollParent = findScrollParent(container);
 
     const renderKey = context === 'playlist'
       ? `playlist:${state.currentPlaylistId || ''}`
@@ -2925,8 +3000,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     }
 
     container.innerHTML = '';
-    container.style.paddingTop = '0px';
-    container.style.paddingBottom = '0px';
+    container.style.removeProperty('padding-top');
+    container.style.removeProperty('padding-bottom');
 
     if (!tracks || tracks.length === 0) {
       const emptyMessages = {
@@ -2978,9 +3053,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const onStaticScroll = () => {
           disableCascadeOnScroll();
           scrollParent.removeEventListener('scroll', onStaticScroll);
-          if (container._vScrollHandler === onStaticScroll) container._vScrollHandler = null;
+          if (container._vScrollHandler === onStaticScroll) {
+            container._vScrollHandler = null;
+            container._vScrollTarget = null;
+          }
         };
         container._vScrollHandler = onStaticScroll;
+        container._vScrollTarget = scrollParent;
         scrollParent.addEventListener('scroll', onStaticScroll, { passive: true });
       }
       return;
@@ -2989,62 +3068,137 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     const getRowStride = () => {
       if (container._rowStride && container._rowStride > 24) return container._rowStride;
       const isCompact = document.body.classList.contains('track-rows-compact');
-      const baseH = isCompact ? 46 : (parseInt(localStorage.getItem('riff_track_row_height') || '64', 10) || 64);
-      return baseH + 4;
+      return isCompact ? 46 : 58;
     };
 
-    const renderVirtualSlice = (isScrollUpdate = false) => {
+    const getListOffsetTop = () => {
+      let top = 0;
+      let cur = container;
+      while (cur && cur !== scrollParent) {
+        top += cur.offsetTop || 0;
+        cur = cur.offsetParent;
+      }
+      if (cur === scrollParent) return top;
+      const pRect = scrollParent.getBoundingClientRect();
+      const cRect = container.getBoundingClientRect();
+      const rectScale = (scrollParent.offsetHeight > 0 && pRect.height > 0) ? (pRect.height / scrollParent.offsetHeight) : 1;
+      return (scrollParent.scrollTop || 0) + ((cRect.top - pRect.top) / (rectScale || 1));
+    };
+
+    const buildRow = (list, idx, currentCanonicalId, suppressAnim, startIndex) => {
+      const row = createTrackRow(list[idx], idx, currentCanonicalId, context, list, container);
+      if (suppressAnim) {
+        row.classList.add('no-enter-anim');
+        row.style.animation = 'none';
+        row.style.animationDelay = '0ms';
+      } else {
+        row.style.setProperty('--row-idx', String(Math.min(idx - startIndex, 16)));
+      }
+      return row;
+    };
+
+    const renderVirtualSlice = (isScrollUpdate = false, force = false, isRemeasure = false) => {
       if (container._isDraggingReorder) return;
       const list = container._virtualTracks;
       if (!Array.isArray(list) || list.length === 0) return;
+      const isVisible = container.offsetParent !== null;
+      if (isScrollUpdate && !isVisible) return;
+
       const total = list.length;
       const stride = getRowStride();
-      const scale = parseFloat(document.documentElement.style.getPropertyValue('--app-scale')) || 1;
-      const cRect = container.getBoundingClientRect();
-      const pRect = scrollParent.getBoundingClientRect();
-      const relTop = Math.max(0, (pRect.top - cRect.top) / scale);
-      const viewportH = (scrollParent.clientHeight || window.innerHeight || 800);
-      const overscan = 10;
-      const visibleCount = Math.ceil(viewportH / stride) + overscan * 2;
-      const rawStart = Math.max(0, Math.floor(relTop / stride) - overscan);
-      const snappedStart = Math.max(0, Math.min(Math.floor(rawStart / 4) * 4, Math.max(0, total - visibleCount)));
-      const endIndex = Math.min(total, snappedStart + visibleCount);
+      const viewportH = scrollParent.clientHeight || window.innerHeight || 800;
+      const listOffsetTop = isVisible ? getListOffsetTop() : 0;
+      const relTop = isVisible ? Math.max(0, (scrollParent.scrollTop || 0) - listOffsetTop) : 0;
+      const overscan = 18;
+      const margin = 6;
+      const visStart = Math.max(0, Math.floor(relTop / stride));
+      const visEnd = Math.min(total, Math.ceil((relTop + viewportH) / stride));
 
-      if (snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
-      container._lastStartIndex = snappedStart;
+      if (!force && container._lastStartIndex >= 0 && container._lastEndIndex > container._lastStartIndex) {
+        const needTop = Math.max(0, visStart - margin);
+        const needBottom = Math.min(total, visEnd + margin);
+        if (container._lastStartIndex <= needTop && container._lastEndIndex >= needBottom) {
+          return;
+        }
+      }
+
+      const startIndex = Math.max(0, visStart - overscan);
+      const endIndex = Math.min(total, Math.max(visEnd + overscan, startIndex + Math.ceil(viewportH / stride) + overscan));
+
+      if (!force && startIndex === container._lastStartIndex && endIndex === container._lastEndIndex) return;
+      container._lastStartIndex = startIndex;
       container._lastEndIndex = endIndex;
 
-      const suppressAnim = isScrollUpdate || !isFreshEntrance || container.classList.contains('cascade-done') || container.classList.contains('no-enter-anim');
+      const suppressAnim = isScrollUpdate || force || !isFreshEntrance || container.classList.contains('cascade-done') || container.classList.contains('no-enter-anim');
       if (suppressAnim) {
         disableCascadeOnScroll();
       }
 
-      container.style.paddingTop = (snappedStart * stride) + 'px';
-      container.style.paddingBottom = (Math.max(0, total - endIndex) * stride) + 'px';
+      container.style.setProperty('padding-top', (startIndex * stride) + 'px', 'important');
+      container.style.setProperty('padding-bottom', (Math.max(0, total - endIndex) * stride) + 'px', 'important');
 
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
-      const frag = document.createDocumentFragment();
-      for (let idx = snappedStart; idx < endIndex; idx++) {
-        const row = createTrackRow(list[idx], idx, currentCanonicalId, context, list, container);
-        if (suppressAnim) {
-          row.classList.add('no-enter-anim');
-          row.style.animation = 'none';
-          row.style.animationDelay = '0ms';
-        } else {
-          row.style.setProperty('--row-idx', String(Math.min(idx - snappedStart, 16)));
-        }
-        frag.appendChild(row);
-      }
-      container.replaceChildren(frag);
+      const prevRows = Array.from(container.querySelectorAll(':scope > .track-row'));
+      let keptMin = Infinity;
+      let keptMax = -1;
+      let keptCount = 0;
+      let keptFirst = null;
+      let keptLast = null;
 
-      if (!container._rowStride) {
-        const rows = container.querySelectorAll('.track-row');
+      for (let i = 0; i < prevRows.length; i++) {
+        const r = prevRows[i];
+        const rIdx = parseInt(r.dataset.trackIndex, 10);
+        if (!Number.isNaN(rIdx) && rIdx >= startIndex && rIdx < endIndex && r._trackData === list[rIdx] && rIdx > keptMax) {
+          if (rIdx < keptMin) {
+            keptMin = rIdx;
+            keptFirst = r;
+          }
+          keptMax = rIdx;
+          keptLast = r;
+          keptCount++;
+        } else {
+          r.remove();
+        }
+      }
+
+      const isContiguousReuse = keptCount > 0 && keptFirst && keptLast && keptCount === (keptMax - keptMin + 1);
+      if (isContiguousReuse) {
+        if (startIndex < keptMin) {
+          const preFrag = document.createDocumentFragment();
+          for (let idx = startIndex; idx < keptMin; idx++) {
+            preFrag.appendChild(buildRow(list, idx, currentCanonicalId, suppressAnim, startIndex));
+          }
+          container.insertBefore(preFrag, keptFirst);
+        }
+        if (keptMax + 1 < endIndex) {
+          const postFrag = document.createDocumentFragment();
+          for (let idx = keptMax + 1; idx < endIndex; idx++) {
+            postFrag.appendChild(buildRow(list, idx, currentCanonicalId, suppressAnim, startIndex));
+          }
+          keptLast.after(postFrag);
+        }
+      } else {
+        container.querySelectorAll(':scope > .track-row').forEach(r => r.remove());
+        const frag = document.createDocumentFragment();
+        for (let idx = startIndex; idx < endIndex; idx++) {
+          frag.appendChild(buildRow(list, idx, currentCanonicalId, suppressAnim, startIndex));
+        }
+        container.appendChild(frag);
+      }
+
+      if (isVisible) {
+        const rows = container.querySelectorAll(':scope > .track-row');
         if (rows.length >= 2) {
           const measured = rows[1].offsetTop - rows[0].offsetTop;
-          if (measured > 24 && measured < 150) {
+          if (measured > 24 && measured < 160 && Math.abs(measured - stride) >= 1) {
             container._rowStride = measured;
-            if (snappedStart === 0 && measured !== stride) {
-              container.style.paddingBottom = (Math.max(0, total - endIndex) * measured) + 'px';
+            container.style.setProperty('padding-top', (startIndex * measured) + 'px', 'important');
+            container.style.setProperty('padding-bottom', (Math.max(0, total - endIndex) * measured) + 'px', 'important');
+            if (startIndex > 0 && !isRemeasure) {
+              container._lastStartIndex = -1;
+              container._lastEndIndex = -1;
+              renderVirtualSlice(isScrollUpdate, true, true);
+              return;
             }
           }
         }
@@ -3053,24 +3207,44 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
     };
 
-    renderVirtualSlice(false);
+    renderVirtualSlice(false, true, false);
     scheduleCascadeDone();
 
     let scrollRaf = 0;
-    const onScroll = () => {
+    const scheduleSlice = (forceResize = false) => {
       disableCascadeOnScroll();
       if (scrollRaf) return;
       scrollRaf = requestAnimationFrame(() => {
         scrollRaf = 0;
         if (!container.isConnected) {
           scrollParent.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onResize);
+          if (container._vResizeObserver) {
+            try { container._vResizeObserver.disconnect(); } catch (_) {}
+          }
           return;
         }
-        renderVirtualSlice(true);
+        if (forceResize) {
+          container._rowStride = 0;
+          container._lastStartIndex = -1;
+          container._lastEndIndex = -1;
+        }
+        renderVirtualSlice(true, forceResize, false);
       });
     };
+    const onScroll = () => scheduleSlice(false);
+    const onResize = () => scheduleSlice(true);
+
     container._vScrollHandler = onScroll;
+    container._vScrollTarget = scrollParent;
     scrollParent.addEventListener('scroll', onScroll, { passive: true });
+    container._vResizeHandler = onResize;
+    window.addEventListener('resize', onResize, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => scheduleSlice(true));
+      ro.observe(scrollParent);
+      container._vResizeObserver = ro;
+    }
   }
 
   function updateTrackPlayingIndicators(noAnim = false) {
@@ -13677,9 +13851,9 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     setupSpHomeEnhancements();
-  /* ========================================================
-     BATCH 5: Playbar & TVK Redesign Setup
-     ======================================================== */
+  
+
+
   function syncTvkSaveButton() {
     const rpBtn = document.getElementById('btn-rp-save-track');
     const tvkBtn = document.getElementById('btn-tvk-save-track');
@@ -13705,7 +13879,7 @@ function bindCoverHoldZoom(wrapEl) {
   window.syncTvkSaveButton = syncTvkSaveButton;
 
   function initBatch5TvkPlaybar() {
-    // 1. Open TVK on Playbar artwork, title, or artist click
+    
     const handlePlaybarOpenTvk = (e) => {
       if (e && e.target && e.target.closest('button, a, input, select')) return;
       if (typeof window.openTvKaraoke === 'function') {
@@ -13728,7 +13902,7 @@ function bindCoverHoldZoom(wrapEl) {
       pbArtist.addEventListener('click', handlePlaybarOpenTvk);
     }
 
-    // 2. TVK Volume Slider & Mute Button
+    
     const tvkVolSlider = document.getElementById('tvk-volume-slider');
     if (tvkVolSlider && !tvkVolSlider._boundTvk) {
       tvkVolSlider._boundTvk = true;
@@ -13773,7 +13947,7 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
 
-    // 3. TVK Three-Dots More Menu
+    
     const btnMore = document.getElementById('btn-tvk-more');
     const moreMenu = document.getElementById('tvk-more-menu');
     if (btnMore && moreMenu && !btnMore._boundTvk) {
@@ -13833,7 +14007,7 @@ function bindCoverHoldZoom(wrapEl) {
       bindMenuItem('tvk-menu-cover-mode', 'btn-tvk-cover-mode');
     }
 
-    // 4. Now Playing Three-Dots More Menu
+    
     const btnRpMore = document.getElementById('btn-rp-more');
     const rpMoreMenu = document.getElementById('rp-more-menu');
     if (btnRpMore && rpMoreMenu && !btnRpMore._boundRpMore) {
@@ -13940,7 +14114,7 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
 
-    // 5. TVK Library Save Button
+    
     const tvkSaveBtn = document.getElementById('btn-tvk-save-track');
     if (tvkSaveBtn && !tvkSaveBtn._boundTvk) {
       tvkSaveBtn._boundTvk = true;
@@ -13963,7 +14137,7 @@ function bindCoverHoldZoom(wrapEl) {
       syncTvkSaveButton();
     }
 
-    // Hook window.openTvKaraoke and closeTvKaraoke to sync UI state
+    
     const origOpen = window.openTvKaraoke;
     window.openTvKaraoke = function() {
       if (typeof origOpen === 'function') origOpen.apply(this, arguments);
@@ -13980,7 +14154,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (typeof origClose === 'function') origClose.apply(this, arguments);
     };
 
-    // Initial sync
+    
     updateVolumeSliderFill();
     syncVolumeMuteUI();
     syncTvkSaveButton();
@@ -15129,6 +15303,7 @@ function bindCoverHoldZoom(wrapEl) {
 
 window.switchView = switchView;
 window.renderTracks = renderTracks;
+window.updateNowPlayingUI = updateNowPlayingUI;
 window.createTrackRow = createTrackRow;
 window.openTrackContextMenu = openTrackContextMenu;
 window.openSettingsModal = openSettingsModal;

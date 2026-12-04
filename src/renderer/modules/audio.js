@@ -1,4 +1,4 @@
-// Riff - modules/audio.js
+
 'use strict';
 
 var streamPrefetchQueue = window.streamPrefetchQueue || [];
@@ -2012,6 +2012,68 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
 
+  function stopAndResetPlayback() {
+    state.loadToken = (state.loadToken || 0) + 1;
+    if (state.currentAbortController) {
+      try { state.currentAbortController.abort(); } catch (_) {}
+      state.currentAbortController = null;
+    }
+    if (window._lyricsLoadDebounceTimer) {
+      clearTimeout(window._lyricsLoadDebounceTimer);
+      window._lyricsLoadDebounceTimer = null;
+    }
+    stopCrossfadeTail();
+    clearInitialLoadWatchdog();
+    clearPlaybackStallTimer();
+    if (hlsInstance) {
+      try { hlsInstance.destroy(); } catch (_) {}
+      hlsInstance = null;
+    }
+    smoothFadeToken++;
+    isPauseFading = false;
+    frozenCurTime = 0;
+    state.currentTrack = null;
+    state.isPlaying = false;
+    state.isLoadingTrack = false;
+    state.audioDurationStale = true;
+    state._pendingResumeTime = 0;
+    if (el.nativeAudio) {
+      try {
+        el.nativeAudio.pause();
+        el.nativeAudio.currentTime = 0;
+        el.nativeAudio.removeAttribute('src');
+        el.nativeAudio.load();
+      } catch (_) {}
+    }
+    try { localStorage.removeItem('riff_last_playback_state'); } catch (_) {}
+    document.body.classList.remove('is-playing');
+    if (el.coverContainer) el.coverContainer.classList.remove('spinning');
+    if (typeof stopVisualizers === 'function') stopVisualizers();
+    clearPlaybackLoadingUI(false);
+    if (typeof setPlayPauseState === 'function') setPlayPauseState(false, false);
+    if (typeof updatePlayPauseButton === 'function') updatePlayPauseButton(false, false);
+    if (typeof window.updateNowPlayingUI === 'function') window.updateNowPlayingUI(null);
+    else if (typeof updateNowPlayingUI === 'function') updateNowPlayingUI(null);
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch (_) {}
+    }
+    try {
+      if (window.electronAPI && typeof window.electronAPI.discordRpcClear === 'function') {
+        window.electronAPI.discordRpcClear();
+      } else if (typeof sendDiscordRpcUpdate === 'function') {
+        sendDiscordRpcUpdate(null, false);
+      }
+    } catch (_) {}
+    if (typeof window.refreshQueuePanel === 'function') {
+      try { window.refreshQueuePanel(); } catch (_) {}
+    }
+    if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed(false);
+  }
+
+  window.stopAndResetPlayback = stopAndResetPlayback;
   window.pauseSmooth = pauseSmooth;
   window.playSmooth = playSmooth;
 
@@ -4218,10 +4280,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     };
     const remapIndex = (index) => removed.has(index) ? -1 : index - removedBefore(index);
 
+    const removedCurrent = oldQueueIndex >= 0 && removed.has(oldQueueIndex);
     state.queue = state.queue.filter((_, index) => !removed.has(index));
     if (oldQueueIndex < 0) {
       state.queueIndex = -1;
-    } else if (removed.has(oldQueueIndex)) {
+    } else if (removedCurrent) {
       state.queueIndex = oldQueueIndex - removedBefore(oldQueueIndex) - 1;
     } else {
       state.queueIndex = remapIndex(oldQueueIndex);
@@ -4253,6 +4316,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state._shuffleOrderPos = Math.max(-1, Math.min(state._shuffleOrder.length - 1, state._shuffleOrderPos - removedBeforePos));
     }
 
+    if (removedCurrent) {
+      stopAndResetPlayback();
+    }
     updateQueueBadge();
     if (typeof window.refreshQueuePanel === 'function') {
       try { window.refreshQueuePanel(); } catch (_) {}
@@ -4265,7 +4331,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (state.currentView === 'queue' && el.queueTracksList) {
       const allRows = Array.from(el.queueTracksList.querySelectorAll('.track-row:not(.track-row-removing)'));
       const targetRows = new Set();
-      if (sourceRow && sourceRow.isConnected) {
+      if (sourceRow && sourceRow.isConnected && sourceRow.classList && sourceRow.classList.contains('track-row') && el.queueTracksList.contains(sourceRow)) {
         targetRows.add(sourceRow);
       }
       removedIndices.forEach(idx => {

@@ -1,4 +1,4 @@
-// Riff - modules/lyrics.js
+
 'use strict';
 
 function updateLyricsBadge(type) {}
