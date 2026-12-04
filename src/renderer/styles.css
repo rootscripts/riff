@@ -29265,5 +29265,160 @@ body:not(.mini) .artist-content-section {
   padding-bottom: 16px !important;
 }
 
+.sp-card-cover.supermix-cover {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  background: #141414 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: #ffffff;
+}
+
+.sp-card-cover.supermix-cover.supermix-on-light {
+  color: #141414;
+}
+
+.sp-card-cover.supermix-cover.supermix-on-dark {
+  color: #ffffff;
+}
+
+.supermix-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.supermix-grid-cell {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #141414;
+}
+
+.supermix-grid-cell img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  display: block !important;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.supermix-arc-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.supermix-arc-blobs {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.supermix-arc-circle {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(22px);
+  pointer-events: none;
+}
+
+.supermix-on-dark .supermix-arc-circle {
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.92) 0%, rgba(208, 208, 208, 0.58) 46%, rgba(20, 20, 20, 0.72) 100%);
+}
+
+.supermix-on-light .supermix-arc-circle {
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.82) 0%, rgba(180, 180, 180, 0.55) 48%, rgba(20, 20, 20, 0.45) 100%);
+}
+
+.supermix-arc-c1 {
+  width: 68%;
+  height: 68%;
+  top: -16%;
+  right: -14%;
+}
+
+.supermix-arc-c2 {
+  width: 72%;
+  height: 72%;
+  top: 16%;
+  left: 15%;
+}
+
+.supermix-arc-c3 {
+  width: 72%;
+  height: 72%;
+  bottom: -18%;
+  left: -16%;
+}
+
+.supermix-arc-halftone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.34;
+  background-image: radial-gradient(circle, currentColor 1.15px, transparent 1.35px);
+  background-size: 6px 6px;
+  -webkit-mask-image:
+    radial-gradient(circle 38% at 78% 18%, #000 0%, #000 58%, transparent 100%),
+    radial-gradient(circle 40% at 51% 52%, #000 0%, #000 58%, transparent 100%),
+    radial-gradient(circle 40% at 20% 82%, #000 0%, #000 58%, transparent 100%);
+  mask-image:
+    radial-gradient(circle 38% at 78% 18%, #000 0%, #000 58%, transparent 100%),
+    radial-gradient(circle 40% at 51% 52%, #000 0%, #000 58%, transparent 100%),
+    radial-gradient(circle 40% at 20% 82%, #000 0%, #000 58%, transparent 100%);
+}
+
+.supermix-logo {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  width: 24px;
+  height: 24px;
+  z-index: 3;
+  background-color: currentColor;
+  -webkit-mask: url('../../assets/riff.svg') no-repeat center / contain;
+  mask: url('../../assets/riff.svg') no-repeat center / contain;
+  pointer-events: none;
+}
+
+.supermix-title-stack {
+  position: absolute;
+  left: 11px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.supermix-title-line {
+  font-family: 'Unbounded', sans-serif !important;
+  font-weight: 800 !important;
+  font-variation-settings: 'wght' 800 !important;
+  font-size: 20px !important;
+  line-height: 0.94 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: uppercase !important;
+  color: inherit !important;
+  text-shadow: none !important;
+}
+
 
 

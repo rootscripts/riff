@@ -8036,8 +8036,109 @@ window.HomeCache = HomeCache;
       return;
     }
 
+    const supermixLumCache = window._supermixLumCache || (window._supermixLumCache = new Map());
+
+    const sampleSupermixImageLuminance = (url) => {
+      if (!url || typeof url !== 'string') return Promise.resolve(null);
+      if (supermixLumCache.has(url)) return Promise.resolve(supermixLumCache.get(url));
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const done = (val) => {
+          if (val !== null) supermixLumCache.set(url, val);
+          resolve(val);
+        };
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = 16;
+            c.height = 16;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return done(null);
+            ctx.drawImage(img, 0, 0, 16, 16);
+            const data = ctx.getImageData(0, 0, 16, 16).data;
+            let total = 0;
+            let count = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              total += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+              count++;
+            }
+            done(count > 0 ? total / count : null);
+          } catch (_) {
+            done(null);
+          }
+        };
+        img.onerror = () => done(null);
+        img.src = url;
+      });
+    };
+
+    const decorateSupermixCard = (card, tracks) => {
+      if (!card) return;
+      const coverEl = card.querySelector('.sp-card-cover');
+      if (!coverEl) return;
+      const uniqueCovers = [];
+      const seenCovers = new Set();
+      (Array.isArray(tracks) ? tracks : []).forEach((tr) => {
+        if (!tr || uniqueCovers.length >= 4) return;
+        const raw = typeof getTrackThumbUrl === 'function'
+          ? getTrackThumbUrl(tr)
+          : (tr.cover || tr.thumbnail || tr.image || tr.artworkUrl || '');
+        const clean = typeof raw === 'string' ? raw.trim() : '';
+        if (clean && !seenCovers.has(clean)) {
+          seenCovers.add(clean);
+          uniqueCovers.push(clean);
+        }
+      });
+      const fourUrls = [];
+      for (let i = 0; i < 4; i++) {
+        fourUrls.push(uniqueCovers.length > 0 ? uniqueCovers[i % uniqueCovers.length] : '');
+      }
+      card.classList.add('supermix-card');
+      coverEl.classList.add('supermix-cover', 'supermix-on-dark');
+      coverEl.classList.remove('sp-card-cover-empty', 'supermix-on-light');
+      coverEl.innerHTML = `
+        <div class="supermix-grid">
+          ${fourUrls.map((u) => `<div class="supermix-grid-cell">${u ? `<img src="${escapeHtml(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</div>`).join('')}
+        </div>
+        <div class="supermix-arc-layer" aria-hidden="true">
+          <div class="supermix-arc-blobs">
+            <span class="supermix-arc-circle supermix-arc-c1"></span>
+            <span class="supermix-arc-circle supermix-arc-c2"></span>
+            <span class="supermix-arc-circle supermix-arc-c3"></span>
+          </div>
+          <div class="supermix-arc-halftone"></div>
+        </div>
+        <div class="supermix-logo" aria-hidden="true"></div>
+        <div class="supermix-title-stack" aria-hidden="true">
+          <span class="supermix-title-line">SUPER</span>
+          <span class="supermix-title-line">MIX</span>
+        </div>
+      `;
+      if (uniqueCovers.length > 0) {
+        Promise.all(fourUrls.map(sampleSupermixImageLuminance)).then((lums) => {
+          if (!coverEl.isConnected) return;
+          const weights = [1.4, 0.8, 1.8, 0.9];
+          let wSum = 0;
+          let lumSum = 0;
+          lums.forEach((v, idx) => {
+            if (typeof v === 'number' && Number.isFinite(v)) {
+              lumSum += v * weights[idx];
+              wSum += weights[idx];
+            }
+          });
+          if (wSum > 0) {
+            const isBright = (lumSum / wSum) >= 162;
+            coverEl.classList.toggle('supermix-on-light', isBright);
+            coverEl.classList.toggle('supermix-on-dark', !isBright);
+          }
+        }).catch(() => {});
+      }
+    };
+
     sec.hidden = false;
-    const sig = hasWave + '|' + (myWaveCurrentTracks[0]?.id || '') + '|' + mixes.map(m => m.id + ':' + m.tracks.length).join(',') + '|' + Boolean(state.mixesBusy) + '|' + (state._plannedMixCount || 0);
+    const waveSig = hasWave ? myWaveCurrentTracks.slice(0, 4).map(t => t?.id || '').join(',') : '';
+    const sig = hasWave + '|' + waveSig + '|' + mixes.map(m => m.id + ':' + m.tracks.length).join(',') + '|' + Boolean(state.mixesBusy) + '|' + (state._plannedMixCount || 0);
     if (row._lastHomeSig === sig && row.children.length > 0) return;
     row._lastHomeSig = sig;
     row.innerHTML = '';
@@ -8045,10 +8146,11 @@ window.HomeCache = HomeCache;
     if (hasWave) {
       const myWaveCard = spCard({
         cover: coverCandidatesFromTracks(myWaveCurrentTracks),
-        title: 'For you',
+        title: 'Supermix',
         sub: 'Based on your taste',
         onClick: playMyWave
       });
+      decorateSupermixCard(myWaveCard, myWaveCurrentTracks);
       row.appendChild(myWaveCard);
     }
 

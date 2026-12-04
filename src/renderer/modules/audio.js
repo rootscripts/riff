@@ -5403,7 +5403,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state.myWaveActive = true;
       const startIdx = (currentWaveFocusedIndex >= 0 && currentWaveFocusedIndex < myWaveCurrentTracks.length) ? currentWaveFocusedIndex : 0;
       playTrack(myWaveCurrentTracks[startIdx], [...myWaveCurrentTracks], startIdx);
-      showToast('Playing For you');
     }
   }
 
