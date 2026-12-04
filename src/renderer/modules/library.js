@@ -6389,6 +6389,7 @@ window.HomeCache = HomeCache;
     el.btnConfirmDownload.addEventListener('click', async () => {
       if (downloadBatch) {
         const tracks = downloadBatch.tracks;
+        const playlistSubfolder = String(downloadBatch.name || 'Playlist').trim() || 'Playlist';
         el.btnConfirmDownload.disabled = true;
         let done = 0;
         let failed = 0;
@@ -6400,7 +6401,7 @@ window.HomeCache = HomeCache;
           try {
             const customDir = state.downloadDir || localStorage.getItem('riff_download_dir') || '';
             const thumbUrl = getTrackThumbUrl(t) || t.thumbnail || t.cover || '';
-            const downloadUrl = `http://127.0.0.1:${state.serverPort}/api/download?url=${encodeURIComponent(t.url || '')}&id=${encodeURIComponent(t.id || '')}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}&format=${selectedFormat}&quality=${selectedQuality}&thumbnail=${encodeURIComponent(thumbUrl)}&customDir=${encodeURIComponent(customDir)}`;
+            const downloadUrl = `http://127.0.0.1:${state.serverPort}/api/download?url=${encodeURIComponent(t.url || '')}&id=${encodeURIComponent(t.id || '')}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}&format=${selectedFormat}&quality=${selectedQuality}&thumbnail=${encodeURIComponent(thumbUrl)}&customDir=${encodeURIComponent(customDir)}&subfolder=${encodeURIComponent(playlistSubfolder)}`;
             const res = await fetch(downloadUrl);
             const text = await res.text();
             let data;

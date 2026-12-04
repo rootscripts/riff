@@ -8325,6 +8325,17 @@ function bindCoverHoldZoom(wrapEl) {
     }
   } catch (_) {}
 
+  function areShortcutsDisabled() {
+    return localStorage.getItem('riff_shortcuts_disabled') === '1';
+  }
+
+  function setShortcutsDisabled(disabled) {
+    try {
+      localStorage.setItem('riff_shortcuts_disabled', disabled ? '1' : '0');
+    } catch (_) {}
+    if (typeof window.flushSync === 'function') window.flushSync();
+  }
+
   function saveCustomShortcuts() {
     try {
       localStorage.setItem('riff_keyboard_shortcuts', JSON.stringify(activeShortcuts));
@@ -8359,6 +8370,7 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function runKeyboardShortcut(event) {
+    if (areShortcutsDisabled()) return false;
     if (isTextInput(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) return false;
     if (isTextInput(event.target) && /^Arrow/.test(event.code) &&
         (event.ctrlKey || event.metaKey || event.shiftKey)) return false;
@@ -8444,13 +8456,13 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && !isTextInput(e.target)) {
+    if (!areShortcutsDisabled() && e.code === 'Space' && !isTextInput(e.target)) {
       e.preventDefault();
     }
   }, true);
 
   window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') {
+    if (!areShortcutsDisabled() && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') {
       e.preventDefault();
       e.stopPropagation();
       if (typeof toggleQuickSearch === 'function') toggleQuickSearch();
@@ -8585,6 +8597,7 @@ function bindCoverHoldZoom(wrapEl) {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (areShortcutsDisabled()) return;
     if (e.altKey && e.key === 'ArrowLeft') {
       e.preventDefault();
       pageNavHistory.back();
@@ -9280,6 +9293,7 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   window.addEventListener('keydown', (e) => {
+    if (areShortcutsDisabled()) return;
     if (!isDiscoverActive() || isFormInputFocused()) return;
     if (el.searchResultsContainer && !el.searchResultsContainer.classList.contains('hidden')) return;
 
@@ -10872,17 +10886,37 @@ function bindCoverHoldZoom(wrapEl) {
 
   function renderShortcutsModalBody() {
     if (!shortcutsModal) return;
-    const bodyContainer = shortcutsModal.querySelector('.dialog-card > div:nth-child(2)');
+    const bodyContainer = shortcutsModal.querySelector('.shortcuts-modal-body') || shortcutsModal.querySelector('.dialog-card > div:nth-child(2)');
     if (!bodyContainer) return;
 
-    let rowsHtml = '';
+    const disabled = areShortcutsDisabled();
+    const trLabel = (txt) => (typeof t === 'function' ? t(txt) : txt);
+    const toggleTitle = trLabel('Disable keyboard shortcuts');
+    const toggleSub = trLabel('Ignore all app shortcuts (useful while gaming)');
+    const hintText = trLabel('Click to rebind · Esc to cancel');
+    const resetText = trLabel('Reset to defaults');
+
+    let rowsHtml = `
+      <div class="shortcut-toggle-row">
+        <div class="shortcut-toggle-text">
+          <span class="shortcut-toggle-title">${escapeHtml(toggleTitle)}</span>
+          <span class="shortcut-toggle-sub">${escapeHtml(toggleSub)}</span>
+        </div>
+        <button type="button" class="shortcut-toggle-switch${disabled ? ' active' : ''}" id="btn-toggle-shortcuts-disabled" role="switch" aria-checked="${disabled ? 'true' : 'false'}" aria-label="${escapeHtml(toggleTitle)}">
+          <span class="shortcut-toggle-thumb"></span>
+        </button>
+      </div>
+      <div class="shortcuts-rows-list${disabled ? ' shortcuts-list-disabled' : ''}">
+    `;
+
     for (const item of shortcutMetadata) {
       const binding = activeShortcuts[item.key] || defaultShortcuts[item.key];
       const badge = formatShortcutBadge(binding);
+      const isCombo = badge.includes('+') || badge.length > 5;
       rowsHtml += `
         <div class="shortcut-row">
-          <span class="shortcut-label">${escapeHtml(item.label)}</span>
-          <button type="button" class="shortcut-edit-btn" data-action="${item.key}" title="Click to change shortcut">
+          <span class="shortcut-label">${escapeHtml(trLabel(item.label))}</span>
+          <button type="button" class="shortcut-edit-btn${isCombo ? ' is-combo' : ''}" data-action="${item.key}" title="${escapeHtml(trLabel('Click to change shortcut'))}">
             ${escapeHtml(badge)}
           </button>
         </div>
@@ -10890,13 +10924,28 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     rowsHtml += `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-        <span style="font-size: calc(11px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); opacity: 0.85;">Click to rebind · Esc to cancel</span>
-        <button type="button" class="btn-outline-pill" id="btn-reset-shortcuts" style="padding: 4px 12px; font-size: calc(11px * var(--font-scale, 1));">Reset to defaults</button>
+      </div>
+      <div class="shortcut-footer">
+        <span class="shortcut-hint">${escapeHtml(hintText)}</span>
+        <button type="button" class="shortcut-reset-btn" id="btn-reset-shortcuts">${escapeHtml(resetText)}</button>
       </div>
     `;
 
     bodyContainer.innerHTML = rowsHtml;
+
+    const btnToggleDisabled = bodyContainer.querySelector('#btn-toggle-shortcuts-disabled');
+    if (btnToggleDisabled) {
+      btnToggleDisabled.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const nextDisabled = !areShortcutsDisabled();
+        setShortcutsDisabled(nextDisabled);
+        stopShortcutRecording();
+        renderShortcutsModalBody();
+        if (typeof showToast === 'function') {
+          showToast(trLabel(nextDisabled ? 'Keyboard shortcuts disabled' : 'Keyboard shortcuts enabled'), 'info');
+        }
+      });
+    }
 
     bodyContainer.querySelectorAll('.shortcut-edit-btn').forEach(btn => {
       btn.addEventListener('click', (ev) => {
@@ -10914,7 +10963,7 @@ function bindCoverHoldZoom(wrapEl) {
         try { localStorage.removeItem('riff_keyboard_shortcuts'); } catch (_) {}
         renderShortcutsModalBody();
         if (typeof showToast === 'function') {
-          showToast('Shortcuts reset to defaults', 'info');
+          showToast(trLabel('Shortcuts reset to defaults'), 'info');
         }
       });
     }

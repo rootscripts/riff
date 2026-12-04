@@ -116,9 +116,12 @@ function _setActivity(trackInfo) {
   if (trackInfo.duration && trackInfo.duration > 0) {
     baseActivity.timestamps.end = startEpoch + Math.floor(trackInfo.duration);
   }
+  const rpcButtons = [];
   if (trackInfo.url && typeof trackInfo.url === 'string' && trackInfo.url.startsWith('https://') && trackInfo.url.length <= 512) {
-    baseActivity.buttons = [{ label: 'Listen', url: trackInfo.url }];
+    rpcButtons.push({ label: 'Listen on Riff', url: trackInfo.url });
   }
+  rpcButtons.push({ label: 'Download Riff', url: 'https://riff.hs.vc' });
+  baseActivity.buttons = rpcButtons.slice(0, 2);
   const primaryActivity = showArtistStatus
     ? Object.assign({}, baseActivity, { status_display_type: 1 })
     : baseActivity;

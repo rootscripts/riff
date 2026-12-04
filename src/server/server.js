@@ -8124,7 +8124,34 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
       }
     } catch (_) {}
   }
-  const tmpDir = path.join(downloadsDir, '.tmp');
+  const baseDownloadsDir = downloadsDir;
+  const rawSubfolder = parsedUrl.query && parsedUrl.query.subfolder;
+  if (rawSubfolder && !isRaw) {
+    let safeSub = String(rawSubfolder)
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/[. ]+$/g, '')
+      .trim();
+    if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(safeSub)) {
+      safeSub = safeSub + '_';
+    }
+    if (!safeSub || safeSub === '.' || safeSub === '..') {
+      safeSub = 'Playlist';
+    }
+    const candidateDir = path.resolve(baseDownloadsDir, safeSub);
+    const resolvedBase = path.resolve(baseDownloadsDir);
+    if (candidateDir.startsWith(resolvedBase + path.sep)) {
+      try {
+        if (!fs.existsSync(candidateDir)) {
+          fs.mkdirSync(candidateDir, { recursive: true });
+        }
+        if (fs.existsSync(candidateDir)) {
+          downloadsDir = candidateDir;
+        }
+      } catch (_) {}
+    }
+  }
+  const tmpDir = path.join(baseDownloadsDir, '.tmp');
   if (!fs.existsSync(tmpDir)) {
     try { await fs.promises.mkdir(tmpDir, { recursive: true }); } catch (_) {}
   }
@@ -8159,7 +8186,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
     if (vidMatch) cleanId = cleanTrackId(vidMatch[1]);
   }
 
-  const downloadKey = !isRaw ? JSON.stringify([cleanId || targetUrl, cleanArtist, cleanTitle, ext, safeQuality, start, end]) : null;
+  const downloadKey = !isRaw ? JSON.stringify([cleanId || targetUrl, cleanArtist, cleanTitle, ext, safeQuality, start, end, downloadsDir]) : null;
   if (downloadKey && downloadInFlight.has(downloadKey)) {
     const outcome = await downloadInFlight.get(downloadKey);
     res.writeHead(outcome.status, { 'Content-Type': 'application/json' });
@@ -8492,7 +8519,34 @@ async function handleEncode(req, res, parsedUrl) {
       }
     } catch (_) {}
   }
-  const tmpDir = path.join(downloadsDir, '.tmp');
+  const baseDownloadsDir = downloadsDir;
+  const rawSubfolder = parsedUrl.query && parsedUrl.query.subfolder;
+  if (rawSubfolder) {
+    let safeSub = String(rawSubfolder)
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/[. ]+$/g, '')
+      .trim();
+    if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(safeSub)) {
+      safeSub = safeSub + '_';
+    }
+    if (!safeSub || safeSub === '.' || safeSub === '..') {
+      safeSub = 'Playlist';
+    }
+    const candidateDir = path.resolve(baseDownloadsDir, safeSub);
+    const resolvedBase = path.resolve(baseDownloadsDir);
+    if (candidateDir.startsWith(resolvedBase + path.sep)) {
+      try {
+        if (!fs.existsSync(candidateDir)) {
+          fs.mkdirSync(candidateDir, { recursive: true });
+        }
+        if (fs.existsSync(candidateDir)) {
+          downloadsDir = candidateDir;
+        }
+      } catch (_) {}
+    }
+  }
+  const tmpDir = path.join(baseDownloadsDir, '.tmp');
   if (!fs.existsSync(tmpDir)) {
     try { await fs.promises.mkdir(tmpDir, { recursive: true }); } catch (_) {}
   }

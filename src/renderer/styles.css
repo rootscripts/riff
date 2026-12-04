@@ -20277,46 +20277,224 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
       
+      #shortcuts-modal .shortcuts-modal-card {
+        width: 460px !important;
+        max-width: 92vw !important;
+        max-height: 82vh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 20px !important;
+        border-radius: 12px !important;
+        background: var(--md-sys-color-surface-container-low, #141414) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+      }
+      #shortcuts-modal .shortcuts-modal-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 12px !important;
+        margin: 0 0 14px 0 !important;
+        padding: 0 !important;
+        border: none !important;
+      }
+      #shortcuts-modal #shortcuts-modal-title {
+        margin: 0 !important;
+        font-size: calc(17px * var(--font-scale, 1)) !important;
+        font-weight: 600 !important;
+        line-height: 1.25 !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+      }
+      #shortcuts-modal .shortcuts-close-btn {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 8px !important;
+        background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.06)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      #shortcuts-modal .shortcuts-close-btn:hover {
+        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.12)) !important;
+      }
+      #shortcuts-modal .shortcuts-modal-body {
+        overflow-y: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+        padding: 0 !important;
+      }
+      .shortcut-toggle-row {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 14px !important;
+        padding: 11px 12px !important;
+        border-radius: 10px !important;
+        background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.07)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      .shortcut-toggle-text {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+      }
+      .shortcut-toggle-title {
+        font-size: calc(13.5px * var(--font-scale, 1)) !important;
+        font-weight: 600 !important;
+        line-height: 1.3 !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+      }
+      .shortcut-toggle-sub {
+        font-size: calc(11.5px * var(--font-scale, 1)) !important;
+        line-height: 1.3 !important;
+        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.65)) !important;
+      }
+      .shortcut-toggle-switch {
+        position: relative !important;
+        width: 44px !important;
+        height: 26px !important;
+        flex: 0 0 44px !important;
+        padding: 3px !important;
+        border-radius: 10px !important;
+        background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.16)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        cursor: pointer !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+        transition: background-color 0.16s ease !important;
+      }
+      .shortcut-toggle-switch.active {
+        background: var(--md-sys-color-primary, #ffffff) !important;
+      }
+      .shortcut-toggle-switch .shortcut-toggle-thumb {
+        width: 20px !important;
+        height: 20px !important;
+        border-radius: 8px !important;
+        background: var(--md-sys-color-on-surface, #ffffff) !important;
+        transform: translateX(0) !important;
+        transition: transform 0.16s ease, background-color 0.16s ease !important;
+        pointer-events: none !important;
+      }
+      .shortcut-toggle-switch.active .shortcut-toggle-thumb {
+        background: var(--md-sys-color-on-primary, #141414) !important;
+        transform: translateX(18px) !important;
+      }
+      .shortcuts-rows-list {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        transition: opacity 0.16s ease !important;
+      }
+      .shortcuts-rows-list.shortcuts-list-disabled {
+        opacity: 0.45 !important;
+      }
       .shortcut-row {
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
-        padding: 6px 0 !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
-      }
-      .shortcut-row:last-child {
-        border-bottom: none !important;
+        gap: 12px !important;
+        padding: 8px 12px !important;
+        border-radius: 10px !important;
+        background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.04)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
       }
       .shortcut-label {
-        font-size: calc(13px * var(--font-scale, 1)) !important;
+        font-size: calc(13.5px * var(--font-scale, 1)) !important;
+        font-weight: 500 !important;
+        line-height: 1.3 !important;
         color: var(--md-sys-color-on-surface, #ffffff) !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
       }
       .shortcut-edit-btn {
-        background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.08)) !important;
-        border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.16)) !important;
-        border-radius: 6px !important;
-        padding: 4px 10px !important;
+        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.1)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 8px !important;
+        padding: 6px 12px !important;
+        min-width: 44px !important;
+        min-height: 30px !important;
+        max-width: 196px !important;
         cursor: pointer !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        min-width: 54px !important;
+        flex-shrink: 0 !important;
+        font-family: inherit !important;
+        font-size: clamp(11.5px, calc(12.5px * var(--font-scale, 1)), 14px) !important;
+        font-weight: 600 !important;
+        line-height: 1.15 !important;
+        letter-spacing: 0.01em !important;
+        white-space: nowrap !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        transition: color 0.14s ease, background-color 0.14s ease !important;
+        user-select: none !important;
+        box-sizing: border-box !important;
+      }
+      .shortcut-edit-btn.is-combo {
+        padding: 6px 10px !important;
+        font-size: clamp(11px, calc(11.8px * var(--font-scale, 1)), 13px) !important;
+      }
+      .shortcut-edit-btn:hover {
+        background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.16)) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      .shortcut-edit-btn.recording {
+        background: var(--md-sys-color-primary-container, rgba(255, 255, 255, 0.22)) !important;
+        color: var(--md-sys-color-on-primary-container, #ffffff) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      .shortcut-footer {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 10px !important;
+        margin-top: 6px !important;
+        padding: 6px 2px 0 2px !important;
+        border: none !important;
+      }
+      .shortcut-hint {
+        font-size: calc(11.5px * var(--font-scale, 1)) !important;
+        color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.65)) !important;
+      }
+      .shortcut-reset-btn {
+        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.1)) !important;
+        color: var(--md-sys-color-on-surface, #ffffff) !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 8px !important;
+        padding: 7px 12px !important;
         font-family: inherit !important;
         font-size: calc(12px * var(--font-scale, 1)) !important;
         font-weight: 500 !important;
-        color: var(--md-sys-color-on-surface, #ffffff) !important;
-        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease !important;
-        user-select: none !important;
+        line-height: 1.2 !important;
+        cursor: pointer !important;
+        white-space: nowrap !important;
+        transition: background-color 0.14s ease !important;
       }
-      .shortcut-edit-btn:hover {
-        background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.16)) !important;
-        border-color: var(--md-sys-color-primary, #a8c7fa) !important;
-      }
-      .shortcut-edit-btn.recording {
-        background: rgba(168, 199, 250, 0.22) !important;
-        border-color: var(--md-sys-color-primary, #a8c7fa) !important;
-        color: var(--md-sys-color-primary, #a8c7fa) !important;
-        box-shadow: 0 0 10px rgba(168, 199, 250, 0.35) !important;
+      .shortcut-reset-btn:hover {
+        background: var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.18)) !important;
       }
 
       

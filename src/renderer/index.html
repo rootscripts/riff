@@ -4550,14 +4550,14 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   </div>
 
   <div class="modal-backdrop hidden" id="shortcuts-modal">
-    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title" style="width: 440px; max-width: 90vw; max-height: 80vh; display: flex; flex-direction: column;">
-      <div class="dialog-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h3 id="shortcuts-modal-title" style="margin: 0;">Keyboard shortcuts</h3>
-        <button class="btn-icon-pill" id="btn-close-shortcuts-modal" type="button" title="Close" aria-label="Close">
+    <div class="dialog-card shortcuts-modal-card" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+      <div class="dialog-header shortcuts-modal-header">
+        <h3 id="shortcuts-modal-title">Keyboard shortcuts</h3>
+        <button class="btn-icon-pill shortcuts-close-btn" id="btn-close-shortcuts-modal" type="button" title="Close" aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
         </button>
       </div>
-      <div style="overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: calc(13px * var(--font-scale, 1)); padding-right: 4px;">
+      <div class="shortcuts-modal-body">
         <div style="display: flex; justify-content: space-between; align-items: center;"><span>Play / Pause</span><div style="display: flex; align-items: center; gap: 6px;"><span class="keycap wide">Space</span></div></div>
         <div style="display: flex; justify-content: space-between; align-items: center;"><span>Next / Previous</span><div style="display: flex; align-items: center; gap: 6px;"><span class="keycap wide">Ctrl</span><span style="color: var(--md-sys-color-on-surface-variant);">+</span><span class="keycap">→</span><span style="color: var(--md-sys-color-on-surface-variant);">/</span><span class="keycap">←</span></div></div>
         <div style="display: flex; justify-content: space-between; align-items: center;"><span>Seek ±5s</span><div style="display: flex; align-items: center; gap: 6px;"><span class="keycap wide">Shift</span><span style="color: var(--md-sys-color-on-surface-variant);">+</span><span class="keycap">→</span><span style="color: var(--md-sys-color-on-surface-variant);">/</span><span class="keycap">←</span></div></div>
