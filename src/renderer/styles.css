@@ -12098,8 +12098,10 @@ body.perf .btn-proxy-remove {
   position: fixed;
   z-index: 99995;
   min-width: 216px;
-  padding: 8px;
-  border-radius: 20px;
+  max-height: 304px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 75%), transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -12107,9 +12109,10 @@ body.perf .btn-proxy-remove {
   color: var(--md-sys-color-on-surface, #f2f2f2);
   box-shadow: none !important;
   border: none !important;
+  outline: none !important;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   user-select: none;
   opacity: 0;
   pointer-events: none;
@@ -12118,7 +12121,7 @@ body.perf .btn-proxy-remove {
 body.perf .riff-ctx-menu {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: var(--md-sys-color-surface-container-solid, #181818) !important;
+  background: var(--md-sys-color-surface-container-solid, #141414) !important;
 }
 .riff-ctx-menu.open,
 .riff-ctx-menu.visible {
@@ -12128,6 +12131,54 @@ body.perf .riff-ctx-menu {
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   will-change: transform, opacity;
 }
+.riff-ctx-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  max-height: 304px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.riff-ctx-scroll::-webkit-scrollbar {
+  display: none;
+}
+.riff-ctx-scroll.has-mask-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+.riff-ctx-scroll.has-mask-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+}
+.riff-ctx-scroll.has-mask-top.has-mask-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 calc(100% - 28px), transparent 100%);
+}
+.riff-ctx-scroll-chevron {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  border-radius: 8px;
+  color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.72));
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.riff-ctx-scroll-chevron.visible {
+  opacity: 0.85;
+}
+body.perf .riff-ctx-scroll-chevron {
+  transition: none !important;
+}
 .riff-ctx-item {
   display: flex;
   align-items: center;
@@ -12135,7 +12186,8 @@ body.perf .riff-ctx-menu {
   width: 100%;
   padding: 10px 14px;
   border: none;
-  border-radius: 13px;
+  outline: none;
+  border-radius: 10px;
   background: transparent;
   color: var(--md-sys-color-on-surface, #f2eff5);
   font-size: calc(14px * var(--font-scale, 1));
@@ -12247,6 +12299,31 @@ body.track-selection-mode .track-row .track-num-text {
 .track-row.track-selected .tg-select-check svg {
   opacity: 1;
   transform: scale(1);
+}
+.track-row.is-multi-drag-companion {
+  opacity: 0.36 !important;
+}
+.track-row.is-multi-dragging {
+  position: relative;
+}
+.track-drag-count-badge {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary, #141414);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
 }
 .bulk-select-bar {
   position: fixed;

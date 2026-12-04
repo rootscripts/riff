@@ -4096,33 +4096,219 @@ window.HomeCache = HomeCache;
     }
   });
 
+  function ensurePlaylistManualSortMode() {
+    if (el.playlistSort && el.playlistSort.value !== 'manual') {
+      el.playlistSort.value = 'manual';
+      setTrackSortMode('playlist', 'manual');
+      const plLabel = document.getElementById('playlist-sort-label');
+      if (plLabel) plLabel.textContent = 'Custom order';
+      const plMenu = document.getElementById('playlist-sort-menu');
+      if (plMenu) {
+        plMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
+          opt.classList.toggle('selected', opt.dataset.value === 'manual');
+        });
+      }
+      if (typeof syncTableSortHeaders === 'function') syncTableSortHeaders('playlist', 'manual');
+    }
+  }
+
+  function getSelectedPlaylistTrackIndices(pl) {
+    if (!pl || !Array.isArray(pl.tracks) || !state.selectedTracks || state.selectedTracks.size === 0) return [];
+    const prefix = `pl_idx::${pl.id}::`;
+    const result = new Set();
+    const fallbackEntries = [];
+    state.selectedTracks.forEach((trackObj, key) => {
+      if (typeof key === 'string' && key.startsWith(prefix)) {
+        const idx = parseInt(key.slice(prefix.length), 10);
+        if (Number.isFinite(idx) && idx >= 0 && idx < pl.tracks.length) {
+          result.add(idx);
+        }
+      } else {
+        fallbackEntries.push({ key, trackObj });
+      }
+    });
+    if (fallbackEntries.length > 0) {
+      fallbackEntries.forEach(({ key, trackObj }) => {
+        let found = -1;
+        if (trackObj) {
+          for (let i = 0; i < pl.tracks.length; i++) {
+            if (!result.has(i) && pl.tracks[i] === trackObj) {
+              found = i;
+              break;
+            }
+          }
+        }
+        if (found === -1 && typeof getTrackSelectionKey === 'function') {
+          for (let i = 0; i < pl.tracks.length; i++) {
+            if (!result.has(i) && pl.tracks[i] && getTrackSelectionKey(pl.tracks[i]) === key) {
+              found = i;
+              break;
+            }
+          }
+        }
+        if (found !== -1) result.add(found);
+      });
+    }
+    return Array.from(result).sort((a, b) => a - b);
+  }
+
+  function getSelectedPlaylistDisplayIndices() {
+    const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+    if (!pl || pl.isCommunityPreview || !Array.isArray(pl.tracks)) return [];
+    const selectedPlIndices = getSelectedPlaylistTrackIndices(pl);
+    if (selectedPlIndices.length === 0) return [];
+    const selectedPlSet = new Set(selectedPlIndices);
+    const displayed = Array.isArray(el.playlistTracksList && el.playlistTracksList._virtualTracks)
+      ? el.playlistTracksList._virtualTracks
+      : pl.tracks;
+    const resolveIdx = typeof window.resolvePlaylistTrackIndex === 'function' ? window.resolvePlaylistTrackIndex : null;
+    const displayIndices = [];
+    for (let i = 0; i < displayed.length; i++) {
+      const pIdx = resolveIdx ? resolveIdx(pl.tracks, displayed, i) : i;
+      if (pIdx >= 0 && selectedPlSet.has(pIdx)) {
+        displayIndices.push(i);
+      }
+    }
+    return displayIndices;
+  }
+
+  function moveSelectedPlaylistTracksToTop() {
+    if (state.currentView !== 'playlist-detail') return;
+    const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+    if (!pl || pl.isCommunityPreview || !Array.isArray(pl.tracks) || pl.tracks.length === 0) return;
+    const selectedPlIndices = getSelectedPlaylistTrackIndices(pl);
+    if (selectedPlIndices.length === 0) return;
+
+    const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
+    const query = el.playlistSearchInput ? el.playlistSearchInput.value.trim() : '';
+    const displayed = Array.isArray(el.playlistTracksList && el.playlistTracksList._virtualTracks)
+      ? el.playlistTracksList._virtualTracks
+      : pl.tracks;
+    const resolveIdx = typeof window.resolvePlaylistTrackIndex === 'function' ? window.resolvePlaylistTrackIndex : null;
+    const selectedPlSet = new Set(selectedPlIndices);
+
+    let nextTracks = null;
+    let movedCount = 0;
+
+    if (!query && displayed.length === pl.tracks.length && resolveIdx) {
+      const moved = [];
+      const rest = [];
+      const claimed = new Set();
+      for (let i = 0; i < displayed.length; i++) {
+        const pIdx = resolveIdx(pl.tracks, displayed, i);
+        if (pIdx >= 0 && !claimed.has(pIdx)) {
+          claimed.add(pIdx);
+          if (selectedPlSet.has(pIdx)) moved.push(pl.tracks[pIdx]);
+          else rest.push(pl.tracks[pIdx]);
+        } else {
+          rest.push(displayed[i]);
+        }
+      }
+      movedCount = moved.length;
+      nextTracks = moved.concat(rest);
+    } else {
+      const movedOrderIndices = [];
+      const addedSet = new Set();
+      if (resolveIdx && Array.isArray(displayed)) {
+        for (let i = 0; i < displayed.length; i++) {
+          const pIdx = resolveIdx(pl.tracks, displayed, i);
+          if (pIdx >= 0 && selectedPlSet.has(pIdx) && !addedSet.has(pIdx)) {
+            addedSet.add(pIdx);
+            movedOrderIndices.push(pIdx);
+          }
+        }
+      }
+      selectedPlIndices.forEach(pIdx => {
+        if (!addedSet.has(pIdx)) {
+          addedSet.add(pIdx);
+          movedOrderIndices.push(pIdx);
+        }
+      });
+      const moved = movedOrderIndices.map(i => pl.tracks[i]);
+      const rest = pl.tracks.filter((_, i) => !addedSet.has(i));
+      movedCount = moved.length;
+      nextTracks = moved.concat(rest);
+    }
+
+    if (!nextTracks || movedCount === 0) return;
+    ensurePlaylistManualSortMode();
+    pl.tracks = nextTracks;
+    localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    if (el.playlistTracksList) {
+      el.playlistTracksList._lastStartIndex = -1;
+      el.playlistTracksList._lastEndIndex = -1;
+      el.playlistTracksList.classList.add('no-enter-anim');
+    }
+    if (typeof clearTrackSelection === 'function') clearTrackSelection();
+    updatePlaylistTracksUpper(pl);
+    if (el.mainContent) el.mainContent.scrollTop = savedScroll;
+    if (typeof showToast === 'function') {
+      const msg = movedCount === 1
+        ? (typeof t === 'function' ? t('Moved 1 track to top') : 'Moved 1 track to top')
+        : (typeof t === 'function' ? t(`Moved ${movedCount} tracks to top`) : `Moved ${movedCount} tracks to top`);
+      showToast(msg, 'success');
+    }
+  }
+  window.moveSelectedPlaylistTracksToTop = moveSelectedPlaylistTracksToTop;
+
   enableTrackSort({
     container: el.playlistTracksList,
-    isFilterActive: () => Boolean(el.playlistSearchInput && el.playlistSearchInput.value.trim()),
-    onReorder: (fromIdx, toIdx) => {
-      if (el.playlistSort && el.playlistSort.value !== 'manual') {
-        el.playlistSort.value = 'manual';
-        setTrackSortMode('playlist', 'manual');
-        const plLabel = document.getElementById('playlist-sort-label');
-        if (plLabel) plLabel.textContent = 'Custom order';
-        const plMenu = document.getElementById('playlist-sort-menu');
-        if (plMenu) {
-          plMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-            opt.classList.toggle('selected', opt.dataset.value === 'manual');
-          });
-        }
-        if (typeof syncTableSortHeaders === 'function') syncTableSortHeaders('playlist', 'manual');
-      }
-      const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
+    isFilterActive: () => Boolean((el.playlistSearchInput && el.playlistSearchInput.value.trim()) || (state.currentPlaylist && state.currentPlaylist.isCommunityPreview)),
+    getSelectedIndices: getSelectedPlaylistDisplayIndices,
+    onBulkReorder: (selectedDisplayIndices, toDisplayIdx, fromDisplayIdx) => {
       const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
-      if (pl && pl.tracks) {
-        const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
-        const [moved] = displayed.splice(fromIdx, 1);
-        displayed.splice(toIdx, 0, moved);
-        pl.tracks = displayed.slice();
-        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-        el.playlistTracksList._lastStartIndex = -1;
-        el.playlistTracksList._lastEndIndex = -1;
+      if (!pl || pl.isCommunityPreview || !Array.isArray(pl.tracks)) return;
+      ensurePlaylistManualSortMode();
+      const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
+      const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
+      const selDisplaySet = new Set(selectedDisplayIndices.filter(i => i >= 0 && i < displayed.length));
+      if (selDisplaySet.size === 0) return;
+      let insertPos = 0;
+      if (toDisplayIdx > fromDisplayIdx) {
+        for (let i = 0; i <= toDisplayIdx && i < displayed.length; i++) {
+          if (!selDisplaySet.has(i)) insertPos++;
+        }
+      } else {
+        for (let i = 0; i < toDisplayIdx && i < displayed.length; i++) {
+          if (!selDisplaySet.has(i)) insertPos++;
+        }
+      }
+      const moved = [];
+      const rest = [];
+      for (let i = 0; i < displayed.length; i++) {
+        if (selDisplaySet.has(i)) moved.push(displayed[i]);
+        else rest.push(displayed[i]);
+      }
+      const reordered = rest.slice(0, insertPos).concat(moved, rest.slice(insertPos));
+      pl.tracks = reordered.slice();
+      localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+      if (state.selectedTracks) {
+        state.selectedTracks.clear();
+        for (let k = 0; k < moved.length; k++) {
+          state.selectedTracks.set(`pl_idx::${pl.id}::${insertPos + k}`, moved[k]);
+        }
+      }
+      el.playlistTracksList._lastStartIndex = -1;
+      el.playlistTracksList._lastEndIndex = -1;
+      el.playlistTracksList.classList.add('no-enter-anim');
+      renderTracks(el.playlistTracksList, pl.tracks, 'playlist');
+      if (typeof updateBulkSelectBar === 'function') updateBulkSelectBar();
+      if (el.mainContent) el.mainContent.scrollTop = savedScroll;
+    },
+    onReorder: (fromIdx, toIdx) => {
+      const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+      if (!pl || pl.isCommunityPreview || !Array.isArray(pl.tracks)) return;
+      ensurePlaylistManualSortMode();
+      const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
+      const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
+      const [moved] = displayed.splice(fromIdx, 1);
+      displayed.splice(toIdx, 0, moved);
+      pl.tracks = displayed.slice();
+      localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+      el.playlistTracksList._lastStartIndex = -1;
+      el.playlistTracksList._lastEndIndex = -1;
+      if (state.selectedTracks && state.selectedTracks.size > 0 && typeof clearTrackSelection === 'function') {
+        clearTrackSelection();
       }
       if (el.mainContent) el.mainContent.scrollTop = savedScroll;
     }
@@ -4646,6 +4832,7 @@ window.HomeCache = HomeCache;
     state.currentPlaylistId = playlistId;
     state.currentPlaylist = pl;
     if (isSwitchingPlaylist) {
+      if (typeof clearTrackSelection === 'function') clearTrackSelection();
       const plMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
       if (plMainScrollEl) plMainScrollEl.scrollTop = 0;
       const plViewScrollEl = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
