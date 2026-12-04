@@ -2414,8 +2414,15 @@ window.HomeCache = HomeCache;
       }
     }
 
+    const isAimpMode = localStorage.getItem('riff_local_view_mode') === 'aimp';
+    const viewLocalEl = el.viewLocal || document.getElementById('view-local');
+    if (viewLocalEl) viewLocalEl.classList.toggle('aimp-local-mode', isAimpMode);
+
     const localAlbumsRow = el.localAlbumsRow || document.getElementById('local-albums-row');
-    if (localAlbumsRow) {
+    if (localAlbumsRow && isAimpMode) {
+      localAlbumsRow.style.display = 'none';
+      localAlbumsRow.innerHTML = '';
+    } else if (localAlbumsRow) {
       const albumMap = new Map();
       (state.localFiles || []).forEach(t => {
         const albName = (t.album || '').trim();
@@ -2532,6 +2539,7 @@ window.HomeCache = HomeCache;
     }
     if (el.localTracksList) {
       if (allTracks.length === 0) {
+        el.localTracksList.classList.remove('aimp-local-grid');
         el.localTracksList.style.paddingTop = '0px';
         el.localTracksList.style.paddingBottom = '0px';
         el.localTracksList.innerHTML = `
@@ -2549,7 +2557,103 @@ window.HomeCache = HomeCache;
         if (emptyBtn) emptyBtn.addEventListener('click', addLocalFiles);
         const emptyFolderBtn = el.localTracksList.querySelector('#btn-add-local-folder-empty');
         if (emptyFolderBtn) emptyFolderBtn.addEventListener('click', addLocalFolder);
+      } else if (isAimpMode) {
+        el.localTracksList.style.paddingTop = '0px';
+        el.localTracksList.style.paddingBottom = '0px';
+        el.localTracksList._virtualTracks = filtered;
+        el.localTracksList._lastStartIndex = -1;
+        el.localTracksList._lastEndIndex = -1;
+        el.localTracksList.innerHTML = '';
+        if (filtered.length === 0) {
+          el.localTracksList.classList.remove('aimp-local-grid');
+          el.localTracksList.innerHTML = `<div class="empty-hint">${escapeHtml(typeof t === 'function' ? t('No matching tracks') : 'No matching tracks')}</div>`;
+        } else {
+          el.localTracksList.classList.add('aimp-local-grid');
+          const currentCanonicalId = state.currentTrack && typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(state.currentTrack) : '';
+          const frag = document.createDocumentFragment();
+          filtered.forEach((track, idx) => {
+            if (!track) return;
+            if (typeof applyTrackRenames === 'function') applyTrackRenames(track);
+            const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : (track.cover || track.thumbnail || '');
+            const canonicalId = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : String(track.id || '');
+            const durText = Number(track.duration) > 0 && typeof formatDuration === 'function' ? formatDuration(track.duration) : '';
+            const yearText = track.year ? String(track.year).trim() : '';
+            let extText = String(track.format || track.ext || track.codec || '').replace(/^\./, '').trim().toUpperCase();
+            if (!extText) {
+              const rawPath = String(track.path || track.filePath || track.filename || '');
+              const extMatch = rawPath.match(/\.([a-zA-Z0-9]{2,5})(?:[?#].*)?$/);
+              if (extMatch) extText = extMatch[1].toUpperCase();
+            }
+            const metaParts = [durText, yearText, extText].filter(Boolean);
+            const metaText = metaParts.length > 0 ? metaParts.join(' · ') : (track.album ? String(track.album).trim() : 'Local');
+
+            const card = document.createElement('div');
+            card.className = 'aimp-local-card' + (currentCanonicalId && canonicalId === currentCanonicalId ? ' playing' : '');
+            card.role = 'button';
+            card.tabIndex = 0;
+            card._trackData = track;
+            card.dataset.trackIndex = String(idx);
+            card.dataset.canonicalId = canonicalId;
+            card.title = `${track.title || 'Unknown Title'}${track.artist ? ' — ' + track.artist : ''}`;
+            card.innerHTML = `
+              <div class="aimp-card-cover-wrap">
+                <div class="aimp-card-cover-fallback">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>
+                </div>
+                ${thumb ? `<img class="aimp-card-cover" src="${escapeHtml(thumb)}" alt="${escapeHtml(track.title || '')}" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+                <button type="button" class="aimp-card-more-btn" aria-label="More options" title="More options">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </button>
+              </div>
+              <div class="aimp-card-info">
+                <div class="aimp-card-title">${escapeHtml(track.title || 'Unknown Title')}</div>
+                <div class="aimp-card-artist">${escapeHtml(track.artist || 'Unknown Artist')}</div>
+                <div class="aimp-card-meta">${escapeHtml(metaText)}</div>
+              </div>
+            `;
+
+            const moreBtn = card.querySelector('.aimp-card-more-btn');
+            if (moreBtn) {
+              moreBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (typeof openTrackContextMenu === 'function') {
+                  openTrackContextMenu(e, track, { row: card, index: idx });
+                }
+              });
+            }
+
+            card.addEventListener('click', (e) => {
+              if (e.target.closest('.aimp-card-more-btn')) return;
+              if (typeof setExact === 'function') setExact(null);
+              if (typeof playTrack === 'function') {
+                playTrack(track, filtered, idx, 'local');
+              }
+              el.localTracksList.querySelectorAll('.aimp-local-card.playing').forEach(c => c.classList.remove('playing'));
+              card.classList.add('playing');
+            });
+
+            card.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                card.click();
+              }
+            });
+
+            card.addEventListener('contextmenu', (e) => {
+              if (typeof openTrackContextMenu === 'function') {
+                openTrackContextMenu(e, track, { row: card, index: idx });
+              }
+            });
+
+            frag.appendChild(card);
+          });
+          el.localTracksList.appendChild(frag);
+        }
       } else {
+        el.localTracksList.classList.remove('aimp-local-grid');
+        el.localTracksList._lastStartIndex = -1;
+        el.localTracksList._lastEndIndex = -1;
+        el.localTracksList.innerHTML = '';
         renderTracks(el.localTracksList, filtered, 'local');
       }
     }

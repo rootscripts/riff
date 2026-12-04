@@ -25627,6 +25627,180 @@ body:is(.light, .theme-light, [data-theme="light"]) .tracks-list-surface {
   background: rgba(0, 0, 0, 0.03) !important;
 }
 
+#view-local.aimp-local-mode #local-albums-row {
+  display: none !important;
+}
+
+#view-local.aimp-local-mode .tracks-list-surface {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+}
+
+#local-tracks-list.aimp-local-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: 14px !important;
+  padding: 4px 0 24px 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.aimp-local-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color 140ms ease;
+}
+
+.aimp-local-card:hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+
+.aimp-local-card.playing {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, rgba(255, 255, 255, 0.06));
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .aimp-local-card {
+  background: rgba(0, 0, 0, 0.035);
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .aimp-local-card:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .aimp-local-card.playing {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, rgba(0, 0, 0, 0.04));
+}
+
+.aimp-card-cover-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #141414;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .aimp-card-cover-wrap {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.aimp-card-cover-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.45));
+  opacity: 0.65;
+}
+
+.aimp-card-cover {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+  border-radius: 8px;
+  border: none;
+  box-shadow: none;
+}
+
+.aimp-card-more-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: rgba(20, 20, 20, 0.78);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+.aimp-local-card:hover .aimp-card-more-btn,
+.aimp-local-card:focus-within .aimp-card-more-btn {
+  opacity: 1;
+}
+
+.aimp-card-more-btn:hover {
+  background: rgb(20, 20, 20);
+}
+
+.aimp-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.aimp-card-title {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--md-sys-color-on-surface, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+}
+
+.aimp-local-card.playing .aimp-card-title {
+  color: var(--md-sys-color-primary);
+}
+
+.aimp-card-artist {
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.68));
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+}
+
+.aimp-card-meta {
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--md-sys-color-outline, rgba(255, 255, 255, 0.48));
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+}
+
+body.perf .aimp-local-card,
+body.perf .aimp-card-more-btn {
+  transition: none !important;
+}
+
 #main-content :is(#view-favorites, #view-playlist-detail, #view-album, #view-local) .sp-tracks-table-head {
   display: none !important;
 }

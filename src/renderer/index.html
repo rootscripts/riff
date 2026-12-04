@@ -1335,6 +1335,25 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
+            <div class="setting-item" id="setting-local-view-mode-row">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Local files layout</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose between Riff list and AIMP-style cover grid</span>
+                </div>
+                <div class="m3-dropdown" id="local-view-mode-dropdown">
+                  <button class="m3-dropdown-trigger" id="local-view-mode-trigger" type="button">
+                    <span id="local-view-mode-label">Riff</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="local-view-mode-menu">
+                    <button class="m3-dropdown-option selected" data-value="riff" type="button">Riff</button>
+                    <button class="m3-dropdown-option" data-value="aimp" type="button">AIMP</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">

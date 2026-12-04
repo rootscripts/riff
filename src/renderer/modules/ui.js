@@ -7244,6 +7244,57 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
+  function getLocalViewMode() {
+    return localStorage.getItem('riff_local_view_mode') === 'aimp' ? 'aimp' : 'riff';
+  }
+  window.getLocalViewMode = getLocalViewMode;
+
+  function applyLocalViewMode(mode, rerenderLocal = true) {
+    const normalized = mode === 'aimp' ? 'aimp' : 'riff';
+    localStorage.setItem('riff_local_view_mode', normalized);
+    const labelEl = document.getElementById('local-view-mode-label');
+    if (labelEl) labelEl.textContent = normalized === 'aimp' ? 'AIMP' : 'Riff';
+    const menuEl = document.getElementById('local-view-mode-menu');
+    if (menuEl) {
+      menuEl.querySelectorAll('.m3-dropdown-option').forEach(opt => {
+        opt.classList.toggle('selected', opt.dataset.value === normalized);
+      });
+    }
+    const viewLocalEl = document.getElementById('view-local');
+    if (viewLocalEl) {
+      viewLocalEl.classList.toggle('aimp-local-mode', normalized === 'aimp');
+    }
+    if (rerenderLocal && typeof window.renderLocalFiles === 'function') {
+      window.renderLocalFiles(false);
+    }
+  }
+  window.applyLocalViewMode = applyLocalViewMode;
+
+  applyLocalViewMode(getLocalViewMode(), false);
+
+  var localViewModeDropdown = document.getElementById('local-view-mode-dropdown');
+  var localViewModeTrigger = document.getElementById('local-view-mode-trigger');
+  var localViewModeMenu = document.getElementById('local-view-mode-menu');
+  if (localViewModeDropdown && localViewModeTrigger && localViewModeMenu) {
+    localViewModeTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      localViewModeDropdown.classList.toggle('open');
+    });
+
+    localViewModeMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const val = opt.dataset.value === 'aimp' ? 'aimp' : 'riff';
+        applyLocalViewMode(val, true);
+        localViewModeDropdown.classList.remove('open');
+      });
+    });
+
+    document.addEventListener('click', () => {
+      localViewModeDropdown.classList.remove('open');
+    });
+  }
+
   var navResizeTimer = null;
   window.addEventListener('resize', () => {
     document.body.classList.add('is-window-resizing');
