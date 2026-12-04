@@ -1817,7 +1817,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (ctxMenuEl) ctxMenuEl.classList.remove('open');
   }
 
-  const CTX_SCROLL_CHEVRON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.43057 8.51192C4.70014 8.19743 5.17361 8.161 5.48811 8.43057L12 14.0122L18.5119 8.43057C18.8264 8.16101 19.2999 8.19743 19.5695 8.51192C19.839 8.82642 19.8026 9.29989 19.4881 9.56946L12.4881 15.5695C12.2072 15.8102 11.7928 15.8102 11.5119 15.5695L4.51192 9.56946C4.19743 9.29989 4.161 8.82641 4.43057 8.51192Z"/></svg>';
+  const CTX_SCROLL_CHEVRON_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
 
   function updateContextMenuScrollUI(scrollEl, chevronEl, fromScroll) {
     if (!scrollEl) return;
@@ -1862,113 +1862,173 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     return { scrollEl, chevronEl };
   }
 
-  function resolveAlbumTargetForTrack(track) {
+  function extractTrackAlbumInfo(track) {
     if (!track || typeof track !== 'object') return null;
     const rawAlbum = track.album;
-    const albumTitle = (typeof rawAlbum === 'string'
+    const rawTitle = (typeof rawAlbum === 'string'
       ? rawAlbum
       : (rawAlbum && typeof rawAlbum === 'object' ? (rawAlbum.title || rawAlbum.name || '') : '')
     ).trim() || String(track.albumName || track.albumTitle || '').trim();
-    const albumId = String(
+    const albumTitle = rawTitle.toLowerCase() === 'unknown album' ? '' : rawTitle;
+    const rawId = String(
       track.albumId ||
       track.album_id ||
       track.albumBrowseId ||
       (rawAlbum && typeof rawAlbum === 'object' ? (rawAlbum.id || rawAlbum.browseId || rawAlbum.albumId) : '') ||
       ''
     ).trim();
-    if (!albumId && !albumTitle) return null;
-
-    const cover = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : (track.thumbnail || track.cover || '');
+    const albumId = (rawId && !rawId.startsWith('alb_track_')) ? rawId : '';
     const isLocalTrack = Boolean(track.platform === 'local' || track.isLocal || track.filePath || track.path || String(track.id || '').startsWith('local_'));
+    if (!albumId && !albumTitle) return null;
+    return {
+      albumId,
+      albumTitle,
+      isLocalTrack,
+      artist: String(track.artist || '').trim(),
+      cover: typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : (track.thumbnail || track.cover || '')
+    };
+  }
 
-    if (albumId) {
-      return {
-        id: albumId,
-        title: albumTitle || track.title || 'Album',
-        artist: track.artist || '',
-        cover,
-        type: 'Album'
-      };
+  function normalizeAlbumMatchText(val) {
+    return String(val || '').toLowerCase().replace(/[\(\)\[\]\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function pickBestMatchingAlbum(candidates, albumTitle, artist) {
+    if (!Array.isArray(candidates) || candidates.length === 0) return null;
+    const normTitle = normalizeAlbumMatchText(albumTitle);
+    const normArtist = normalizeAlbumMatchText(artist);
+    let best = null;
+    let bestScore = 0;
+    for (let i = 0; i < candidates.length; i++) {
+      const alb = candidates[i];
+      if (!alb || !alb.id) continue;
+      const sid = String(alb.id);
+      if (sid.startsWith('alb_track_') || sid.startsWith('local_alb_')) continue;
+      const candTitle = normalizeAlbumMatchText(alb.title || alb.name || '');
+      const candArtist = normalizeAlbumMatchText(alb.artist || '');
+      let score = 0;
+      const titleExact = Boolean(normTitle && candTitle && candTitle === normTitle);
+      const titlePartial = Boolean(normTitle && candTitle && (candTitle.includes(normTitle) || normTitle.includes(candTitle)));
+      const artistMatch = Boolean(normArtist && candArtist && (candArtist === normArtist || candArtist.includes(normArtist) || normArtist.includes(candArtist)));
+      if (titleExact) score += 70;
+      else if (titlePartial) score += 35;
+      if (artistMatch) score += 40;
+      if (titleExact && artistMatch) score += 30;
+      if (score > bestScore) {
+        bestScore = score;
+        best = alb;
+      }
     }
+    return bestScore >= 35 ? best : null;
+  }
 
-    const titleLower = albumTitle.toLowerCase();
-    const artistLower = String(track.artist || '').trim().toLowerCase();
+  async function openAlbumForTrack(track) {
+    const albumOpener = typeof openAlbum === 'function' ? openAlbum : window.openAlbum;
+    if (typeof albumOpener !== 'function') return;
+    const info = extractTrackAlbumInfo(track);
+    if (!info) return;
 
-    if (isLocalTrack) {
+    if (info.isLocalTrack && info.albumTitle) {
       const localTracks = typeof getLocalTracksArray === 'function' ? getLocalTracksArray() : [];
-      const matched = localTracks
-        .filter(t => t && String(t.album || '').trim().toLowerCase() === titleLower)
-        .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
-      return {
-        id: 'local_alb_' + albumTitle,
-        title: albumTitle,
-        artist: track.artist || '',
-        cover,
-        tracks: matched.length > 0 ? matched : [track],
+      const titleLower = info.albumTitle.toLowerCase();
+      const artistLower = info.artist.toLowerCase();
+      let matched = localTracks.filter(t => t && String(t.album || '').trim().toLowerCase() === titleLower);
+      if (artistLower && matched.length > 1) {
+        const sameArtist = matched.filter(t => String(t.artist || '').trim().toLowerCase() === artistLower);
+        if (sameArtist.length > 0) matched = sameArtist;
+      }
+      const deduped = [];
+      const seen = new Set();
+      (matched.length > 0 ? matched : [track]).forEach(t => {
+        if (!t) return;
+        const key = String(t.path || t.filePath || t.id || `${String(t.title || '').toLowerCase()}::${String(t.artist || '').toLowerCase()}`);
+        if (seen.has(key)) return;
+        seen.add(key);
+        deduped.push(t);
+      });
+      deduped.sort((a, b) => {
+        const discDiff = (Number(a.discNumber) || 1) - (Number(b.discNumber) || 1);
+        if (discDiff !== 0) return discDiff;
+        const numA = Number(a.trackNumber) || 0;
+        const numB = Number(b.trackNumber) || 0;
+        if (numA !== numB) {
+          if (!numA) return 1;
+          if (!numB) return -1;
+          return numA - numB;
+        }
+        return String(a.title || '').localeCompare(String(b.title || ''), undefined, { sensitivity: 'base', numeric: true });
+      });
+      const orderedTracks = deduped.map((t, i) => ({ ...t, trackNumber: i + 1 }));
+      albumOpener({
+        id: 'local_alb_' + info.albumTitle,
+        title: info.albumTitle,
+        artist: info.artist,
+        cover: info.cover,
+        tracks: orderedTracks,
+        trackCount: orderedTracks.length,
         type: 'Local Album'
-      };
+      });
+      return;
     }
 
-    const candidatePools = [];
+    if (info.albumId) {
+      albumOpener({
+        id: info.albumId,
+        title: info.albumTitle || track.title || 'Album',
+        artist: info.artist,
+        cover: info.cover,
+        type: 'Album'
+      });
+      return;
+    }
+
+    const cachedPools = [];
     if (typeof getSavedAlbums === 'function') {
       const saved = getSavedAlbums();
-      if (Array.isArray(saved)) candidatePools.push(saved);
+      if (Array.isArray(saved)) cachedPools.push(...saved);
     }
     if (state.currentArtistData && Array.isArray(state.currentArtistData.albums)) {
-      candidatePools.push(state.currentArtistData.albums);
+      cachedPools.push(...state.currentArtistData.albums);
     }
     if (state.currentAlbum && state.currentAlbum.id) {
-      candidatePools.push([state.currentAlbum]);
+      cachedPools.push(state.currentAlbum);
     }
     try {
       if (typeof quickSearchState !== 'undefined' && quickSearchState && Array.isArray(quickSearchState.albums)) {
-        candidatePools.push(quickSearchState.albums);
+        cachedPools.push(...quickSearchState.albums);
       }
     } catch (_) {}
 
-    let fallbackMatch = null;
-    for (let p = 0; p < candidatePools.length; p++) {
-      const pool = candidatePools[p];
-      for (let i = 0; i < pool.length; i++) {
-        const alb = pool[i];
-        if (!alb || !alb.id) continue;
-        const albTitle = String(alb.title || alb.name || '').trim().toLowerCase();
-        if (albTitle !== titleLower) continue;
-        const albArtist = String(alb.artist || '').trim().toLowerCase();
-        if (artistLower && albArtist && (albArtist === artistLower || albArtist.includes(artistLower) || artistLower.includes(albArtist))) {
-          return alb;
-        }
-        if (!fallbackMatch) fallbackMatch = alb;
-      }
+    const cachedMatch = pickBestMatchingAlbum(cachedPools, info.albumTitle, info.artist);
+    if (cachedMatch) {
+      track.albumId = cachedMatch.id;
+      albumOpener(cachedMatch);
+      return;
     }
-    if (fallbackMatch) return fallbackMatch;
 
-    const collected = [];
-    const seen = new Set();
-    const pushTrack = (tr) => {
-      if (!tr || typeof tr !== 'object') return;
-      const trAlb = (typeof tr.album === 'string' ? tr.album : (tr.album && typeof tr.album === 'object' ? (tr.album.title || tr.album.name || '') : '')).trim().toLowerCase() || String(tr.albumName || tr.albumTitle || '').trim().toLowerCase();
-      if (trAlb !== titleLower) return;
-      const trArtist = String(tr.artist || '').trim().toLowerCase();
-      if (artistLower && trArtist && trArtist !== artistLower && !trArtist.includes(artistLower) && !artistLower.includes(trArtist)) return;
-      const key = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : (tr.id || `${tr.artist}::${tr.title}`);
-      if (seen.has(key)) return;
-      seen.add(key);
-      collected.push(tr);
-    };
-    const activeList = typeof getActiveViewTracksArray === 'function' ? getActiveViewTracksArray() : [];
-    if (Array.isArray(activeList)) activeList.forEach(pushTrack);
-    if (Array.isArray(state.favorites)) state.favorites.forEach(pushTrack);
-    if (collected.length === 0) collected.push(track);
+    try {
+      const queries = [];
+      const primaryQ = [info.albumTitle, info.artist].filter(Boolean).join(' ').trim();
+      if (primaryQ) queries.push(primaryQ);
+      if (info.albumTitle && info.albumTitle !== primaryQ) queries.push(info.albumTitle);
 
-    return {
-      id: 'alb_track_' + encodeURIComponent((track.artist || '') + '::' + albumTitle),
-      title: albumTitle,
-      artist: track.artist || '',
-      cover,
-      tracks: collected,
-      type: 'Album'
-    };
+      for (let qIdx = 0; qIdx < queries.length; qIdx++) {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/albums/search?q=${encodeURIComponent(queries[qIdx])}`);
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.albums) && data.albums.length > 0) {
+          const matched = pickBestMatchingAlbum(data.albums, info.albumTitle, info.artist);
+          if (matched && matched.id) {
+            track.albumId = matched.id;
+            albumOpener(matched);
+            return;
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (typeof showToast === 'function') {
+      showToast(typeof t === 'function' ? t('Album not found') : 'Album not found', 'info');
+    }
   }
 
   function ensureContextMenu() {
@@ -2222,15 +2282,15 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }];
       })()),
       ...((() => {
-        const albumTarget = resolveAlbumTargetForTrack(track);
+        const albumInfo = extractTrackAlbumInfo(track);
         const albumOpener = typeof openAlbum === 'function' ? openAlbum : window.openAlbum;
-        if (!albumTarget || typeof albumOpener !== 'function') return [];
+        if (!albumInfo || typeof albumOpener !== 'function') return [];
         return [{
           id: 'open-album',
           label: 'Open Album',
           icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>',
           action: () => {
-            albumOpener(albumTarget);
+            openAlbumForTrack(track);
           }
         }];
       })()),

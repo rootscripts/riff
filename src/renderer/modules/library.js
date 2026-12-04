@@ -2538,7 +2538,19 @@ window.HomeCache = HomeCache;
         : `${allTracks.length} tracks`) + durStr;
     }
     if (el.localTracksList) {
+      let aimpGridEl = document.getElementById('local-aimp-grid');
+      if (!aimpGridEl && el.localTracksList.parentElement) {
+        aimpGridEl = document.createElement('div');
+        aimpGridEl.id = 'local-aimp-grid';
+        el.localTracksList.parentElement.appendChild(aimpGridEl);
+      }
       if (allTracks.length === 0) {
+        if (aimpGridEl) {
+          aimpGridEl.style.display = 'none';
+          aimpGridEl.classList.remove('aimp-local-grid');
+          aimpGridEl.innerHTML = '';
+        }
+        el.localTracksList.style.display = '';
         el.localTracksList.classList.remove('aimp-local-grid');
         el.localTracksList.style.paddingTop = '0px';
         el.localTracksList.style.paddingBottom = '0px';
@@ -2557,18 +2569,23 @@ window.HomeCache = HomeCache;
         if (emptyBtn) emptyBtn.addEventListener('click', addLocalFiles);
         const emptyFolderBtn = el.localTracksList.querySelector('#btn-add-local-folder-empty');
         if (emptyFolderBtn) emptyFolderBtn.addEventListener('click', addLocalFolder);
-      } else if (isAimpMode) {
+      } else if (isAimpMode && aimpGridEl) {
+        el.localTracksList.style.display = 'none';
+        el.localTracksList.classList.remove('aimp-local-grid');
         el.localTracksList.style.paddingTop = '0px';
         el.localTracksList.style.paddingBottom = '0px';
-        el.localTracksList._virtualTracks = filtered;
+        el.localTracksList._virtualTracks = null;
         el.localTracksList._lastStartIndex = -1;
         el.localTracksList._lastEndIndex = -1;
         el.localTracksList.innerHTML = '';
+
+        aimpGridEl.style.display = '';
+        aimpGridEl.innerHTML = '';
         if (filtered.length === 0) {
-          el.localTracksList.classList.remove('aimp-local-grid');
-          el.localTracksList.innerHTML = `<div class="empty-hint">${escapeHtml(typeof t === 'function' ? t('No matching tracks') : 'No matching tracks')}</div>`;
+          aimpGridEl.classList.remove('aimp-local-grid');
+          aimpGridEl.innerHTML = `<div class="empty-hint">${escapeHtml(typeof t === 'function' ? t('No matching tracks') : 'No matching tracks')}</div>`;
         } else {
-          el.localTracksList.classList.add('aimp-local-grid');
+          aimpGridEl.classList.add('aimp-local-grid');
           const currentCanonicalId = state.currentTrack && typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(state.currentTrack) : '';
           const frag = document.createDocumentFragment();
           filtered.forEach((track, idx) => {
@@ -2628,7 +2645,7 @@ window.HomeCache = HomeCache;
               if (typeof playTrack === 'function') {
                 playTrack(track, filtered, idx, 'local');
               }
-              el.localTracksList.querySelectorAll('.aimp-local-card.playing').forEach(c => c.classList.remove('playing'));
+              aimpGridEl.querySelectorAll('.aimp-local-card.playing').forEach(c => c.classList.remove('playing'));
               card.classList.add('playing');
             });
 
@@ -2647,9 +2664,15 @@ window.HomeCache = HomeCache;
 
             frag.appendChild(card);
           });
-          el.localTracksList.appendChild(frag);
+          aimpGridEl.appendChild(frag);
         }
       } else {
+        if (aimpGridEl) {
+          aimpGridEl.style.display = 'none';
+          aimpGridEl.classList.remove('aimp-local-grid');
+          aimpGridEl.innerHTML = '';
+        }
+        el.localTracksList.style.display = '';
         el.localTracksList.classList.remove('aimp-local-grid');
         el.localTracksList._lastStartIndex = -1;
         el.localTracksList._lastEndIndex = -1;

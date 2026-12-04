@@ -12098,7 +12098,7 @@ body.perf .btn-proxy-remove {
   position: fixed;
   z-index: 99995;
   min-width: 216px;
-  max-height: 304px;
+  max-height: 400px;
   padding: 0;
   overflow: hidden;
   border-radius: 10px;
@@ -12136,45 +12136,52 @@ body.perf .riff-ctx-menu {
   flex-direction: column;
   gap: 2px;
   padding: 8px;
-  max-height: 304px;
+  max-height: 400px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+}
+.riff-ctx-scroll.is-scrollable {
+  padding-bottom: 16px;
 }
 .riff-ctx-scroll::-webkit-scrollbar {
   display: none;
 }
 .riff-ctx-scroll.has-mask-bottom {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
 }
 .riff-ctx-scroll.has-mask-top {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 100%);
 }
 .riff-ctx-scroll.has-mask-top.has-mask-bottom {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 calc(100% - 34px), transparent 100%);
 }
 .riff-ctx-scroll-chevron {
   position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  z-index: 3;
   pointer-events: none;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  width: 24px;
-  height: 18px;
-  border-radius: 8px;
-  color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.72));
+  padding-bottom: 5px;
+  background: linear-gradient(to bottom, transparent 0%, #1c1c1c 65%, #1c1c1c 100%);
+  color: #ffffff;
   opacity: 0;
   transition: opacity 220ms ease;
 }
+body:is(.light, .theme-light, [data-theme="light"]) .riff-ctx-scroll-chevron {
+  background: linear-gradient(to bottom, transparent 0%, #ffffff 65%, #ffffff 100%);
+  color: #141414;
+}
 .riff-ctx-scroll-chevron.visible {
-  opacity: 0.85;
+  opacity: 1;
 }
 body.perf .riff-ctx-scroll-chevron {
   transition: none !important;
@@ -25627,22 +25634,45 @@ body:is(.light, .theme-light, [data-theme="light"]) .tracks-list-surface {
   background: rgba(0, 0, 0, 0.03) !important;
 }
 
+#view-local.aimp-local-mode {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-bottom: 24px !important;
+}
+
+#view-local.aimp-local-mode #local-main-content {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
 #view-local.aimp-local-mode #local-albums-row {
   display: none !important;
 }
 
 #view-local.aimp-local-mode .tracks-list-surface {
-  background: transparent !important;
-  padding: 0 !important;
-  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  padding: 14px !important;
+  border-radius: 12px !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
-#local-tracks-list.aimp-local-grid {
+body:is(.light, .theme-light, [data-theme="light"]) #view-local.aimp-local-mode .tracks-list-surface {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+
+#local-aimp-grid.aimp-local-grid {
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
   gap: 14px !important;
-  padding: 4px 0 24px 0 !important;
+  padding: 0 !important;
   width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
 }
 
@@ -25650,9 +25680,9 @@ body:is(.light, .theme-light, [data-theme="light"]) .tracks-list-surface {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px;
+  padding: 6px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: transparent;
   border: none;
   outline: none;
   box-shadow: none;
@@ -25662,23 +25692,23 @@ body:is(.light, .theme-light, [data-theme="light"]) .tracks-list-surface {
 }
 
 .aimp-local-card:hover {
-  background: rgba(255, 255, 255, 0.085);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .aimp-local-card.playing {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, rgba(255, 255, 255, 0.06));
+  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .aimp-local-card {
-  background: rgba(0, 0, 0, 0.035);
+  background: transparent;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .aimp-local-card:hover {
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(0, 0, 0, 0.055);
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .aimp-local-card.playing {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, rgba(0, 0, 0, 0.04));
+  background: color-mix(in srgb, var(--md-sys-color-primary) 15%, transparent);
 }
 
 .aimp-card-cover-wrap {
