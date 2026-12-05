@@ -14665,7 +14665,7 @@ async function requestHandler(req, res) {
         return 0;
       };
       const findWatchVideoId = (obj, depth = 0) => {
-        if (!obj || typeof obj !== 'object' || depth > 7) return '';
+        if (!obj || typeof obj !== 'object' || depth > 16) return '';
         if (obj.watchEndpoint && typeof obj.watchEndpoint.videoId === 'string' && /^[\w-]{11}$/.test(obj.watchEndpoint.videoId)) {
           return obj.watchEndpoint.videoId;
         }
@@ -14673,19 +14673,41 @@ async function requestHandler(req, res) {
           return obj.playlistItemData.videoId;
         }
         for (const k of Object.keys(obj)) {
+          if (k === 'menu' || k === 'badges' || k === 'thumbnail') continue;
           const found = findWatchVideoId(obj[k], depth + 1);
           if (found) return found;
         }
         return '';
       };
+      const usedContinuations = new Set();
       const extractLikedFromJson = (json) => {
-        let continuation = '';
+        const foundContinuations = [];
+        const addCont = (tok) => {
+          if (typeof tok === 'string' && tok.length > 8 && !usedContinuations.has(tok) && !foundContinuations.includes(tok)) {
+            foundContinuations.push(tok);
+          }
+        };
         const walk = (node, depth) => {
-          if (!node || typeof node !== 'object' || depth > 28) return;
+          if (!node || typeof node !== 'object' || depth > 34) return;
+          if (node.nextContinuationData && typeof node.nextContinuationData.continuation === 'string') {
+            addCont(node.nextContinuationData.continuation);
+          }
+          if (node.continuationCommand && typeof node.continuationCommand.token === 'string') {
+            addCont(node.continuationCommand.token);
+          }
+          if (node.continuationItemRenderer && node.continuationItemRenderer.continuationEndpoint) {
+            const ep = node.continuationItemRenderer.continuationEndpoint;
+            if (ep.continuationCommand && typeof ep.continuationCommand.token === 'string') {
+              addCont(ep.continuationCommand.token);
+            }
+          }
           if (node.musicResponsiveListItemRenderer) {
             const r = node.musicResponsiveListItemRenderer;
-            const vid = findWatchVideoId(r);
-            if (vid && !seenIds.has(vid)) {
+            const vid = (r.playlistItemData && r.playlistItemData.videoId)
+              || (r.overlay && r.overlay.musicItemThumbnailOverlayRenderer && r.overlay.musicItemThumbnailOverlayRenderer.content && r.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer && r.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint && r.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint.watchEndpoint && r.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint.watchEndpoint.videoId)
+              || (r.doubleTapCommand && r.doubleTapCommand.watchEndpoint && r.doubleTapCommand.watchEndpoint.videoId)
+              || findWatchVideoId(r);
+            if (vid && /^[\w-]{11}$/.test(vid) && !seenIds.has(vid)) {
               seenIds.add(vid);
               const cols = r.flexColumns || [];
               const runsOf = (i) => (cols[i] && cols[i].musicResponsiveListItemFlexColumnRenderer && cols[i].musicResponsiveListItemFlexColumnRenderer.text && cols[i].musicResponsiveListItemFlexColumnRenderer.text.runs) || [];
@@ -14793,13 +14815,6 @@ async function requestHandler(req, res) {
             }
             return;
           }
-          if (!continuation) {
-            if (node.nextContinuationData && node.nextContinuationData.continuation) {
-              continuation = node.nextContinuationData.continuation;
-            } else if (node.continuationItemRenderer && node.continuationItemRenderer.continuationEndpoint && node.continuationItemRenderer.continuationEndpoint.continuationCommand && node.continuationItemRenderer.continuationEndpoint.continuationCommand.token) {
-              continuation = node.continuationItemRenderer.continuationEndpoint.continuationCommand.token;
-            }
-          }
           if (Array.isArray(node)) {
             for (const it of node) walk(it, depth + 1);
           } else {
@@ -14807,7 +14822,7 @@ async function requestHandler(req, res) {
           }
         };
         walk(json, 0);
-        return continuation;
+        return foundContinuations;
       };
 
       const ytmOrigin = 'https://music.youtube.com';
@@ -14820,9 +14835,12 @@ async function requestHandler(req, res) {
           gl: 'US'
         }
       };
-      const callYtmAuthBrowse = async (payload) => {
+      const callYtmAuthBrowse = async (payload, contToken = '') => {
         if (!ytmHeaders) return null;
-        const resp = await fetch(`${ytmOrigin}/youtubei/v1/browse?prettyPrint=false`, {
+        const q = contToken
+          ? `?ctoken=${encodeURIComponent(contToken)}&continuation=${encodeURIComponent(contToken)}&type=next&prettyPrint=false`
+          : '?prettyPrint=false';
+        const resp = await fetch(`${ytmOrigin}/youtubei/v1/browse${q}`, {
           method: 'POST',
           headers: Object.assign({
             'Content-Type': 'application/json',
@@ -14836,27 +14854,38 @@ async function requestHandler(req, res) {
         }).catch(() => null);
         return (resp && resp.ok) ? await resp.json().catch(() => null) : null;
       };
-      for (const bId of ['FEmusic_liked_videos', 'VLLM']) {
-        if (tracks.length > 0) break;
+      for (const bId of ['VLLM', 'FEmusic_liked_videos']) {
+        if (tracks.length >= 25) break;
         const firstJson = await callYtmAuthBrowse({ context: ytmCtx, browseId: bId });
         if (firstJson) {
-          let cont = extractLikedFromJson(firstJson);
+          const queue = extractLikedFromJson(firstJson);
           let guard = 0;
-          while (cont && guard < 3 && tracks.length < 300) {
+          while (queue.length > 0 && guard < 25 && tracks.length < 2500) {
+            const cont = queue.shift();
+            if (!cont || usedContinuations.has(cont)) continue;
+            usedContinuations.add(cont);
             guard++;
-            const nextJson = await callYtmAuthBrowse({ context: ytmCtx, continuation: cont });
-            if (!nextJson) break;
-            cont = extractLikedFromJson(nextJson);
+            const prevLen = tracks.length;
+            const nextJson = await callYtmAuthBrowse({ context: ytmCtx, continuation: cont }, cont);
+            if (!nextJson) continue;
+            const nextConts = extractLikedFromJson(nextJson);
+            if (tracks.length > prevLen) {
+              for (const nc of nextConts) {
+                if (!usedContinuations.has(nc) && !queue.includes(nc)) queue.push(nc);
+              }
+            }
           }
         }
       }
-      if (tracks.length === 0) {
+      if (tracks.length < 15) {
         const webOrigin = 'https://www.youtube.com';
         const webHeaders = buildFullYtAuthHeaders(webOrigin);
         if (webHeaders) {
-          for (const webBrowseId of ['VLLM', 'FElibrary']) {
-            if (tracks.length > 0) break;
-            const webResp = await fetch(`${webOrigin}/youtubei/v1/browse?prettyPrint=false`, {
+          const callWebAuthBrowse = async (payload, contToken = '') => {
+            const q = contToken
+              ? `?ctoken=${encodeURIComponent(contToken)}&continuation=${encodeURIComponent(contToken)}&type=next&prettyPrint=false`
+              : '?prettyPrint=false';
+            const webResp = await fetch(`${webOrigin}/youtubei/v1/browse${q}`, {
               method: 'POST',
               headers: Object.assign({
                 'Content-Type': 'application/json',
@@ -14865,24 +14894,42 @@ async function requestHandler(req, res) {
                 'X-Youtube-Client-Version': '2.20241118.01.00',
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
               }, webHeaders),
-              body: JSON.stringify({
-                context: {
-                  client: { clientName: 'WEB', clientVersion: '2.20241118.01.00', hl: 'en', gl: 'US' }
-                },
-                browseId: webBrowseId
-              }),
+              body: JSON.stringify(payload),
               signal: AbortSignal.timeout(10000)
             }).catch(() => null);
-            const webJson = (webResp && webResp.ok) ? await webResp.json().catch(() => null) : null;
-            if (webJson) extractLikedFromJson(webJson);
+            return (webResp && webResp.ok) ? await webResp.json().catch(() => null) : null;
+          };
+          const webCtx = { client: { clientName: 'WEB', clientVersion: '2.20241118.01.00', hl: 'en', gl: 'US' } };
+          for (const webBrowseId of ['VLLM', 'FElibrary']) {
+            if (tracks.length >= 25) break;
+            const webJson = await callWebAuthBrowse({ context: webCtx, browseId: webBrowseId });
+            if (webJson) {
+              const queue = extractLikedFromJson(webJson);
+              let guard = 0;
+              while (queue.length > 0 && guard < 25 && tracks.length < 2500) {
+                const cont = queue.shift();
+                if (!cont || usedContinuations.has(cont)) continue;
+                usedContinuations.add(cont);
+                guard++;
+                const prevLen = tracks.length;
+                const nextJson = await callWebAuthBrowse({ context: webCtx, continuation: cont }, cont);
+                if (!nextJson) continue;
+                const nextConts = extractLikedFromJson(nextJson);
+                if (tracks.length > prevLen) {
+                  for (const nc of nextConts) {
+                    if (!usedContinuations.has(nc) && !queue.includes(nc)) queue.push(nc);
+                  }
+                }
+              }
+            }
           }
         }
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({
         success: true,
-        name: 'YouTube Music Liked Songs',
-        cover: '/assets/likedytm.png',
+        name: 'Liked Songs',
+        cover: '../../assets/likedytm.png',
         tracks
       }));
     } catch (err) {

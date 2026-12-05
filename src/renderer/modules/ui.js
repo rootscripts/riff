@@ -12962,15 +12962,43 @@ function bindCoverHoldZoom(wrapEl) {
       const tgt = ev && ev.target;
       if (tgt && tgt.tagName === 'IMG') {
         const s = tgt.getAttribute('src') || '';
-        if (s === '/assets/likedytm.png' && !tgt.dataset.ytmLikedFb) {
+        if ((s === '/assets/likedytm.png' || s === 'assets/likedytm.png') && !tgt.dataset.ytmLikedFb) {
+          ev.stopImmediatePropagation();
+          ev.preventDefault();
           tgt.dataset.ytmLikedFb = '1';
           tgt.src = '../../assets/likedytm.png';
-        } else if (s === '../../assets/likedytm.png' && tgt.dataset.ytmLikedFb === '1') {
-          tgt.dataset.ytmLikedFb = '2';
-          tgt.src = 'assets/likedytm.png';
+        } else if (s === '../../assets/likedytm.png' && !tgt.dataset.ytmLikedFb) {
+          ev.stopImmediatePropagation();
+          ev.preventDefault();
+          tgt.dataset.ytmLikedFb = '1';
+          tgt.src = '/assets/likedytm.png';
         }
       }
     }, true);
+
+    if (Array.isArray(state.playlists)) {
+      let migratedYtmPl = false;
+      state.playlists.forEach(p => {
+        if (p && (p.isYtmLikedSongs || p.cover === '/assets/likedytm.png' || p.cover === '../../assets/likedytm.png' || p.name === 'YouTube Music Liked Songs')) {
+          if (p.name !== 'Liked Songs') {
+            p.name = 'Liked Songs';
+            migratedYtmPl = true;
+          }
+          if (p.cover !== '../../assets/likedytm.png') {
+            p.cover = '../../assets/likedytm.png';
+            migratedYtmPl = true;
+          }
+          p.customCover = '../../assets/likedytm.png';
+          p.isYtmLikedSongs = true;
+        }
+      });
+      if (migratedYtmPl) {
+        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        if (typeof renderPlaylistsList === 'function') renderPlaylistsList();
+        if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
+        if (typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
+      }
+    }
 
     var ytmLikedPromptOpen = false;
     var ytmLikedPrechecking = false;
@@ -13124,9 +13152,23 @@ function bindCoverHoldZoom(wrapEl) {
           setProgress(i + 1, total);
           await new Promise(r => setTimeout(r, stepDelay));
         }
-        const plName = typeof t === 'function' ? t('YouTube Music Liked Songs') : 'YouTube Music Liked Songs';
-        if (typeof createPlaylist === 'function') {
-          createPlaylist(plName, importedTracks, '/assets/likedytm.png', {
+        const plName = 'Liked Songs';
+        const ytmCoverPath = '../../assets/likedytm.png';
+        const existingPl = Array.isArray(state.playlists)
+          ? state.playlists.find(p => p && (p.isYtmLikedSongs || p.cover === '/assets/likedytm.png' || p.cover === '../../assets/likedytm.png' || (p.name === 'Liked Songs' && p.importedPlatform === 'ytmusic')))
+          : null;
+        if (existingPl) {
+          existingPl.name = plName;
+          existingPl.tracks = importedTracks;
+          existingPl.cover = ytmCoverPath;
+          existingPl.customCover = ytmCoverPath;
+          existingPl.importedPlatform = 'ytmusic';
+          existingPl.importedAt = Date.now();
+          existingPl.isYtmLikedSongs = true;
+          localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        } else if (typeof createPlaylist === 'function') {
+          createPlaylist(plName, importedTracks, ytmCoverPath, {
+            customCover: ytmCoverPath,
             importedPlatform: 'ytmusic',
             importedAt: Date.now(),
             isYtmLikedSongs: true,
