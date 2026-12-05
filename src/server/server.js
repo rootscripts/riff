@@ -293,7 +293,8 @@ const I18N_FIX = {
     'Line': 'Строка',
     'Default output': 'Устройство по умолчанию',
     'No local tracks in library yet.': 'В библиотеке пока нет локальных треков.',
-    'Add files': 'Добавить файлы'
+    'Add files': 'Добавить файлы',
+    'Volume': 'Громкость'
   }
 };
 
@@ -14121,7 +14122,13 @@ async function requestHandler(req, res) {
           }
         }
       }
-      Object.assign(dict, I18N_FIX[safeLang] || {});
+      const langFixes = I18N_FIX[safeLang] || {};
+      for (const fk of Object.keys(langFixes)) {
+        if (dict[fk] !== langFixes[fk]) {
+          dict[fk] = langFixes[fk];
+          dictDirty = true;
+        }
+      }
 
       const missing = [];
       for (const str of texts) {
