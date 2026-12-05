@@ -4801,23 +4801,30 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="modal-backdrop ota-update-backdrop hidden" id="update-modal">
     <div class="ota-update-sheet" id="update-sheet-card">
-      <div class="ota-update-time" id="update-release-time">Just now</div>
-      <div class="ota-update-top-row">
-        <span class="ota-update-version" id="update-version-badge">v0.8.1</span>
-        <div class="ota-update-actions">
-          <button class="ota-btn-update" id="btn-update-now" type="button" data-i18n>Update</button>
-          <button class="ota-btn-ignore" id="btn-update-later" type="button" data-i18n>Ignore</button>
+      <div class="ota-modal-head">
+        <div class="ota-modal-title-row">
+          <h3 class="ota-modal-title" data-i18n>New version available</h3>
+          <span class="ota-update-version" id="update-version-badge">v0.8.1</span>
         </div>
+        <span class="ota-update-time hidden" id="update-release-time">Just now</span>
       </div>
-      <div class="ota-update-body" id="update-body-grid">
+      <a class="ota-changelog-link" id="update-changelog-link" href="https://github.com/rootscripts/riff/releases" target="_blank" rel="noopener noreferrer">
+        <span data-i18n>View changelog</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+      <div class="ota-update-body hidden" id="update-body-grid" style="display:none !important;">
         <div class="ota-update-notes" id="update-notes"></div>
         <div class="ota-update-banner-wrap hidden" id="update-banner-wrap">
           <img id="update-banner-img" alt="Release banner" draggable="false" />
         </div>
       </div>
-      <div class="update-progress-wrap hidden" id="update-progress-wrap" style="display:none !important;">
+      <div class="update-progress-wrap hidden" id="update-progress-wrap">
         <div class="update-progress-bar"><div class="update-progress-fill" id="update-progress-fill"></div></div>
         <span class="update-progress-label" id="update-progress-label">0%</span>
+      </div>
+      <div class="ota-update-actions">
+        <button class="ota-btn-ignore" id="btn-update-later" type="button" data-i18n>Later</button>
+        <button class="ota-btn-update" id="btn-update-now" type="button" data-i18n>Update</button>
       </div>
     </div>
     <div class="ota-center-spinner hidden" id="update-center-spinner">

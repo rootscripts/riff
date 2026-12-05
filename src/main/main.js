@@ -646,7 +646,9 @@ function runGUI() {
     }
 
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-      shell.openExternal(url);
+      if (typeof url === 'string' && /^https?:\/\//i.test(url.trim())) {
+        shell.openExternal(url.trim());
+      }
       return { action: 'deny' };
     });
 
@@ -2150,7 +2152,9 @@ function runGUI() {
               loginWindow.loadURL(targetUrl, { userAgent: CLEAN_LOGIN_UA }).catch(() => {});
               return { action: 'deny' };
             }
-            shell.openExternal(targetUrl);
+            if (typeof targetUrl === 'string' && /^https?:\/\//i.test(targetUrl.trim())) {
+              shell.openExternal(targetUrl.trim());
+            }
             return { action: 'deny' };
           });
 

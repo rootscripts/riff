@@ -1906,6 +1906,26 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       const displayVer = rawVer.endsWith('.0.0') ? ('v' + rawVer.slice(0, -4)) : (rawVer.endsWith('.0') ? ('v' + rawVer.slice(0, -2)) : ('v' + rawVer));
       if (verEl) verEl.textContent = displayVer || 'v0.8.1';
       if (timeEl) timeEl.textContent = formatRelativeReleaseTime(info?.publishedAt || info?.releaseDate || '');
+      const changelogLink = document.getElementById('update-changelog-link');
+      const releaseUrl = info?.htmlUrl || info?.url || (rawVer ? `https://github.com/rootscripts/riff/releases/tag/v${rawVer}` : 'https://github.com/rootscripts/riff/releases');
+      if (changelogLink) {
+        changelogLink.href = releaseUrl;
+        changelogLink.onclick = (ev) => {
+          ev.preventDefault();
+          window.open(releaseUrl, '_blank');
+        };
+      }
+      const progWrap = document.getElementById('update-progress-wrap');
+      const progFill = document.getElementById('update-progress-fill');
+      const progLbl = document.getElementById('update-progress-label');
+      if (progWrap) progWrap.classList.add('hidden');
+      if (progFill) progFill.style.width = '0%';
+      if (progLbl) progLbl.textContent = '0%';
+      const btnNowEl = document.getElementById('btn-update-now');
+      if (btnNowEl) {
+        btnNowEl.disabled = false;
+        btnNowEl.textContent = typeof t === 'function' ? t('Update') : 'Update';
+      }
 
       const { cleanText, bannerUrl } = parseGithubReleaseBodyAndBanner(info?.releaseNotes || '');
       notesEl.innerHTML = '';
@@ -2123,11 +2143,22 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
 
     if (api && api.onUpdateError) {
-      api.onUpdateError(() => {
+      api.onUpdateError((errObj) => {
         if (manualUpdateCheck) return;
         restoreButton();
+        const progWrap = document.getElementById('update-progress-wrap');
+        const btnNowEl = document.getElementById('btn-update-now');
+        if (progWrap) progWrap.classList.add('hidden');
+        if (btnNowEl) {
+          btnNowEl.disabled = false;
+          btnNowEl.textContent = typeof t === 'function' ? t('Update') : 'Update';
+        }
         if (isWaitingToRestart) {
           isWaitingToRestart = false;
+          if (errObj && errObj.message && /SHA/i.test(errObj.message)) {
+            showToast(errObj.message, 'error');
+            return;
+          }
           if (latestUpdateInfo?.htmlUrl) {
             window.open(latestUpdateInfo.htmlUrl, '_blank');
           } else {
@@ -2145,33 +2176,20 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     if (api && api.onUpdateProgress) {
       api.onUpdateProgress((d) => {
+        const wrap = document.getElementById('update-progress-wrap');
         const fill = document.getElementById('update-progress-fill');
         const label = document.getElementById('update-progress-label');
-        if (fill) fill.style.width = (d?.percent || 0) + '%';
-        if (label) label.textContent = (d?.percent || 0) + '%';
+        const pct = Math.max(0, Math.min(100, Math.round(d?.percent || 0)));
+        if (wrap) wrap.classList.remove('hidden');
+        if (fill) fill.style.width = pct + '%';
+        if (label) label.textContent = pct + '%';
       });
     }
 
     const btnUpdateNow = document.getElementById('btn-update-now');
     if (btnUpdateNow) {
       btnUpdateNow.addEventListener('click', () => {
-        const sheet = document.getElementById('update-sheet-card');
-        const spinnerBox = document.getElementById('update-center-spinner');
-        if (sheet) sheet.classList.add('leaving');
-        if (spinnerBox) spinnerBox.classList.remove('hidden');
-
-        if (isUpdateDownloaded) {
-          setTimeout(() => {
-            if (window.electronAPI && window.electronAPI.installUpdateNow) {
-              window.electronAPI.installUpdateNow();
-            } else if (window.electronAPI && window.electronAPI.updateAction) {
-              window.electronAPI.updateAction('now');
-            }
-          }, 900);
-          return;
-        }
-
-        if (!canNativeInstall) {
+        if (!canNativeInstall && !isUpdateDownloaded) {
           if (latestUpdateInfo?.htmlUrl) {
             window.open(latestUpdateInfo.htmlUrl, '_blank');
           } else {
@@ -2181,6 +2199,26 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
               }
             } catch (_) {}
           }
+          return;
+        }
+
+        const progWrap = document.getElementById('update-progress-wrap');
+        if (progWrap) progWrap.classList.remove('hidden');
+        btnUpdateNow.disabled = true;
+        btnUpdateNow.textContent = typeof t === 'function' ? t('Updating...') : 'Updating...';
+
+        if (isUpdateDownloaded) {
+          const fill = document.getElementById('update-progress-fill');
+          const label = document.getElementById('update-progress-label');
+          if (fill) fill.style.width = '100%';
+          if (label) label.textContent = '100%';
+          setTimeout(() => {
+            if (window.electronAPI && window.electronAPI.installUpdateNow) {
+              window.electronAPI.installUpdateNow();
+            } else if (window.electronAPI && window.electronAPI.updateAction) {
+              window.electronAPI.updateAction('now');
+            }
+          }, 400);
           return;
         }
 

@@ -1748,6 +1748,83 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
   }
 
+  function hydrateArtistTrackRowsFast(container, tracks, albumsList, cleanName) {
+    if (!container) return;
+    const albCoverMap = new Map();
+    let fallbackAlbumCover = '';
+    (Array.isArray(albumsList) ? albumsList : (state.currentArtistData && state.currentArtistData.albums) || []).forEach(alb => {
+      if (alb && alb.cover) {
+        if (!fallbackAlbumCover) fallbackAlbumCover = alb.cover;
+        if (alb.title) albCoverMap.set(alb.title.toLowerCase().trim(), alb.cover);
+      }
+    });
+
+    const applyRowImgNow = (row, url) => {
+      if (!row || !url) return;
+      const wrap = row.querySelector('.track-row-thumb-wrap');
+      if (!wrap) return;
+      let img = wrap.querySelector('img.track-row-thumb') || wrap.querySelector('img');
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'track-row-thumb';
+        img.alt = '';
+        wrap.appendChild(img);
+      }
+      img.decoding = 'async';
+      img.loading = 'eager';
+      img.referrerPolicy = 'no-referrer';
+      img.removeAttribute('data-src');
+      img.dataset.loaded = '1';
+      img.style.display = 'block';
+      if (img.src !== url) img.src = url;
+    };
+
+    const rows = Array.from(container.querySelectorAll('.track-row'));
+    const tasks = [];
+    rows.forEach((row, idx) => {
+      const tr = row._trackData || (Array.isArray(tracks) ? tracks[idx] : null);
+      if (!tr) return;
+      const img = row.querySelector('.track-row-thumb-wrap img');
+      let url = (img && (img.getAttribute('src') || img.getAttribute('data-src'))) ||
+        (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') ||
+        tr.thumbnail ||
+        tr.cover ||
+        '';
+      if (!url && tr.album) {
+        const matched = albCoverMap.get(String(tr.album).toLowerCase().trim());
+        if (matched) {
+          url = matched;
+          tr.thumbnail = matched;
+          tr.cover = matched;
+        }
+      }
+      if (!url && tr.id && /^[a-zA-Z0-9_-]{11}$/.test(String(tr.id))) {
+        url = `https://i.ytimg.com/vi/${tr.id}/hqdefault.jpg`;
+        tr.thumbnail = url;
+        tr.cover = url;
+      }
+      if (url) {
+        applyRowImgNow(row, url);
+      } else if (state.serverPort && (tr.title || tr.artist)) {
+        tasks.push((async () => {
+          try {
+            const r = await fetch(`http://127.0.0.1:${state.serverPort}/api/track-cover?artist=${encodeURIComponent(tr.artist || cleanName || '')}&title=${encodeURIComponent(tr.title || '')}`);
+            const d = await r.json();
+            if (d && d.cover && row.isConnected) {
+              tr.thumbnail = d.cover;
+              tr.cover = d.cover;
+              applyRowImgNow(row, d.cover);
+            } else if (fallbackAlbumCover && row.isConnected) {
+              applyRowImgNow(row, fallbackAlbumCover);
+            }
+          } catch (_) {}
+        })());
+      }
+    });
+    if (tasks.length > 0) Promise.allSettled(tasks);
+    if (typeof flushVisibleTrackCovers === 'function') flushVisibleTrackCovers(container);
+  }
+
   function renderArtistPopularTracks(container, tracks) {
     if (!container) return;
     container.innerHTML = '';
@@ -1761,6 +1838,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       fragment.appendChild(row);
     }
     container.appendChild(fragment);
+    hydrateArtistTrackRowsFast(container, sorted, state.currentArtistData && state.currentArtistData.albums, state.currentArtist);
     highlightPlayingRow();
     if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
   }
@@ -2094,6 +2172,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         if (secAllTracks) secAllTracks.style.display = '';
         ensureArtistTableHead(allTracksList);
         renderTracks(allTracksList, allTracks, 'artist');
+        hydrateArtistTrackRowsFast(allTracksList, allTracks, state.currentArtistData && state.currentArtistData.albums, cleanName);
       }
     }
     return allTracks;
