@@ -9,8 +9,9 @@
 [Overview](#overview) • [Features](#features) • [Architecture](#architecture) • [Getting Started](#getting-started) • [Building](#building) • [macOS Notes](#macos-notes) • [Contributing](#contributing) • [License](#license)
 
 <br/>
+<img width="560" height="700" alt="Group 46(1)" src="https://github.com/user-attachments/assets/217d769e-b83c-4ccf-9042-748f7b249f8e" />
 
-<img width="600" height="242" alt="изображение" src="https://github.com/user-attachments/assets/5d7011e7-9ed8-4678-aaa0-fbf2c12e598b" />
+
 
 </div>
 
