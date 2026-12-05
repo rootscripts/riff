@@ -318,14 +318,34 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     else if (isHttpUrl(track.cover)) rpcThumb = track.cover;
     const shareUrl = buildRiffShareUrl(track, '', '', 500);
     const curSec = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+    const isLocalTrack = !!(track.isLocal || track.local || track.source === 'local' || track.platform === 'local' || track.filePath || (typeof track.id === 'string' && track.id.startsWith('local_')));
+    const rawTrackUrl = String(track.url || track.webpage_url || '');
+    let detectedSource = track.source || track.platform || '';
+    if (isLocalTrack) {
+      detectedSource = 'local';
+    } else if (!detectedSource) {
+      if (rawTrackUrl.includes('soundcloud.com') || (typeof track.id === 'string' && track.id.startsWith('sc_'))) {
+        detectedSource = 'soundcloud';
+      } else if (rawTrackUrl.includes('music.youtube.com') || track.isYtMusic) {
+        detectedSource = 'ytmusic';
+      } else if (rawTrackUrl.includes('youtube.com') || rawTrackUrl.includes('youtu.be') || state.platform === 'youtube' || state.platform === 'ytmusic') {
+        detectedSource = state.platform === 'ytmusic' ? 'ytmusic' : 'youtube';
+      } else {
+        detectedSource = state.platform || 'youtube';
+      }
+    }
     window.electronAPI.discordRpcUpdate({
       title: track.title || 'Unknown Track',
       artist: track.artist || 'Unknown Artist',
       artistInStatus: localStorage.getItem('riff_discord_artist_status') !== '0',
+      showSourceIcon: localStorage.getItem('riff_discord_rpc_source_icon') !== '0',
       duration: track.duration || 0,
       thumbnail: rpcThumb,
       url: shareUrl,
-      platform: track.platform || state.platform,
+      trackUrl: rawTrackUrl,
+      isLocal: isLocalTrack,
+      source: detectedSource,
+      platform: detectedSource,
       startTimestamp: Math.floor(Date.now() / 1000 - curSec)
     });
   }
@@ -4809,6 +4829,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const next = !btnDiscordArtistStatus.classList.contains('active');
       btnDiscordArtistStatus.classList.toggle('active', next);
       localStorage.setItem('riff_discord_artist_status', next ? '1' : '0');
+      if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
+        sendDiscordRpcUpdate(state.currentTrack, true);
+      }
+    });
+  }
+
+  var btnDiscordSourceIcon = document.getElementById('btn-discord-source-icon');
+  if (btnDiscordSourceIcon) {
+    const on = localStorage.getItem('riff_discord_rpc_source_icon') !== '0';
+    btnDiscordSourceIcon.classList.toggle('active', on);
+    btnDiscordSourceIcon.addEventListener('click', () => {
+      const next = !btnDiscordSourceIcon.classList.contains('active');
+      btnDiscordSourceIcon.classList.toggle('active', next);
+      localStorage.setItem('riff_discord_rpc_source_icon', next ? '1' : '0');
       if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
         sendDiscordRpcUpdate(state.currentTrack, true);
       }
