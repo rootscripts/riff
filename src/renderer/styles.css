@@ -23837,6 +23837,46 @@ body.perf .quick-search-overlay {
   outline: none !important;
   box-shadow: none !important;
 }
+.comm-cover-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-rows: 1fr 1fr !important;
+  width: 100% !important;
+  height: 100% !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  border-radius: inherit !important;
+}
+
+.comm-cover-grid img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  pointer-events: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.comm-halftone-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  border-radius: inherit !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.15px, transparent 1.25px) !important;
+  background-size: 5px 5px !important;
+  -webkit-mask-image:
+    radial-gradient(circle 46px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%),
+    radial-gradient(circle 52px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.6) 45%, transparent 100%),
+    radial-gradient(circle 44px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%) !important;
+  mask-image:
+    radial-gradient(circle 46px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%),
+    radial-gradient(circle 52px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.6) 45%, transparent 100%),
+    radial-gradient(circle 44px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%) !important;
+}
+
 .hd-card-avatar {
   position: absolute !important;
   left: 8px !important;

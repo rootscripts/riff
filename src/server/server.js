@@ -4790,7 +4790,7 @@ const COMMUNITY_CACHE_TTL_MS = 18 * 60 * 60 * 1000;
 const communityPlaylistsCache = new Map();
 const communityPlaylistTracksCache = new Map();
 
-const COMMUNITY_SLOP_TITLE_RE = /(?:\btop\s*\d+\b|\bтоп\s*\d+\b|\bfor\s+car\b|\bв\s*машин[уе]\b|\bcar\s+(?:music|hits|bass|songs|mix|playlist)\b|\b(?:driving|road\s*trip)\s+(?:hits|music|songs)\b|\bbest\s+(?:hits|songs|music)\s*20\d\d\b|\b(?:best\s+hits|hits|new\s+songs|viral\s+hits|chart)\s*20\d\d\b|\b(?:новинки|хиты|лучшие\s+песни|лучшие\s+хиты|сборник\s+хитов)\b|\bworkout\b|\bgym\s+(?:music|hits|beats)\b|\bfitness\b|\bтренировк|\bstudy\s+(?:beats|music|lofi)\b|\bfocus\s+music\b|\bдля\s+(?:уч[её]бы|работы|сна)\b|\brelax(?:ing|ation)?\b|\bsleep(?:ing)?\b|\bmeditation\b|\bрелакс\b|\blo-?fi\s+hip\s*hop\s+radio\b|\b24\/7\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bbass\s*boosted\b|\bмузыка\s+в\s+машину\b|\bхиты\s+в\s+машину\b|\bclub\s+hits\b|\bparty\s+hits\b|\btik\s*tok\s+hits\b|\bai\s+(?:music|generated|hits)\b)/i;
+const COMMUNITY_SLOP_TITLE_RE = /(?:\btop\s*\d+\b|\bтоп\s*\d+\b|\bfor\s+car\b|\bв\s*машин[уе]\b|\bcar\s+(?:music|hits|bass|songs|mix|playlist)\b|\b(?:driving|road\s*trip)\s+(?:hits|music|songs)\b|\bbest\s+.*\b20[12]\d\b|\b20[12]\d\s+(?:old|hits|mix|best|songs|music|chill|phonk|tiktok)\b|\btik\s*tok\s*20[12]\d\b|\b(?:best\s+hits|hits|new\s+songs|viral\s+hits|chart)\s*20\d\d\b|\b(?:новинки|хиты|лучшие\s+песни|лучшие\s+хиты|сборник\s+хитов)\b|\bworkout\b|\bgym\s+(?:music|hits|beats)\b|\bfitness\b|\bтренировк|\bstudy\s+(?:beats|music|lofi)\b|\bfocus\s+music\b|\bдля\s+(?:уч[её]бы|работы|сна)\b|\brelax(?:ing|ation)?\b|\bsleep(?:ing)?\b|\bmeditation\b|\bрелакс\b|\blo-?fi\s+hip\s*hop\s+radio\b|\b24\/7\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bbass\s*boosted\b|\bмузыка\s+в\s+машину\b|\bхиты\s+в\s+машину\b|\bclub\s+hits\b|\bparty\s+hits\b|\btik\s*tok\s+hits\b|\bai\s+(?:music|generated|hits)\b)/i;
 const COMMUNITY_SLOP_AUTHOR_RE = /(?:\btop\s*\d+\b|\bcar\s+music\b|\bworkout\b|\bstudy\s+beats\b|\brelaxing\b|\bbass\s*boosted\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bмузыка\s+в\s+машину\b|\bхиты\s+20\d\d\b)/i;
 const COMMUNITY_AUTO_AUTHOR_RE = /^(?:youtube\s*music|youtube|various\s*artists|topic)$/i;
 
@@ -5119,7 +5119,7 @@ function extractFromCommunityShelf(json) {
         (shelf.header && shelf.header.musicCarouselShelfBasicHeaderRenderer && shelf.header.musicCarouselShelfBasicHeaderRenderer.title)
         || shelf.title
       ).trim();
-      if (/from\s+the\s+community|community\s+playlists?/i.test(headerText)) {
+      if (/from\s+the\s+community|community\s+playlists?|от\s+сообщества|плейлисты\s+сообщества|від\s+спільноти/i.test(headerText)) {
         const items = Array.isArray(shelf.contents) ? shelf.contents : [];
         for (const item of items) {
           const parsed = extractCommunityPlaylistItem(item);
@@ -5166,6 +5166,30 @@ function extractNextContinuationToken(json) {
   return token;
 }
 
+async function ytmAuthedBrowseRequest(payload, timeoutMs = 8000) {
+  const authHeaders = typeof getYtAuthHeaders === 'function' ? getYtAuthHeaders('https://music.youtube.com') : null;
+  if (!authHeaders) {
+    return ytmBrowseRequest(payload, timeoutMs);
+  }
+  const headers = Object.assign({
+    'Content-Type': 'application/json',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    'Referer': 'https://music.youtube.com/'
+  }, authHeaders);
+  try {
+    const resp = await fetch('https://music.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (!resp.ok) return ytmBrowseRequest(payload, timeoutMs);
+    return await resp.json();
+  } catch (_) {
+    return ytmBrowseRequest(payload, timeoutMs);
+  }
+}
+
 async function fetchCommunityPlaylistsFromHome(region = 'us') {
   const gl = region && region !== 'global' ? region.toUpperCase() : 'US';
   const ytmCtx = {
@@ -5186,15 +5210,15 @@ async function fetchCommunityPlaylistsFromHome(region = 'us') {
       }
     }
   };
-  let page = await ytmBrowseRequest({ context: ytmCtx, browseId: 'FEmusic_home' }, 8000);
+  let page = await ytmAuthedBrowseRequest({ context: ytmCtx, browseId: 'FEmusic_home' }, 8000);
   if (!page) return [];
   addItems(extractFromCommunityShelf(page));
   let guard = 0;
-  while (collected.length < 6 && guard < 3) {
+  while (collected.length < 10 && guard < 2) {
     guard++;
     const token = extractNextContinuationToken(page);
     if (!token) break;
-    page = await ytmBrowseRequest({ context: ytmCtx, continuation: token }, 7000);
+    page = await ytmAuthedBrowseRequest({ context: ytmCtx, continuation: token }, 7000);
     if (!page) break;
     addItems(extractFromCommunityShelf(page));
   }
@@ -5212,27 +5236,36 @@ function buildCommunityTasteQueries(artists, vibes, region) {
     queries.push(clean);
   };
 
-  if (artists.length > 0) {
-    addQ(`${artists[0]} playlist`);
-    if (artists[1]) addQ(`${artists[1]} mix`);
-    if (artists[2]) addQ(`${artists[2]} playlist`);
-    if (vibes[0]) addQ(`${vibes[0]} playlist`);
-    else if (artists[3]) addQ(`${artists[3]} playlist`);
-    if (artists[1]) addQ(`${artists[0]} ${artists[1]} playlist`);
-    else if (vibes[1]) addQ(`${vibes[1]} playlist`);
-    if (queries.length < 4 && artists[4]) addQ(`${artists[4]} playlist`);
-  } else if (vibes.length > 0) {
-    for (const v of vibes.slice(0, 4)) addQ(`${v} playlist`);
+  const uniqueArtists = [];
+  const seenArt = new Set();
+  for (const a of (Array.isArray(artists) ? artists : [])) {
+    const clean = String(a || '').trim();
+    const k = clean.toLowerCase();
+    if (clean && !seenArt.has(k)) {
+      seenArt.add(k);
+      uniqueArtists.push(clean);
+    }
+    if (uniqueArtists.length >= 6) break;
+  }
+
+  for (let i = 0; i < uniqueArtists.length; i++) {
+    addQ(`${uniqueArtists[i]} playlist`);
+  }
+  if (queries.length < 6 && Array.isArray(vibes)) {
+    for (const v of vibes) {
+      if (queries.length >= 6) break;
+      addQ(`${v} playlist`);
+    }
   }
 
   if (queries.length === 0) {
     const isCis = region === 'ru' || region === 'ua' || region === 'kz';
     const defaults = isCis
-      ? ['русский андеграунд рэп плейлист', 'пост панк плейлист', 'phonk playlist', 'инди рок плейлист']
-      : ['underground hip hop playlist', 'indie rock playlist', 'phonk playlist', 'alt r&b playlist'];
+      ? ['русский андеграунд рэп плейлист', 'пост панк плейлист', 'инди рок плейлист', 'альтернатива плейлист']
+      : ['underground hip hop playlist', 'indie rock playlist', 'alt r&b playlist', 'dream pop playlist'];
     for (const d of defaults) addQ(d);
   }
-  return queries.slice(0, 5);
+  return queries.slice(0, 6);
 }
 
 async function fetchCommunityPlaylistsByQueries(queries) {
@@ -5247,7 +5280,7 @@ async function fetchCommunityPlaylistsByQueries(queries) {
       if (!node || typeof node !== 'object' || depth > 22) return;
       if (node.musicResponsiveListItemRenderer || node.musicTwoRowItemRenderer) {
         const parsed = extractCommunityPlaylistItem(node);
-        if (parsed && parsed.thumbnail && !seenLocal.has(parsed.playlistId)) {
+        if (parsed && parsed.thumbnail && !isCommunityPlaylistSlop(parsed) && !seenLocal.has(parsed.playlistId)) {
           seenLocal.add(parsed.playlistId);
           out.push(parsed);
         }
@@ -5260,11 +5293,11 @@ async function fetchCommunityPlaylistsByQueries(queries) {
       }
     };
     walk(json, 0);
-    return out.slice(0, 20);
+    return out.slice(0, 2);
   });
   const merged = [];
   const seenIds = new Set();
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 2; i++) {
     for (const b of buckets) {
       const item = b[i];
       if (item && !seenIds.has(item.playlistId)) {
@@ -5370,19 +5403,24 @@ async function handleCommunityPlaylists(req, res) {
 
   let playlists = [];
   try {
-    const queries = buildCommunityTasteQueries(artists, vibes, region);
-    const hasPersonalTaste = artists.length > 0 || vibes.length > 0;
-    const rawFromSearch = await fetchCommunityPlaylistsByQueries(queries).catch(() => []);
-    let combinedRaw = [...(rawFromSearch || [])];
-    const filteredFirst = filterAndRankCommunityPlaylists(combinedRaw, artists, vibes);
-    if (!hasPersonalTaste || filteredFirst.length < 10) {
-      const homeList = await fetchCommunityPlaylistsFromHome(region).catch(() => []);
-      if (Array.isArray(homeList) && homeList.length > 0) {
-        combinedRaw = hasPersonalTaste ? [...combinedRaw, ...homeList] : [...homeList, ...combinedRaw];
+    const hasCookies = typeof hasYtLoginCookies === 'function' && hasYtLoginCookies();
+    const homeList = hasCookies
+      ? await fetchCommunityPlaylistsFromHome(region).catch(() => [])
+      : [];
+    const primaryFromHome = filterAndRankCommunityPlaylists(homeList, artists, vibes);
+    if (primaryFromHome.length >= 12) {
+      playlists = primaryFromHome;
+    } else {
+      const queries = buildCommunityTasteQueries(artists, vibes, region);
+      const rawFromSearch = await fetchCommunityPlaylistsByQueries(queries).catch(() => []);
+      let combinedRaw = [...(homeList || []), ...(rawFromSearch || [])];
+      if (!hasCookies && combinedRaw.length < 10) {
+        const anonHome = await fetchCommunityPlaylistsFromHome(region).catch(() => []);
+        if (Array.isArray(anonHome) && anonHome.length > 0) {
+          combinedRaw = [...anonHome, ...combinedRaw];
+        }
       }
       playlists = filterAndRankCommunityPlaylists(combinedRaw, artists, vibes);
-    } else {
-      playlists = filteredFirst;
     }
   } catch (_) {}
 

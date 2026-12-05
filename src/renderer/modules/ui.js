@@ -13806,9 +13806,73 @@ function bindCoverHoldZoom(wrapEl) {
 
         const coverWrap = document.createElement('div');
         coverWrap.className = 'hd-card-cover';
+        const seedKey = String(pl.playlistId || pl.browseId || pl.title || idx);
+        let hSeed = 2166136261 >>> 0;
+        for (let si = 0; si < seedKey.length; si++) {
+          hSeed ^= seedKey.charCodeAt(si);
+          hSeed = Math.imul(hSeed, 16777619) >>> 0;
+        }
+        const nextSpot = () => {
+          hSeed ^= hSeed << 13;
+          hSeed ^= hSeed >>> 17;
+          hSeed ^= hSeed << 5;
+          return (hSeed >>> 0) / 4294967296;
+        };
+        coverWrap.style.setProperty('--hx1', Math.round(14 + nextSpot() * 72) + '%');
+        coverWrap.style.setProperty('--hy1', Math.round(14 + nextSpot() * 72) + '%');
+        coverWrap.style.setProperty('--hx2', Math.round(14 + nextSpot() * 72) + '%');
+        coverWrap.style.setProperty('--hy2', Math.round(14 + nextSpot() * 72) + '%');
+        coverWrap.style.setProperty('--hx3', Math.round(14 + nextSpot() * 72) + '%');
+        coverWrap.style.setProperty('--hy3', Math.round(14 + nextSpot() * 72) + '%');
+
+        const isPlaceholderCover = (u) => !u || /default_playlist|no_thumbnail|empty_playlist|playlist_placeholder|s\.ytimg\.com\/yts\/img/i.test(String(u));
+        const renderFourTrackGrid = async () => {
+          let thumbs4 = Array.isArray(pl.trackThumbnails) ? pl.trackThumbnails.filter(Boolean).slice(0, 4) : [];
+          if (thumbs4.length < 4 && Array.isArray(pl.tracks) && pl.tracks.length > 0) {
+            thumbs4 = pl.tracks.map(t => t && (t.thumbnail || t.cover)).filter(Boolean).slice(0, 4);
+          }
+          if (thumbs4.length < 4 && (pl.browseId || pl.playlistId) && state.serverPort) {
+            try {
+              const resp = await fetch(`http://127.0.0.1:${state.serverPort}/api/community-playlist-tracks?id=${encodeURIComponent(pl.browseId || pl.playlistId)}`).then(r => r.json()).catch(() => null);
+              if (resp && Array.isArray(resp.tracks) && resp.tracks.length > 0) {
+                const seenT = new Set();
+                const collected = [];
+                for (const tr of resp.tracks) {
+                  const tu = upgradeCommImgUrl((tr && (tr.thumbnail || tr.cover)) || '', 300);
+                  if (tu && !seenT.has(tu)) {
+                    seenT.add(tu);
+                    collected.push(tu);
+                    if (collected.length >= 4) break;
+                  }
+                }
+                if (collected.length > 0) {
+                  while (collected.length < 4) collected.push(collected[collected.length % collected.length]);
+                  thumbs4 = collected.slice(0, 4);
+                  pl.trackThumbnails = thumbs4;
+                }
+              }
+            } catch (_) {}
+          }
+          coverWrap.querySelectorAll('.hd-card-img, .comm-cover-grid, .cover-placeholder').forEach(n => n.remove());
+          if (thumbs4.length >= 4) {
+            const grid = document.createElement('div');
+            grid.className = 'comm-cover-grid';
+            thumbs4.slice(0, 4).forEach(u => {
+              const gImg = document.createElement('img');
+              gImg.src = u;
+              gImg.alt = '';
+              gImg.loading = 'lazy';
+              grid.appendChild(gImg);
+            });
+            coverWrap.insertBefore(grid, coverWrap.firstChild);
+          } else {
+            showCoverPlaceholder(coverWrap);
+          }
+        };
+
         const lastThumb = Array.isArray(pl.thumbnails) && pl.thumbnails.length > 0 ? pl.thumbnails[pl.thumbnails.length - 1] : '';
         const coverSrc = upgradeCommImgUrl(pl.thumbnail || lastThumb || '', 544);
-        if (coverSrc) {
+        if (!isPlaceholderCover(coverSrc) && !(Array.isArray(pl.trackThumbnails) && pl.trackThumbnails.length >= 4 && !pl.thumbnail)) {
           const img = document.createElement('img');
           img.className = 'hd-card-img';
           img.alt = pl.title || '';
@@ -13816,12 +13880,17 @@ function bindCoverHoldZoom(wrapEl) {
           img.src = coverSrc;
           img.addEventListener('error', () => {
             img.remove();
-            showCoverPlaceholder(coverWrap);
+            renderFourTrackGrid();
           });
           coverWrap.appendChild(img);
         } else {
-          showCoverPlaceholder(coverWrap);
+          renderFourTrackGrid();
         }
+        const halftoneEl = document.createElement('div');
+        halftoneEl.className = 'comm-halftone-overlay';
+        halftoneEl.setAttribute('aria-hidden', 'true');
+        coverWrap.appendChild(halftoneEl);
+
         const avatarSrc = upgradeCommImgUrl(pl.authorAvatar || '', 120);
         if (avatarSrc) {
           const av = document.createElement('img');
