@@ -12042,7 +12042,7 @@ async function fetchYoutubePlaylistDirect(listId, platform) {
 }
 
 async function handlePlaylistImport(req, res, inputUrl) {
-  if (typeof inputUrl === 'string' && (inputUrl.includes('on.soundcloud.com') || inputUrl.includes('soundcloud.app.goo.gl') || inputUrl.includes('link.deezer.com'))) {
+  if (typeof inputUrl === 'string' && (inputUrl.includes('on.soundcloud.com') || inputUrl.includes('soundcloud.app.goo.gl') || inputUrl.includes('link.deezer.com') || inputUrl.includes('deezer.page.link') || inputUrl.includes('vm.tiktok.com') || inputUrl.includes('vt.tiktok.com') || inputUrl.includes('spotify.link'))) {
     try {
       const resp = await fetch(inputUrl, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0' } });
       if (resp && resp.url) inputUrl = resp.url;
@@ -12060,22 +12060,61 @@ async function handlePlaylistImport(req, res, inputUrl) {
   const host = (parsed.hostname || '').toLowerCase();
   const isSoundCloud = host === 'soundcloud.com' || host === 'www.soundcloud.com' || host.endsWith('.soundcloud.com');
   const isYouTube = host === 'youtube.com' || host === 'music.youtube.com' || host === 'www.youtube.com' || host === 'youtu.be' || host.endsWith('.youtube.com');
-  const isDeezer = host === 'deezer.com' || host === 'www.deezer.com';
+  const isDeezer = host === 'deezer.com' || host === 'www.deezer.com' || host.endsWith('.deezer.com') || host === 'deezer.page.link';
   const isSpotify = host === 'spotify.com' || host === 'open.spotify.com' || host.endsWith('.spotify.com') || (typeof inputUrl === 'string' && inputUrl.startsWith('spotify:'));
+  const isApple = host === 'music.apple.com' || host.endsWith('.music.apple.com');
+  const isYandex = host.startsWith('music.yandex.');
+  const isTikTok = host === 'tiktok.com' || host === 'www.tiktok.com' || host.endsWith('.tiktok.com');
+  const isVk = host === 'vk.com' || host === 'www.vk.com' || host === 'vk.ru' || host === 'www.vk.ru' || host.endsWith('.vk.com') || host.endsWith('.vk.ru');
 
   if (isSpotify) {
     return handleSpotifyImport(req, res, inputUrl);
   }
+  if (isApple) {
+    return handleAppleImport(req, res, inputUrl);
+  }
+  if (isYandex) {
+    return handleYandexImport(req, res, inputUrl);
+  }
+  if (isTikTok) {
+    return handleTikTokImport(req, res, inputUrl);
+  }
+  if (isVk) {
+    return handleVkImport(req, res, { url: inputUrl });
+  }
 
   if (isDeezer) {
-    const playlistMatch = parsed.pathname.match(/^\/playlist\/(\d+)(?:\/|$)/i);
-    if (!playlistMatch) {
+    const dzMatch = parsed.pathname.match(/\/(playlist|album|track)\/(\d+)(?:\/|$)/i);
+    if (!dzMatch) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: false, error: 'Unsupported Deezer link' }));
     }
 
     try {
-      const playlist = await fetchItunesJson(`https://api.deezer.com/playlist/${playlistMatch[1]}`);
+      const dzType = dzMatch[1].toLowerCase();
+      const dzId = dzMatch[2];
+      if (dzType === 'track') {
+        const tr = await fetchItunesJson(`https://api.deezer.com/track/${dzId}`);
+        if (!tr || tr.error || !tr.id) throw new Error('Deezer track was not found');
+        const cover = (tr.album && (tr.album.cover_xl || tr.album.cover_big || tr.album.cover)) || '';
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({
+          success: true,
+          name: tr.title || 'Deezer Track',
+          cover,
+          tracks: [{
+            id: String(tr.id),
+            title: String(tr.title || ''),
+            artist: String((tr.artist && tr.artist.name) || ''),
+            duration: Number(tr.duration) || 0,
+            thumbnail: cover,
+            url: tr.link || '',
+            platform: 'deezer',
+            isExplicit: Boolean(tr.explicit_lyrics)
+          }]
+        }));
+      }
+      const playlist = await fetchItunesJson(`https://api.deezer.com/${dzType}/${dzId}`);
       if (!playlist || playlist.error || !playlist.id) throw new Error('Deezer playlist was not found');
       const items = [];
       let next = playlist.tracks && playlist.tracks.next;

@@ -98,19 +98,38 @@
   }
 
   var activeImportToast = null;
+  var IMPORT_SPINNER_SVG = '<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  var IMPORT_CHECKMARK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="5 12.5 10 17.5 19 7.5"/></svg>';
+
+  function setImportToastText(toastEl, nextMsg, extraFn) {
+    if (!toastEl) return;
+    const textSpan = toastEl.querySelector('.toast-text');
+    const applyUpdate = () => {
+      if (typeof extraFn === 'function') extraFn();
+      if (textSpan && typeof nextMsg === 'string') textSpan.textContent = nextMsg;
+    };
+    if (typeof window.animateToastWidth === 'function') {
+      window.animateToastWidth(toastEl, applyUpdate);
+    } else {
+      applyUpdate();
+    }
+  }
 
   function showImportSpinnerToast(msg = 'Importing playlist...') {
     const container = document.getElementById('toast-container');
     if (!container) return null;
     if (activeImportToast && activeImportToast.parentNode === container) {
-      const textSpan = activeImportToast.querySelector('.toast-text');
-      if (textSpan) textSpan.textContent = msg;
+      setImportToastText(activeImportToast, msg, () => {
+        const iconSpan = activeImportToast.querySelector('.toast-icon');
+        if (iconSpan && !iconSpan.querySelector('.riff-g-spinner')) {
+          iconSpan.innerHTML = IMPORT_SPINNER_SVG;
+        }
+      });
       return activeImportToast;
     }
     const toast = document.createElement('div');
-    const spinnerSvg = '<svg class="g-spinner" style="width:18px;height:18px;" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg>';
     toast.className = 'riff-toast info wide';
-    toast.innerHTML = `<div class="toast-row info"><span class="toast-icon">${spinnerSvg}</span><span class="toast-text">${escapeHtml(msg)}</span></div>`;
+    toast.innerHTML = `<div class="toast-row info"><span class="toast-icon">${IMPORT_SPINNER_SVG}</span><span class="toast-text">${escapeHtml(msg)}</span></div>`;
     container.appendChild(toast);
     activeImportToast = toast;
     return toast;
@@ -147,34 +166,34 @@
     const isSilent = Boolean(options && (options.silent || options.isSilent));
     const container = isSilent ? null : document.getElementById('toast-container');
     let toast = null;
-    let textSpan = null;
     let iconSpan = null;
-    const spinnerSvg = '<svg class="g-spinner" style="width:18px;height:18px;" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg>';
-    const checkmarkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="5 12.5 10 17.5 19 7.5"/></svg>';
 
     if (!isSilent) {
       if (activeImportToast && activeImportToast.parentNode === container) {
         toast = activeImportToast;
-        textSpan = toast.querySelector('.toast-text');
         iconSpan = toast.querySelector('.toast-icon');
-        if (textSpan) textSpan.textContent = `Importing ${escapeHtml(playlistName)}... (0/${total})`;
+        setImportToastText(toast, `Importing playlist... 0/${total}`, () => {
+          if (iconSpan && !iconSpan.querySelector('.riff-g-spinner')) {
+            iconSpan.innerHTML = IMPORT_SPINNER_SVG;
+          }
+        });
       } else if (container) {
         toast = document.createElement('div');
         toast.className = 'riff-toast info wide';
-        toast.innerHTML = `<div class="toast-row info"><span class="toast-icon">${spinnerSvg}</span><span class="toast-text">Importing ${escapeHtml(playlistName)}... (0/${total})</span></div>`;
+        toast.innerHTML = `<div class="toast-row info"><span class="toast-icon">${IMPORT_SPINNER_SVG}</span><span class="toast-text">Importing playlist... 0/${total}</span></div>`;
         container.appendChild(toast);
-        textSpan = toast.querySelector('.toast-text');
         iconSpan = toast.querySelector('.toast-icon');
         activeImportToast = toast;
       }
     }
 
-    const chunkSize = 25;
+    const stepSize = total <= 30 ? 1 : Math.max(1, Math.ceil(total / 30));
+    const stepDelay = total <= 1 ? 0 : Math.max(10, Math.min(28, Math.floor(420 / Math.max(1, Math.ceil(total / stepSize)))));
     const converted = [];
     let processed = 0;
 
-    for (let i = 0; i < total; i += chunkSize) {
-      const chunk = list.slice(i, i + chunkSize);
+    for (let i = 0; i < total; i += stepSize) {
+      const chunk = list.slice(i, i + stepSize);
       for (const t of chunk) {
         if (!t) continue;
         if (isStaticTikTokTrack(t)) {
@@ -250,15 +269,15 @@
           });
         }
       }
-      processed = Math.min(i + chunkSize, total);
-      if (textSpan) {
-        textSpan.textContent = `Importing ${playlistName}... (${processed}/${total})`;
+      processed = Math.min(i + stepSize, total);
+      if (toast) {
+        setImportToastText(toast, `Importing playlist... ${processed}/${total}`);
       }
       if (typeof onProgress === 'function') {
         onProgress(processed, total);
       }
-      if (total > chunkSize) {
-        await new Promise(r => setTimeout(r, 0));
+      if (stepDelay > 0 && processed < total) {
+        await new Promise(r => setTimeout(r, stepDelay));
       }
     }
 
@@ -271,11 +290,12 @@
     };
 
     if (toast && !isSilent) {
-      toast.className = 'riff-toast success wide';
-      const row = toast.querySelector('.toast-row');
-      if (row) row.className = 'toast-row success';
-      if (iconSpan) iconSpan.innerHTML = checkmarkSvg;
-      if (textSpan) textSpan.textContent = `Imported ${validTracks.length} tracks${failedCount > 0 ? ' (' + failedCount + ' not found)' : ''}`;
+      setImportToastText(toast, `Imported ${validTracks.length} tracks${failedCount > 0 ? ' (' + failedCount + ' not found)' : ''}`, () => {
+        toast.className = 'riff-toast success wide';
+        const row = toast.querySelector('.toast-row');
+        if (row) row.className = 'toast-row success';
+        if (iconSpan) iconSpan.innerHTML = IMPORT_CHECKMARK_SVG;
+      });
       if (activeImportToast === toast) activeImportToast = null;
       setTimeout(() => {
         toast.classList.add('leaving');
@@ -1889,28 +1909,325 @@
   }
   checkGoogleAuthStatus();
 
+  var DETECTED_PLATFORM_META = {
+    spotify: { label: 'Spotify', icon: '<img src="https://cdn.simpleicons.org/spotify/1ED760" width="14" height="14" alt="" />' },
+    ytm: { label: 'YouTube Music', icon: '<img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="14" height="14" alt="" />' },
+    ytmusic: { label: 'YouTube Music', icon: '<img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="14" height="14" alt="" />' },
+    youtube: { label: 'YouTube', icon: '<img src="https://cdn.simpleicons.org/youtube/FF0000" width="14" height="14" alt="" />' },
+    soundcloud: { label: 'SoundCloud', icon: '<img src="https://cdn.simpleicons.org/soundcloud/FF5500" width="14" height="14" alt="" />' },
+    vk: { label: 'VK Music', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#0077FF"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 16.945h-1.668c-.63 0-.824-.5-1.957-1.636-1-.986-1.443-1.113-1.689-1.113-.346 0-.444.1-.444.577v1.547c0 .414-.133.625-1.23.625-1.815 0-3.83-1.101-5.253-3.155-2.14-3.033-2.73-5.319-2.73-5.787 0-.256.1-.495.59-.495h1.668c.444 0 .61.205.78.69.854 2.476 2.28 4.646 2.872 4.646.222 0 .324-.102.324-.662V9.827c-.07-.946-.554-1.026-.554-1.365 0-.166.138-.33.364-.33h2.3c.312 0 .424.164.424.536v3.29c0 .354.156.495.259.495.223 0 .408-.141.818-.55 1.254-1.405 2.148-3.565 2.148-3.565.118-.256.326-.406.77-.406h1.668c.501 0 .607.256.499.614-.205.952-2.186 3.73-2.287 3.883-.242.36-.337.52 0 .967.238.32 1.026.997 1.554 1.611.968 1.121 1.705 2.062 1.902 2.712.197.64-.108.971-.74.971z"/></svg>' },
+    yandex: { label: 'Yandex Music', icon: '<img src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" width="14" height="14" alt="" />' },
+    apple: { label: 'Apple Music', icon: '<img src="https://cdn.simpleicons.org/applemusic/FA243C" width="14" height="14" alt="" />' },
+    deezer: { label: 'Deezer', icon: '<img src="https://cdn.simpleicons.org/deezer/A238FF" width="14" height="14" alt="" />' },
+    tiktok: { label: 'TikTok', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' }
+  };
+
+  function detectImportPlatformFromUrl(rawUrl) {
+    const str = String(rawUrl || '').trim();
+    if (!str) return '';
+    if (/^spotify:(?:playlist|track|album):/i.test(str)) return 'spotify';
+    let host = '';
+    try {
+      const withProto = /^https?:\/\//i.test(str) ? str : 'https://' + str;
+      const u = new URL(withProto);
+      host = (u.hostname || '').toLowerCase().replace(/^www\./, '');
+    } catch (_) {
+      const lower = str.toLowerCase();
+      if (lower.includes('open.spotify.com') || lower.includes('spotify.com')) return 'spotify';
+      if (lower.includes('music.youtube.com')) return 'ytm';
+      if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
+      if (lower.includes('soundcloud.com') || lower.includes('on.soundcloud.com')) return 'soundcloud';
+      if (lower.includes('vk.com') || lower.includes('vk.ru')) return 'vk';
+      if (lower.includes('music.yandex.')) return 'yandex';
+      if (lower.includes('music.apple.com')) return 'apple';
+      if (lower.includes('deezer.com') || lower.includes('deezer.page.link')) return 'deezer';
+      if (lower.includes('tiktok.com') || lower.includes('vm.tiktok.com') || lower.includes('vt.tiktok.com')) return 'tiktok';
+      return '';
+    }
+    if (host === 'open.spotify.com' || host === 'spotify.com' || host.endsWith('.spotify.com') || host === 'spotify.link') return 'spotify';
+    if (host === 'music.youtube.com') return 'ytm';
+    if (host === 'youtube.com' || host === 'youtu.be' || host.endsWith('.youtube.com')) return 'youtube';
+    if (host === 'soundcloud.com' || host === 'on.soundcloud.com' || host.endsWith('.soundcloud.com') || host === 'soundcloud.app.goo.gl') return 'soundcloud';
+    if (host === 'vk.com' || host === 'vk.ru' || host.endsWith('.vk.com') || host.endsWith('.vk.ru')) return 'vk';
+    if (host === 'music.yandex.ru' || host === 'music.yandex.com' || host === 'music.yandex.by' || host === 'music.yandex.kz' || host.startsWith('music.yandex.')) return 'yandex';
+    if (host === 'music.apple.com' || host.endsWith('.music.apple.com')) return 'apple';
+    if (host === 'deezer.com' || host === 'deezer.page.link' || host.endsWith('.deezer.com')) return 'deezer';
+    if (host === 'tiktok.com' || host === 'vm.tiktok.com' || host === 'vt.tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
+    return '';
+  }
+  window.detectImportPlatformFromUrl = detectImportPlatformFromUrl;
+
+  function updateDetectedPlatformBadge(inputEl, badgeEl, vkTextEl) {
+    if (!inputEl) return '';
+    const detected = detectImportPlatformFromUrl(inputEl.value);
+    const meta = detected ? DETECTED_PLATFORM_META[detected] : null;
+    if (badgeEl) {
+      if (meta) {
+        badgeEl.innerHTML = `${meta.icon}<span>${escapeHtml(meta.label)}</span>`;
+        badgeEl.dataset.platform = detected;
+        badgeEl.classList.remove('hidden');
+        inputEl.classList.add('has-detected-platform');
+      } else {
+        badgeEl.innerHTML = '';
+        delete badgeEl.dataset.platform;
+        badgeEl.classList.add('hidden');
+        inputEl.classList.remove('has-detected-platform');
+      }
+    }
+    if (vkTextEl) {
+      const hasVkText = Boolean(vkTextEl.value && vkTextEl.value.trim());
+      if (detected === 'vk' || hasVkText) {
+        vkTextEl.classList.remove('hidden');
+      } else if (currentLinkImportPlatform !== 'vk') {
+        vkTextEl.classList.add('hidden');
+      }
+    }
+    return detected;
+  }
+
+  function commitImportedTracksToTarget(foundTracks, targetPlId, playlistName, coverUrl, syncMeta) {
+    if (targetPlId === '__favorites__') {
+      const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
+      const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
+      state.favorites.push(...newFavs.map(stampAddedAt));
+      localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+      if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
+      if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
+      if (state.currentView === 'favorites' && typeof renderFavoritesView === 'function') renderFavoritesView();
+      hydrateMissingPlaylistCovers(state.favorites);
+      return;
+    }
+    if (targetPlId && targetPlId !== '__new__' && targetPlId !== 'new') {
+      const targetPl = state.playlists.find(p => p.id === targetPlId);
+      if (targetPl) {
+        if (!targetPl.cover && coverUrl) targetPl.cover = coverUrl;
+        const existingIds = new Set(targetPl.tracks.map(t => t.id));
+        const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
+        targetPl.tracks.push(...newTracks.map(stampAddedAt));
+        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        renderPlaylistsList();
+        if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetPlId) {
+          openPlaylistDetail(targetPlId);
+        }
+        hydrateMissingPlaylistCovers(targetPl);
+        return;
+      }
+    }
+    createPlaylist(playlistName || 'Playlist', foundTracks, coverUrl || '', syncMeta);
+  }
+
+  async function executeUnifiedUrlImport({ url, vkText = '', targetPlId = '__new__', doSync = true, errorEl = null, closeFn = null }) {
+    clearImportError(errorEl);
+    const cleanUrl = String(url || '').trim();
+    const cleanVkText = String(vkText || '').trim();
+    const detected = detectImportPlatformFromUrl(cleanUrl) || (cleanVkText ? 'vk' : '');
+
+    if (!cleanUrl && !cleanVkText) {
+      const errInfo = classifyImportError('link', 404, 'unsupported link');
+      showImportError(errorEl, errInfo);
+      return false;
+    }
+    if (cleanUrl && !detected && !cleanVkText) {
+      const errInfo = classifyImportError('link', 404, 'unsupported link');
+      showImportError(errorEl, errInfo);
+      return false;
+    }
+
+    currentLinkImportPlatform = detected === 'ytm' ? 'ytmusic' : (detected || 'youtube');
+    if (typeof closeFn === 'function') closeFn();
+    showImportSpinnerToast('Importing playlist...');
+
+    const hasBusy = typeof beginBusy === 'function';
+    if (hasBusy) beginBusy('import');
+
+    try {
+      if (detected === 'spotify') {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/spotify-import?url=${encodeURIComponent(cleanUrl)}&platform=spotify`, { headers: spotifyHeaders });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          dismissImportSpinnerToast();
+          const errInfo = classifyImportError('spotify', res.status, data);
+          showToast(errInfo.userMessage || errInfo.title || 'Failed to import Spotify playlist', 'error');
+          return false;
+        }
+        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'Spotify Playlist', null, { playlistCover: data.cover || '' });
+        commitImportedTracksToTarget(foundTracks, targetPlId, data.name || 'Spotify Playlist', data.cover || '', {
+          syncEnabled: doSync,
+          syncUrl: doSync ? cleanUrl : '',
+          syncPlatform: doSync ? 'spotify' : '',
+          importedPlatform: 'spotify',
+          importedAt: Date.now(),
+          lastSyncedAt: doSync ? Date.now() : 0
+        });
+        return true;
+      }
+
+      if (detected === 'apple') {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/apple-import?url=${encodeURIComponent(cleanUrl)}&platform=apple`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          dismissImportSpinnerToast();
+          const errInfo = classifyImportError('apple', res.status, data);
+          showToast(errInfo.userMessage || errInfo.title || 'Failed to import Apple Music playlist', 'error');
+          return false;
+        }
+        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'Apple Music Playlist', null, { playlistCover: data.cover || '' });
+        commitImportedTracksToTarget(foundTracks, targetPlId, data.name || 'Apple Music Playlist', data.cover || '', {
+          syncEnabled: doSync,
+          syncUrl: doSync ? cleanUrl : '',
+          syncPlatform: doSync ? 'apple' : '',
+          importedPlatform: 'apple',
+          importedAt: Date.now(),
+          lastSyncedAt: doSync ? Date.now() : 0
+        });
+        return true;
+      }
+
+      if (detected === 'tiktok') {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/tiktok-import?url=${encodeURIComponent(cleanUrl)}&platform=tiktok`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          dismissImportSpinnerToast();
+          const errInfo = classifyImportError('link', res.status, data);
+          showToast(errInfo.userMessage || errInfo.title || 'Failed to import TikTok track', 'error');
+          return false;
+        }
+        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'TikTok Track', null, { playlistCover: data.cover || '' });
+        commitImportedTracksToTarget(foundTracks, targetPlId, data.name || 'TikTok Track', data.cover || '', {
+          syncEnabled: doSync,
+          syncUrl: doSync ? cleanUrl : '',
+          syncPlatform: doSync ? 'tiktok' : '',
+          importedPlatform: 'tiktok',
+          importedAt: Date.now(),
+          lastSyncedAt: doSync ? Date.now() : 0
+        });
+        return true;
+      }
+
+      if (detected === 'vk') {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/vk-import`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: cleanUrl, text: cleanVkText, platform: 'vk' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          dismissImportSpinnerToast();
+          const errInfo = classifyImportError('link', res.status, data);
+          showToast(errInfo.userMessage || errInfo.title || 'Failed to import VK Music', 'error');
+          return false;
+        }
+        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'VK Music', null, { playlistCover: data.cover || '' });
+        commitImportedTracksToTarget(foundTracks, targetPlId, data.name || 'VK Music', data.cover || '', {
+          syncEnabled: doSync,
+          syncUrl: cleanUrl,
+          syncPlatform: 'vk',
+          importedPlatform: 'vk',
+          importedAt: Date.now(),
+          lastSyncedAt: doSync ? Date.now() : 0
+        });
+        return true;
+      }
+
+      if (detected === 'yandex') {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/yandex-import?url=${encodeURIComponent(cleanUrl)}&platform=yandex`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          dismissImportSpinnerToast();
+          const errInfo = classifyImportError('link', res.status, data);
+          showToast(errInfo.userMessage || errInfo.title || 'Failed to import playlist', 'error');
+          return false;
+        }
+        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'Yandex Music Playlist', null, { playlistCover: data.cover || '' });
+        commitImportedTracksToTarget(foundTracks, targetPlId, data.name || 'Yandex Music Playlist', data.cover || '', {
+          syncEnabled: doSync,
+          syncUrl: doSync ? cleanUrl : '',
+          syncPlatform: doSync ? 'yandex' : '',
+          importedPlatform: 'yandex',
+          importedAt: Date.now(),
+          lastSyncedAt: doSync ? Date.now() : 0
+        });
+        return true;
+      }
+
+      const normPlat = detected === 'ytm' ? 'ytmusic' : (detected || 'youtube');
+      if (normPlat === 'soundcloud') setPlatform('soundcloud', false);
+      else if (normPlat === 'ytmusic') setPlatform('ytmusic', false);
+      else if (normPlat === 'youtube') setPlatform('youtube', false);
+
+      const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(cleanUrl)}&platform=${encodeURIComponent(detected || normPlat)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+        dismissImportSpinnerToast();
+        const errInfo = classifyImportError('link', res.status, data);
+        showToast(errInfo.userMessage || errInfo.title || 'Failed to import playlist', 'error');
+        return false;
+      }
+
+      const foundTracks = await matchSpotifyTracks(data.tracks || [], data.name || 'Playlist', null, { playlistCover: data.cover || '', sourcePlatform: normPlat });
+      commitImportedTracksToTarget(foundTracks, targetPlId, data.name || 'Playlist', data.cover || '', {
+        syncEnabled: doSync,
+        syncUrl: doSync ? cleanUrl : '',
+        syncPlatform: doSync ? normPlat : '',
+        importedPlatform: normPlat,
+        importedAt: Date.now(),
+        lastSyncedAt: doSync ? Date.now() : 0
+      });
+      return true;
+    } catch (err) {
+      dismissImportSpinnerToast();
+      const errInfo = classifyImportError(detected || 'link', err, err.message);
+      showToast(errInfo.userMessage || errInfo.title || 'Failed to import playlist', 'error');
+      return false;
+    } finally {
+      if (hasBusy && typeof endBusy === 'function') {
+        endBusy('import');
+      }
+    }
+  }
+
+  function prepareCpmImportPane() {
+    const cpmUrl = document.getElementById('cpm-import-url');
+    const cpmBadge = document.getElementById('cpm-detected-platform');
+    const cpmVkText = document.getElementById('cpm-vk-import-text');
+    const cpmErr = document.getElementById('cpm-import-error');
+    clearImportError(cpmErr);
+    if (cpmUrl) {
+      cpmUrl.disabled = false;
+      cpmUrl.placeholder = 'Paste playlist or track link...';
+      updateDetectedPlatformBadge(cpmUrl, cpmBadge, cpmVkText);
+    }
+    populateTargetDropdown(
+      'cpm-import-target',
+      'cpm-target-trigger',
+      'cpm-target-dropdown',
+      'cpm-target-menu',
+      'cpm-target-label',
+      'Create new playlist',
+      [
+        { value: '__new__', label: 'Create new playlist' },
+        { value: '__favorites__', label: 'Add directly to Favorites' }
+      ],
+      playlist => `Merge into: ${playlist.name || 'untitled'}`
+    );
+  }
+  window.prepareCpmImportPane = prepareCpmImportPane;
+
   function openLinkImportModal(platform = '') {
     if (!linkImportModal) return;
-    currentLinkImportPlatform = platform || 'youtube';
+    currentLinkImportPlatform = platform || '';
     clearImportError(linkImportError);
 
     const titleEl = document.getElementById('link-import-title');
     if (titleEl) {
-      if (platform === 'youtube') titleEl.textContent = 'Import from YouTube';
-      else if (platform === 'ytmusic') titleEl.textContent = 'Import from YouTube Music';
-      else if (platform === 'soundcloud') titleEl.textContent = 'Import from SoundCloud';
-      else if (platform === 'yandex') titleEl.textContent = 'Import from Yandex Music';
-      else if (platform === 'deezer') titleEl.textContent = 'Import from Deezer';
-      else if (platform === 'tiktok') titleEl.textContent = 'Import from TikTok';
-      else if (platform === 'vk') titleEl.textContent = 'Import from VK Music';
-      else titleEl.textContent = 'Import from link';
+      titleEl.textContent = 'Import playlist';
     }
 
     if (linkModesContainer) {
-      if (platform === 'soundcloud' || platform === 'yandex' || platform === 'deezer' || platform === 'tiktok' || platform === 'vk') {
-        linkModesContainer.classList.add('hidden');
-      } else {
+      if (platform === 'youtube' || platform === 'ytmusic') {
         linkModesContainer.classList.remove('hidden');
+      } else {
+        linkModesContainer.classList.add('hidden');
       }
     }
 
@@ -1927,26 +2244,12 @@
 
     setLinkImportMode('link');
 
+    const linkBadgeEl = document.getElementById('link-detected-platform');
     if (linkImportUrl) {
       linkImportUrl.value = '';
       linkImportUrl.disabled = false;
-      if (platform === 'youtube') {
-        linkImportUrl.placeholder = 'Paste a YouTube playlist or video link';
-      } else if (platform === 'ytmusic') {
-        linkImportUrl.placeholder = 'Paste a YouTube Music link';
-      } else if (platform === 'soundcloud') {
-        linkImportUrl.placeholder = 'Paste a SoundCloud playlist or track link';
-      } else if (platform === 'yandex') {
-        linkImportUrl.placeholder = 'Paste a Yandex Music playlist, album or track link';
-      } else if (platform === 'deezer') {
-        linkImportUrl.placeholder = 'Paste a Deezer public playlist link';
-      } else if (platform === 'tiktok') {
-        linkImportUrl.placeholder = 'Paste a TikTok video or sound link';
-      } else if (platform === 'vk') {
-        linkImportUrl.placeholder = 'Paste a public VK playlist link (optional)';
-      } else {
-        linkImportUrl.placeholder = 'Paste a YouTube, YouTube Music, SoundCloud, Yandex Music or Deezer link';
-      }
+      linkImportUrl.placeholder = 'Paste playlist or track link...';
+      updateDetectedPlatformBadge(linkImportUrl, linkBadgeEl, vkTextEl);
     }
 
     populateTargetDropdown(
@@ -1982,13 +2285,12 @@
 
     checkGoogleAuthStatus();
     openModal(linkImportModal);
-    if (linkImportUrl) linkImportUrl.focus();
+    if (linkImportUrl) setTimeout(() => linkImportUrl.focus(), 20);
   }
 
   function closeLinkImportModal() {
     if (linkImportModal) closeModal(linkImportModal);
   }
-
 
   async function handleLinkImportAction() {
     if (btnConfirmLinkImport && btnConfirmLinkImport.dataset.action === 'done') {
@@ -2001,311 +2303,132 @@
       return;
     }
 
-    clearImportError(linkImportError);
     const url = linkImportUrl ? linkImportUrl.value.trim() : '';
     const vkText = (document.getElementById('vk-import-text')?.value || '').trim();
-    if (!url && !(currentLinkImportPlatform === 'vk' && vkText)) {
-      const errInfo = classifyImportError('link', 404, 'unsupported link');
-      showImportError(linkImportError, errInfo);
-      return;
-    }
-
+    const targetSel = document.getElementById('link-import-target');
+    const targetPlId = targetSel ? targetSel.value : '__new__';
     const doSync = !!document.getElementById('chk-link-sync-playlist')?.checked;
-    closeLinkImportModal();
-    showImportSpinnerToast('Importing playlist...');
 
-    if (currentLinkImportPlatform === 'tiktok' || url.includes('tiktok.com')) {
-      const hasBusy = typeof beginBusy === 'function';
-      if (hasBusy) beginBusy('import');
+    await executeUnifiedUrlImport({
+      url,
+      vkText,
+      targetPlId,
+      doSync,
+      errorEl: linkImportError,
+      closeFn: closeLinkImportModal
+    });
+  }
 
-      try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/tiktok-import?url=${encodeURIComponent(url)}`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
-          dismissImportSpinnerToast();
-          const errInfo = classifyImportError('link', res.status, data);
-          showToast(errInfo.userMessage || 'Failed to import TikTok track', 'error');
-          return;
-        }
+  async function handleCpmImportAction() {
+    const cpmUrlEl = document.getElementById('cpm-import-url');
+    const cpmVkTextEl = document.getElementById('cpm-vk-import-text');
+    const cpmTargetSel = document.getElementById('cpm-import-target');
+    const cpmErrorEl = document.getElementById('cpm-import-error');
+    const doSync = !!document.getElementById('chk-cpm-sync-playlist')?.checked;
+    const url = cpmUrlEl ? cpmUrlEl.value.trim() : '';
+    const vkText = cpmVkTextEl ? cpmVkTextEl.value.trim() : '';
+    const targetPlId = cpmTargetSel ? cpmTargetSel.value : '__new__';
 
-        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'TikTok Track', null, { playlistCover: data.cover || '' });
-
-        const targetSel = document.getElementById('link-import-target');
-        const targetPlId = targetSel ? targetSel.value : '__new__';
-        if (targetPlId === '__favorites__') {
-          const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
-          const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
-          state.favorites.push(...newFavs.map(stampAddedAt));
-          localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
-          if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
-          if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
-          if (state.currentView === 'favorites' && typeof renderFavoritesView === 'function') renderFavoritesView();
-          hydrateMissingPlaylistCovers(state.favorites);
-        } else if (targetPlId !== '__new__' && targetPlId !== 'new') {
-          const targetPl = state.playlists.find(p => p.id === targetPlId);
-          if (targetPl) {
-            if (!targetPl.cover && data.cover) targetPl.cover = data.cover;
-            const existingIds = new Set(targetPl.tracks.map(t => t.id));
-            const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-            targetPl.tracks.push(...newTracks.map(stampAddedAt));
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-            renderPlaylistsList();
-            if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetPlId) {
-              openPlaylistDetail(targetPlId);
-            }
-            hydrateMissingPlaylistCovers(targetPl);
-          } else {
-            createPlaylist(data.name || 'TikTok Track', foundTracks, data.cover || '', {
-              syncEnabled: doSync,
-              syncUrl: doSync ? url : '',
-              syncPlatform: doSync ? 'tiktok' : '',
-              importedPlatform: 'tiktok',
-              importedAt: Date.now(),
-              lastSyncedAt: doSync ? Date.now() : 0
-            });
-          }
-        } else {
-          createPlaylist(data.name || 'TikTok Track', foundTracks, data.cover || '', {
-            syncEnabled: doSync,
-            syncUrl: doSync ? url : '',
-            syncPlatform: doSync ? 'tiktok' : '',
-            importedPlatform: 'tiktok',
-            importedAt: Date.now(),
-            lastSyncedAt: doSync ? Date.now() : 0
-          });
-        }
-      } catch (err) {
-        dismissImportSpinnerToast();
-        const errInfo = classifyImportError('link', err, err.message);
-        showToast(errInfo.userMessage || 'Failed to import TikTok track', 'error');
-      } finally {
-        if (hasBusy && typeof endBusy === 'function') {
-          endBusy('import');
-        }
+    const ok = await executeUnifiedUrlImport({
+      url,
+      vkText,
+      targetPlId,
+      doSync,
+      errorEl: cpmErrorEl,
+      closeFn: () => {
+        const cpm = document.getElementById('create-playlist-modal');
+        if (cpm) closeModal(cpm);
       }
-      return;
-    }
-
-    if (currentLinkImportPlatform === 'vk' || url.includes('vk.com')) {
-      const hasBusy = typeof beginBusy === 'function';
-      if (hasBusy) beginBusy('import');
-
-      try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/vk-import`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, text: vkText })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
-          dismissImportSpinnerToast();
-          const errInfo = classifyImportError('link', res.status, data);
-          showToast(errInfo.userMessage || 'Failed to import VK Music', 'error');
-          return;
-        }
-
-        const foundTracks = await matchSpotifyTracks(data.tracks, data.name || 'VK Music', null, { playlistCover: data.cover || '' });
-
-        const targetSel = document.getElementById('link-import-target');
-        const targetPlId = targetSel ? targetSel.value : '__new__';
-        if (targetPlId === '__favorites__') {
-          const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
-          const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
-          state.favorites.push(...newFavs.map(stampAddedAt));
-          localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
-          if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
-          if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
-          if (state.currentView === 'favorites' && typeof renderFavoritesView === 'function') renderFavoritesView();
-          hydrateMissingPlaylistCovers(state.favorites);
-        } else if (targetPlId !== '__new__' && targetPlId !== 'new') {
-          const targetPl = state.playlists.find(p => p.id === targetPlId);
-          if (targetPl) {
-            if (!targetPl.cover && data.cover) targetPl.cover = data.cover;
-            const existingIds = new Set(targetPl.tracks.map(t => t.id));
-            const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-            targetPl.tracks.push(...newTracks.map(stampAddedAt));
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-            renderPlaylistsList();
-            if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetPlId) {
-              openPlaylistDetail(targetPlId);
-            }
-            hydrateMissingPlaylistCovers(targetPl);
-          } else {
-            createPlaylist(data.name || 'VK Music', foundTracks, data.cover || '', {
-              syncUrl: url,
-              syncPlatform: 'vk',
-              importedPlatform: 'vk',
-              importedAt: Date.now()
-            });
-          }
-        } else {
-          createPlaylist(data.name || 'VK Music', foundTracks, data.cover || '', {
-            syncUrl: url,
-            syncPlatform: 'vk',
-            importedPlatform: 'vk',
-            importedAt: Date.now()
-          });
-        }
-      } catch (err) {
-        dismissImportSpinnerToast();
-        const errInfo = classifyImportError('link', err, err.message);
-        showToast(errInfo.userMessage || 'Failed to import VK Music', 'error');
-      } finally {
-        if (hasBusy && typeof endBusy === 'function') {
-          endBusy('import');
-        }
-      }
-      return;
-    }
-
-    if (currentLinkImportPlatform === 'yandex' || url.includes('music.yandex.') || url.includes('yandex.')) {
-      const hasBusy = typeof beginBusy === 'function';
-      if (hasBusy) beginBusy('import');
-
-      try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/yandex-import?url=${encodeURIComponent(url)}`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
-          dismissImportSpinnerToast();
-          const errInfo = classifyImportError('link', res.status, data);
-          showToast(errInfo.userMessage || 'Failed to import playlist', 'error');
-          return;
-        }
-
-        const tracks = data.tracks;
-        const total = tracks.length;
-
-        const foundTracks = await matchSpotifyTracks(tracks, data.name || 'Yandex Music Playlist', null, { playlistCover: '' });
-
-        const targetSel = document.getElementById('link-import-target');
-        const targetPlId = targetSel ? targetSel.value : '__new__';
-        if (targetPlId === '__favorites__') {
-          const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
-          const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
-          state.favorites.push(...newFavs.map(stampAddedAt));
-          localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
-          if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
-          if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
-          if (state.currentView === 'favorites' && typeof renderFavoritesView === 'function') renderFavoritesView();
-          hydrateMissingPlaylistCovers(state.favorites);
-        } else if (targetPlId !== '__new__' && targetPlId !== 'new') {
-          const targetPl = state.playlists.find(p => p.id === targetPlId);
-          if (targetPl) {
-            if (!targetPl.cover && data.cover) targetPl.cover = data.cover;
-            const existingIds = new Set(targetPl.tracks.map(t => t.id));
-            const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-            targetPl.tracks.push(...newTracks.map(stampAddedAt));
-            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-            renderPlaylistsList();
-            if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetPlId) {
-              openPlaylistDetail(targetPlId);
-            }
-            hydrateMissingPlaylistCovers(targetPl);
-          } else {
-            createPlaylist(data.name || 'Yandex Music Playlist', foundTracks, data.cover || '', {
-              syncEnabled: doSync,
-              syncUrl: doSync ? url : '',
-              syncPlatform: doSync ? 'yandex' : '',
-              importedPlatform: 'yandex',
-              importedAt: Date.now(),
-              lastSyncedAt: doSync ? Date.now() : 0
-            });
-          }
-        } else {
-          createPlaylist(data.name || 'Yandex Music Playlist', foundTracks, data.cover || '', {
-            syncEnabled: doSync,
-            syncUrl: doSync ? url : '',
-            syncPlatform: doSync ? 'yandex' : '',
-            importedPlatform: 'yandex',
-            importedAt: Date.now(),
-            lastSyncedAt: doSync ? Date.now() : 0
-          });
-        }
-      } catch (err) {
-        dismissImportSpinnerToast();
-        const errInfo = classifyImportError('link', err, err.message);
-        showToast(errInfo.userMessage || 'Failed to import playlist', 'error');
-      } finally {
-        if (hasBusy && typeof endBusy === 'function') {
-          endBusy('import');
-        }
-      }
-      return;
-    }
-
-    if (url.includes('soundcloud.com')) setPlatform('soundcloud', false);
-    else if (url.includes('music.youtube.com')) setPlatform('ytmusic', false);
-    else if (url.includes('youtube.com') || url.includes('youtu.be')) setPlatform('youtube', false);
-
-    const hasBusy = typeof beginBusy === 'function';
-    if (hasBusy) beginBusy('import');
-    try {
-      const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(url)}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
-        dismissImportSpinnerToast();
-        const errInfo = classifyImportError('link', res.status, data);
-        showToast(errInfo.userMessage || 'Failed to import playlist', 'error');
-        return;
-      }
-
-      const targetSel = document.getElementById('link-import-target');
-      const targetPlId = targetSel ? targetSel.value : '__new__';
-      const foundTracks = await matchSpotifyTracks(data.tracks || [], data.name || 'Playlist', null, { playlistCover: '' });
-      if (targetPlId === '__favorites__') {
-        const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
-        const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
-        state.favorites.push(...newFavs.map(stampAddedAt));
-        localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
-        if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
-        if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
-        if (state.currentView === 'favorites' && typeof renderFavoritesView === 'function') renderFavoritesView();
-        hydrateMissingPlaylistCovers(state.favorites);
-      } else if (targetPlId !== '__new__' && targetPlId !== 'new') {
-        const targetPl = state.playlists.find(p => p.id === targetPlId);
-        if (targetPl) {
-          if (!targetPl.cover && data.cover) targetPl.cover = data.cover;
-          const existingIds = new Set(targetPl.tracks.map(t => t.id));
-          const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-          targetPl.tracks.push(...newTracks.map(stampAddedAt));
-          localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-          renderPlaylistsList();
-          if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetPlId) {
-            openPlaylistDetail(targetPlId);
-          }
-          hydrateMissingPlaylistCovers(targetPl);
-        } else {
-          const detectedPlatform = currentLinkImportPlatform || (url.includes('soundcloud.com') ? 'soundcloud' : (url.includes('music.youtube.com') ? 'ytmusic' : 'youtube'));
-          createPlaylist(data.name || 'Playlist', foundTracks, data.cover || '', {
-            syncEnabled: doSync,
-            syncUrl: doSync ? url : '',
-            syncPlatform: doSync ? detectedPlatform : '',
-            importedPlatform: detectedPlatform,
-            importedAt: Date.now(),
-            lastSyncedAt: doSync ? Date.now() : 0
-          });
-        }
-      } else {
-        const detectedPlatform = currentLinkImportPlatform || (url.includes('soundcloud.com') ? 'soundcloud' : (url.includes('music.youtube.com') ? 'ytmusic' : 'youtube'));
-        createPlaylist(data.name || 'Playlist', foundTracks, data.cover || '', {
-          syncEnabled: doSync,
-          syncUrl: doSync ? url : '',
-          syncPlatform: doSync ? detectedPlatform : '',
-          importedPlatform: detectedPlatform,
-          importedAt: Date.now(),
-          lastSyncedAt: doSync ? Date.now() : 0
-        });
-      }
-    } catch (err) {
-      dismissImportSpinnerToast();
-      const errInfo = classifyImportError('link', err, err.message);
-      showToast(errInfo.userMessage || 'Failed to import playlist', 'error');
-    } finally {
-      if (hasBusy && typeof endBusy === 'function') {
-        endBusy('import');
-      }
+    });
+    if (ok) {
+      if (cpmUrlEl) cpmUrlEl.value = '';
+      if (cpmVkTextEl) cpmVkTextEl.value = '';
+      updateDetectedPlatformBadge(cpmUrlEl, document.getElementById('cpm-detected-platform'), cpmVkTextEl);
     }
   }
+
+  (function bindUnifiedImportInputs() {
+    const cpmUrlEl = document.getElementById('cpm-import-url');
+    const cpmBadgeEl = document.getElementById('cpm-detected-platform');
+    const cpmVkTextEl = document.getElementById('cpm-vk-import-text');
+    const cpmErrEl = document.getElementById('cpm-import-error');
+    const btnConfirmCpm = document.getElementById('btn-confirm-cpm-import');
+    const btnCancelCpm = document.getElementById('btn-cancel-cpm-import');
+
+    if (cpmUrlEl && !cpmUrlEl._riffUnifiedBound) {
+      cpmUrlEl._riffUnifiedBound = true;
+      cpmUrlEl.addEventListener('input', () => {
+        clearImportError(cpmErrEl);
+        updateDetectedPlatformBadge(cpmUrlEl, cpmBadgeEl, cpmVkTextEl);
+      });
+      cpmUrlEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCpmImportAction();
+        } else if (e.key === 'Escape') {
+          const cpm = document.getElementById('create-playlist-modal');
+          if (cpm) closeModal(cpm);
+        }
+      });
+    }
+    if (btnConfirmCpm && !btnConfirmCpm._riffUnifiedBound) {
+      btnConfirmCpm._riffUnifiedBound = true;
+      btnConfirmCpm.addEventListener('click', handleCpmImportAction);
+    }
+    if (btnCancelCpm && !btnCancelCpm._riffUnifiedBound) {
+      btnCancelCpm._riffUnifiedBound = true;
+      btnCancelCpm.addEventListener('click', () => {
+        const cpm = document.getElementById('create-playlist-modal');
+        if (cpm) closeModal(cpm);
+      });
+    }
+
+    const linkBadgeEl = document.getElementById('link-detected-platform');
+    const vkTextEl = document.getElementById('vk-import-text');
+    if (linkImportUrl && !linkImportUrl._riffUnifiedBadgeBound) {
+      linkImportUrl._riffUnifiedBadgeBound = true;
+      linkImportUrl.addEventListener('input', () => {
+        clearImportError(linkImportError);
+        updateDetectedPlatformBadge(linkImportUrl, linkBadgeEl, vkTextEl);
+      });
+      linkImportUrl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleLinkImportAction();
+        }
+      });
+    }
+    if (btnConfirmLinkImport && !btnConfirmLinkImport._riffUnifiedBound) {
+      btnConfirmLinkImport._riffUnifiedBound = true;
+      btnConfirmLinkImport.addEventListener('click', handleLinkImportAction);
+    }
+    if (btnCancelLinkImport && !btnCancelLinkImport._riffUnifiedBound) {
+      btnCancelLinkImport._riffUnifiedBound = true;
+      btnCancelLinkImport.addEventListener('click', closeLinkImportModal);
+    }
+    document.querySelectorAll('.btn-open-link-import').forEach(btn => {
+      if (btn._riffUnifiedOpenBound) return;
+      btn._riffUnifiedOpenBound = true;
+      btn.addEventListener('click', () => {
+        openLinkImportModal(btn.dataset.platform || '');
+      });
+    });
+
+    const spBadgeEl = document.getElementById('spotify-detected-platform');
+    if (spotifyImportUrl && !spotifyImportUrl._riffUnifiedBadgeBound) {
+      spotifyImportUrl._riffUnifiedBadgeBound = true;
+      spotifyImportUrl.addEventListener('input', () => {
+        updateDetectedPlatformBadge(spotifyImportUrl, spBadgeEl, null);
+      });
+    }
+    const apBadgeEl = document.getElementById('apple-detected-platform');
+    if (appleImportUrl && !appleImportUrl._riffUnifiedBadgeBound) {
+      appleImportUrl._riffUnifiedBadgeBound = true;
+      appleImportUrl.addEventListener('input', () => {
+        updateDetectedPlatformBadge(appleImportUrl, apBadgeEl, null);
+      });
+    }
+  })();
 
   async function handleGoogleLoginImport() {
     clearImportError(linkImportError);
@@ -2355,7 +2478,7 @@
         return;
       }
 
-      showImportSpinnerToast(`Importing Google library... (0/${totalTracks})`);
+      showImportSpinnerToast(`Importing playlist... 0/${totalTracks}`);
 
       const targetSel = document.getElementById('google-import-target');
       const targetPlId = targetSel ? targetSel.value : 'new';
@@ -2363,8 +2486,7 @@
       let importedCount = 0;
       const updateProgress = (count) => {
         if (activeImportToast) {
-          const textSpan = activeImportToast.querySelector('.toast-text');
-          if (textSpan) textSpan.textContent = `Importing Google library... (${count}/${totalTracks})`;
+          setImportToastText(activeImportToast, `Importing playlist... ${count}/${totalTracks}`);
         }
       };
 
