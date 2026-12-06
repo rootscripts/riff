@@ -818,6 +818,271 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   window.getTrackStatsMap = getTrackStatsMap;
   window.getTrackPlayStats = getTrackPlayStats;
 
+  var RECAP_LOG_KEY = 'riff_recap_log';
+  var RECAP_BUILT_IN_PRESET_NAMES = {
+    p_default: 'Normal',
+    p_slowed: 'Slowed + Reverb',
+    p_nightcore: 'Nightcore',
+    p_bass: 'Bass Boost',
+    p_lofi: 'Lo-Fi',
+    p_8d: '8D Audio',
+    p_vaporwave: 'Vaporwave',
+    p_concert: 'Concert Hall',
+    p_vocal: 'Vocal Boost',
+    p_daycore: 'Daycore'
+  };
+
+  function getActivePresetLabel() {
+    const pid = (typeof state !== 'undefined' && state && state.activePresetId) || localStorage.getItem('riff_active_preset') || 'p_default';
+    if (RECAP_BUILT_IN_PRESET_NAMES[pid]) return RECAP_BUILT_IN_PRESET_NAMES[pid];
+    if (typeof state !== 'undefined' && state && Array.isArray(state.customPresets)) {
+      const found = state.customPresets.find(p => p && String(p.id) === String(pid));
+      if (found && found.name) return String(found.name).trim();
+    }
+    try {
+      const raw = JSON.parse(localStorage.getItem('devsize_custom_presets') || '[]');
+      if (Array.isArray(raw)) {
+        const found = raw.find(p => p && String(p.id) === String(pid));
+        if (found && found.name) return String(found.name).trim();
+      }
+    } catch (_) {}
+    const activeChip = document.querySelector('#presets-container .preset-chip.active, #sb-inline-presets-list .preset-chip.active');
+    if (activeChip && activeChip.textContent) return activeChip.textContent.trim();
+    return 'Normal';
+  }
+  window.getActivePresetLabel = getActivePresetLabel;
+
+  function getRecapLogEntries() {
+    try {
+      const raw = localStorage.getItem(RECAP_LOG_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function recordRecapListeningEntry(track, listenedSec, presetName) {
+    if (!track || !(listenedSec >= 15)) return;
+    const title = String(track.title || '').trim();
+    if (!title) return;
+    const artist = String(track.artist || 'Unknown Artist').trim();
+    const id = getTrackStatId(track) || String(track.id || `${artist}:${title}`);
+    const cover = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
+    const preset = String(presetName || getActivePresetLabel() || 'Normal').trim();
+    const list = getRecapLogEntries();
+    list.push({
+      ts: Date.now(),
+      id,
+      title,
+      artist,
+      cover,
+      sec: Math.round(listenedSec),
+      preset
+    });
+    if (list.length > 2500) {
+      list.splice(0, list.length - 2500);
+    }
+    try {
+      localStorage.setItem(RECAP_LOG_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function computeRecapStats(period = 'monthly') {
+    const now = new Date();
+    const isYearly = period === 'yearly';
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    let startTs = 0;
+    let endTs = Date.now() + 86400000;
+    let periodLabel = '';
+    if (isYearly) {
+      const targetYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+      startTs = new Date(targetYear, 0, 1).getTime();
+      endTs = new Date(targetYear + 1, 0, 1).getTime();
+      periodLabel = `${targetYear} Year Recap`;
+    } else {
+      const targetDate = now.getDate() <= 7 ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
+      startTs = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1).getTime();
+      endTs = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 1).getTime();
+      periodLabel = `${monthNames[targetDate.getMonth()]} ${targetDate.getFullYear()}`;
+    }
+
+    const allLogs = getRecapLogEntries();
+    let entries = allLogs.filter(e => e && Number(e.ts) >= startTs && Number(e.ts) < endTs);
+    if (entries.length === 0 && allLogs.length > 0) {
+      entries = allLogs.slice();
+      periodLabel = isYearly ? `${now.getFullYear()} Year Recap` : `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+    }
+
+    let totalSec = 0;
+    const todSec = [0, 0, 0, 0];
+    const presetCounts = new Map();
+    const artistMap = new Map();
+    const trackMap = new Map();
+
+    if (entries.length > 0) {
+      for (const item of entries) {
+        const sec = Math.max(15, Number(item.sec) || 0);
+        totalSec += sec;
+        const d = new Date(Number(item.ts) || Date.now());
+        const hr = d.getHours();
+        if (hr >= 6 && hr < 12) todSec[0] += sec;
+        else if (hr >= 12 && hr < 18) todSec[1] += sec;
+        else if (hr >= 18 && hr < 24) todSec[2] += sec;
+        else todSec[3] += sec;
+
+        const pName = String(item.preset || 'Normal').trim() || 'Normal';
+        presetCounts.set(pName, (presetCounts.get(pName) || 0) + 1);
+
+        const rawArtist = String(item.artist || 'Unknown Artist').trim();
+        const primaryArtist = rawArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim() || rawArtist;
+        const aKey = primaryArtist.toLowerCase();
+        if (aKey) {
+          const prevA = artistMap.get(aKey) || { name: primaryArtist, cover: item.cover || '', plays: 0, sec: 0 };
+          prevA.plays += 1;
+          prevA.sec += sec;
+          if (!prevA.cover && item.cover) prevA.cover = item.cover;
+          artistMap.set(aKey, prevA);
+        }
+
+        const tKey = String(item.id || `${aKey}:${String(item.title || '').toLowerCase()}`);
+        const prevT = trackMap.get(tKey) || {
+          id: item.id || tKey,
+          title: item.title || 'Untitled',
+          artist: item.artist || 'Unknown Artist',
+          cover: item.cover || '',
+          plays: 0,
+          sec: 0
+        };
+        prevT.plays += 1;
+        prevT.sec += sec;
+        if (!prevT.cover && item.cover) prevT.cover = item.cover;
+        trackMap.set(tKey, prevT);
+      }
+    } else {
+      const statsMap = getTrackStatsMap();
+      const historyList = (typeof state !== 'undefined' && state && Array.isArray(state.history)) ? state.history : [];
+      const byKey = new Map();
+      historyList.forEach(t => {
+        if (!t) return;
+        const k = getTrackStatId(t);
+        if (k && !byKey.has(k)) byKey.set(k, t);
+      });
+      Object.keys(statsMap).forEach(k => {
+        const st = statsMap[k];
+        if (!st) return;
+        const tr = byKey.get(k);
+        const plays = Math.max(1, Number(st.plays) || 1);
+        const sec = Math.max(plays * 165, Math.round((Number(st.totalMs) || 0) / 1000));
+        totalSec += sec;
+        const hr = new Date(Number(st.lastPlayed) || Date.now()).getHours();
+        if (hr >= 6 && hr < 12) todSec[0] += sec;
+        else if (hr >= 12 && hr < 18) todSec[1] += sec;
+        else if (hr >= 18 && hr < 24) todSec[2] += sec;
+        else todSec[3] += sec;
+        if (tr) {
+          const cover = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '';
+          const rawArtist = String(tr.artist || 'Unknown Artist').trim();
+          const primaryArtist = rawArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim() || rawArtist;
+          const aKey = primaryArtist.toLowerCase();
+          const prevA = artistMap.get(aKey) || { name: primaryArtist, cover, plays: 0, sec: 0 };
+          prevA.plays += plays;
+          prevA.sec += sec;
+          if (!prevA.cover && cover) prevA.cover = cover;
+          artistMap.set(aKey, prevA);
+          trackMap.set(k, {
+            id: tr.id || k,
+            title: tr.title || 'Untitled',
+            artist: rawArtist,
+            cover,
+            plays,
+            sec,
+            url: tr.url || '',
+            platform: tr.platform || 'ytmusic'
+          });
+        }
+      });
+      if (trackMap.size === 0 && historyList.length > 0) {
+        historyList.slice(0, 25).forEach((tr, idx) => {
+          if (!tr || !tr.title) return;
+          const plays = Math.max(1, 10 - Math.floor(idx / 3));
+          const sec = plays * (Number(tr.duration) || 180);
+          totalSec += sec;
+          todSec[idx % 4] += sec;
+          const cover = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '';
+          const rawArtist = String(tr.artist || 'Unknown Artist').trim();
+          const primaryArtist = rawArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim() || rawArtist;
+          const aKey = primaryArtist.toLowerCase();
+          const prevA = artistMap.get(aKey) || { name: primaryArtist, cover, plays: 0, sec: 0 };
+          prevA.plays += plays;
+          prevA.sec += sec;
+          artistMap.set(aKey, prevA);
+          const k = getTrackStatId(tr) || `hist_${idx}`;
+          trackMap.set(k, {
+            id: tr.id || k,
+            title: tr.title,
+            artist: rawArtist,
+            cover,
+            plays,
+            sec,
+            url: tr.url || '',
+            platform: tr.platform || 'ytmusic'
+          });
+        });
+      }
+      presetCounts.set(getActivePresetLabel(), Math.max(1, trackMap.size));
+    }
+
+    const todSum = todSec.reduce((a, b) => a + b, 0) || 1;
+    const timeOfDay = todSec.map(v => Math.round((v / todSum) * 100));
+
+    let topPresetName = getActivePresetLabel() || 'Normal';
+    let topPresetCount = 0;
+    let totalPresetCount = 0;
+    presetCounts.forEach((cnt, name) => {
+      totalPresetCount += cnt;
+      if (cnt > topPresetCount) {
+        topPresetCount = cnt;
+        topPresetName = name;
+      }
+    });
+    const topPresetPct = totalPresetCount > 0 ? Math.round((topPresetCount / totalPresetCount) * 100) : 100;
+
+    const topArtists = Array.from(artistMap.values())
+      .sort((a, b) => (b.plays - a.plays) || (b.sec - a.sec))
+      .slice(0, 5)
+      .map(a => ({ name: a.name, cover: a.cover, plays: a.plays }));
+
+    const topTracks = Array.from(trackMap.values())
+      .sort((a, b) => (b.plays - a.plays) || (b.sec - a.sec))
+      .slice(0, 5)
+      .map(t => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        cover: t.cover,
+        plays: t.plays,
+        url: t.url || '',
+        platform: t.platform || 'ytmusic'
+      }));
+
+    const minutes = Math.max(1, Math.round(totalSec / 60));
+    const hours = Number((minutes / 60).toFixed(1));
+
+    return {
+      period,
+      periodLabel,
+      minutes,
+      hours,
+      timeOfDay,
+      topPreset: { name: topPresetName, count: topPresetCount, pct: topPresetPct },
+      topArtists,
+      topTracks
+    };
+  }
+  window.computeRecapStats = computeRecapStats;
+  window.recordRecapListeningEntry = recordRecapListeningEntry;
+
   var trackStatsSession = {
     key: '',
     track: null,
@@ -825,7 +1090,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     lastTickMs: 0,
     countedPlay: false,
     flushedMs: 0,
-    diskCacheNotified: false
+    diskCacheNotified: false,
+    recapLoggedSec: 0,
+    presetName: 'Normal'
   };
 
   function extractRawStreamUrlForTrack(track) {
@@ -877,10 +1144,18 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     trackStatsSession.countedPlay = false;
     trackStatsSession.flushedMs = 0;
     trackStatsSession.diskCacheNotified = false;
+    trackStatsSession.recapLoggedSec = 0;
+    trackStatsSession.presetName = getActivePresetLabel();
   }
 
   function flushTrackStatsSession(forceComplete = false) {
     if (!trackStatsSession.key || !trackStatsSession.track) return;
+    const totalSecNow = Math.round(trackStatsSession.accumulatedMs / 1000);
+    const unloggedSec = totalSecNow - (trackStatsSession.recapLoggedSec || 0);
+    if (totalSecNow >= 15 && unloggedSec >= 15) {
+      recordRecapListeningEntry(trackStatsSession.track, unloggedSec, getActivePresetLabel() || trackStatsSession.presetName);
+      trackStatsSession.recapLoggedSec = totalSecNow;
+    }
     const durSec = typeof getReliableTrackDuration === 'function' ? getReliableTrackDuration() : (Number(trackStatsSession.track.duration) || 0);
     const playThresholdMs = (durSec > 0 && durSec < 40) ? Math.max(8000, Math.round(durSec * 600)) : 25000;
     const audioPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
