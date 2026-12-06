@@ -17275,16 +17275,17 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 22px !important;
-  height: 22px !important;
-  min-width: 22px !important;
-  min-height: 22px !important;
-  max-width: 22px !important;
-  max-height: 22px !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
   padding: 0 !important;
   border-radius: 0 !important;
   border: none !important;
   background: transparent !important;
+  background-color: transparent !important;
   box-shadow: none !important;
   color: var(--md-sys-color-primary, #1ed760) !important;
   cursor: pointer !important;
@@ -17296,16 +17297,20 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
 .playlist-sync-btn:hover,
 .playlist-sync-btn:active {
   background: transparent !important;
+  background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
   outline: none !important;
+  transform: none !important;
 }
 
 .playlist-sync-btn .sync-check-icon,
 .playlist-sync-btn .sync-spin-icon {
   position: absolute !important;
   display: block !important;
-  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1) !important;
+  width: 20px !important;
+  height: 20px !important;
+  transition: opacity 0.22s ease, transform 0.22s ease !important;
 }
 
 .playlist-sync-btn .sync-check-icon {
@@ -17315,19 +17320,19 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
 
 .playlist-sync-btn .sync-spin-icon {
   opacity: 0 !important;
-  transform: scale(0.5) rotate(-90deg) !important;
+  transform: scale(0.55) rotate(-90deg) !important;
   pointer-events: none !important;
 }
 
 .playlist-sync-btn.syncing .sync-check-icon {
   opacity: 0 !important;
-  transform: scale(0.5) rotate(90deg) !important;
+  transform: scale(0.55) rotate(90deg) !important;
   pointer-events: none !important;
 }
 
 .playlist-sync-btn.syncing .sync-spin-icon {
   opacity: 1 !important;
-  animation: playlistSyncSpin 0.75s linear infinite !important;
+  animation: playlistSyncSpin 0.85s linear infinite !important;
 }
 
 @keyframes playlistSyncSpin {
@@ -17342,17 +17347,17 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   top: auto !important;
   transform: translateX(-50%) !important;
   width: max-content !important;
-  max-width: 230px !important;
+  max-width: calc(240px * var(--font-scale, 1)) !important;
   white-space: normal !important;
   text-align: center !important;
-  line-height: 1.35 !important;
+  line-height: 1.38 !important;
   padding: 8px 12px !important;
   border-radius: 10px !important;
   background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface, #fff) !important;
-  font-size: 11.5px !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
   font-weight: 500 !important;
   border: none !important;
   outline: none !important;
@@ -17372,6 +17377,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
 
 .playlist-sync-tip .sync-tip-head {
   display: block !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
   font-weight: 700 !important;
   margin-bottom: 2px !important;
   color: var(--md-sys-color-on-surface, #fff) !important;
@@ -17379,13 +17385,13 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
 
 .playlist-sync-tip .sync-tip-body {
   display: block !important;
-  font-size: 11px !important;
+  font-size: calc(11.5px * var(--font-scale, 1)) !important;
   color: var(--md-sys-color-on-surface-variant, #b3b3b3) !important;
 }
 
 .playlist-sync-tip .sync-tip-cta {
   display: block !important;
-  font-size: 10.5px !important;
+  font-size: calc(11px * var(--font-scale, 1)) !important;
   color: var(--md-sys-color-primary, #1ed760) !important;
   margin-top: 4px !important;
 }
@@ -18184,58 +18190,81 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: auto !important;
       }
       .playlist-sync-btn {
+        position: relative !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 22px !important;
-        height: 22px !important;
-        min-width: 22px !important;
-        min-height: 22px !important;
-        max-width: 22px !important;
-        max-height: 22px !important;
+        width: 24px !important;
+        height: 24px !important;
+        min-width: 24px !important;
+        min-height: 24px !important;
+        max-width: 24px !important;
+        max-height: 24px !important;
         padding: 0 !important;
-        border-radius: 50% !important;
-        border: 1px solid rgba(30, 215, 96, 0.4) !important;
-        background: rgba(30, 215, 96, 0.16) !important;
+        border-radius: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
         color: var(--md-sys-color-primary, #1ed760) !important;
         cursor: pointer !important;
         outline: none !important;
         box-sizing: border-box !important;
-        transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background 180ms ease, border-color 180ms ease, box-shadow 180ms ease !important;
+        transition: opacity 0.16s ease !important;
       }
-      .playlist-sync-btn:hover {
-        transform: scale(1.15) !important;
-        background: rgba(30, 215, 96, 0.28) !important;
-        border-color: var(--md-sys-color-primary, #1ed760) !important;
-        box-shadow: none !important;
-      }
+      .playlist-sync-btn:hover,
       .playlist-sync-btn:active {
-        transform: scale(0.88) !important;
+        transform: none !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
       }
-      .playlist-sync-btn .sync-spin-icon { display: none !important; }
-      .playlist-sync-btn.syncing .sync-check-icon { display: none !important; }
-      .playlist-sync-btn.syncing .sync-spin-icon {
+      .playlist-sync-btn .sync-check-icon,
+      .playlist-sync-btn .sync-spin-icon {
+        position: absolute !important;
         display: block !important;
-        animation: playlistSyncSpin 0.75s linear infinite !important;
+        width: 20px !important;
+        height: 20px !important;
+        transition: opacity 0.22s ease, transform 0.22s ease !important;
+      }
+      .playlist-sync-btn .sync-check-icon {
+        opacity: 1 !important;
+        transform: scale(1) rotate(0deg) !important;
+      }
+      .playlist-sync-btn .sync-spin-icon {
+        opacity: 0 !important;
+        transform: scale(0.55) rotate(-90deg) !important;
+        pointer-events: none !important;
+      }
+      .playlist-sync-btn.syncing .sync-check-icon {
+        opacity: 0 !important;
+        transform: scale(0.55) rotate(90deg) !important;
+        pointer-events: none !important;
+      }
+      .playlist-sync-btn.syncing .sync-spin-icon {
+        opacity: 1 !important;
+        animation: playlistSyncSpin 0.85s linear infinite !important;
       }
       .playlist-sync-tip {
         position: absolute !important;
         left: 50% !important;
         bottom: calc(100% + 8px) !important;
         top: auto !important;
-        transform: translateX(-50%) translateY(4px) !important;
+        transform: translateX(-50%) !important;
         width: max-content !important;
-        max-width: 230px !important;
+        max-width: calc(240px * var(--font-scale, 1)) !important;
         white-space: normal !important;
         text-align: center !important;
-        line-height: 1.35 !important;
-        padding: 6px 10px !important;
-        border-radius: 6px !important;
-        background: var(--md-sys-color-surface-container-highest, #282828) !important;
+        line-height: 1.38 !important;
+        padding: 8px 12px !important;
+        border-radius: 10px !important;
+        background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         color: var(--md-sys-color-on-surface, #fff) !important;
-        font-size: 11.5px !important;
+        font-size: calc(12px * var(--font-scale, 1)) !important;
         font-weight: 500 !important;
         border: none !important;
         outline: none !important;
@@ -18243,11 +18272,11 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         pointer-events: none !important;
         opacity: 0 !important;
         visibility: hidden !important;
-        transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), visibility 160ms !important;
+        transition: opacity 0.16s ease, visibility 0.16s ease !important;
         z-index: 999 !important;
       }
       .playlist-sync-wrap:hover .playlist-sync-tip {
-        transform: translateX(-50%) translateY(0) !important;
+        transform: translateX(-50%) !important;
         opacity: 1 !important;
         visibility: visible !important;
       }
@@ -18646,23 +18675,40 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
       html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list) {
-        scrollbar-width: thin !important;
+        scrollbar-width: auto !important;
       }
       html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar {
         display: block !important;
-        width: 6px !important;
-        height: 6px !important;
+        width: 8px !important;
+        height: 8px !important;
         background: transparent !important;
       }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-track {
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-track,
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-track-piece,
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-corner {
         background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-button {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
       }
       html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-thumb {
-        background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 26%, transparent) !important;
+        background: rgba(160, 160, 160, 0.42) !important;
         border-radius: 999px !important;
+        border: none !important;
       }
       html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-thumb:hover {
-        background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 42%, transparent) !important;
+        background: rgba(180, 180, 180, 0.65) !important;
+      }
+      html body :is(#view-library, #sidebar, #rail-drawer, .playlists-list, .sb-library-list) :is(.playlist-item-name, .sb-lib-title, .sb-lib-name, .sb-lib-row-title, .unified-library-card-title, .sp-card-title, .sp-tile-title, .search-album-title, .track-title) {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: clip !important;
+        -webkit-mask-image: linear-gradient(to right, #000 82%, transparent 100%) !important;
+        mask-image: linear-gradient(to right, #000 82%, transparent 100%) !important;
       }
       .unified-library-view {
         display: flex;

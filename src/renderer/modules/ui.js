@@ -411,35 +411,72 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   (function initShowScrollbarsToggle() {
     const isOn = localStorage.getItem('riff_show_scrollbars') === '1';
     document.body.classList.toggle('show-scrollbars', isOn);
+    const oldBroken = document.getElementById('toggle-show-scrollbars');
+    if (oldBroken && oldBroken.closest('.setting-item') && oldBroken.closest('.setting-item').querySelector('.m3-slider')) {
+      oldBroken.closest('.setting-item').remove();
+    }
     let toggle = document.getElementById('toggle-show-scrollbars');
     if (!toggle) {
-      const refInput = document.getElementById('toggle-show-source-logo')
-        || document.getElementById('toggle-classic-track-rows')
-        || document.getElementById('toggle-art-font')
-        || document.getElementById('slider-corner-radius');
-      const refRow = refInput ? refInput.closest('.setting-item') : null;
-      const parentGroup = (refRow && refRow.parentNode)
-        || document.getElementById('settings-section-appearance')
-        || document.querySelector('[data-section="appearance"]');
-      if (parentGroup) {
-        const item = document.createElement('div');
-        item.className = refRow ? refRow.className : 'setting-item';
-        item.innerHTML = `
-          <div class="setting-info">
-            <span class="setting-title" data-i18n>Show scrollbars</span>
-            <span class="setting-desc" data-i18n>Display thin scrollbars in lists and pages for easier dragging</span>
-          </div>
-          <label class="m3-switch">
-            <input type="checkbox" id="toggle-show-scrollbars"${isOn ? ' checked' : ''}>
-            <span class="m3-slider"></span>
-          </label>
-        `;
-        if (refRow && refRow.nextSibling) {
-          parentGroup.insertBefore(item, refRow.nextSibling);
-        } else {
-          parentGroup.appendChild(item);
+      const candidateIds = [
+        'toggle-classic-track-rows',
+        'toggle-show-source-logo',
+        'toggle-art-font',
+        'toggle-sp-table-cols',
+        'toggle-lyrics-fullscreen-only'
+      ];
+      let refInput = null;
+      for (const cid of candidateIds) {
+        const elFound = document.getElementById(cid);
+        if (elFound && elFound.type === 'checkbox') {
+          refInput = elFound;
+          break;
         }
-        toggle = item.querySelector('#toggle-show-scrollbars');
+      }
+      if (!refInput) {
+        refInput = document.querySelector('#view-settings input[type="checkbox"]');
+      }
+      const refRow = refInput ? (refInput.closest('.setting-item, .settings-item, .setting-row, .settings-row') || refInput.parentElement?.parentElement) : null;
+      if (refRow && refRow.parentNode) {
+        const item = refRow.cloneNode(true);
+        item.removeAttribute('id');
+        const clonedInput = item.querySelector('input[type="checkbox"]');
+        if (clonedInput) {
+          clonedInput.id = 'toggle-show-scrollbars';
+          clonedInput.checked = isOn;
+          const lbl = item.querySelector(`label[for="${refInput.id}"]`);
+          if (lbl) lbl.setAttribute('for', 'toggle-show-scrollbars');
+        }
+        const switchWrap = clonedInput ? (clonedInput.closest('label, .switch, .toggle-switch, .m3-switch') || clonedInput.parentElement) : null;
+        const infoContainer = Array.from(item.children).find(ch => ch !== switchWrap && (!clonedInput || !ch.contains(clonedInput))) || item;
+        const textNodes = Array.from(infoContainer.children).filter(ch => ch !== switchWrap && (!clonedInput || !ch.contains(clonedInput)));
+        const titleText = typeof t === 'function' ? t('Show scrollbars') : 'Show scrollbars';
+        const descText = typeof t === 'function' ? t('Display thin scrollbars in lists and pages for easier dragging') : 'Display thin scrollbars in lists and pages for easier dragging';
+        if (textNodes.length >= 2) {
+          textNodes[0].textContent = titleText;
+          textNodes[0].setAttribute('data-i18n', '');
+          textNodes[1].textContent = descText;
+          textNodes[1].setAttribute('data-i18n', '');
+        } else if (textNodes.length === 1) {
+          textNodes[0].textContent = titleText;
+          textNodes[0].setAttribute('data-i18n', '');
+          const sampleSub = refRow.parentNode.querySelector('.setting-desc, .setting-sub, .setting-subtitle, .setting-info > span:nth-child(2), .setting-info > p, .setting-text > span:nth-child(2)');
+          const subEl = sampleSub ? sampleSub.cloneNode(false) : document.createElement('span');
+          if (!sampleSub) {
+            subEl.className = 'setting-desc';
+            subEl.style.cssText = 'display:block;font-size:calc(12px * var(--font-scale, 1));color:var(--md-sys-color-on-surface-variant);margin-top:2px;';
+          }
+          subEl.textContent = descText;
+          subEl.setAttribute('data-i18n', '');
+          infoContainer.appendChild(subEl);
+        } else {
+          infoContainer.textContent = titleText;
+        }
+        if (refRow.nextSibling) {
+          refRow.parentNode.insertBefore(item, refRow.nextSibling);
+        } else {
+          refRow.parentNode.appendChild(item);
+        }
+        toggle = clonedInput;
       }
     }
     if (toggle && !toggle._scrollbarsBound) {
@@ -13799,6 +13836,7 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var chartLoadToken = 0;
+    var chartRetryCount = 0;
     var loadCountryChart = async (force = false) => {
       const row = document.getElementById('sp-chart');
       if (!row) return;
@@ -13813,14 +13851,17 @@ function bindCoverHoldZoom(wrapEl) {
         return;
       }
       const myToken = ++chartLoadToken;
-      row._lastHomeSig = '';
-      renderHomeCompactSkeleton(row, 10);
+      if (row.children.length === 0 || force) {
+        row._lastHomeSig = '';
+        renderHomeCompactSkeleton(row, 10);
+      }
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/top-chart${force ? '?force=1' : ''}`, {
-          signal: AbortSignal.timeout(22000)
+          signal: AbortSignal.timeout(12000)
         }).then(r => r.json());
         if (myToken !== chartLoadToken) return;
         if (res && res.success && Array.isArray(res.tracks) && res.tracks.length > 0) {
+          chartRetryCount = 0;
           currentTopChartTracks = res.tracks;
           if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
           row._lastHomeSig = '';
@@ -13834,8 +13875,16 @@ function bindCoverHoldZoom(wrapEl) {
         throw new Error('Empty chart');
       } catch (_) {
         if (myToken !== chartLoadToken) return;
+        if (chartRetryCount < 3) {
+          chartRetryCount++;
+          setTimeout(() => loadCountryChart(false), 1500);
+          return;
+        }
         row.innerHTML = '<div class="my-wave-retry-container" style="display:flex;align-items:center;gap:10px;padding:16px 4px;color:var(--md-sys-color-on-surface-variant);font-size:13px;"><span>Could not load chart</span><button type="button" class="btn-outline-pill" id="btn-retry-top-chart" style="height:30px;padding:0 12px;font-size:12px;">Retry</button></div>';
-        row.querySelector('#btn-retry-top-chart')?.addEventListener('click', () => loadCountryChart(true));
+        row.querySelector('#btn-retry-top-chart')?.addEventListener('click', () => {
+          chartRetryCount = 0;
+          loadCountryChart(true);
+        });
       }
     };
 
@@ -14969,7 +15018,10 @@ function bindCoverHoldZoom(wrapEl) {
         `;
         spHome.appendChild(chartSec);
       }
-      setTimeout(() => loadCountryChart(false), 300);
+      if (!chartSec._chartInitLoaded) {
+        chartSec._chartInitLoaded = true;
+        loadCountryChart(false);
+      }
       const firstSec = spHome.querySelector('.sp-section');
       if (quickSec && quickSec.parentNode === spHome && firstSec && firstSec !== quickSec) {
         spHome.insertBefore(quickSec, firstSec);
