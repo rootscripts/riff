@@ -10101,19 +10101,23 @@ body.perf .home-out, body.perf .home-in {
 
 #cover-bg {
   position: fixed;
-  inset: 0;
-  width: 25% !important;
-  height: 25% !important;
-  transform: scale(4) translateZ(0) !important;
-  transform-origin: 0 0 !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100% !important;
+  height: 46vh !important;
+  transform: translateZ(0) !important;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
   display: none;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%);
 }
+body.cover-bg-on { background: var(--page-solid, var(--md-sys-color-background-solid, #121214)) !important; }
 body.cover-bg-on #cover-bg { display: block; }
 body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
-.cover-bg-layer { position: absolute; inset: -15%; background-size: cover; background-position: center; filter: blur(22px) saturate(1.3) !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
+.cover-bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; filter: none !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
 .cover-bg-layer.on { opacity: var(--cover-bg-brightness, .45); }
 body.cover-bg-on .app-layout,
 body.cover-bg-on .main-content {
@@ -10570,7 +10574,7 @@ body.cover-bg-on.theme-light .cover-bg-layer.on,
 body.cover-bg-on.light .cover-bg-layer.on,
 body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
   opacity: calc(var(--cover-bg-brightness, 0.45) * 0.4) !important;
-  filter: blur(calc(var(--cover-bg-blur, 56px) * 0.25)) saturate(1.15) brightness(1.15) !important;
+  filter: none !important;
 }
 
 .presets-chips-container {
@@ -19360,10 +19364,11 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         position: fixed !important;
         top: 0 !important;
         left: 0 !important;
-        width: 25% !important;
-        height: 25% !important;
-        transform: scale(4) translate3d(0, 0, 0) !important;
-        transform-origin: 0 0 !important;
+        right: 0 !important;
+        bottom: auto !important;
+        width: 100% !important;
+        height: 46vh !important;
+        transform: translateZ(0) !important;
         z-index: 0 !important;
         pointer-events: none !important;
         overflow: hidden !important;
@@ -19371,19 +19376,24 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         isolation: isolate !important;
         will-change: opacity !important;
         backface-visibility: hidden !important;
-        background: var(--md-sys-color-background-solid, var(--md-sys-color-surface-container)) !important;
+        background: transparent !important;
+        -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%) !important;
+        mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%) !important;
       }
       .cover-bg-layer {
         position: absolute !important;
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
-        filter: blur(calc(var(--cover-bg-blur, 56px) * 0.25)) saturate(1.85) contrast(1.1) !important;
-        transform: translate3d(0, 0, 0) !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        filter: none !important;
+        transform: translateZ(0) !important;
         contain: strict !important;
         will-change: opacity !important;
         backface-visibility: hidden !important;
-        background: none !important;
+        pointer-events: none !important;
       }
       .cover-bg-layer:not(.on) .cover-bg-blob,
       body.unfocused .cover-bg-blob,

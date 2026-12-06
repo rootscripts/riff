@@ -4,6 +4,7 @@ const RPC = require('discord-rpc');
 const CLIENT_ID = '1520100510877749358';
 const RECONNECT_BASE_MS = 15000;
 const RECONNECT_MAX_MS = 60000;
+const LOCAL_FALLBACK_COVER_URL = 'https://raw.githubusercontent.com/rootscripts/riff/bcb9f99441569741b239965b61a882c4ec2b14a3/github/readme/Frame%2024.png';
 
 let rpcClient = null;
 let isConnected = false;
@@ -124,6 +125,33 @@ function _resolveSourceAsset(trackInfo) {
   return null;
 }
 
+function _resolveLargeImageKey(trackInfo) {
+  if (!trackInfo) return LOCAL_FALLBACK_COVER_URL;
+  const rawSource = String(trackInfo.source || trackInfo.platform || '').toLowerCase().trim();
+  const rawTrackUrl = String(trackInfo.trackUrl || trackInfo.streamUrl || trackInfo.url || '').toLowerCase().trim();
+  const rawId = String(trackInfo.id || '').toLowerCase().trim();
+  const isLocalTrack = rawSource === 'local' ||
+    Boolean(trackInfo.isLocal) ||
+    rawId.startsWith('local_') ||
+    rawTrackUrl.startsWith('file://') ||
+    rawTrackUrl.includes('/api/local-file') ||
+    rawTrackUrl.includes('/api/local-track');
+  if (isLocalTrack) return LOCAL_FALLBACK_COVER_URL;
+
+  const rawThumb = String(trackInfo.largeImageKey || trackInfo.thumbnail || trackInfo.cover || '').trim();
+  if (!rawThumb || !/^https?:\/\//i.test(rawThumb)) return LOCAL_FALLBACK_COVER_URL;
+  if (/^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(?::\d+)?(?:\/|$)/i.test(rawThumb)) {
+    return LOCAL_FALLBACK_COVER_URL;
+  }
+  if (/github\.com\/[^/]+\/[^/]+\/blob\//i.test(rawThumb)) {
+    return LOCAL_FALLBACK_COVER_URL;
+  }
+  if (/file:\/\/|\/assets\/|local\.png/i.test(rawThumb)) {
+    return LOCAL_FALLBACK_COVER_URL;
+  }
+  return rawThumb;
+}
+
 function _setActivity(trackInfo) {
   if (!rpcClient || !isConnected || !trackInfo) return;
   const now = Math.floor(Date.now() / 1000);
@@ -132,7 +160,8 @@ function _setActivity(trackInfo) {
   const cleanTitle = String(trackInfo.title || 'Unknown Track').substring(0, 128).padEnd(2, ' ');
   const cleanArtist = String(trackInfo.artist || 'Unknown Artist').substring(0, 128).padEnd(2, ' ');
   const sourceAsset = _resolveSourceAsset(trackInfo);
-  const assets = { large_image: trackInfo.thumbnail || undefined };
+  const largeImageKey = _resolveLargeImageKey(trackInfo);
+  const assets = { large_image: largeImageKey };
   if (sourceAsset) {
     assets.small_image = sourceAsset.small_image;
     assets.small_text = sourceAsset.small_text;

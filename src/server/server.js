@@ -20,6 +20,91 @@ const os = require('os');
 const PORT = 38472;
 let ACTIVE_PORT = PORT;
 const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH, LIBRARY_DIR, LIBRARY_PATH, ytDlpCommand, resolveDownloadDir, defaultDownloadDir, resolveBinary, clearBinaryCache, cookieJarHasYtLogin } = require('../shared/platform');
+
+const YTDLP_AUTO_UPDATE_STAMP = path.join(DATA_DIR, '.ytdlp-auto-update-stamp');
+const YTDLP_AUTO_UPDATE_INTERVAL_MS = 12 * 60 * 60 * 1000;
+let _ytDlpAutoUpdateScheduled = false;
+
+function resolveYtDlpBinary() {
+  const isWin = process.platform === 'win32';
+  const exe = isWin ? 'yt-dlp.exe' : 'yt-dlp';
+  const home = os.homedir();
+  const appDir = process.execPath ? path.dirname(process.execPath) : '';
+  const rootDir = path.resolve(__dirname, '../..');
+  let userDataDir = '';
+  if (process.versions && process.versions.electron) {
+    try {
+      const { app } = require('electron');
+      if (app && typeof app.getPath === 'function') userDataDir = app.getPath('userData');
+    } catch (_) {}
+  }
+  const candidates = [
+    process.env.RIFF_YTDLP,
+    path.join(DATA_DIR, 'bin', exe),
+    path.join(DATA_DIR, exe),
+    userDataDir ? path.join(userDataDir, 'bin', exe) : '',
+    userDataDir ? path.join(userDataDir, exe) : '',
+    path.join(home, '.riff', 'bin', exe),
+    path.join(home, '.riff', exe),
+    isWin ? path.join('C:\\Riff', 'bin', exe) : '',
+    isWin ? path.join('C:\\Riff', exe) : '',
+    process.resourcesPath ? path.join(process.resourcesPath, 'bin', exe) : '',
+    process.resourcesPath ? path.join(process.resourcesPath, exe) : '',
+    process.resourcesPath ? path.join(process.resourcesPath, 'app.asar.unpacked', 'bin', exe) : '',
+    appDir ? path.join(appDir, 'bin', exe) : '',
+    appDir ? path.join(appDir, exe) : '',
+    appDir ? path.join(appDir, 'resources', 'bin', exe) : '',
+    path.join(rootDir, 'bin', exe),
+    path.join(rootDir, exe),
+    path.join(__dirname, 'bin', exe),
+    path.join(__dirname, exe)
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch (_) {}
+  }
+
+  const resolved = resolveBinary('yt-dlp');
+  if (resolved) return resolved;
+
+  const pathDirs = (process.env.PATH || process.env.Path || '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    const p = path.join(dir, exe);
+    try {
+      if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
+    } catch (_) {}
+  }
+  return null;
+}
+
+function scheduleSilentYtDlpUpdate(delayMs = 4000) {
+  if (_ytDlpAutoUpdateScheduled) return;
+  _ytDlpAutoUpdateScheduled = true;
+  const timer = setTimeout(() => {
+    try {
+      let lastStamp = 0;
+      if (fs.existsSync(YTDLP_AUTO_UPDATE_STAMP)) {
+        lastStamp = Number(fs.readFileSync(YTDLP_AUTO_UPDATE_STAMP, 'utf8').trim()) || 0;
+      }
+      if (Date.now() - lastStamp < YTDLP_AUTO_UPDATE_INTERVAL_MS) return;
+      const ytDlpPath = resolveYtDlpBinary();
+      if (!ytDlpPath) return;
+      try {
+        fs.mkdirSync(path.dirname(YTDLP_AUTO_UPDATE_STAMP), { recursive: true });
+        fs.writeFileSync(YTDLP_AUTO_UPDATE_STAMP, String(Date.now()), 'utf8');
+      } catch (_) {}
+      const child = execFile(ytDlpPath, ['-U'], { windowsHide: true, timeout: 60000 }, () => {
+        try { clearBinaryCache(); } catch (_) {}
+      });
+      if (child && typeof child.unref === 'function') child.unref();
+    } catch (_) {}
+  }, delayMs);
+  if (timer && typeof timer.unref === 'function') timer.unref();
+}
 const { normalizeSearch, tokenizeSearch } = require('../../search-text');
 const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
 const DEFAULTS_FILE = path.join(__dirname, '../renderer/defaults.json');
@@ -16060,7 +16145,7 @@ function startServer(port = PORT) {
       ACTIVE_PORT = p;
       try { logger.log('info', `server.js build fix9 listening on ${p} (ACTIVE_PORT)`); } catch (_) {}
       console.log(`devsize internal server running on http://127.0.0.1:${p}`);
-      require('./tools').updateYtDlpIfManaged().catch(() => {});
+      scheduleSilentYtDlpUpdate(4000);
       resolve(p);
     }).on('error', (err) => {
       if (err.code === 'EADDRINUSE') {
@@ -16069,7 +16154,7 @@ function startServer(port = PORT) {
           ACTIVE_PORT = p;
           try { logger.log('warn', `server.js build fix9: port ${PORT} busy, fallback to ${p}`); } catch (_) {}
           console.log(`devsize internal server running on fallback port http://127.0.0.1:${p}`);
-          require('./tools').updateYtDlpIfManaged().catch(() => {});
+          scheduleSilentYtDlpUpdate(4000);
           resolve(p);
         });
       } else {
@@ -16089,7 +16174,7 @@ function stopServer() {
   });
 }
 
-module.exports = { startServer, stopServer, PORT, getServerToken, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchWordLevelLyrics, fetchLyricsPlusWords, fetchAmllTtmlWords, fetchMusixmatchRichsyncWords, fetchQQMusicWords, fetchKugouWords, parseTtmlLyrics, normalizeLyricsProvider, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
+module.exports = { startServer, stopServer, PORT, getServerToken, resolveYtDlpBinary, scheduleSilentYtDlpUpdate, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchWordLevelLyrics, fetchLyricsPlusWords, fetchAmllTtmlWords, fetchMusixmatchRichsyncWords, fetchQQMusicWords, fetchKugouWords, parseTtmlLyrics, normalizeLyricsProvider, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
 
 if (require.main === module) {
   startServer();

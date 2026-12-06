@@ -235,17 +235,41 @@ function resolveBinary(name) {
   }
   const exe = IS_WIN ? `${name}.exe` : name;
   const envKey = `RIFF_${name.replace(/[^a-z0-9]/gi, '').toUpperCase()}`;
+  const appDir = process.execPath ? path.dirname(process.execPath) : '';
+  const home = os.homedir();
+  let userDataDir = '';
+  if (process.versions && process.versions.electron) {
+    try {
+      const { app } = require('electron');
+      if (app && typeof app.getPath === 'function') userDataDir = app.getPath('userData');
+    } catch (_) {}
+  }
   const candidates = [
     process.env[envKey],
     path.join(BIN_DIR, exe),
+    path.join(DATA_DIR, exe),
+    userDataDir && path.join(userDataDir, 'bin', exe),
+    userDataDir && path.join(userDataDir, exe),
+    path.join(home, '.riff', 'bin', exe),
+    path.join(home, '.riff', exe),
+    IS_WIN && path.join('C:\\Riff', 'bin', exe),
+    IS_WIN && path.join('C:\\Riff', exe),
     process.resourcesPath && path.join(process.resourcesPath, 'bin', exe),
-    path.join(__dirname, '../../bin', exe)
+    process.resourcesPath && path.join(process.resourcesPath, exe),
+    process.resourcesPath && path.join(process.resourcesPath, 'app.asar.unpacked', 'bin', exe),
+    appDir && path.join(appDir, 'bin', exe),
+    appDir && path.join(appDir, exe),
+    appDir && path.join(appDir, 'resources', 'bin', exe),
+    path.join(__dirname, '../../bin', exe),
+    path.join(__dirname, '../..', exe),
+    path.join(__dirname, '../server/bin', exe),
+    path.join(__dirname, '../server', exe)
   ].filter(Boolean);
   if (IS_WIN) {
-    const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+    const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
     candidates.push(
       path.join(localAppData, 'Microsoft', 'WinGet', 'Links', exe),
-      path.join(os.homedir(), 'scoop', 'shims', exe),
+      path.join(home, 'scoop', 'shims', exe),
       path.join('C:\\ProgramData\\chocolatey\\bin', exe)
     );
     const packagesDir = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
@@ -254,15 +278,19 @@ function resolveBinary(name) {
   }
   let found = candidates.find(isExecutableFile) || findInPath(name);
   if (!found && !IS_WIN) {
-    const local = path.join(os.homedir(), '.local', 'bin', exe);
+    const local = path.join(home, '.local', 'bin', exe);
     if (isExecutableFile(local)) found = local;
   }
   binaryCache[name] = found || null;
   return binaryCache[name];
 }
 
+function resolveYtDlpBinary() {
+  return resolveBinary('yt-dlp');
+}
+
 function ytDlpCommand(args) {
-  const bin = resolveBinary('yt-dlp');
+  const bin = resolveYtDlpBinary();
   if (!bin) {
     throw new Error('yt-dlp not found. Put yt-dlp and ffmpeg into the bin folder next to the app, or add them to PATH.');
   }
@@ -306,7 +334,7 @@ module.exports = {
   clearBinaryCache,
   IS_WIN, DATA_DIR, DEFAULT_DATA_DIR, CONFIG_PATH, BIN_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH,
   LIBRARY_DIR, LIBRARY_PATH, STARTUP_PATH,
-  findInPath, resolveBinary, ytDlpCommand, jsRuntime, cookieJarHasYtLogin,
+  findInPath, resolveBinary, resolveYtDlpBinary, ytDlpCommand, jsRuntime, cookieJarHasYtLogin,
   tutorialDone, markTutorialDone,
   readStartupConfig, writeStartupConfig,
   readConfig, resolveDataDir, setDataDir, resolveDownloadDir, defaultDownloadDir, setDownloadDir, copyDirContents, removeDirContents,

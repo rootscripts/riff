@@ -603,25 +603,46 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
+  var pendingCoverBgUrl = '';
   var coverBgBakedCache = new Map();
+  var coverBgPassCanvas = null;
+  var coverBgPassCtx = null;
   var coverBgOffscreenCanvas = null;
   var coverBgOffscreenCtx = null;
 
+  function isCoverBgWindowHidden() {
+    return Boolean(
+      document.hidden ||
+      document.body.classList.contains('hidden-window') ||
+      (typeof state !== 'undefined' && state.isWindowVisible === false)
+    );
+  }
+
   function bakeCoverBgTexture(img) {
+    if (!coverBgPassCanvas) {
+      coverBgPassCanvas = document.createElement('canvas');
+      coverBgPassCanvas.width = 32;
+      coverBgPassCanvas.height = 32;
+      coverBgPassCtx = coverBgPassCanvas.getContext('2d', { alpha: false });
+    }
     if (!coverBgOffscreenCanvas) {
       coverBgOffscreenCanvas = document.createElement('canvas');
-      coverBgOffscreenCanvas.width = 128;
-      coverBgOffscreenCanvas.height = 128;
+      coverBgOffscreenCanvas.width = 48;
+      coverBgOffscreenCanvas.height = 48;
       coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
     }
+    const pCtx = coverBgPassCtx;
     const ctx = coverBgOffscreenCtx;
-    if (!ctx) return '';
+    if (!pCtx || !ctx) return '';
+    pCtx.imageSmoothingEnabled = true;
+    pCtx.imageSmoothingQuality = 'high';
+    pCtx.drawImage(img, 0, 0, 32, 32);
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'medium';
-    ctx.filter = 'blur(2px) saturate(1.22)';
-    ctx.drawImage(img, -8, -8, 144, 144);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.filter = 'blur(8px) saturate(1.3)';
+    ctx.drawImage(coverBgPassCanvas, -8, -8, 64, 64);
     ctx.filter = 'none';
-    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.78);
+    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.82);
   }
 
   function setCoverBg(url) {
@@ -629,12 +650,23 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
     if (!enabled || !url) {
       activeCoverBgUrl = '';
+      pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
       layers.forEach(l => l.classList.remove('on'));
       return;
     }
 
-    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) return;
+    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) {
+      pendingCoverBgUrl = '';
+      return;
+    }
+
+    if (isCoverBgWindowHidden()) {
+      pendingCoverBgUrl = url;
+      return;
+    }
+
+    pendingCoverBgUrl = '';
     activeCoverBgUrl = url;
     document.body.classList.add('cover-bg-on');
 
@@ -643,12 +675,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
-      if (!nextLayer.querySelector('.cover-bg-blob')) {
-        nextLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
-      }
-      const cssUrl = `url(${JSON.stringify(texUrl)})`;
-      nextLayer.style.backgroundImage = 'none';
-      nextLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
+      if (nextLayer.firstChild) nextLayer.textContent = '';
+      nextLayer.style.backgroundImage = `url(${JSON.stringify(texUrl)})`;
+      nextLayer.style.filter = 'none';
+      nextLayer.style.transform = 'translateZ(0)';
+      nextLayer.style.backfaceVisibility = 'hidden';
+      nextLayer.style.pointerEvents = 'none';
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
       coverBgIdx = nextIdx;
@@ -680,6 +712,14 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     };
     img.src = url;
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!isCoverBgWindowHidden() && pendingCoverBgUrl) {
+      const deferredUrl = pendingCoverBgUrl;
+      pendingCoverBgUrl = '';
+      setCoverBg(deferredUrl);
+    }
+  });
 
   function updateActiveCoverBg() {
     const enabled = getAdv('cover_bg', false);
