@@ -2851,13 +2851,18 @@ window.HomeCache = HomeCache;
     }
 
     if (playlist && playlist.cover && typeof playlist.cover === 'string' && playlist.cover.trim()) {
+      let cleanCoverUrl = playlist.cover.trim();
+      if (/lh3\.googleusercontent\.com|yt3\.ggpht\.com/i.test(cleanCoverUrl)) {
+        cleanCoverUrl = cleanCoverUrl.replace(/=w\d+-h\d+[^&?]*/i, '=w544-h544-l90-rj').replace(/=s\d+[^&?]*/i, '=s544');
+      }
       container.classList.add('cover-single');
       const img = document.createElement('img');
       img.className = 'cover-single-img';
-      img.src = playlist.cover.trim();
+      img.src = cleanCoverUrl;
       img.alt = '';
       img.loading = 'lazy';
       img.style.objectFit = 'cover';
+      img.style.objectPosition = 'center';
       img.onerror = () => {
         renderFallback();
       };
@@ -4635,8 +4640,26 @@ window.HomeCache = HomeCache;
         remoteCover = data.cover || '';
       }
 
-      const foundTracks = await matchSpotifyTracks(rawTracks, remoteName || pl.name, null, { playlistCover: remoteCover || pl.cover || '', silent: true });
+      const cleanedRawTracks = (Array.isArray(rawTracks) ? rawTracks : []).filter(tr => {
+        if (!tr || typeof tr !== 'object') return false;
+        const t = String(tr.title || '').trim();
+        const a = String(tr.artist || '').trim();
+        if (!t || /^(?:\[?\s*(?:deleted|private|unavailable)\s+video\s*\]?|удаленное\s+видео|личное\s+видео|видео\s+недоступно)$/i.test(t)) return false;
+        if (/^untitled$/i.test(t) && (!a || /^unknown\s+artist$/i.test(a))) return false;
+        return true;
+      });
+      const foundTracks = await matchSpotifyTracks(cleanedRawTracks, remoteName || pl.name, null, { playlistCover: remoteCover || pl.cover || '', silent: true });
       if (!Array.isArray(foundTracks)) return;
+
+      const validFoundTracks = foundTracks.filter(tr => {
+        if (!tr || !tr.title) return false;
+        const t = String(tr.title || '').trim();
+        const a = String(tr.artist || '').trim();
+        if (/^untitled$/i.test(t) && (!a || /^unknown\s+artist$/i.test(a))) return false;
+        const explicitLong = /\b(?:hour|hours|mix|set|live\s+set|full\s+album)\b/i.test(t);
+        if (!explicitLong && Number(tr.duration) > 900) return false;
+        return true;
+      });
 
       const existingMap = new Map();
       for (const tr of (pl.tracks || [])) {
@@ -4644,7 +4667,7 @@ window.HomeCache = HomeCache;
         if (key) existingMap.set(key, tr);
       }
 
-      const mergedTracks = foundTracks.map(tr => {
+      const mergedTracks = validFoundTracks.map(tr => {
         const key = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || `${(tr.artist || '').trim().toLowerCase()} - ${(tr.title || '').trim().toLowerCase()}`;
         const old = existingMap.get(key);
         if (old) {
@@ -4656,7 +4679,7 @@ window.HomeCache = HomeCache;
       pl.tracks = mergedTracks;
       pl.lastSyncedAt = Date.now();
       pl.updatedAt = Date.now();
-      if (!pl.cover && remoteCover) pl.cover = remoteCover;
+      if (remoteCover && (!pl.cover || /i\.ytimg\.com\/vi\//i.test(pl.cover))) pl.cover = remoteCover;
 
       localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
       renderPlaylistsList();
@@ -5096,8 +5119,8 @@ window.HomeCache = HomeCache;
           syncWrap.className = 'playlist-sync-wrap';
           syncWrap.innerHTML = `
             <button type="button" class="playlist-sync-btn" id="btn-playlist-sync" aria-label="Synchronize playlist">
-              <svg class="sync-check-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4697 6.46967C18.7626 6.17678 19.2373 6.17678 19.5302 6.46967C19.8231 6.76256 19.8231 7.23732 19.5302 7.53022L9.53022 17.5302C9.23732 17.8231 8.76256 17.8231 8.46967 17.5302L4.46967 13.5302C4.17678 13.2373 4.17678 12.7626 4.46967 12.4697C4.76256 12.1768 5.23732 12.1768 5.53022 12.4697L8.99994 15.9394L18.4697 6.46967Z"/></svg>
-              <svg class="sync-spin-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.2577 3.50828C18.538 3.62437 18.7207 3.89785 18.7207 4.20119V8.44383C18.7207 8.85805 18.3849 9.19383 17.9707 9.19383H13.728C13.4247 9.19383 13.1512 9.0111 13.0351 8.73085C12.9191 8.45059 12.9832 8.128 13.1977 7.9135L14.8007 6.3105C12.1674 5.20912 9.01606 5.7309 6.87348 7.87348C4.04217 10.7048 4.04217 15.2952 6.87348 18.1265C9.70478 20.9578 14.2952 20.9578 17.1265 18.1265C18.7727 16.4803 19.4622 14.2401 19.1935 12.0937C19.142 11.6827 19.4335 11.3078 19.8445 11.2563C20.2555 11.2049 20.6304 11.4963 20.6819 11.9073C21.0057 14.4934 20.1746 17.1997 18.1872 19.1872C14.7701 22.6043 9.2299 22.6043 5.81282 19.1872C2.39573 15.7701 2.39573 10.2299 5.81282 6.81282C8.55119 4.07444 12.6515 3.5312 15.9309 5.18028L17.4404 3.67086C17.6549 3.45637 17.9774 3.3922 18.2577 3.50828Z"/></svg>
+              <svg class="sync-check-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4697 6.46967C18.7626 6.17678 19.2373 6.17678 19.5302 6.46967C19.8231 6.76256 19.8231 7.23732 19.5302 7.53022L9.53022 17.5302C9.23732 17.8231 8.76256 17.8231 8.46967 17.5302L4.46967 13.5302C4.17678 13.2373 4.17678 12.7626 4.46967 12.4697C4.76256 12.1768 5.23732 12.1768 5.53022 12.4697L8.99994 15.9394L18.4697 6.46967Z"/></svg>
+              <svg class="sync-spin-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.2577 3.50828C18.538 3.62437 18.7207 3.89785 18.7207 4.20119V8.44383C18.7207 8.85805 18.3849 9.19383 17.9707 9.19383H13.728C13.4247 9.19383 13.1512 9.0111 13.0351 8.73085C12.9191 8.45059 12.9832 8.128 13.1977 7.9135L14.8007 6.3105C12.1674 5.20912 9.01606 5.7309 6.87348 7.87348C4.04217 10.7048 4.04217 15.2952 6.87348 18.1265C9.70478 20.9578 14.2952 20.9578 17.1265 18.1265C18.7727 16.4803 19.4622 14.2401 19.1935 12.0937C19.142 11.6827 19.4335 11.3078 19.8445 11.2563C20.2555 11.2049 20.6304 11.4963 20.6819 11.9073C21.0057 14.4934 20.1746 17.1997 18.1872 19.1872C14.7701 22.6043 9.2299 22.6043 5.81282 19.1872C2.39573 15.7701 2.39573 10.2299 5.81282 6.81282C8.55119 4.07444 12.6515 3.5312 15.9309 5.18028L17.4404 3.67086C17.6549 3.45637 17.9774 3.3922 18.2577 3.50828Z"/></svg>
             </button>
             <span class="playlist-sync-tip" id="playlist-sync-tip">
               <span class="sync-tip-head">${typeof t === 'function' ? escapeHtml(t('Playlist synchronization')) : 'Playlist synchronization'}</span>
@@ -5122,10 +5145,15 @@ window.HomeCache = HomeCache;
             if (syncBtn.classList.contains('syncing')) return;
             syncBtn.classList.add('syncing');
             try {
-              await syncPlaylistTracks(pl);
+              await Promise.all([
+                syncPlaylistTracks(pl),
+                new Promise(r => setTimeout(r, 450))
+              ]);
             } finally {
               syncBtn.classList.remove('syncing');
-              openPlaylistDetail(pl.id);
+              const updatedTimeStr = typeof formatRelativeTime === 'function' ? formatRelativeTime(pl.lastSyncedAt || Date.now()) : 'just now';
+              const tipTimeNode = syncWrap.querySelector('#sync-tip-time');
+              if (tipTimeNode) tipTimeNode.textContent = `${lastSyncLabel}: ${updatedTimeStr}`;
             }
           };
         }

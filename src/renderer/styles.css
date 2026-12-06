@@ -6518,6 +6518,8 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
 
 .playlists-list::-webkit-scrollbar {
@@ -8622,9 +8624,9 @@ body.mini .track-title,
 body.mini .playbar-left .track-title {
   display: block !important;
   font-family: 'Inter', 'Google Sans', sans-serif !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.2 !important;
   color: #ffffff !important;
   white-space: nowrap !important;
   overflow: hidden !important;
@@ -8639,9 +8641,9 @@ body.mini .track-artist,
 body.mini .playbar-left .track-artist {
   display: block !important;
   font-family: 'Inter', 'Google Sans', sans-serif !important;
-  font-size: 11.5px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
-  line-height: 1.25 !important;
+  line-height: 1.2 !important;
   color: rgba(255, 255, 255, 0.72) !important;
   opacity: 1 !important;
   white-space: nowrap !important;
@@ -17269,6 +17271,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
 }
 
 .playlist-sync-btn {
+  position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -17279,46 +17282,57 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   max-width: 22px !important;
   max-height: 22px !important;
   padding: 0 !important;
-  border-radius: 50% !important;
-  border: 1px solid rgba(30, 215, 96, 0.4) !important;
-  background: rgba(30, 215, 96, 0.16) !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--md-sys-color-primary, #1ed760) !important;
   cursor: pointer !important;
   outline: none !important;
   box-sizing: border-box !important;
-  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
-              background 180ms ease,
-              border-color 180ms ease,
-              box-shadow 180ms ease !important;
+  transition: opacity 0.16s ease !important;
 }
 
-.playlist-sync-btn:hover {
-  transform: scale(1.15) !important;
-  background: rgba(30, 215, 96, 0.28) !important;
-  border-color: var(--md-sys-color-primary, #1ed760) !important;
-  box-shadow: none !important;
-}
-
+.playlist-sync-btn:hover,
 .playlist-sync-btn:active {
-  transform: scale(0.88) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.playlist-sync-btn .sync-check-icon,
+.playlist-sync-btn .sync-spin-icon {
+  position: absolute !important;
+  display: block !important;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+.playlist-sync-btn .sync-check-icon {
+  opacity: 1 !important;
+  transform: scale(1) rotate(0deg) !important;
 }
 
 .playlist-sync-btn .sync-spin-icon {
-  display: none !important;
+  opacity: 0 !important;
+  transform: scale(0.5) rotate(-90deg) !important;
+  pointer-events: none !important;
 }
 
 .playlist-sync-btn.syncing .sync-check-icon {
-  display: none !important;
+  opacity: 0 !important;
+  transform: scale(0.5) rotate(90deg) !important;
+  pointer-events: none !important;
 }
 
 .playlist-sync-btn.syncing .sync-spin-icon {
-  display: block !important;
+  opacity: 1 !important;
   animation: playlistSyncSpin 0.75s linear infinite !important;
 }
 
 @keyframes playlistSyncSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from { transform: scale(1) rotate(0deg); }
+  to { transform: scale(1) rotate(360deg); }
 }
 
 .playlist-sync-tip {
@@ -17326,32 +17340,32 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   left: 50% !important;
   bottom: calc(100% + 8px) !important;
   top: auto !important;
-  transform: translateX(-50%) translateY(6px) !important;
+  transform: translateX(-50%) !important;
   width: max-content !important;
   max-width: 230px !important;
   white-space: normal !important;
   text-align: center !important;
   line-height: 1.35 !important;
   padding: 8px 12px !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121214) 75%, transparent) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
+  border-radius: 10px !important;
+  background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface, #fff) !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   pointer-events: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
-  transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1),
-              transform 180ms cubic-bezier(0.2, 0, 0, 1),
-              visibility 180ms !important;
-  z-index: 50 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+  transition: opacity 0.16s ease, visibility 0.16s ease !important;
+  z-index: 999 !important;
 }
 
 .playlist-sync-wrap:hover .playlist-sync-tip {
-  transform: translateX(-50%) translateY(0) !important;
+  transform: translateX(-50%) !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
@@ -18625,6 +18639,30 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 100% !important;
         box-sizing: border-box !important;
         overflow-y: auto !important;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 24px, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0px, #000 24px, #000 calc(100% - 28px), transparent 100%);
+      }
+      #sp-something-new-sec[hidden] {
+        display: none !important;
+      }
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list) {
+        scrollbar-width: thin !important;
+      }
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar {
+        display: block !important;
+        width: 6px !important;
+        height: 6px !important;
+        background: transparent !important;
+      }
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-track {
+        background: transparent !important;
+      }
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 26%, transparent) !important;
+        border-radius: 999px !important;
+      }
+      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-thumb:hover {
+        background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 42%, transparent) !important;
       }
       .unified-library-view {
         display: flex;

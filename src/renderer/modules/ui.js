@@ -406,6 +406,52 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   document.body.classList.toggle('np-align-left', npAlignInit === 'left');
   document.body.classList.toggle('np-align-center', npAlignInit === 'center');
   document.body.classList.toggle('track-rows-compact', localStorage.getItem('riff_track_row_style') === 'compact');
+  document.body.classList.toggle('show-scrollbars', localStorage.getItem('riff_show_scrollbars') === '1');
+
+  (function initShowScrollbarsToggle() {
+    const isOn = localStorage.getItem('riff_show_scrollbars') === '1';
+    document.body.classList.toggle('show-scrollbars', isOn);
+    let toggle = document.getElementById('toggle-show-scrollbars');
+    if (!toggle) {
+      const refInput = document.getElementById('toggle-show-source-logo')
+        || document.getElementById('toggle-classic-track-rows')
+        || document.getElementById('toggle-art-font')
+        || document.getElementById('slider-corner-radius');
+      const refRow = refInput ? refInput.closest('.setting-item') : null;
+      const parentGroup = (refRow && refRow.parentNode)
+        || document.getElementById('settings-section-appearance')
+        || document.querySelector('[data-section="appearance"]');
+      if (parentGroup) {
+        const item = document.createElement('div');
+        item.className = refRow ? refRow.className : 'setting-item';
+        item.innerHTML = `
+          <div class="setting-info">
+            <span class="setting-title" data-i18n>Show scrollbars</span>
+            <span class="setting-desc" data-i18n>Display thin scrollbars in lists and pages for easier dragging</span>
+          </div>
+          <label class="m3-switch">
+            <input type="checkbox" id="toggle-show-scrollbars"${isOn ? ' checked' : ''}>
+            <span class="m3-slider"></span>
+          </label>
+        `;
+        if (refRow && refRow.nextSibling) {
+          parentGroup.insertBefore(item, refRow.nextSibling);
+        } else {
+          parentGroup.appendChild(item);
+        }
+        toggle = item.querySelector('#toggle-show-scrollbars');
+      }
+    }
+    if (toggle && !toggle._scrollbarsBound) {
+      toggle._scrollbarsBound = true;
+      toggle.checked = isOn;
+      toggle.addEventListener('change', () => {
+        const enabled = Boolean(toggle.checked);
+        localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
+        document.body.classList.toggle('show-scrollbars', enabled);
+      });
+    }
+  })();
 
 
   var railDrawer = document.getElementById('rail-drawer');
@@ -11753,7 +11799,7 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
-  var DEFAULT_HOME_ORDER = ['sp-made-sec', 'sp-quick-sec', 'sp-trend-sec', 'sp-artists-sec'];
+  var DEFAULT_HOME_ORDER = ['sp-quick-sec', 'sp-made-sec', 'sp-trend-sec', 'sp-artists-sec'];
 
   var HOME_SECTION_DEFS = {
     'sp-made-sec': { name: 'Picked for you', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
@@ -11789,12 +11835,23 @@ function bindCoverHoldZoom(wrapEl) {
         container.appendChild(secEl);
       }
     });
+    const quickSec = document.getElementById('sp-quick-sec');
+    const chartSec = document.getElementById('sp-chart-sec');
     const commSec = document.getElementById('sp-community-sec');
+    const madeSec = document.getElementById('sp-made-sec');
     const newSec = document.getElementById('sp-something-new-sec');
     const simSec = document.getElementById('sp-similar-artists-sec');
-    const madeSec = document.getElementById('sp-made-sec');
-    if (commSec && madeSec && madeSec.parentNode === container) {
-      container.insertBefore(commSec, madeSec);
+    const firstSec = container.querySelector('.sp-section');
+    if (quickSec && quickSec.parentNode === container && firstSec && firstSec !== quickSec) {
+      container.insertBefore(quickSec, firstSec);
+    }
+    if (chartSec && quickSec && quickSec.parentNode === container) {
+      container.insertBefore(chartSec, quickSec.nextSibling);
+    }
+    if (commSec && chartSec && chartSec.parentNode === container) {
+      container.insertBefore(commSec, chartSec.nextSibling);
+    } else if (commSec && quickSec && quickSec.parentNode === container) {
+      container.insertBefore(commSec, quickSec.nextSibling);
     }
     if (newSec && madeSec && madeSec.parentNode === container) {
       container.insertBefore(newSec, madeSec.nextSibling);
@@ -14078,11 +14135,13 @@ function bindCoverHoldZoom(wrapEl) {
       const list = Array.isArray(playlists) ? playlists.filter(p => p && p.title && (p.browseId || p.playlistId)).slice() : [];
       if (list.length === 0) {
         sec.hidden = true;
+        sec.style.display = 'none';
         row.innerHTML = '';
         row._lastHomeSig = '';
         return;
       }
       sec.hidden = false;
+      sec.style.display = '';
       const sig = list.map(p => p.playlistId || p.browseId).join(',');
       if (row._lastHomeSig === sig && row.children.length > 0) {
         updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
@@ -14370,11 +14429,13 @@ function bindCoverHoldZoom(wrapEl) {
       }).slice(0, 10);
       if (list.length === 0) {
         sec.hidden = true;
+        sec.style.display = 'none';
         row.innerHTML = '';
         row._lastHomeSig = '';
         return;
       }
       sec.hidden = false;
+      sec.style.display = '';
       const sig = 'compact|' + list.map(tr => (tr.id || (tr.artist + ':' + tr.title)) + ':' + (tr.duration || 0)).join(',');
       if (row._lastHomeSig === sig && row.children.length > 0) {
         syncHomeCompactPlayingState();
@@ -14830,6 +14891,8 @@ function bindCoverHoldZoom(wrapEl) {
         renderCommunityCards(commRow, hdShuffleArray(cached.communityMade));
         renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
         renderSomethingNewShelf(cached.somethingNew);
+      } else {
+        renderSomethingNewShelf([]);
       }
 
       if (!force && isHomeDiscoveryCacheFresh(cached)) {
@@ -14882,30 +14945,13 @@ function bindCoverHoldZoom(wrapEl) {
     var setupSpHomeEnhancements = () => {
       const spHome = document.getElementById('sp-home');
       if (!spHome) return;
+      const quickSec = document.getElementById('sp-quick-sec');
       const commSec = document.getElementById('sp-community-sec');
       const newSec = document.getElementById('sp-something-new-sec');
       const simSec = document.getElementById('sp-similar-artists-sec');
       const madeSec = document.getElementById('sp-made-sec');
-      if (commSec && madeSec && madeSec.parentNode === spHome && commSec.nextSibling !== madeSec) {
-        spHome.insertBefore(commSec, madeSec);
-      }
-      if (newSec && madeSec && madeSec.parentNode === spHome && madeSec.nextSibling !== newSec) {
-        spHome.insertBefore(newSec, madeSec.nextSibling);
-      }
-      if (simSec && newSec && newSec.parentNode === spHome && newSec.nextSibling !== simSec) {
-        spHome.insertBefore(simSec, newSec.nextSibling);
-      }
-      bindDiscoveryRowControls('sp-community', 'btn-comm-prev', 'btn-comm-next');
-      bindDiscoveryRowControls('sp-something-new', 'btn-snew-prev', 'btn-snew-next');
-      bindDiscoveryRowControls('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next');
-      if (!spHome._hdResizeBound) {
-        spHome._hdResizeBound = true;
-        window.addEventListener('resize', updateCommunityArrows);
-      }
-      loadHomeDiscoveryShelves(false);
       let chartSec = document.getElementById('sp-chart-sec');
       if (!chartSec) {
-        const trendSec = document.getElementById('sp-trend-sec');
         chartSec = document.createElement('section');
         chartSec.className = 'sp-section';
         chartSec.id = 'sp-chart-sec';
@@ -14921,10 +14967,35 @@ function bindCoverHoldZoom(wrapEl) {
           </div>
           <div class="home-compact-grid" id="sp-chart"></div>
         `;
-        if (trendSec && trendSec.nextSibling) spHome.insertBefore(chartSec, trendSec.nextSibling);
-        else spHome.appendChild(chartSec);
-        setTimeout(() => loadCountryChart(false), 300);
+        spHome.appendChild(chartSec);
       }
+      setTimeout(() => loadCountryChart(false), 300);
+      const firstSec = spHome.querySelector('.sp-section');
+      if (quickSec && quickSec.parentNode === spHome && firstSec && firstSec !== quickSec) {
+        spHome.insertBefore(quickSec, firstSec);
+      }
+      if (chartSec && quickSec && quickSec.parentNode === spHome) {
+        spHome.insertBefore(chartSec, quickSec.nextSibling);
+      }
+      if (commSec && chartSec && chartSec.parentNode === spHome) {
+        spHome.insertBefore(commSec, chartSec.nextSibling);
+      } else if (commSec && madeSec && madeSec.parentNode === spHome) {
+        spHome.insertBefore(commSec, madeSec);
+      }
+      if (newSec && madeSec && madeSec.parentNode === spHome) {
+        spHome.insertBefore(newSec, madeSec.nextSibling);
+      }
+      if (simSec && newSec && newSec.parentNode === spHome) {
+        spHome.insertBefore(simSec, newSec.nextSibling);
+      }
+      bindDiscoveryRowControls('sp-community', 'btn-comm-prev', 'btn-comm-next');
+      bindDiscoveryRowControls('sp-something-new', 'btn-snew-prev', 'btn-snew-next');
+      bindDiscoveryRowControls('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next');
+      if (!spHome._hdResizeBound) {
+        spHome._hdResizeBound = true;
+        window.addEventListener('resize', updateCommunityArrows);
+      }
+      loadHomeDiscoveryShelves(false);
 
       spHome.querySelectorAll('.sp-section').forEach(sec => {
         if (sec.id === 'sp-community-sec' || sec.id === 'sp-something-new-sec' || sec.id === 'sp-similar-artists-sec') return;
