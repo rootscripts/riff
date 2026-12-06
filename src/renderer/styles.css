@@ -10118,7 +10118,7 @@ body.perf .home-out, body.perf .home-in {
 body.cover-bg-on { background: var(--page-solid, var(--md-sys-color-background-solid, #121214)) !important; }
 body.cover-bg-on #cover-bg { display: block; }
 body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
-.cover-bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; filter: brightness(var(--cover-bg-brightness, 0.55)) !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
+.cover-bg-layer { position: absolute; inset: -24%; background-size: cover; background-position: center; background-repeat: no-repeat; filter: blur(var(--cover-bg-blur, 72px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.35) !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
 .cover-bg-layer.on { opacity: var(--cover-bg-brightness, 0.55); }
 body.cover-bg-on .app-layout,
 body.cover-bg-on .main-content {
@@ -10575,7 +10575,7 @@ body.cover-bg-on.theme-light .cover-bg-layer.on,
 body.cover-bg-on.light .cover-bg-layer.on,
 body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
   opacity: calc(var(--cover-bg-brightness, 0.55) * 0.4) !important;
-  filter: brightness(var(--cover-bg-brightness, 0.55)) !important;
+  filter: blur(var(--cover-bg-blur, 72px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.15) !important;
 }
 
 .presets-chips-container {
@@ -19381,15 +19381,35 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%) !important;
         mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%) !important;
       }
+      @keyframes coverMeshSpin1 {
+        0% { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1.28); }
+        50% { transform: translate3d(4%, 3%, 0) rotate(180deg) scale(1.42); }
+        100% { transform: translate3d(-4%, -3%, 0) rotate(360deg) scale(1.28); }
+      }
+      @keyframes coverMeshSpin2 {
+        0% { transform: translate3d(5%, -4%, 0) rotate(360deg) scale(1.38); }
+        50% { transform: translate3d(-5%, 4%, 0) rotate(180deg) scale(1.52); }
+        100% { transform: translate3d(5%, -4%, 0) rotate(0deg) scale(1.38); }
+      }
+      @keyframes coverMeshSpin3 {
+        0% { transform: translate3d(-3%, 5%, 0) rotate(90deg) scale(1.32); }
+        50% { transform: translate3d(4%, -5%, 0) rotate(270deg) scale(1.55); }
+        100% { transform: translate3d(-3%, 5%, 0) rotate(450deg) scale(1.32); }
+      }
+      @keyframes coverMeshSpin4 {
+        0% { transform: translate3d(3%, 4%, 0) rotate(270deg) scale(1.45); }
+        50% { transform: translate3d(-4%, -3%, 0) rotate(90deg) scale(1.25); }
+        100% { transform: translate3d(3%, 4%, 0) rotate(-90deg) scale(1.45); }
+      }
       .cover-bg-layer {
         position: absolute !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
+        inset: -24% !important;
+        width: auto !important;
+        height: auto !important;
         background-size: cover !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
-        filter: brightness(var(--cover-bg-brightness, 0.55)) !important;
+        filter: blur(var(--cover-bg-blur, 72px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.35) !important;
         transform: translateZ(0) !important;
         contain: strict !important;
         will-change: opacity !important;
@@ -19406,38 +19426,45 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       .cover-bg-blob {
         position: absolute !important;
+        inset: -15% !important;
+        top: -15% !important;
+        left: -15% !important;
+        right: auto !important;
+        bottom: auto !important;
+        width: 130% !important;
+        height: 130% !important;
         background-size: cover !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
-        border-radius: 50% !important;
-        opacity: 0.72 !important;
+        object-fit: cover !important;
+        border-radius: 0 !important;
+        filter: none !important;
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+        opacity: 0.65 !important;
         will-change: transform;
         backface-visibility: hidden !important;
         contain: layout paint !important;
-        -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.65) 45%, transparent 72%) !important;
-        mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.65) 45%, transparent 72%) !important;
       }
       .cover-bg-blob.b1 {
-        width: 78%; height: 78%;
-        top: -22%; left: -18%;
-        animation: tvkOrbit1 calc(var(--cover-bg-speed, 24s) * 0.7) ease-in-out infinite alternate !important;
+        opacity: 0.88 !important;
+        mix-blend-mode: normal !important;
+        animation: coverMeshSpin1 calc(var(--cover-bg-speed, 24s) * 1.15) linear infinite !important;
       }
       .cover-bg-blob.b2 {
-        width: 74%; height: 74%;
-        bottom: -24%; right: -16%;
-        animation: tvkOrbit2 calc(var(--cover-bg-speed, 24s) * 0.45) ease-in-out infinite alternate !important;
+        opacity: 0.65 !important;
+        mix-blend-mode: screen !important;
+        animation: coverMeshSpin2 calc(var(--cover-bg-speed, 24s) * 1.35) linear infinite !important;
       }
       .cover-bg-blob.b3 {
-        width: 65%; height: 65%;
-        top: 12%; right: 8%;
-        opacity: 0.76 !important;
-        animation: tvkOrbit3 calc(var(--cover-bg-speed, 24s) * 0.55) ease-in-out infinite alternate !important;
+        opacity: 0.65 !important;
+        mix-blend-mode: normal !important;
+        animation: coverMeshSpin3 calc(var(--cover-bg-speed, 24s) * 1.55) linear infinite !important;
       }
       .cover-bg-blob.b4 {
-        width: 68%; height: 68%;
-        bottom: 8%; left: 12%;
-        opacity: 0.7 !important;
-        animation: tvkOrbit4 calc(var(--cover-bg-speed, 24s) * 0.9) ease-in-out infinite alternate !important;
+        opacity: 0.62 !important;
+        mix-blend-mode: screen !important;
+        animation: coverMeshSpin4 calc(var(--cover-bg-speed, 24s) * 1.75) linear infinite !important;
       }
       body:not(.cover-bg-drift) .cover-bg-blob,
       body.perf .cover-bg-blob,

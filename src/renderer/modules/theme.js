@@ -603,15 +603,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
-  var activeCoverBgBlurPx = -1;
-  var activeCoverBgImage = null;
-  var activeCoverBgImageUrl = '';
   var pendingCoverBgUrl = '';
   var coverBgBakedCache = new Map();
   var coverBgOffscreenCanvas = null;
   var coverBgOffscreenCtx = null;
-  var coverBgBlurRebakeTimer = null;
-  var coverBgBlurRebakeRaf = 0;
 
   function isCoverBgWindowHidden() {
     return Boolean(
@@ -621,14 +616,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     );
   }
 
-  function getCoverBgBlurPx() {
-    const raw = document.documentElement.style.getPropertyValue('--cover-bg-blur') ||
-                localStorage.getItem('riff_cover_bg_blur') || '56';
-    const parsed = parseFloat(raw);
-    return Number.isFinite(parsed) ? Math.max(0, Math.min(120, Math.round(parsed))) : 56;
-  }
-
-  function bakeCoverBgTexture(img, blurPx) {
+  function bakeCoverBgTexture(img) {
     if (!coverBgOffscreenCanvas) {
       coverBgOffscreenCanvas = document.createElement('canvas');
       coverBgOffscreenCanvas.width = 64;
@@ -637,35 +625,25 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
     const ctx = coverBgOffscreenCtx;
     if (!ctx) return '';
-    const radius = Number.isFinite(blurPx) ? blurPx : getCoverBgBlurPx();
-    const scaledRadius = Math.max(0, (radius / 640) * 64);
-    const bleed = Math.ceil(scaledRadius * 2) + 6;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'medium';
     ctx.filter = 'none';
     ctx.drawImage(img, 0, 0, 64, 64);
-    if (scaledRadius > 0) {
-      ctx.filter = 'blur(' + scaledRadius.toFixed(2) + 'px) saturate(1.35)';
-      ctx.drawImage(img, -bleed, -bleed, 64 + bleed * 2, 64 + bleed * 2);
-      ctx.filter = 'none';
-    }
     return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.85);
   }
 
-  function setCoverBg(url, forceRebake = false) {
+  function setCoverBg(url) {
     const enabled = getAdv('cover_bg', false);
     const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
     if (!enabled || !url) {
       activeCoverBgUrl = '';
-      activeCoverBgBlurPx = -1;
       pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
       layers.forEach(l => l.classList.remove('on'));
       return;
     }
 
-    const blurPx = getCoverBgBlurPx();
-    if (!forceRebake && activeCoverBgUrl === url && activeCoverBgBlurPx === blurPx && document.body.classList.contains('cover-bg-on')) {
+    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) {
       pendingCoverBgUrl = '';
       return;
     }
@@ -675,25 +653,13 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       return;
     }
 
-    const isSameUrlRebake = forceRebake && activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on');
     pendingCoverBgUrl = '';
     activeCoverBgUrl = url;
-    activeCoverBgBlurPx = blurPx;
     document.body.classList.add('cover-bg-on');
 
-    const applyBakedUrl = (texUrl, inPlace) => {
+    const applyBakedUrl = (texUrl) => {
       if (activeCoverBgUrl !== url || layers.length < 2) return;
       const cssUrl = `url(${JSON.stringify(texUrl)})`;
-      const curLayer = layers[coverBgIdx];
-      if (inPlace && curLayer && curLayer.classList.contains('on')) {
-        if (!curLayer.querySelector('.cover-bg-blob')) {
-          curLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
-        }
-        curLayer.style.backgroundImage = cssUrl;
-        curLayer.style.removeProperty('filter');
-        curLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
-        return;
-      }
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
@@ -708,23 +674,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       coverBgIdx = nextIdx;
     };
 
-    const cacheKey = `${url}|${blurPx}`;
-    if (coverBgBakedCache.has(cacheKey)) {
-      applyBakedUrl(coverBgBakedCache.get(cacheKey), isSameUrlRebake);
-      return;
-    }
-
-    if (activeCoverBgImage && activeCoverBgImageUrl === url) {
-      let baked = url;
-      try {
-        const downscaled = bakeCoverBgTexture(activeCoverBgImage, blurPx);
-        if (downscaled) {
-          baked = downscaled;
-          coverBgBakedCache.set(cacheKey, baked);
-          if (coverBgBakedCache.size > 48) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
-        }
-      } catch (_) {}
-      applyBakedUrl(baked, isSameUrlRebake);
+    if (coverBgBakedCache.has(url)) {
+      applyBakedUrl(coverBgBakedCache.get(url));
       return;
     }
 
@@ -732,41 +683,22 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
-      activeCoverBgImage = img;
-      activeCoverBgImageUrl = url;
       if (activeCoverBgUrl !== url) return;
-      const curBlur = getCoverBgBlurPx();
-      const curKey = `${url}|${curBlur}`;
       let baked = url;
       try {
-        const downscaled = bakeCoverBgTexture(img, curBlur);
+        const downscaled = bakeCoverBgTexture(img);
         if (downscaled) {
           baked = downscaled;
-          coverBgBakedCache.set(curKey, baked);
-          if (coverBgBakedCache.size > 48) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+          coverBgBakedCache.set(url, baked);
+          if (coverBgBakedCache.size > 32) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
         }
       } catch (_) {}
-      applyBakedUrl(baked, isSameUrlRebake);
+      applyBakedUrl(baked);
     };
     img.onerror = () => {
       if (img.crossOrigin) { img.crossOrigin = null; img.src = url; }
     };
     img.src = url;
-  }
-
-  function scheduleCoverBgBlurRebake() {
-    if (!activeCoverBgUrl || !document.body.classList.contains('cover-bg-on')) return;
-    if (coverBgBlurRebakeTimer) return;
-    coverBgBlurRebakeTimer = setTimeout(() => {
-      coverBgBlurRebakeTimer = null;
-      if (coverBgBlurRebakeRaf) cancelAnimationFrame(coverBgBlurRebakeRaf);
-      coverBgBlurRebakeRaf = requestAnimationFrame(() => {
-        coverBgBlurRebakeRaf = 0;
-        if (activeCoverBgUrl && document.body.classList.contains('cover-bg-on')) {
-          setCoverBg(activeCoverBgUrl, true);
-        }
-      });
-    }, 35);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -1805,7 +1737,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
       localStorage.setItem('riff_cover_bg_blur', String(v));
       document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);
-      scheduleCoverBgBlurRebake();
     };
     sliderCoverBgBlur.addEventListener('input', onCoverBlur);
     sliderCoverBgBlur.addEventListener('change', onCoverBlur);
