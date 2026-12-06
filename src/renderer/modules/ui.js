@@ -643,6 +643,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       if (typeof window.syncHdTrackCardPlayButtons === 'function') window.syncHdTrackCardPlayButtons();
       if (typeof updateThemeFromState === 'function') updateThemeFromState();
       if (typeof updateMediaSession === 'function') updateMediaSession(null);
+      if (typeof updateMiniPlayerAccent === 'function') updateMiniPlayerAccent(null);
       return;
     }
     if (el.playbarTitle) {
@@ -664,6 +665,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
     const artWrap = document.getElementById('playbar-artwork-wrapper');
     const thumb = getTrackThumbUrl(track);
+    if (typeof updateMiniPlayerAccent === 'function') updateMiniPlayerAccent(thumb);
     if (thumb) {
       if (artWrap) artWrap.classList.add('has-artwork');
       if (el.playbarArtwork) {
@@ -8448,36 +8450,157 @@ function bindCoverHoldZoom(wrapEl) {
   }
   if (window.electronAPI && window.electronAPI.onWelcomeResult) window.electronAPI.onWelcomeResult((d) => applyWelcomeResult(d));
 
+  var isMiniScrubbing = false;
+  function applyMiniAccentVars(bgColor, fillColor) {
+    document.body.style.setProperty('--mini-bg-color', bgColor);
+    document.body.style.setProperty('--mini-fill-color', fillColor);
+    const pb = document.getElementById('playbar');
+    if (pb) {
+      pb.style.setProperty('--mini-bg-color', bgColor);
+      pb.style.setProperty('--mini-fill-color', fillColor);
+    }
+  }
+
+  function updateMiniPlayerAccent(thumbUrl) {
+    if (!thumbUrl || typeof getCoverDominantColors !== 'function') {
+      applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+      return;
+    }
+    getCoverDominantColors(thumbUrl).then((colors) => {
+      const c1 = colors && colors[0];
+      const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      if (!m || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') {
+        applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+        return;
+      }
+      const rawR = parseInt(m[1], 10);
+      const rawG = parseInt(m[2], 10);
+      const rawB = parseInt(m[3], 10);
+      let bgR = Math.round(rawR * 0.42 + 22 * 0.58);
+      let bgG = Math.round(rawG * 0.42 + 22 * 0.58);
+      let bgB = Math.round(rawB * 0.42 + 22 * 0.58);
+      const lum = (bgR * 299 + bgG * 587 + bgB * 114) / 1000;
+      if (lum > 82) {
+        const scale = 82 / lum;
+        bgR = Math.round(bgR * scale);
+        bgG = Math.round(bgG * scale);
+        bgB = Math.round(bgB * scale);
+      }
+      const fillR = Math.min(255, Math.round(rawR * 0.72 + 70));
+      const fillG = Math.min(255, Math.round(rawG * 0.72 + 70));
+      const fillB = Math.min(255, Math.round(rawB * 0.72 + 70));
+      applyMiniAccentVars(
+        `rgb(${bgR}, ${bgG}, ${bgB})`,
+        `rgba(${fillR}, ${fillG}, ${fillB}, 0.28)`
+      );
+    }).catch(() => {
+      applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+    });
+  }
+
+  function syncMiniProgressFromAudio() {
+    if (isMiniScrubbing) return;
+    const pb = document.getElementById('playbar');
+    if (!pb) return;
+    const audio = el.nativeAudio || document.getElementById('native-audio');
+    const dur = (audio && Number.isFinite(audio.duration) && audio.duration > 0)
+      ? audio.duration
+      : (state.currentTrack && Number(state.currentTrack.duration)) || 0;
+    const cur = (audio && Number.isFinite(audio.currentTime)) ? audio.currentTime : 0;
+    const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
+    pb.style.setProperty('--mini-progress', pct.toFixed(2) + '%');
+  }
+
+  function initMiniCapsuleInteractions() {
+    const pb = document.getElementById('playbar');
+    const audio = el.nativeAudio || document.getElementById('native-audio');
+    if (audio && !audio._miniProgressBound) {
+      audio._miniProgressBound = true;
+      audio.addEventListener('timeupdate', syncMiniProgressFromAudio);
+      audio.addEventListener('seeking', syncMiniProgressFromAudio);
+      audio.addEventListener('seeked', syncMiniProgressFromAudio);
+      audio.addEventListener('loadedmetadata', syncMiniProgressFromAudio);
+      audio.addEventListener('durationchange', syncMiniProgressFromAudio);
+      audio.addEventListener('emptied', () => {
+        if (pb) pb.style.setProperty('--mini-progress', '0%');
+      });
+    }
+    if (pb && !pb._miniScrubBound) {
+      pb._miniScrubBound = true;
+      const seekAtClientX = (clientX) => {
+        const rect = pb.getBoundingClientRect();
+        if (!rect || rect.width <= 0) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        pb.style.setProperty('--mini-progress', (ratio * 100).toFixed(2) + '%');
+        const a = el.nativeAudio || document.getElementById('native-audio');
+        const dur = (a && Number.isFinite(a.duration) && a.duration > 0)
+          ? a.duration
+          : (state.currentTrack && Number(state.currentTrack.duration)) || 0;
+        if (a && dur > 0) {
+          a.currentTime = ratio * dur;
+        }
+      };
+      pb.addEventListener('pointerdown', (e) => {
+        if (!document.body.classList.contains('mini')) return;
+        if (e.button !== 0) return;
+        if (e.target && e.target.closest('button')) return;
+        isMiniScrubbing = true;
+        pb.classList.add('is-scrubbing');
+        try { pb.setPointerCapture(e.pointerId); } catch (_) {}
+        seekAtClientX(e.clientX);
+      });
+      pb.addEventListener('pointermove', (e) => {
+        if (!isMiniScrubbing) return;
+        seekAtClientX(e.clientX);
+      });
+      const endScrub = (e) => {
+        if (!isMiniScrubbing) return;
+        isMiniScrubbing = false;
+        pb.classList.remove('is-scrubbing');
+        try { pb.releasePointerCapture(e.pointerId); } catch (_) {}
+        syncMiniProgressFromAudio();
+      };
+      pb.addEventListener('pointerup', endScrub);
+      pb.addEventListener('pointercancel', endScrub);
+    }
+  }
+
   function checkCompactLayout() {
     const isMini = window.innerWidth <= 520;
     document.body.classList.toggle('mini', isMini);
-    const savedLyricsOn = localStorage.getItem('riff_mini_lyrics') === '1';
-    document.body.classList.toggle('mini-lyrics-on', isMini && savedLyricsOn);
-    const btn = document.getElementById('btn-mini-lyrics');
-    if (btn) btn.classList.toggle('active', isMini && savedLyricsOn);
-    if (isMini && savedLyricsOn) {
-      renderMiniLyrics();
-      if (el.nativeAudio) updateMiniLyricsHighlight(el.nativeAudio.currentTime || 0);
+    document.body.classList.remove('mini-lyrics-on');
+    if (isMini) {
+      initMiniCapsuleInteractions();
+      syncMiniProgressFromAudio();
+      const thumb = state.currentTrack && typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '';
+      updateMiniPlayerAccent(thumb);
     }
   }
   window.addEventListener('resize', checkCompactLayout);
+  if (window.electronAPI && window.electronAPI.onMiniWindowState) {
+    window.electronAPI.onMiniWindowState((isMini) => {
+      document.body.classList.toggle('mini', !!isMini);
+      document.body.classList.remove('mini-lyrics-on');
+      if (isMini) {
+        initMiniCapsuleInteractions();
+        syncMiniProgressFromAudio();
+        const thumb = state.currentTrack && typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '';
+        updateMiniPlayerAccent(thumb);
+      }
+    });
+  }
   checkCompactLayout();
+  initMiniCapsuleInteractions();
 
   async function toggleMiniWindow() {
     if (window.electronAPI && window.electronAPI.toggleMiniWindow) {
-      const isNowMini = await window.electronAPI.toggleMiniWindow();
-      if (isNowMini) {
-        const savedLyricsOn = localStorage.getItem('riff_mini_lyrics') === '1';
-        if (savedLyricsOn && window.electronAPI.setMiniLyrics) {
-          await window.electronAPI.setMiniLyrics(true);
-        }
-      }
+      await window.electronAPI.toggleMiniWindow();
     }
   }
   window.toggleMiniWindow = toggleMiniWindow;
   window.renderMiniLyrics = renderMiniLyrics;
   window.updateMiniLyricsHighlight = updateMiniLyricsHighlight;
-  window.setSyncedLyrics = (lyrics) => { state.syncedLyrics = lyrics; renderMiniLyrics(); };
+  window.setSyncedLyrics = (lyrics) => { state.syncedLyrics = lyrics; };
 
   var btnMiniPlayer = document.getElementById('btn-mini-player');
   if (btnMiniPlayer) {
@@ -8500,19 +8623,27 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
-  var btnMiniLyrics = document.getElementById('btn-mini-lyrics');
-  if (btnMiniLyrics) {
-    btnMiniLyrics.addEventListener('click', async () => {
-      const nextOn = !document.body.classList.contains('mini-lyrics-on');
-      localStorage.setItem('riff_mini_lyrics', nextOn ? '1' : '0');
-      document.body.classList.toggle('mini-lyrics-on', nextOn);
-      btnMiniLyrics.classList.toggle('active', nextOn);
-      if (window.electronAPI && window.electronAPI.setMiniLyrics) {
-        await window.electronAPI.setMiniLyrics(nextOn);
-      }
-      if (nextOn) {
-        renderMiniLyrics();
-        if (el.nativeAudio) updateMiniLyricsHighlight(el.nativeAudio.currentTime || 0);
+  var btnAutoMiniMinimize = document.getElementById('btn-auto-mini-minimize');
+  if (btnAutoMiniMinimize) {
+    const savedAutoMini = localStorage.getItem('riff_auto_mini_minimize');
+    const initialAutoMini = savedAutoMini === null ? true : (savedAutoMini === '1' || savedAutoMini === 'true');
+    btnAutoMiniMinimize.classList.toggle('active', initialAutoMini);
+    if (window.electronAPI && window.electronAPI.setAutoMiniOnMinimize) {
+      window.electronAPI.setAutoMiniOnMinimize(initialAutoMini);
+    }
+    if (savedAutoMini === null && window.electronAPI && window.electronAPI.getAutoMiniOnMinimize) {
+      window.electronAPI.getAutoMiniOnMinimize().then((val) => {
+        const on = val !== false;
+        btnAutoMiniMinimize.classList.toggle('active', on);
+        localStorage.setItem('riff_auto_mini_minimize', on ? '1' : '0');
+      }).catch(() => {});
+    }
+    btnAutoMiniMinimize.addEventListener('click', () => {
+      const nextOn = !btnAutoMiniMinimize.classList.contains('active');
+      btnAutoMiniMinimize.classList.toggle('active', nextOn);
+      localStorage.setItem('riff_auto_mini_minimize', nextOn ? '1' : '0');
+      if (window.electronAPI && window.electronAPI.setAutoMiniOnMinimize) {
+        window.electronAPI.setAutoMiniOnMinimize(nextOn);
       }
     });
   }
@@ -10663,6 +10794,169 @@ function bindCoverHoldZoom(wrapEl) {
   var cacheBusy = false;
   var cacheColors = { primary: '#6750A4', dim: '#E6E0E9', warn: '#F9A825', error: '#B3261E' };
 
+  function formatStorageBytes(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  function measureLocalStorageBytes() {
+    let total = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        const v = localStorage.getItem(k) || '';
+        total += (k.length + v.length) * 2;
+      }
+    } catch (_) {}
+    return total;
+  }
+
+  async function refreshAppleStorageBar() {
+    const card = document.getElementById('apple-storage-card');
+    if (!card) return;
+    let stats = { tracks: 0, covers: 0, other: 0, extra: 0, localData: 0 };
+    try {
+      if (window.electronAPI && typeof window.electronAPI.getCacheSize === 'function') {
+        const res = await window.electronAPI.getCacheSize();
+        if (res && typeof res === 'object') {
+          stats.tracks = Number(res.tracks !== undefined ? res.tracks : (res.audio || 0) * 0.82) || 0;
+          stats.covers = Number(res.covers !== undefined ? res.covers : (res.audio || 0) * 0.18) || 0;
+          stats.other = Number(res.other !== undefined ? res.other : (res.web || 0)) || 0;
+          stats.extra = Number(res.extra || 0) || 0;
+          stats.localData = Number(res.localData || 0) || 0;
+        }
+      }
+    } catch (_) {}
+
+    stats.localData += measureLocalStorageBytes();
+    const totalBytes = stats.tracks + stats.covers + stats.other + stats.extra + stats.localData;
+    const totalEl = document.getElementById('apple-storage-total');
+    if (totalEl) totalEl.textContent = formatStorageBytes(totalBytes);
+
+    const catMap = {
+      tracks: { bytes: stats.tracks, label: typeof t === 'function' ? t('Tracks') : 'Tracks' },
+      covers: { bytes: stats.covers, label: typeof t === 'function' ? t('Covers') : 'Covers' },
+      other: { bytes: stats.other, label: typeof t === 'function' ? t('Other') : 'Other' },
+      extra: { bytes: stats.extra, label: typeof t === 'function' ? t('Extra') : 'Extra' },
+      local: { bytes: stats.localData, label: typeof t === 'function' ? t('Local Data') : 'Local Data' }
+    };
+
+    const barEl = document.getElementById('apple-storage-bar');
+    if (barEl) {
+      Object.keys(catMap).forEach((cat) => {
+        const seg = barEl.querySelector(`.apple-storage-seg[data-cat="${cat}"]`);
+        const valEl = card.querySelector(`.apple-legend-val[data-val="${cat}"]`);
+        const info = catMap[cat];
+        const sizeStr = formatStorageBytes(info.bytes);
+        if (valEl) valEl.textContent = sizeStr;
+        if (seg) {
+          seg.dataset.sizeText = `${info.label}: ${sizeStr}`;
+          if (totalBytes <= 0 || info.bytes <= 0) {
+            if (cat === 'local' && totalBytes <= 0) {
+              seg.style.setProperty('display', 'block', 'important');
+              seg.style.setProperty('width', '100%', 'important');
+              seg.style.setProperty('flex', '1 1 100%', 'important');
+              seg.style.setProperty('min-width', '6px', 'important');
+            } else {
+              seg.style.setProperty('display', 'none', 'important');
+              seg.style.setProperty('width', '0px', 'important');
+              seg.style.setProperty('flex', '0 0 0px', 'important');
+              seg.style.setProperty('min-width', '0px', 'important');
+            }
+          } else {
+            const pct = Math.max(1.2, (info.bytes / totalBytes) * 100);
+            seg.style.setProperty('display', 'block', 'important');
+            seg.style.setProperty('width', `${pct.toFixed(2)}%`, 'important');
+            seg.style.setProperty('flex', `1 1 ${pct.toFixed(2)}%`, 'important');
+            seg.style.setProperty('min-width', '6px', 'important');
+          }
+        }
+      });
+    }
+  }
+  window.refreshAppleStorageBar = refreshAppleStorageBar;
+
+  function initAppleStorageBarUI() {
+    const card = document.getElementById('apple-storage-card');
+    if (!card || card._appleStorageBound) return;
+    card._appleStorageBound = true;
+
+    const wrap = document.getElementById('apple-storage-bar-wrap');
+    const bar = document.getElementById('apple-storage-bar');
+    const tooltip = document.getElementById('apple-storage-tooltip');
+    const showTipForSeg = (seg) => {
+      if (!seg || !tooltip || !wrap) return;
+      const txt = seg.dataset.sizeText || '';
+      if (!txt) return;
+      tooltip.textContent = txt;
+      tooltip.classList.remove('hidden');
+      const wrapRect = wrap.getBoundingClientRect();
+      const segRect = seg.getBoundingClientRect();
+      const center = (segRect.left - wrapRect.left) + (segRect.width / 2);
+      const clamped = Math.max(48, Math.min(wrapRect.width - 48, center));
+      tooltip.style.left = `${Math.round(clamped)}px`;
+    };
+    const hideTip = () => {
+      if (tooltip) tooltip.classList.add('hidden');
+    };
+
+    if (bar) {
+      bar.querySelectorAll('.apple-storage-seg').forEach((seg) => {
+        seg.addEventListener('mouseenter', () => showTipForSeg(seg));
+        seg.addEventListener('mousemove', () => showTipForSeg(seg));
+        seg.addEventListener('mouseleave', hideTip);
+        seg.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showTipForSeg(seg);
+        });
+      });
+    }
+    document.addEventListener('click', hideTip);
+
+    const btnRefresh = document.getElementById('btn-refresh-storage-bar');
+    if (btnRefresh) {
+      btnRefresh.addEventListener('click', () => {
+        refreshAppleStorageBar();
+      });
+    }
+
+    const btnClear = document.getElementById('btn-inline-clear-cache');
+    if (btnClear) {
+      btnClear.addEventListener('click', async () => {
+        if (btnClear.disabled) return;
+        btnClear.disabled = true;
+        const progBox = document.getElementById('apple-storage-clear-progress');
+        const progFill = document.getElementById('apple-storage-clear-fill');
+        if (progBox && progFill) {
+          progBox.classList.remove('hidden');
+          progFill.style.width = '35%';
+        }
+        try {
+          if (window.electronAPI && typeof window.electronAPI.clearCache === 'function') {
+            await window.electronAPI.clearCache();
+          }
+          if (progFill) progFill.style.width = '100%';
+          await refreshAppleStorageBar();
+          if (typeof refreshCachedTrackIds === 'function') refreshCachedTrackIds();
+          showToast(typeof t === 'function' ? t('Cache cleared') : 'Cache cleared', 'success');
+        } catch (_) {
+          showToast('Failed to clear cache', 'error');
+        } finally {
+          setTimeout(() => {
+            if (progBox) progBox.classList.add('hidden');
+            if (progFill) progFill.style.width = '0%';
+            btnClear.disabled = false;
+          }, 320);
+        }
+      });
+    }
+
+    refreshAppleStorageBar();
+  }
+  setTimeout(initAppleStorageBarUI, 120);
 
   async function updateMusicFolderUI() {
     const elPath = document.getElementById('music-folder-path');
