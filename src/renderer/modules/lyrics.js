@@ -441,6 +441,7 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   function syncTvkBraccatoLyrics(force = false) {
+    if (!state.isTvKaraokeOpen) return;
     const view = ensureTvkBraccatoView();
     if (!view) return;
     const sig = computeTvkBraccatoSignature();
@@ -466,11 +467,22 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (state.isTvKaraokeOpen) {
       const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
       tickTvkBraccato(audio ? (audio.currentTime || 0) : 0, true);
+      if (state.isPlaying && audio && !audio.paused) {
+        startTvkBraccatoLoop();
+      } else {
+        stopTvkBraccatoLoop();
+      }
     }
   }
 
   function tickTvkBraccato(currentTimeOverride, forceTick = false) {
-    if (!state.isTvKaraokeOpen) return;
+    if (!state.isTvKaraokeOpen) {
+      if (tvkBraccatoRafId) {
+        cancelAnimationFrame(tvkBraccatoRafId);
+        tvkBraccatoRafId = 0;
+      }
+      return;
+    }
     const view = tvkBraccatoEl || ensureTvkBraccatoView();
     if (!view) return;
     if (computeTvkBraccatoSignature() !== tvkBraccatoLastSig) {
@@ -534,22 +546,30 @@ window.updateLyricsBadge = updateLyricsBadge;
 
   function startTvkBraccatoLoop() {
     stopTvkBraccatoLoop();
-    if (!state.isTvKaraokeOpen || document.hidden) return;
+    const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+    const isPlaying = Boolean(state.isPlaying && audio && !audio.paused);
+    if (!state.isTvKaraokeOpen || document.hidden || !isPlaying) return;
     const step = () => {
       tvkBraccatoRafId = 0;
-      if (!state.isTvKaraokeOpen || document.hidden) return;
+      const curAudio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+      if (!state.isTvKaraokeOpen || document.hidden || !state.isPlaying || !curAudio || curAudio.paused) {
+        resetTvkBraccatoClock();
+        return;
+      }
       tickTvkBraccato();
       tvkBraccatoRafId = requestAnimationFrame(step);
     };
     tvkBraccatoRafId = requestAnimationFrame(step);
   }
+  window.startTvkBraccatoLoop = startTvkBraccatoLoop;
+  window.stopTvkBraccatoLoop = stopTvkBraccatoLoop;
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopTvkBraccatoLoop();
     } else if (state.isTvKaraokeOpen) {
       tickTvkBraccato(undefined, true);
-      startTvkBraccatoLoop();
+      if (state.isPlaying) startTvkBraccatoLoop();
     }
   });
 
@@ -4876,30 +4896,48 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
   window.updateTvkLyricsStatus = updateTvkLyricsStatus;
 
-  function updateTvkTitleMarquee() {
-    const titleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
-    if (!titleEl) return;
-    let inner = titleEl.querySelector('.tvk-title-inner');
-    if (!inner) {
-      const txt = titleEl.textContent || '';
-      titleEl.textContent = '';
-      inner = document.createElement('span');
-      inner.className = 'tvk-title-inner';
-      inner.textContent = txt;
-      titleEl.appendChild(inner);
-    }
-    titleEl.classList.remove('is-marquee');
-    titleEl.style.removeProperty('--tvk-marquee-dist');
-    titleEl.style.removeProperty('--tvk-marquee-dur');
-    const boxW = titleEl.clientWidth;
-    const textW = inner.scrollWidth;
-    if (boxW > 20 && textW > boxW + 2) {
-      const dist = Math.ceil(textW - boxW + 20);
-      const dur = Math.max(7, Math.min(22, 6 + dist / 22));
-      titleEl.style.setProperty('--tvk-marquee-dist', '-' + dist + 'px');
-      titleEl.style.setProperty('--tvk-marquee-dur', dur.toFixed(1) + 's');
-      titleEl.classList.add('is-marquee');
-    }
+  var _tvkMarqueeRaf = 0;
+  var _tvkMarqueeLastText = '';
+  var _tvkMarqueeLastBoxW = 0;
+
+  function updateTvkTitleMarquee(force = false) {
+    if (!state.isTvKaraokeOpen) return;
+    if (_tvkMarqueeRaf) cancelAnimationFrame(_tvkMarqueeRaf);
+    _tvkMarqueeRaf = requestAnimationFrame(() => {
+      _tvkMarqueeRaf = 0;
+      if (!state.isTvKaraokeOpen) return;
+      const titleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
+      if (!titleEl) return;
+      let inner = titleEl.querySelector('.tvk-title-inner');
+      if (!inner) {
+        const txt = titleEl.textContent || '';
+        titleEl.textContent = '';
+        inner = document.createElement('span');
+        inner.className = 'tvk-title-inner';
+        inner.textContent = txt;
+        titleEl.appendChild(inner);
+        _tvkMarqueeLastText = '';
+      }
+      const curText = inner.textContent || '';
+      const boxW = titleEl.clientWidth;
+      if (!force && curText === _tvkMarqueeLastText && boxW === _tvkMarqueeLastBoxW && boxW > 0) {
+        return;
+      }
+      const textW = inner.scrollWidth;
+      _tvkMarqueeLastText = curText;
+      _tvkMarqueeLastBoxW = boxW;
+      if (boxW > 20 && textW > boxW + 2) {
+        const dist = Math.ceil(textW - boxW + 20);
+        const dur = Math.max(7, Math.min(22, 6 + dist / 22));
+        titleEl.style.setProperty('--tvk-marquee-dist', '-' + dist + 'px');
+        titleEl.style.setProperty('--tvk-marquee-dur', dur.toFixed(1) + 's');
+        titleEl.classList.add('is-marquee');
+      } else {
+        titleEl.classList.remove('is-marquee');
+        titleEl.style.removeProperty('--tvk-marquee-dist');
+        titleEl.style.removeProperty('--tvk-marquee-dur');
+      }
+    });
   }
   window.updateTvkTitleMarquee = updateTvkTitleMarquee;
 

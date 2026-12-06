@@ -616,7 +616,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     );
   }
 
-  function bakeCoverBgTexture(img) {
+  function bakeCoverBgTexture(img, cb) {
     if (!coverBgOffscreenCanvas) {
       coverBgOffscreenCanvas = document.createElement('canvas');
       coverBgOffscreenCanvas.width = 64;
@@ -624,12 +624,25 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
     }
     const ctx = coverBgOffscreenCtx;
-    if (!ctx) return '';
+    if (!ctx) {
+      if (typeof cb === 'function') cb('');
+      return '';
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'medium';
     ctx.filter = 'none';
     ctx.drawImage(img, 0, 0, 64, 64);
-    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.85);
+    if (typeof cb === 'function' && typeof coverBgOffscreenCanvas.toBlob === 'function') {
+      coverBgOffscreenCanvas.toBlob((blob) => {
+        if (!blob) {
+          cb('');
+          return;
+        }
+        cb(URL.createObjectURL(blob));
+      }, 'image/jpeg', 0.82);
+      return '';
+    }
+    return '';
   }
 
   function setCoverBg(url) {
@@ -684,16 +697,27 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
       if (activeCoverBgUrl !== url) return;
-      let baked = url;
       try {
-        const downscaled = bakeCoverBgTexture(img);
-        if (downscaled) {
-          baked = downscaled;
-          coverBgBakedCache.set(url, baked);
-          if (coverBgBakedCache.size > 32) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
-        }
-      } catch (_) {}
-      applyBakedUrl(baked);
+        bakeCoverBgTexture(img, (downscaledUrl) => {
+          const finalUrl = downscaledUrl || url;
+          if (downscaledUrl) {
+            coverBgBakedCache.set(url, downscaledUrl);
+            if (coverBgBakedCache.size > 32) {
+              const oldestKey = coverBgBakedCache.keys().next().value;
+              const oldestVal = coverBgBakedCache.get(oldestKey);
+              coverBgBakedCache.delete(oldestKey);
+              if (typeof oldestVal === 'string' && oldestVal.startsWith('blob:') && oldestVal !== finalUrl) {
+                try { URL.revokeObjectURL(oldestVal); } catch (_) {}
+              }
+            }
+          }
+          if (activeCoverBgUrl === url) {
+            applyBakedUrl(finalUrl);
+          }
+        });
+      } catch (_) {
+        applyBakedUrl(url);
+      }
     };
     img.onerror = () => {
       if (img.crossOrigin) { img.crossOrigin = null; img.src = url; }

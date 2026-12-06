@@ -64,10 +64,8 @@ window.scrubProgress = scrubProgress;
   }
 
   function syncBarBgCanvasSize(barBgCanvas) {
-    if (!barBgCanvas) return null;
+    if (!barBgCanvas || barBgCanvas.offsetParent === null) return null;
     const dpr = window.devicePixelRatio || 1;
-    if (barBgCanvas.style.width) barBgCanvas.style.width = '';
-    if (barBgCanvas.style.height) barBgCanvas.style.height = '';
     let rect = barBgCanvas.getBoundingClientRect();
     if ((!rect || rect.width < 1 || rect.height < 1) && el.playbar) {
       rect = el.playbar.getBoundingClientRect();
@@ -75,6 +73,8 @@ window.scrubProgress = scrubProgress;
     if (!rect || rect.width < 1 || rect.height < 1) return null;
     const bw = rect.width;
     const bh = rect.height;
+    if (barBgCanvas.style.width) barBgCanvas.style.width = '';
+    if (barBgCanvas.style.height) barBgCanvas.style.height = '';
     const targetW = Math.max(1, Math.round(bw * dpr));
     const targetH = Math.max(1, Math.round(bh * dpr));
     cachedBarBgWidth = bw;
@@ -83,9 +83,10 @@ window.scrubProgress = scrubProgress;
       barBgCanvas.width = targetW;
       barBgCanvas.height = targetH;
       barBgCanvas._dpr = dpr;
+      const bctx = barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'));
+      if (bctx) bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     const bctx = barBgCanvas._ctx || (barBgCanvas._ctx = barBgCanvas.getContext('2d'));
-    if (bctx) bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { bw, bh, bctx };
   }
 
@@ -544,12 +545,23 @@ window.scrubProgress = scrubProgress;
 
   var lastFrameTime = 0;
   function startVisualizers() {
-    if (!state.isWindowVisible) return;
+    if (!state.isWindowVisible || document.hidden) return;
+    const isScrubActive = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005;
+    if (!state.isPlaying && !isScrubActive && hasDrawnPausedFrame) {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      if (audioEngine && audioEngine.setAnalyserEnabled) {
+        audioEngine.setAnalyserEnabled(false);
+      }
+      return;
+    }
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId);
       animationFrameId = null;
     }
-    const anyVizNeeded = isAnyVisualizerNeeded();
+    const anyVizNeeded = state.isPlaying && isAnyVisualizerNeeded();
     if (audioEngine && audioEngine.setAnalyserEnabled) {
       audioEngine.setAnalyserEnabled(anyVizNeeded);
     }
@@ -600,18 +612,17 @@ window.scrubProgress = scrubProgress;
         hasDrawnPausedFrame = true;
       } else {
         hasDrawnPausedFrame = false;
+        animationFrameId = requestAnimationFrame(renderLoop);
       }
 
-      animationFrameId = requestAnimationFrame(renderLoop);
-
       const isPerf = document.body.classList.contains('perf');
-      const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;
+      const isVisualizerVisible = Boolean(miniCanvas && miniCanvas.offsetParent !== null && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled);
       const isTvkNoLyrics = Boolean(el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode')));
-      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden && !isTvkNoLyrics;
-      const isBehindVizVisible = (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
+      const isTvkVisualizerVisible = Boolean(state.isTvKaraokeOpen && tvkCanvas && tvkCanvas.offsetParent !== null && !document.hidden && !isTvkNoLyrics);
+      const isBehindVizVisible = Boolean(barBgCanvas && barBgCanvas.offsetParent !== null && (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden);
       const isTvkOpenVisible = Boolean((state.isTvKaraokeOpen || document.body.classList.contains('tv-open')) && el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden'));
       const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
-      const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
+      const isNpVizVisible = Boolean(npCanvas && npCanvas.offsetParent !== null && cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden);
       const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
       const hasAnyViz = !isPerf && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse);
       const hasActiveLyrics = Boolean((isTvkOpenVisible || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0);

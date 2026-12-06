@@ -494,6 +494,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button id="search-clear-btn" class="search-clear-btn hidden" title="Clear">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
         </button>
+        <button type="button" id="search-shortcut-badge" class="search-shortcut-badge" aria-label="Search shortcut">CTRL K</button>
       </div>
     </div>
 
@@ -1445,56 +1446,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
-            <div class="setting-item">
+            <div class="setting-item" id="setting-show-scrollbars-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="setting-name" data-i18n>Icon style</span>
-                    <span class="riff-beta-badge">BETA</span>
-                  </div>
-                  <span class="setting-hint" data-i18n>Choose the icon pack used across navigation and player controls</span>
+                  <span class="setting-name" data-i18n>Show scrollbars</span>
+                  <span class="setting-hint" data-i18n>Display thin scrollbars in lists and pages for easier dragging</span>
                 </div>
-                <div class="m3-dropdown" id="icon-pack-dropdown" style="width: 236px; flex-shrink: 0;">
-                  <button class="m3-dropdown-trigger" id="icon-pack-trigger" type="button">
-                    <span class="m3-dropdown-label" id="icon-pack-label">Solar Linear (Default)</span>
-                    <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </button>
-                  <div class="m3-dropdown-menu" id="icon-pack-menu">
-                    <button class="m3-dropdown-option selected" data-value="solar" type="button">Solar Linear (Default)</button>
-                    <button class="m3-dropdown-option" data-value="material" type="button">Material Outlined</button>
-                    <button class="m3-dropdown-option" data-value="material-rounded" type="button">Material Symbols Rounded</button>
-                    <button class="m3-dropdown-option" data-value="material-filled" type="button">Material Symbols Filled</button>
-                    <button class="m3-dropdown-option" data-value="material-sharp" type="button">Material Symbols Sharp</button>
-                    <button class="m3-dropdown-option" data-value="sf" type="button">iOS / SF Symbols</button>
-                    <button class="m3-dropdown-option" data-value="lucide" type="button">Lucide Crisp</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-icon-figma-controls">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <span class="setting-name" data-i18n>Icon roundness & weight</span>
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <span style="font-size:12px;color:var(--md-sys-color-outline);" data-i18n>Filled</span>
-                  <button type="button" class="effect-switch-btn" id="btn-icon-filled"><span class="thumb"></span></button>
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px;">
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--md-sys-color-outline);margin-bottom:4px;">
-                    <span data-i18n>Roundness</span>
-                    <span id="val-icon-roundness">Rounded</span>
-                  </div>
-                  <input type="range" class="pill-range" id="slider-icon-roundness" min="0" max="2" step="1" value="2">
-                </div>
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--md-sys-color-outline);margin-bottom:4px;">
-                    <span data-i18n>Weight</span>
-                    <span id="val-icon-weight">400</span>
-                  </div>
-                  <input type="range" class="pill-range" id="slider-icon-weight" min="100" max="700" step="50" value="400">
-                </div>
+                <button type="button" class="effect-switch-btn" id="btn-show-scrollbars"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -5297,6 +5255,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button id="quick-search-clear-btn" class="search-clear-btn hidden" title="Clear" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
         </button>
+        <button type="button" id="quick-search-shortcut-badge" class="search-shortcut-badge is-esc" aria-label="Close search">ESC</button>
       </div>
       <div class="quick-search-history" id="quick-search-history"></div>
       <div class="quick-search-results hidden" id="quick-search-results"></div>
