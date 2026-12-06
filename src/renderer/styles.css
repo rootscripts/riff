@@ -10105,20 +10105,21 @@ body.perf .home-out, body.perf .home-in {
   left: 0;
   right: 0;
   width: 100% !important;
-  height: 46vh !important;
+  height: 52vh !important;
   transform: translateZ(0) !important;
+  contain: strict !important;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
   display: none;
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%);
 }
 body.cover-bg-on { background: var(--page-solid, var(--md-sys-color-background-solid, #121214)) !important; }
 body.cover-bg-on #cover-bg { display: block; }
 body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
-.cover-bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; filter: none !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
-.cover-bg-layer.on { opacity: var(--cover-bg-brightness, .45); }
+.cover-bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; filter: blur(var(--cover-bg-blur, 64px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.35) !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
+.cover-bg-layer.on { opacity: var(--cover-bg-brightness, 0.55); }
 body.cover-bg-on .app-layout,
 body.cover-bg-on .main-content {
   background: transparent !important;
@@ -10573,8 +10574,8 @@ body[data-theme="light"] .playbar .time-label {
 body.cover-bg-on.theme-light .cover-bg-layer.on,
 body.cover-bg-on.light .cover-bg-layer.on,
 body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
-  opacity: calc(var(--cover-bg-brightness, 0.45) * 0.4) !important;
-  filter: none !important;
+  opacity: calc(var(--cover-bg-brightness, 0.55) * 0.4) !important;
+  filter: blur(var(--cover-bg-blur, 64px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.15) !important;
 }
 
 .presets-chips-container {
@@ -19367,7 +19368,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         right: 0 !important;
         bottom: auto !important;
         width: 100% !important;
-        height: 46vh !important;
+        height: 52vh !important;
         transform: translateZ(0) !important;
         z-index: 0 !important;
         pointer-events: none !important;
@@ -19377,8 +19378,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         will-change: opacity !important;
         backface-visibility: hidden !important;
         background: transparent !important;
-        -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%) !important;
-        mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.18) 72%, transparent 100%) !important;
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%) !important;
+        mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%) !important;
       }
       .cover-bg-layer {
         position: absolute !important;
@@ -19388,7 +19389,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background-size: cover !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
-        filter: none !important;
+        filter: blur(var(--cover-bg-blur, 64px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.4) !important;
         transform: translateZ(0) !important;
         contain: strict !important;
         will-change: opacity !important;
@@ -19396,6 +19397,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         pointer-events: none !important;
       }
       .cover-bg-layer:not(.on) .cover-bg-blob,
+      body:not(.cover-bg-on) .cover-bg-blob,
+      body.doc-hidden .cover-bg-blob,
       body.unfocused .cover-bg-blob,
       body.hidden-window .cover-bg-blob {
         animation-play-state: paused !important;

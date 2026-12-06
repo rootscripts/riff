@@ -619,30 +619,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function bakeCoverBgTexture(img) {
-    if (!coverBgPassCanvas) {
-      coverBgPassCanvas = document.createElement('canvas');
-      coverBgPassCanvas.width = 32;
-      coverBgPassCanvas.height = 32;
-      coverBgPassCtx = coverBgPassCanvas.getContext('2d', { alpha: false });
-    }
     if (!coverBgOffscreenCanvas) {
       coverBgOffscreenCanvas = document.createElement('canvas');
-      coverBgOffscreenCanvas.width = 48;
-      coverBgOffscreenCanvas.height = 48;
+      coverBgOffscreenCanvas.width = 64;
+      coverBgOffscreenCanvas.height = 64;
       coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
     }
-    const pCtx = coverBgPassCtx;
     const ctx = coverBgOffscreenCtx;
-    if (!pCtx || !ctx) return '';
-    pCtx.imageSmoothingEnabled = true;
-    pCtx.imageSmoothingQuality = 'high';
-    pCtx.drawImage(img, 0, 0, 32, 32);
+    if (!ctx) return '';
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.filter = 'blur(8px) saturate(1.3)';
-    ctx.drawImage(coverBgPassCanvas, -8, -8, 64, 64);
-    ctx.filter = 'none';
-    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.82);
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.drawImage(img, 0, 0, 64, 64);
+    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.8);
   }
 
   function setCoverBg(url) {
@@ -675,12 +663,13 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
-      if (nextLayer.firstChild) nextLayer.textContent = '';
-      nextLayer.style.backgroundImage = `url(${JSON.stringify(texUrl)})`;
-      nextLayer.style.filter = 'none';
-      nextLayer.style.transform = 'translateZ(0)';
-      nextLayer.style.backfaceVisibility = 'hidden';
-      nextLayer.style.pointerEvents = 'none';
+      if (!nextLayer.querySelector('.cover-bg-blob')) {
+        nextLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
+      }
+      const cssUrl = `url(${JSON.stringify(texUrl)})`;
+      nextLayer.style.backgroundImage = cssUrl;
+      nextLayer.style.removeProperty('filter');
+      nextLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
       coverBgIdx = nextIdx;
@@ -714,6 +703,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('doc-hidden', Boolean(document.hidden));
     if (!isCoverBgWindowHidden() && pendingCoverBgUrl) {
       const deferredUrl = pendingCoverBgUrl;
       pendingCoverBgUrl = '';
