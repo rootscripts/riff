@@ -10118,7 +10118,7 @@ body.perf .home-out, body.perf .home-in {
 body.cover-bg-on { background: var(--page-solid, var(--md-sys-color-background-solid, #121214)) !important; }
 body.cover-bg-on #cover-bg { display: block; }
 body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
-.cover-bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; filter: blur(var(--cover-bg-blur, 64px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.35) !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
+.cover-bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; filter: brightness(var(--cover-bg-brightness, 0.55)) !important; transform: translateZ(0) !important; backface-visibility: hidden !important; pointer-events: none !important; opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
 .cover-bg-layer.on { opacity: var(--cover-bg-brightness, 0.55); }
 body.cover-bg-on .app-layout,
 body.cover-bg-on .main-content {
@@ -10575,7 +10575,7 @@ body.cover-bg-on.theme-light .cover-bg-layer.on,
 body.cover-bg-on.light .cover-bg-layer.on,
 body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
   opacity: calc(var(--cover-bg-brightness, 0.55) * 0.4) !important;
-  filter: blur(var(--cover-bg-blur, 64px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.15) !important;
+  filter: brightness(var(--cover-bg-brightness, 0.55)) !important;
 }
 
 .presets-chips-container {
@@ -19389,7 +19389,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background-size: cover !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
-        filter: blur(var(--cover-bg-blur, 64px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.4) !important;
+        filter: brightness(var(--cover-bg-brightness, 0.55)) !important;
         transform: translateZ(0) !important;
         contain: strict !important;
         will-change: opacity !important;
@@ -19414,6 +19414,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         will-change: transform;
         backface-visibility: hidden !important;
         contain: layout paint !important;
+        -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.65) 45%, transparent 72%) !important;
+        mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.65) 45%, transparent 72%) !important;
       }
       .cover-bg-blob.b1 {
         width: 78%; height: 78%;
