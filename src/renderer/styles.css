@@ -30104,24 +30104,15 @@ body:not(.mini) .artist-content-section {
   min-width: 0;
 }
 
-.riff-recap-logo-box {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.riff-recap-svg-logo {
-  width: 28px;
-  height: 28px;
+.riff-recap-bare-logo {
+  width: 38px;
+  height: 38px;
   display: block;
-  background-color: #ffffff;
-  -webkit-mask: url('../../assets/riff.svg') no-repeat center / contain;
-  mask: url('../../assets/riff.svg') no-repeat center / contain;
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+  background: transparent;
 }
 
 .riff-recap-text-col {
@@ -30133,7 +30124,7 @@ body:not(.mini) .artist-content-section {
 
 .riff-recap-badge {
   font-family: 'Unbounded', sans-serif;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -30141,7 +30132,7 @@ body:not(.mini) .artist-content-section {
 }
 
 .riff-recap-title {
-  font-size: 20px;
+  font-size: calc(19px * var(--font-scale, 1));
   font-weight: 800;
   line-height: 1.2;
   color: #ffffff;
@@ -30149,7 +30140,7 @@ body:not(.mini) .artist-content-section {
 }
 
 .riff-recap-sub {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   font-weight: 500;
   color: rgba(255, 255, 255, 0.72);
   margin: 0;
@@ -30167,15 +30158,17 @@ body:not(.mini) .artist-content-section {
 
 .riff-recap-btn-later,
 .riff-recap-btn-watch {
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 999px;
-  font-size: 14px;
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  font-size: calc(13px * var(--font-scale, 1));
+  line-height: 1.2;
   font-weight: 700;
   cursor: pointer;
   border: none;
   outline: none;
   box-shadow: none;
+  white-space: nowrap;
   transition: background-color 150ms ease, transform 120ms ease;
 }
 
@@ -30201,7 +30194,7 @@ body:not(.mini) .artist-content-section {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: #0f0f0f;
+  background: #121212;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -30212,7 +30205,46 @@ body:not(.mini) .artist-content-section {
   height: 100%;
   border: none;
   outline: none;
-  background: #0f0f0f;
+  background: #121212;
+}
+
+.riff-recap-error-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #121212;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.riff-recap-error-text {
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  text-align: center;
+}
+
+.riff-recap-error-close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.riff-recap-error-close:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 

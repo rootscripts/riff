@@ -890,28 +890,27 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function computeRecapStats(period = 'monthly') {
     const now = new Date();
-    const isYearly = period === 'yearly';
-    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const isYearly = period === 'yearly' || now.getMonth() === 11;
     let startTs = 0;
     let endTs = Date.now() + 86400000;
     let periodLabel = '';
     if (isYearly) {
-      const targetYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+      const targetYear = 2026;
       startTs = new Date(targetYear, 0, 1).getTime();
       endTs = new Date(targetYear + 1, 0, 1).getTime();
-      periodLabel = `${targetYear} Year Recap`;
+      periodLabel = '2026 Yearly Recap';
     } else {
       const targetDate = now.getDate() <= 7 ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
       startTs = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1).getTime();
       endTs = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 1).getTime();
-      periodLabel = `${monthNames[targetDate.getMonth()]} ${targetDate.getFullYear()}`;
+      periodLabel = 'Monthly Recap';
     }
 
     const allLogs = getRecapLogEntries();
     let entries = allLogs.filter(e => e && Number(e.ts) >= startTs && Number(e.ts) < endTs);
     if (entries.length === 0 && allLogs.length > 0) {
       entries = allLogs.slice();
-      periodLabel = isYearly ? `${now.getFullYear()} Year Recap` : `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+      periodLabel = isYearly ? '2026 Yearly Recap' : 'Monthly Recap';
     }
 
     let totalSec = 0;
