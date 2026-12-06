@@ -4117,7 +4117,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <textarea id="cpm-vk-import-text" class="pill-text-input hidden" rows="4" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
         <div id="cpm-import-error" class="import-error-block hidden"></div>
         <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
-          <label class="dialog-label" data-i18n>Import into</label>
+          <div class="cpm-import-into-head">
+            <label class="dialog-label" data-i18n>Import into</label>
+            <button type="button" class="cpm-json-secondary-btn" id="btn-cpm-json">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span data-i18n>JSON file</span>
+            </button>
+          </div>
           <select class="pill-select" id="cpm-import-target" style="display:none">
             <option value="__new__">Create new playlist</option>
           </select>
@@ -4131,15 +4137,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
           </div>
         </div>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
-          <label style="display: flex; align-items: center; gap: 8px; font-size: calc(13px * var(--font-scale, 1)); cursor: pointer;">
+        <div class="cpm-sync-row">
+          <label class="cpm-sync-label">
             <input type="checkbox" id="chk-cpm-sync-playlist" class="m3-checkbox" checked>
             <span data-i18n>Enable playlist synchronization</span>
           </label>
-          <button type="button" class="btn-outline-pill" id="btn-cpm-json" style="height: 30px; padding: 0 12px; font-size: calc(12px * var(--font-scale, 1)); display: inline-flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span data-i18n>JSON file</span>
-          </button>
         </div>
         <div class="dialog-actions">
           <button class="btn-outline-pill" id="btn-cancel-cpm-import" type="button" data-i18n>Cancel</button>

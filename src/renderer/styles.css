@@ -9784,6 +9784,7 @@ body.perf .cpm-service-btn {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+input[type="checkbox"].m3-checkbox,
 .m3-checkbox {
   appearance: none !important;
   -webkit-appearance: none !important;
@@ -9793,9 +9794,9 @@ body.perf .cpm-service-btn {
   min-height: 18px !important;
   margin: 0 !important;
   flex-shrink: 0 !important;
-  border: 2px solid var(--md-sys-color-outline, #79747e) !important;
-  border-radius: 4px !important;
-  background-color: transparent !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
   cursor: pointer !important;
   position: relative !important;
   display: inline-flex !important;
@@ -9804,33 +9805,35 @@ body.perf .cpm-service-btn {
   vertical-align: middle !important;
   box-sizing: border-box !important;
   outline: none !important;
-  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1),
-              border-color 200ms cubic-bezier(0.2, 0, 0, 1),
-              box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+  box-shadow: none !important;
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1),
               transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
+input[type="checkbox"].m3-checkbox:hover,
 .m3-checkbox:hover {
-  border-color: var(--md-sys-color-primary, #1ed760) !important;
-  box-shadow: 0 0 0 7px color-mix(in srgb, var(--md-sys-color-primary, #1ed760) 12%, transparent) !important;
+  background-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
 }
 
+input[type="checkbox"].m3-checkbox:active,
 .m3-checkbox:active {
-  transform: scale(0.88) !important;
+  transform: scale(0.9) !important;
 }
 
+input[type="checkbox"].m3-checkbox:checked,
 .m3-checkbox:checked {
-  background-color: var(--md-sys-color-primary, #1ed760) !important;
-  border-color: var(--md-sys-color-primary, #1ed760) !important;
-  animation: m3CheckPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  background-color: var(--md-sys-color-primary, #ffffff) !important;
+  animation: m3CheckPop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
+input[type="checkbox"].m3-checkbox::before,
 .m3-checkbox::before {
   content: '' !important;
   display: block !important;
   width: 12px !important;
   height: 12px !important;
-  background-color: var(--md-sys-color-on-primary, #ffffff) !important;
+  background-color: var(--md-sys-color-on-primary, #121212) !important;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") no-repeat center / contain !important;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") no-repeat center / contain !important;
   transform: scale(0) rotate(-15deg) !important;
@@ -9838,6 +9841,7 @@ body.perf .cpm-service-btn {
   transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 140ms ease !important;
 }
 
+input[type="checkbox"].m3-checkbox:checked::before,
 .m3-checkbox:checked::before {
   transform: scale(1) rotate(0deg) !important;
   opacity: 1 !important;
@@ -9976,8 +9980,134 @@ body.perf .cpm-service-btn {
   color: var(--md-sys-color-on-surface-variant);
   line-height: 1.3;
 }
+#create-playlist-modal .dialog-card,
+#link-import-modal .dialog-card,
+#spotify-import-modal .dialog-card,
+#apple-import-modal .dialog-card {
+  background: rgba(18, 18, 18, 0.94) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#cpm-tabs.sp-modes,
+#link-modes.sp-modes,
+#sp-modes.sp-modes {
+  background: transparent !important;
+  padding: 0 !important;
+  gap: 18px !important;
+  border-radius: 0 !important;
+  margin-bottom: 16px !important;
+  border-bottom: none !important;
+}
+
+#cpm-tabs.sp-modes button,
+#link-modes.sp-modes button,
+#sp-modes.sp-modes button {
+  flex: 0 0 auto !important;
+  position: relative !important;
+  height: 36px !important;
+  padding: 0 4px 8px 4px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.52) !important;
+  font-weight: 600 !important;
+}
+
+#cpm-tabs.sp-modes button:hover:not(.active),
+#link-modes.sp-modes button:hover:not(.active),
+#sp-modes.sp-modes button:hover:not(.active) {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.84) !important;
+}
+
+#cpm-tabs.sp-modes button.active,
+#link-modes.sp-modes button.active,
+#sp-modes.sp-modes button.active {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+#cpm-tabs.sp-modes button::after,
+#link-modes.sp-modes button::after,
+#sp-modes.sp-modes button::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 2px !important;
+  border-radius: 999px !important;
+  background: var(--md-sys-color-primary, #ffffff) !important;
+  transform: scaleX(0) !important;
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+#cpm-tabs.sp-modes button.active::after,
+#link-modes.sp-modes button.active::after,
+#sp-modes.sp-modes button.active::after {
+  transform: scaleX(1) !important;
+}
+
+.cpm-import-into-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+.cpm-json-secondary-btn {
+  appearance: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  height: 26px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  font-family: inherit !important;
+  font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  cursor: pointer !important;
+  transition: background-color 150ms ease, color 150ms ease !important;
+}
+
+.cpm-json-secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.cpm-sync-row {
+  display: flex !important;
+  align-items: center !important;
+  margin-bottom: 16px !important;
+}
+
+.cpm-sync-label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  cursor: pointer !important;
+  user-select: none !important;
+}
+
+.import-url-input {
+  mask-image: linear-gradient(to right, #000 72%, transparent 96%) !important;
+  -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 96%) !important;
+}
+
 .import-url-input.has-detected-platform {
   padding-right: 142px !important;
+  mask-image: linear-gradient(to right, #000 62%, transparent 82%) !important;
+  -webkit-mask-image: linear-gradient(to right, #000 62%, transparent 82%) !important;
 }
 .import-detected-badge {
   position: absolute;
