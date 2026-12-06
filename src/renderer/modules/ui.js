@@ -16121,26 +16121,34 @@ function bindCoverHoldZoom(wrapEl) {
   window.mktUndo = mktUndo;
   window.mktTab = mktTab;
 
-  var quickSearchState = {
-    open: false,
-    syncingHistory: false,
-    panel: null,
-    origParent: null,
-    origNext: null,
-    debounceTimer: null,
-    token: 0,
-    query: '',
-    filter: 'all',
-    loading: false,
-    error: '',
-    tracks: [],
-    artists: [],
-    albums: [],
-    playlists: []
-  };
+  function getQuickSearchState() {
+    if (!quickSearchState || typeof quickSearchState !== 'object') {
+      quickSearchState = {
+        open: false,
+        syncingHistory: false,
+        panel: null,
+        origParent: null,
+        origNext: null,
+        debounceTimer: null,
+        token: 0,
+        query: '',
+        filter: 'all',
+        loading: false,
+        error: '',
+        tracks: [],
+        artists: [],
+        albums: [],
+        playlists: []
+      };
+    }
+    return quickSearchState;
+  }
+
+  var quickSearchState = getQuickSearchState();
 
   function isQuickSearchOpen() {
-    return !!quickSearchState.open;
+    const qs = getQuickSearchState();
+    return Boolean(qs && qs.open);
   }
 
   function getQuickSearchResultsHost() {
@@ -16794,12 +16802,13 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function syncSearchShortcutBadges() {
+    const qs = getQuickSearchState();
     const topBadge = document.getElementById('search-shortcut-badge');
     const qsBadge = document.getElementById('quick-search-shortcut-badge');
     const topInput = el.searchInput || document.getElementById('search-input');
     const qsInput = el.quickSearchInput || document.getElementById('quick-search-input');
     const isTopActive = Boolean(
-      quickSearchState.open ||
+      (qs && qs.open) ||
       document.activeElement === topInput ||
       document.activeElement === qsInput ||
       (topInput && topInput.value.trim().length > 0) ||
@@ -16816,7 +16825,8 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function animateQuickSearchHostHeight(hostEl) {
-    if (!hostEl || !quickSearchState.open || hostEl.classList.contains('hidden')) return;
+    const qs = getQuickSearchState();
+    if (!hostEl || !qs || !qs.open || hostEl.classList.contains('hidden')) return;
     if (hostEl._animatingLock) return;
     const prevH = hostEl._lastMeasuredHeight || hostEl.getBoundingClientRect().height || 0;
     hostEl._animatingLock = true;
@@ -16841,6 +16851,7 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function initQuickSearch() {
+    const qs = getQuickSearchState();
     initCompactRailTooltips();
     const overlay = el.quickSearchOverlay || document.getElementById('quick-search-overlay');
     const input = el.quickSearchInput || document.getElementById('quick-search-input');
@@ -16861,7 +16872,7 @@ function bindCoverHoldZoom(wrapEl) {
       topBadge.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (quickSearchState.open || topBadge.classList.contains('is-esc')) {
+        if (isQuickSearchOpen() || topBadge.classList.contains('is-esc')) {
           if (input) input.value = '';
           closeQuickSearch();
           restoreDiscoverHomeState(true);

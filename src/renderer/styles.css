@@ -23949,6 +23949,9 @@ body.perf .tvk-provider-tooltip {
   position: fixed !important;
   inset: 0 !important;
   z-index: 100040 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   background: rgba(0, 0, 0, 0.65) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -23970,12 +23973,14 @@ body.perf .tvk-provider-tooltip {
 }
 
 .quick-search-dialog {
-  position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
   width: 90% !important;
-  max-width: 560px !important;
+  max-width: 600px !important;
+  display: flex !important;
+  flex-direction: column !important;
   z-index: 100041 !important;
   background: transparent !important;
   backdrop-filter: none !important;
@@ -24020,9 +24025,9 @@ body.perf .tvk-provider-tooltip {
   cursor: text;
 }
 
-.quick-search-box button,
-.quick-search-box button:hover,
-.quick-search-box button:active {
+.quick-search-box button:not(.search-shortcut-badge),
+.quick-search-box button:not(.search-shortcut-badge):hover,
+.quick-search-box button:not(.search-shortcut-badge):active {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -24030,15 +24035,24 @@ body.perf .tvk-provider-tooltip {
   transform: none !important;
 }
 
+.quick-search-box .search-shortcut-badge {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 6px !important;
+}
+
+.quick-search-box .search-shortcut-badge:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
 .quick-search-overlay .ripple-host {
   display: none !important;
 }
 
 .quick-search-history {
-  position: absolute !important;
-  top: calc(100% + 8px) !important;
-  left: 0 !important;
-  right: 0 !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
   width: 100% !important;
   background: transparent !important;
   border: none !important;
@@ -24046,6 +24060,7 @@ body.perf .tvk-provider-tooltip {
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  transition: height 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease-out !important;
 }
 
 body #quick-search-overlay #quick-search-history .search-history-panel {
@@ -24065,13 +24080,13 @@ body #quick-search-overlay #quick-search-history .search-history-panel {
   box-shadow: none !important;
   text-shadow: none !important;
   padding: 8px !important;
-  margin: 0 !important;
+  margin: 8px 0 0 0 !important;
   opacity: 1 !important;
   transform: none !important;
   pointer-events: auto !important;
   display: block !important;
   visibility: visible !important;
-  transition: none !important;
+  transition: height 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease-out !important;
 }
 
 body #quick-search-overlay #quick-search-history .search-history-panel:empty,
@@ -27381,9 +27396,10 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
 }
 
 .quick-search-dialog {
-  top: 13vh !important;
-  left: 50% !important;
-  transform: translate3d(-50%, 0, 0) !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
   max-width: 600px !important;
 }
 
@@ -27392,11 +27408,12 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
 }
 
 .quick-search-results {
-  position: absolute !important;
-  top: calc(100% + 8px) !important;
-  left: 0 !important;
-  right: 0 !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
   width: 100% !important;
+  margin-top: 8px !important;
   border-radius: 12px !important;
   background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
   border: none !important;
@@ -27407,6 +27424,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
   display: flex !important;
   flex-direction: column !important;
   max-height: min(520px, calc(78vh - 64px)) !important;
+  transition: height 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease-out !important;
 }
 
 .quick-search-results.hidden {
