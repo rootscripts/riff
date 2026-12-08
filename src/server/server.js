@@ -9932,7 +9932,7 @@ async function fetchLyricsPlusWords(title, artist, durationSec = 0) {
     try {
       const res = await fetch(endpoint, {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-        signal: AbortSignal.timeout(3400)
+        signal: AbortSignal.timeout(6000)
       });
       if (!res.ok) continue;
       const data = await res.json();
@@ -9956,18 +9956,23 @@ async function fetchLyricsPlusWords(title, artist, durationSec = 0) {
           if (isNaN(lStart)) continue;
           const lEnd = lDur > 0 ? (lStart + lDur) : (lStart + 3.0);
           if (Array.isArray(item.syllabus) && item.syllabus.length > 0) {
-            const tokens = item.syllabus
-              .filter(s => s && !s.isBackground && typeof s.text === 'string')
-              .map(s => {
-                const st = Number(s.time) / 1000;
-                const sd = Number(s.duration) / 1000;
-                return {
-                  text: s.text,
-                  start: isNaN(st) ? lStart : st,
-                  end: (!isNaN(st) && sd > 0) ? (st + sd) : ((isNaN(st) ? lStart : st) + 0.25),
-                  hasSpaceAfter: /\s$/.test(s.text)
-                };
-              });
+            const syllabusItems = item.syllabus.filter(s => s && !s.isBackground && typeof s.text === 'string');
+            const tokens = syllabusItems.map((s, sIdx) => {
+              const st = Number(s.time) / 1000;
+              const sd = Number(s.duration) / 1000;
+              const nextS = syllabusItems[sIdx + 1];
+              const nextSt = nextS ? Number(nextS.time) / 1000 : NaN;
+              const safeStart = isNaN(st) ? lStart : st;
+              const fallbackEnd = (Number.isFinite(nextSt) && nextSt > safeStart)
+                ? nextSt
+                : (lEnd > safeStart ? lEnd : safeStart + 0.4);
+              return {
+                text: s.text,
+                start: safeStart,
+                end: (sd > 0) ? (safeStart + sd) : fallbackEnd,
+                hasSpaceAfter: /\s$/.test(s.text)
+              };
+            });
             const words = mergeSyllableTokens(tokens);
             if (words.length > 0) {
               wordTimedLines++;
