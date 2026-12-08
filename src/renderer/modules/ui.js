@@ -445,15 +445,15 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   (function initDropdownZIndexElevation() {
     const parentSelector = '.settings-card, .settings-row, .setting-item, .setting-row, .m3-group, .settings-section, .tvk-row, .hq-control-group';
     const syncDropdownElevation = () => {
-      document.querySelectorAll('.dropdown-parent-open').forEach((node) => {
-        node.classList.remove('dropdown-parent-open');
+      document.querySelectorAll('.dropdown-parent-open, .is-dropdown-open').forEach((node) => {
+        node.classList.remove('dropdown-parent-open', 'is-dropdown-open');
       });
       const openDropdowns = document.querySelectorAll('.m3-dropdown.open, .m3-dropdown-menu.open, .m3-dropdown-menu.visible');
       openDropdowns.forEach((node) => {
         let cur = node.parentElement;
         while (cur && cur !== document.body) {
           if (cur.matches && cur.matches(parentSelector)) {
-            cur.classList.add('dropdown-parent-open');
+            cur.classList.add('dropdown-parent-open', 'is-dropdown-open');
           }
           cur = cur.parentElement;
         }
@@ -8578,6 +8578,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   function checkCompactLayout() {
     const isMini = window.innerWidth <= 520;
+    document.documentElement.classList.toggle('mini', isMini);
     document.body.classList.toggle('mini', isMini);
     document.body.classList.remove('mini-lyrics-on');
     if (isMini) {
@@ -8590,6 +8591,7 @@ function bindCoverHoldZoom(wrapEl) {
   window.addEventListener('resize', checkCompactLayout);
   if (window.electronAPI && window.electronAPI.onMiniWindowState) {
     window.electronAPI.onMiniWindowState((isMini) => {
+      document.documentElement.classList.toggle('mini', !!isMini);
       document.body.classList.toggle('mini', !!isMini);
       document.body.classList.remove('mini-lyrics-on');
       if (isMini) {

@@ -586,7 +586,9 @@ function runGUI() {
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-      backgroundColor: firstRun ? '#8d5ef2' : '#000000',
+      ...(IS_MAC
+        ? { backgroundColor: firstRun ? '#8d5ef2' : '#000000' }
+        : { transparent: true, backgroundColor: '#00000000' }),
       title: 'Riff',
       icon: path.join(__dirname, '../../assets', 'icon.png'),
       frame: IS_MAC,
@@ -641,7 +643,7 @@ function runGUI() {
         if (detail && detail.launcher) installLauncher();
         if (!mainWindow || mainWindow.isDestroyed()) return;
         const result = detail && !detail.skipped ? detail : null;
-        mainWindow.setBackgroundColor('#000000');
+        if (IS_MAC) mainWindow.setBackgroundColor('#000000');
         mainWindow.webContents.once('did-finish-load', () => { if (result) mainWindow.webContents.send('welcome-result', result); });
         mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
         require('./updater').initUpdater(() => mainWindow);
@@ -1780,6 +1782,9 @@ function runGUI() {
           ? mainWindow.getNormalBounds()
           : mainWindow.getBounds();
         if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        if (!IS_MAC) {
+          try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        }
         mainWindow.setMinimumSize(260, 64);
         mainWindow.setSize(360, 64);
         mainWindow.setAlwaysOnTop(true);
@@ -1795,6 +1800,9 @@ function runGUI() {
         isAutoMiniWindow = false;
         preMiniLyricsH = null;
         mainWindow.setAlwaysOnTop(false);
+        if (!IS_MAC) {
+          try { mainWindow.setBackgroundColor('#000000'); } catch (_) {}
+        }
         syncWindowButtons();
         mainWindow.setMinimumSize(800, 540);
         if (preMiniBounds) {

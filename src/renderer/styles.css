@@ -6096,6 +6096,22 @@ body.perf .splash-dot::after {
   transition: opacity 130ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 150ms !important;
 }
 
+html body #view-settings .setting-item.is-dropdown-open,
+html body #view-settings .setting-item.dropdown-parent-open,
+html body #view-settings .m3-group.is-dropdown-open,
+html body #view-settings .m3-group.dropdown-parent-open,
+html body #view-settings .settings-section.is-dropdown-open,
+html body #view-settings .settings-section.dropdown-parent-open,
+.setting-item.is-dropdown-open,
+.setting-item.dropdown-parent-open,
+.settings-section.is-dropdown-open,
+.settings-section.dropdown-parent-open {
+  position: relative !important;
+  z-index: 300 !important;
+  contain: none !important;
+  overflow: visible !important;
+}
+
 .m3-dropdown.open {
   position: relative !important;
   z-index: 9999 !important;
@@ -6103,7 +6119,10 @@ body.perf .splash-dot::after {
 
 .m3-dropdown.open .m3-dropdown-menu,
 .m3-dropdown-menu.open,
-.m3-dropdown-menu.visible {
+.m3-dropdown-menu.visible,
+#view-settings .m3-dropdown.open .m3-dropdown-menu,
+#view-settings .m3-dropdown-menu.open,
+#view-settings .m3-dropdown-menu.visible {
   visibility: visible !important;
   opacity: 1 !important;
   transform: translateY(0) scale(1) !important;
@@ -8508,11 +8527,18 @@ body.perf .tools-toast-btn {
   transition: none !important;
 }
 
+html.mini {
+  background: transparent !important;
+  overflow: hidden !important;
+  border-radius: 22px !important;
+}
+
 body.mini {
-  background: var(--mini-bg-color, #181818) !important;
+  background: transparent !important;
   overflow: hidden !important;
   margin: 0 !important;
   padding: 0 !important;
+  border-radius: 22px !important;
 }
 
 body.mini .sidebar,
@@ -8546,7 +8572,8 @@ body.mini .playbar {
   max-width: none !important;
   max-height: none !important;
   min-height: 0 !important;
-  border-radius: 16px !important;
+  border-radius: 22px !important;
+  clip-path: inset(0 round 22px) !important;
   margin: 0 !important;
   padding: 10px 12px !important;
   box-sizing: border-box !important;
@@ -15129,28 +15156,23 @@ body.play-btn-nobg .btn-play-pause .play-spinner {
 .tg-account-hero {
   position: relative;
   width: 100%;
-  min-height: 228px;
-  border-radius: 26px;
-  overflow: hidden;
-  padding: 28px 24px 22px 24px;
-  margin-bottom: 12px;
+  min-height: 0;
+  border-radius: 20px;
+  overflow: visible;
+  padding: 20px 22px;
+  margin-bottom: 14px;
   display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at 22% 25%, var(--acc-c1, #7a3e58) 0%, transparent 65%),
-    radial-gradient(circle at 78% 28%, var(--acc-c2, #643047) 0%, transparent 65%),
-    radial-gradient(circle at 50% 85%, var(--acc-c3, #4d2336) 0%, transparent 70%),
-    linear-gradient(135deg, var(--acc-c1, #7a3e58) 0%, var(--acc-c2, #5e2c42) 52%, var(--acc-c4, #3d1b2a) 100%);
+  justify-content: flex-start;
+  background: var(--md-sys-color-surface-container, #1c1c1c);
+  border: none;
+  outline: none;
+  box-shadow: none;
   box-sizing: border-box;
 }
 .tg-account-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.36) 100%);
-  pointer-events: none;
-  z-index: 1;
+  display: none;
 }
 .tg-account-pattern {
   position: absolute;
@@ -15380,34 +15402,37 @@ body.perf .tg-pat-meme.switching {
     position: relative !important;
     z-index: 3 !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
+    justify-content: flex-start !important;
+    gap: 16px !important;
+    width: 100% !important;
+    text-align: left !important;
   }
   #btn-pick-account-avatar.account-avatar-picker {
     position: relative !important;
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
     border-radius: 50% !important;
     overflow: hidden !important;
     cursor: pointer !important;
     flex-shrink: 0 !important;
-    background: rgba(0, 0, 0, 0.25) !important;
+    background: var(--md-sys-color-surface-container-highest, #2b2b2b) !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #account-profile-avatar {
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
     display: block !important;
@@ -15427,23 +15452,127 @@ body.perf .tg-pat-meme.switching {
   #btn-pick-account-avatar.account-avatar-picker:hover .account-avatar-overlay {
     opacity: 1 !important;
   }
+  .account-header-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+  .account-name-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
   #account-nickname-input.tg-account-name-input {
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: #ffffff !important;
-    font-family: var(--font-family) !important;
-    font-size: calc(21px * var(--font-scale, 1)) !important;
+    box-shadow: none !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    font-family: 'Unbounded', sans-serif !important;
+    font-size: calc(22px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
-    text-align: center !important;
-    padding: 2px 10px !important;
-    border-radius: 10px !important;
-    width: min(260px, 70vw) !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    padding: 4px 6px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    width: auto !important;
+    min-width: 48px !important;
+    max-width: min(360px, 48vw) !important;
+    field-sizing: content !important;
     text-shadow: none !important;
   }
   #account-nickname-input.tg-account-name-input:hover,
   #account-nickname-input.tg-account-name-input:focus {
-    background: rgba(255, 255, 255, 0.14) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+  }
+  .account-edit-name-btn {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+  }
+  .account-edit-name-btn:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+  .account-badges-inline {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .account-badge-pill {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    cursor: default !important;
+    flex-shrink: 0 !important;
+  }
+  #settings-nav-account-badges .account-badge-pill {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 5px !important;
+  }
+  .account-badge-img {
+    width: 16px !important;
+    height: 16px !important;
+    object-fit: contain !important;
+    display: block !important;
+    filter: none !important;
+    box-shadow: none !important;
+  }
+  #settings-nav-account-badges .account-badge-img {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  .account-badge-pill[data-tooltip]:hover::after {
+    content: attr(data-tooltip) !important;
+    position: absolute !important;
+    left: 50% !important;
+    bottom: calc(100% + 6px) !important;
+    transform: translateX(-50%) !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    background: var(--md-sys-color-surface-container-highest, #2a2a2a) !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    font-family: var(--font-family) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    z-index: 50 !important;
   }
   .tg-account-status {
     display: none !important;
@@ -22710,6 +22839,35 @@ document.addEventListener('DOMContentLoaded', () => {
 #playbar-artwork-wrapper:hover {
   opacity: 0.9;
   transition: opacity 0.15s ease;
+}
+
+.playbar-tvk-chevron {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.56);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+#playbar-artwork-wrapper:hover .playbar-tvk-chevron {
+  background: rgba(0, 0, 0, 0.78);
+  transform: translateY(1px);
+}
+
+body.mini .playbar-tvk-chevron {
+  display: none !important;
 }
 
 

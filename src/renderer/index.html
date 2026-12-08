@@ -75,19 +75,20 @@
   #tg-account-hero.tg-account-hero {
     position: relative !important;
     width: 100% !important;
-    min-height: 236px !important;
-    border-radius: 26px !important;
-    overflow: hidden !important;
-    padding: 30px 24px 24px 24px !important;
+    min-height: 0 !important;
+    border-radius: 20px !important;
+    overflow: visible !important;
+    padding: 20px 22px !important;
     margin-bottom: 14px !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    background: radial-gradient(circle 280px at 50% 36%, var(--acc-c1, #733952) 0%, var(--acc-c2, #381a27) 100%) !important;
+    justify-content: flex-start !important;
+    background: var(--md-sys-color-surface-container, #1c1c1c) !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #tg-account-hero.tg-account-hero::after {
     display: none !important;
@@ -154,34 +155,37 @@
     position: relative !important;
     z-index: 3 !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
+    justify-content: flex-start !important;
+    gap: 16px !important;
+    width: 100% !important;
+    text-align: left !important;
   }
   #btn-pick-account-avatar.account-avatar-picker {
     position: relative !important;
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
     border-radius: 50% !important;
     overflow: hidden !important;
     cursor: pointer !important;
     flex-shrink: 0 !important;
-    background: rgba(0, 0, 0, 0.25) !important;
+    background: var(--md-sys-color-surface-container-highest, #2b2b2b) !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #account-profile-avatar {
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
     display: block !important;
@@ -201,23 +205,68 @@
   #btn-pick-account-avatar.account-avatar-picker:hover .account-avatar-overlay {
     opacity: 1 !important;
   }
+  .account-header-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+  .account-name-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
   #account-nickname-input.tg-account-name-input {
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: #ffffff !important;
-    font-family: var(--font-family) !important;
-    font-size: calc(21px * var(--font-scale, 1)) !important;
+    box-shadow: none !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    font-family: 'Unbounded', sans-serif !important;
+    font-size: calc(22px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
-    text-align: center !important;
-    padding: 2px 10px !important;
-    border-radius: 10px !important;
-    width: min(260px, 70vw) !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    padding: 4px 6px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    width: auto !important;
+    min-width: 48px !important;
+    max-width: min(360px, 48vw) !important;
+    field-sizing: content !important;
     text-shadow: none !important;
   }
   #account-nickname-input.tg-account-name-input:hover,
   #account-nickname-input.tg-account-name-input:focus {
-    background: rgba(255, 255, 255, 0.14) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+  }
+  .account-edit-name-btn {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+  }
+  .account-edit-name-btn:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
   .tg-account-status {
     display: none !important;
@@ -1886,30 +1935,22 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
 
               <div class="settings-section cat-hidden" data-cat="account" id="settings-section-account">
-                <div class="tg-account-hero" id="tg-account-hero">
-                  <div class="tg-account-pattern" aria-hidden="true">
-                    <span class="tg-pat-icon p1"></span>
-                    <span class="tg-pat-icon p2"></span>
-                    <span class="tg-pat-icon p3"></span>
-                    <span class="tg-pat-icon p4"></span>
-                    <span class="tg-pat-icon p5"></span>
-                    <span class="tg-pat-icon p6"></span>
-                    <span class="tg-pat-icon p7"></span>
-                    <span class="tg-pat-icon p8"></span>
-                    <span class="tg-pat-icon p9"></span>
-                    <span class="tg-pat-icon p10"></span>
-                    <img id="tg-easter-meme" class="tg-pat-meme" alt="" title="Meow! Click me" draggable="false" />
-                  </div>
-                  <div class="tg-account-center">
+                <div class="tg-account-hero account-header-card" id="tg-account-hero">
+                  <div class="tg-account-center account-header-row">
                     <div class="account-avatar-picker" id="btn-pick-account-avatar" title="Click to change avatar">
                       <img id="account-profile-avatar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%232b2d31'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%23949ba4'/%3E%3Cpath d='M12 56c0-11 9-18 20-18s20 7 20 18' fill='%23949ba4'/%3E%3C/svg%3E" alt="" draggable="false" />
                       <div class="account-avatar-overlay">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                       </div>
                     </div>
-                    <div class="tg-account-name-wrap">
-                      <input type="text" id="account-nickname-input" class="tg-account-name-input" value="User" maxlength="32" placeholder="User" autocomplete="off" />
-                      <span class="account-badges-inline" id="account-hero-badges"></span>
+                    <div class="tg-account-name-wrap account-header-info">
+                      <div class="account-name-row">
+                        <input type="text" id="account-nickname-input" class="tg-account-name-input" value="User" maxlength="32" placeholder="User" autocomplete="off" />
+                        <button type="button" class="account-edit-name-btn" id="btn-edit-account-name" title="Edit username" aria-label="Edit username">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.3601 4.07866L15.2869 3.15178C16.8226 1.61607 19.3125 1.61607 20.8482 3.15178C22.3839 4.68748 22.3839 7.17735 20.8482 8.71306L19.9213 9.63993M14.3601 4.07866C14.3601 4.07866 14.4759 6.04866 16.2136 7.78637C17.9513 9.52408 19.9213 9.63993 19.9213 9.63993M14.3601 4.07866L5.84574 12.593C5.26776 13.171 4.97878 13.46 4.77049 13.8068C4.56221 14.1536 4.44462 14.5453 4.20945 15.3287L3.14998 18.8602C2.96933 19.4618 2.879 19.7626 3.05818 19.9418C3.23736 20.121 3.53816 20.0307 4.13977 19.85L7.67128 18.7905C8.4547 18.5554 8.84641 18.4378 9.19318 18.2295C9.53995 18.0212 9.82894 17.7322 10.4069 17.1543L18.9213 8.63993"/></svg>
+                        </button>
+                        <span class="account-badges-inline" id="account-hero-badges"></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1992,60 +2033,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       </button>
                     </div>
                   </div>
-                  <div class="setting-item" id="account-integrations-item" style="padding: 18px 24px !important;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; flex-wrap: wrap;">
-                      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 200px; flex: 1;">
-                        <span class="setting-name" style="font-size: calc(16px * var(--font-scale, 1)); font-weight: 600;" data-i18n>Connected services</span>
-                        <span class="setting-hint" style="max-width: 380px; line-height: 1.45;" data-i18n>Manage your accounts, import playlists and stream from linked platforms</span>
-                        <button type="button" class="btn-outline-pill acc-btn" id="btn-acc-open-integrations" style="margin-top: 12px; width: fit-content;" data-i18n>
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                          <span>Manage integrations</span>
-                        </button>
-                      </div>
 
-                      
-                      <div class="acc-orbital-widget" id="acc-orbital-widget">
-                        <div class="acc-orbital-center" title="Riff Core">
-                          <span class="acc-orbital-riff-icon"></span>
-                        </div>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-soundcloud" data-platform="soundcloud" title="SoundCloud">
-                          <svg width="19" height="19" viewBox="0 0 24 24" fill="#ffffff"><path d="M11.5 14.5c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-4c0-.28.22-.5.5-.5s.5.22.5.5v4zm-2 0c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-3c0-.28.22-.5.5-.5s.5.22.5.5v3zm-2 0c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-2c0-.28.22-.5.5-.5s.5.22.5.5v2zm-2 0c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-1c0-.28.22-.5.5-.5s.5.22.5.5v1zm14.5-.5c0 1.93-1.57 3.5-3.5 3.5H13V9.1c.7-.6 1.6-1.1 2.6-1.1 2.2 0 4.1 1.6 4.4 3.8.3-.2.7-.3 1-.3 1.4 0 2.5 1.1 2.5 2.5z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-wave" data-platform="wave" title="For you / Wave">
-                          <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#9333ea"/><path d="M7 9.5v5m2.5-7.5v10m3-9v8m2.5-6v4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-lastfm" data-platform="lastfm" title="Last.fm">
-                          <svg width="19" height="19" viewBox="0 0 24 24" fill="#ffffff"><path d="M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.285 4.81 3.409 0 5.718-1.045 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.93-1.457-4.59-3.464l-.907-2.749c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.334 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-discord" data-platform="discord" title="Discord RPC">
-                          <svg width="20" height="20" viewBox="0 0 127.14 96.36" fill="#ffffff"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.31,60,73.31,53s5-12.74,11.43-12.74S96.1,46,96,53,91.08,65.69,84.69,65.69Z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-ytmusic" data-platform="ytmusic" title="YouTube Music">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.333c-3.44 0-6.229 2.789-6.229 6.229s2.789 6.229 6.229 6.229 6.229-2.789 6.229-6.229-2.789-6.229-6.229-6.229zm-1.75 9.138V9.091l5.426 3.092-5.426 3.092z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-spotify" data-platform="spotify" title="Spotify">
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#121214" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#1ed760" stroke="none"/><path d="M7 9.5c3.5-1 7.5-.7 10.5 1"/><path d="M7.5 12.7c3-.8 6-.5 8.5.9"/><path d="M8 15.8c2.5-.6 4.5-.4 6.5.7"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-youtube" data-platform="youtube" title="YouTube">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="#ff0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                   <div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -3558,6 +3546,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <div class="artwork-fallback" id="artwork-fallback">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
         </div>
+        <span class="playbar-tvk-chevron" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9L12 15L5 9"/></svg>
+        </span>
       </div>
       <div class="track-meta">
         <div class="track-title-marquee">

@@ -265,11 +265,22 @@ function computePromoSha256(input) {
   return out;
 }
 
+(function resetLegacyAccountBadgesOnce() {
+  try {
+    if (localStorage.getItem('riff_badges_hard_reset_v1') !== '1') {
+      localStorage.removeItem('isOwner');
+      localStorage.removeItem('isDonator');
+      localStorage.setItem('riff_account_badges', JSON.stringify({ isOwner: false, isDonator: false }));
+      localStorage.setItem('riff_badges_hard_reset_v1', '1');
+    }
+  } catch (_) {}
+})();
+
 function getAccountBadges() {
-  const stored = safeJson('riff_account_badges', {});
+  const stored = safeJson('riff_account_badges', { isOwner: false, isDonator: false });
   return {
-    isOwner: Boolean(stored?.isOwner || localStorage.getItem('isOwner') === 'true'),
-    isDonator: Boolean(stored?.isDonator || localStorage.getItem('isDonator') === 'true')
+    isOwner: Boolean(stored && stored.isOwner === true),
+    isDonator: Boolean(stored && stored.isDonator === true)
   };
 }
 
