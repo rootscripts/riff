@@ -13310,15 +13310,17 @@ body.perf .ota-btn-ignore {
   border-radius: 9999px;
   background: var(--md-sys-color-surface-container, rgba(255, 255, 255, 0.08));
   color: var(--md-sys-color-on-surface, #ffffff);
-  border: 1px solid transparent !important;
-  font-size: 13px;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font-size: inherit;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 180ms ease, color 180ms ease;
 }
 .search-chip:hover {
   background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.14));
@@ -25578,7 +25580,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .volume-hover-popup .volume-
   outline: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
-  font-size: calc(13px * var(--font-scale, 1)) !important;
+  font-size: inherit !important;
   font-weight: 500 !important;
   line-height: 1.2 !important;
   display: inline-flex !important;
@@ -25644,22 +25646,76 @@ body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search
   background: transparent !important;
   padding: 0 !important;
 }
+
 #search-filter-chips .search-platform-chip {
+  height: auto !important;
   min-height: 34px !important;
   padding: 7px 11px !important;
   border-radius: 10px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  text-shadow: none !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 180ms ease, color 180ms ease !important;
 }
-#search-filter-chips .search-plat-img {
-  width: 14px !important;
-  height: 14px !important;
-  object-fit: contain !important;
+
+#search-filter-chips .search-platform-chip:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+#search-filter-chips .search-platform-chip.active,
+#search-filter-chips .search-platform-chip.active:hover {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-platform-chip {
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+  color: rgba(0, 0, 0, 0.72) !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-platform-chip:hover:not(.active) {
+  background: rgba(0, 0, 0, 0.11) !important;
+  background-color: rgba(0, 0, 0, 0.11) !important;
+  color: #111111 !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-platform-chip.active,
+body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-platform-chip.active:hover {
+  background: #111111 !important;
+  background-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+.search-plat-svg,
+.search-plat-icon {
+  width: 16px !important;
+  height: 16px !important;
   display: block !important;
   flex-shrink: 0 !important;
 }
-body.perf #search-filter-chips .search-chip {
+
+.search-plat-icon-riff {
+  background-color: currentColor !important;
+  -webkit-mask: url('../../assets/rifflibrary.svg') no-repeat center / contain !important;
+  mask: url('../../assets/rifflibrary.svg') no-repeat center / contain !important;
+}
+
+body.perf #search-filter-chips .search-chip,
+body.perf #search-filter-chips .search-platform-chip {
   transition: none !important;
 }
 
@@ -27802,20 +27858,23 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
 }
 
 .qs-chip {
-  height: 28px !important;
+  height: 30px !important;
   padding: 0 12px !important;
-  border-radius: 7px !important;
+  border-radius: 8px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   background: rgba(255, 255, 255, 0.08) !important;
   color: var(--md-sys-color-on-surface-variant) !important;
   font-family: var(--font-family) !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
-  font-weight: 600 !important;
+  font-size: inherit !important;
+  font-weight: 500 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
   flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 .qs-chip:hover:not(.active) {
@@ -27824,9 +27883,11 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
 }
 
 .qs-chip.active {
-  background: var(--md-sys-color-primary) !important;
-  color: var(--md-sys-color-on-primary) !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 600 !important;
 }
+
 .qs-platform-chips {
   display: inline-flex !important;
   align-items: center !important;
@@ -27839,31 +27900,51 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
   background: transparent !important;
   padding: 0 !important;
 }
+
 .qs-platform-chip {
-  height: 28px !important;
-  padding: 0 9px !important;
-  border-radius: 7px !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-family: var(--font-family) !important;
+  font-size: inherit !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-}
-.qs-platform-chip .search-plat-img {
-  width: 14px !important;
-  height: 14px !important;
-  object-fit: contain !important;
-  display: block !important;
+  cursor: pointer !important;
   flex-shrink: 0 !important;
 }
 
-body:is(.light, .theme-light, [data-theme="light"]) .qs-chip {
-  background: rgba(0, 0, 0, 0.06) !important;
+.qs-platform-chip:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: var(--md-sys-color-on-surface) !important;
 }
 
-body:is(.light, .theme-light, [data-theme="light"]) .qs-chip:hover:not(.active) {
+.qs-platform-chip.active {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .qs-chip,
+body:is(.light, .theme-light, [data-theme="light"]) .qs-platform-chip {
+  background: rgba(0, 0, 0, 0.06) !important;
+  color: rgba(0, 0, 0, 0.72) !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .qs-chip:hover:not(.active),
+body:is(.light, .theme-light, [data-theme="light"]) .qs-platform-chip:hover:not(.active) {
   background: rgba(0, 0, 0, 0.11) !important;
+  color: #111111 !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .qs-chip.active,
+body:is(.light, .theme-light, [data-theme="light"]) .qs-platform-chip.active {
+  background: #111111 !important;
+  color: #ffffff !important;
 }
 
 .qs-results-body {
