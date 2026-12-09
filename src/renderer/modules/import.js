@@ -1961,17 +1961,20 @@
     if (!inputEl) return '';
     const detected = detectImportPlatformFromUrl(inputEl.value);
     const meta = detected ? DETECTED_PLATFORM_META[detected] : null;
+    const wrapEl = inputEl.closest('.import-url-input-wrap');
     if (badgeEl) {
       if (meta) {
         badgeEl.innerHTML = `${meta.icon}<span>${escapeHtml(meta.label)}</span>`;
         badgeEl.dataset.platform = detected;
         badgeEl.classList.remove('hidden');
         inputEl.classList.add('has-detected-platform');
+        if (wrapEl) wrapEl.classList.add('has-detected-platform');
       } else {
         badgeEl.innerHTML = '';
         delete badgeEl.dataset.platform;
         badgeEl.classList.add('hidden');
         inputEl.classList.remove('has-detected-platform');
+        if (wrapEl) wrapEl.classList.remove('has-detected-platform');
       }
     }
     if (vkTextEl) {
@@ -2493,7 +2496,10 @@
       if (likes.length > 0) {
         let addedFav = false;
         for (const track of likes) {
-          if (!state.favorites.some(f => isSameTrack(f, track))) {
+          const alreadyFav = typeof isTrackFavorited === 'function'
+            ? isTrackFavorited(track)
+            : state.favorites.some(f => isSameTrack(f, track));
+          if (!alreadyFav) {
             state.favorites.push(stampAddedAt(track));
             addedFav = true;
           }

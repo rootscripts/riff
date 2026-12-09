@@ -635,6 +635,23 @@ window.HomeCache = HomeCache;
     return getTrackCanonicalId(a) === getTrackCanonicalId(b);
   }
 
+  function getNormalizedFavTrackKey(track) {
+    if (!track) return '';
+    const title = String(track.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const artist = String(track.artist || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!title || !artist) return '';
+    return `${title}::${artist}`;
+  }
+
+  function isSameFavoriteTrack(a, b) {
+    if (!a || !b) return false;
+    if (isSameTrack(a, b)) return true;
+    if (a.id && b.id && String(a.id) === String(b.id)) return true;
+    const ka = getNormalizedFavTrackKey(a);
+    const kb = getNormalizedFavTrackKey(b);
+    return Boolean(ka && kb && ka === kb);
+  }
+
   function getTrackTrims() { return safeJson('riff_track_trims', {}); }
   function getTrackTrim(track) {
     if (!track) return null;
@@ -1167,7 +1184,7 @@ window.HomeCache = HomeCache;
 
   function isTrackFavorited(track) {
     if (!track) return false;
-    return state.favorites.some(f => (f.id && f.id === track.id) || (f.title === track.title && f.artist === track.artist));
+    return (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
   }
 
   function toggleFavorite(track) {
@@ -1425,7 +1442,7 @@ window.HomeCache = HomeCache;
     if (!targetRow || !targetRow.isConnected) {
       const canId = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '') || track.id;
       el.favoritesTracksList.querySelectorAll('.track-row').forEach(r => {
-        if (!targetRow && ((r._trackData && isSameTrack(r._trackData, track)) || (canId && r.dataset.canonicalId === canId))) {
+        if (!targetRow && ((r._trackData && isSameFavoriteTrack(r._trackData, track)) || (canId && r.dataset.canonicalId === canId))) {
           targetRow = r;
         }
       });
@@ -1497,16 +1514,16 @@ window.HomeCache = HomeCache;
   function toggleFavoriteTrack(track, sourceRow = null) {
     if (!track) return;
     repairTikTokTrack(track);
-    const exists = state.favorites.some(f => isSameTrack(f, track));
+    const exists = (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
     const isRemovingCurrentFav = Boolean(
       exists &&
       state.currentTrack &&
-      isSameTrack(state.currentTrack, track) &&
+      isSameFavoriteTrack(state.currentTrack, track) &&
       (state.currentView === 'favorites' || state.currentTrackContext === 'favorites')
     );
 
     if (exists) {
-      state.favorites = state.favorites.filter(f => !isSameTrack(f, track));
+      state.favorites = (state.favorites || []).filter(f => !isSameFavoriteTrack(f, track));
     } else {
       state.favorites.unshift(stampAddedAt(track));
     }
@@ -1515,9 +1532,20 @@ window.HomeCache = HomeCache;
     if (isRemovingCurrentFav && typeof window.stopAndResetPlayback === 'function') {
       window.stopAndResetPlayback();
     }
+    const isFavNow = !exists;
+    document.querySelectorAll('.track-row').forEach(r => {
+      if (r._trackData && isSameFavoriteTrack(r._trackData, track)) {
+        const svg = r.querySelector('.btn-row-fav svg');
+        if (svg) {
+          svg.setAttribute('fill', isFavNow ? 'currentColor' : 'none');
+          svg.classList.toggle('is-liked', isFavNow);
+        }
+      }
+    });
     updateFavoritesBadge();
     updateFavoriteIcon();
     updateRpSaveButton();
+    if (typeof syncTvkSaveButton === 'function') syncTvkSaveButton();
     if (state.currentView === 'favorites') {
       if (exists) {
         animateRemoveFavoriteTrackRow(track, sourceRow);
@@ -1540,7 +1568,7 @@ window.HomeCache = HomeCache;
       if (el.btnToggleFav) el.btnToggleFav.classList.remove('active');
       return;
     }
-    const isFav = state.favorites.some(f => isSameTrack(f, state.currentTrack));
+    const isFav = isTrackFavorited(state.currentTrack);
     el.favIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
     el.favIcon.classList.toggle('is-liked', isFav);
     if (el.btnToggleFav) el.btnToggleFav.classList.toggle('active', isFav);
@@ -1554,7 +1582,7 @@ window.HomeCache = HomeCache;
       return;
     }
     btn.style.display = '';
-    const inFav = (state.favorites || []).some(f => isSameTrack(f, state.currentTrack));
+    const inFav = isTrackFavorited(state.currentTrack);
     const inPl = (state.playlists || []).some(p => (p.tracks || []).some(t => isSameTrack(t, state.currentTrack)));
     const saved = inFav || inPl;
     btn.classList.toggle('is-saved', saved);
@@ -1568,7 +1596,7 @@ window.HomeCache = HomeCache;
     btnRpSaveTrack.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!state.currentTrack) return;
-      const inFav = (state.favorites || []).some(f => isSameTrack(f, state.currentTrack));
+      const inFav = isTrackFavorited(state.currentTrack);
       const inPl = (state.playlists || []).some(p => (p.tracks || []).some(t => isSameTrack(t, state.currentTrack)));
       if (!inFav && !inPl) {
         toggleFavoriteTrack(state.currentTrack);
@@ -2070,7 +2098,7 @@ window.HomeCache = HomeCache;
           e.preventDefault();
 
           if (Array.isArray(favoritesRecsCached)) {
-            const cIdx = favoritesRecsCached.findIndex(t => (t.id && t.id === track.id) || (typeof isSameTrack === 'function' && isSameTrack(t, track)));
+            const cIdx = favoritesRecsCached.findIndex(t => isSameFavoriteTrack(t, track));
             if (cIdx !== -1) favoritesRecsCached.splice(cIdx, 1);
           }
 
@@ -9614,6 +9642,8 @@ window.HomeCache = HomeCache;
 
 
 window.HomeCache = HomeCache;
+window.getNormalizedFavTrackKey = getNormalizedFavTrackKey;
+window.isSameFavoriteTrack = isSameFavoriteTrack;
 window.isTrackFavorited = isTrackFavorited;
 window.toggleFavorite = toggleFavorite;
 window.renderFavoritesView = renderFavoritesView;

@@ -4098,11 +4098,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         </div>
       </div>
       <div id="cpm-pane-import" class="hidden">
-        <div class="import-url-input-wrap" style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
           </span>
-          <input type="text" id="cpm-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder" style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="cpm-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder">
           <span id="cpm-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <textarea id="cpm-vk-import-text" class="pill-text-input hidden" rows="4" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
@@ -4159,11 +4159,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button type="button" data-mode="login">Log in</button>
       </div>
       <div class="sp-pane" data-mode="link">
-        <div style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
           </span>
-          <input type="text" id="spotify-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="spotify-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link...">
           <span id="spotify-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <div id="spotify-link-error" class="import-error-block hidden"></div>
@@ -4269,11 +4269,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button type="button" data-mode="file">Export files</button>
       </div>
       <div class="sp-pane" data-mode="link">
-        <div style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
           </span>
-          <input type="text" id="apple-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="apple-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link...">
           <span id="apple-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <div id="apple-link-error" class="import-error-block hidden"></div>
@@ -4348,11 +4348,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button type="button" data-mode="login" id="link-mode-login">Log in</button>
       </div>
       <div class="link-pane sp-pane" data-mode="link">
-        <div style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
           </span>
-          <input type="text" id="link-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder" style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="link-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder">
           <span id="link-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <textarea id="vk-import-text" class="pill-text-input hidden" rows="5" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
