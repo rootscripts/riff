@@ -1439,6 +1439,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     input.addEventListener('input', onMonoChange);
     input.addEventListener('change', onMonoChange);
     if (typeof enhanceSliders === 'function') enhanceSliders(item);
+    if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(item);
   }
   ensureMonoBrightnessSliderDOM();
 

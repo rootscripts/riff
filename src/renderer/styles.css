@@ -27742,6 +27742,175 @@ body.perf .cache-limit-indicator {
   display: none !important;
 }
 
+#view-settings .seg-range-hidden {
+  display: none !important;
+}
+
+#view-settings .setting-item.has-seg-control > .setting-item-top .setting-value,
+#view-settings .setting-item.has-seg-control > .setting-item-top .setting-val,
+#view-settings .setting-subitem.has-seg-control > .setting-item-top .setting-value,
+#view-settings .setting-subitem.has-seg-control > .setting-item-top .setting-val {
+  display: none !important;
+}
+
+.setting-seg-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  box-sizing: border-box;
+}
+
+.setting-seg-track {
+  --seg-count: 4;
+  --seg-idx: 0;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-count, 4), minmax(0, 1fr));
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.setting-seg-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--seg-count, 4));
+  border-radius: 8px;
+  background: var(--md-sys-color-primary);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+  transform: translate3d(calc(var(--seg-idx, 0) * 100%), 0, 0);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+body.rtl-ui .setting-seg-indicator {
+  left: auto;
+  right: 3px;
+  transform: translate3d(calc(var(--seg-idx, 0) * -100%), 0, 0);
+}
+
+.setting-seg-track.is-custom .setting-seg-indicator {
+  opacity: 0;
+}
+
+.setting-seg-indicator.no-anim,
+body.perf .setting-seg-indicator,
+body.reduce-motion .setting-seg-indicator {
+  transition: none;
+}
+
+.setting-seg-btn {
+  position: relative;
+  z-index: 2;
+  height: 30px;
+  min-width: 0;
+  padding: 0 6px;
+  border: none;
+  outline: none;
+  border-radius: 8px;
+  background: transparent;
+  background-image: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: none;
+  transition: color 180ms ease;
+}
+
+.setting-seg-btn:hover:not(.active) {
+  color: var(--md-sys-color-on-surface);
+  background: transparent;
+}
+
+.setting-seg-btn:active,
+.setting-seg-btn.pressed {
+  background: transparent;
+  border-radius: 8px;
+  transform: none;
+}
+
+.setting-seg-btn.active {
+  color: var(--md-sys-color-on-primary);
+  background: transparent;
+}
+
+.setting-seg-btn .ripple-host {
+  display: none !important;
+}
+
+.setting-seg-custom {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 36px;
+  min-width: 78px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-weight: 600;
+  box-sizing: border-box;
+  cursor: text;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.setting-seg-custom:focus-within {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent);
+}
+
+.setting-seg-custom.is-custom-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.setting-seg-input {
+  width: 42px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.setting-seg-custom.no-unit .setting-seg-input {
+  width: 48px;
+  text-align: center;
+}
+
+.setting-seg-unit {
+  color: inherit;
+  opacity: 0.72;
+  font: inherit;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
 #search-results-container {
   display: none !important;
 }

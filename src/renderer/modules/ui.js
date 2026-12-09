@@ -385,6 +385,310 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   document.documentElement.style.setProperty('--md-shape-corner-l', `${savedRadius}px`);
   document.documentElement.style.setProperty('--md-shape-corner-m', `${Math.max(0, parseInt(savedRadius) - 4)}px`);
 
+  const SETTINGS_SEG_PRESETS = {
+    'slider-font-weight': { presets: [300, 400, 500, 700], unit: '', keepStep: true },
+    'settings-slider-scale': { presets: [90, 100, 105, 120], unit: '%' },
+    'slider-font-scale': { presets: [90, 100, 115, 130], unit: '%' },
+    'slider-corner-radius': { presets: [0, 8, 16, 24], unit: 'px' },
+    'slider-ui-alpha': { presets: [50, 75, 90, 100], unit: '%' },
+    'slider-panel-blur': { presets: [0, 12, 24, 48], unit: 'px' },
+    'slider-bar-viz-opacity': { presets: [10, 22, 50, 85], unit: '%' },
+    'slider-bar-viz-sens': { presets: [50, 100, 150, 250], unit: '%' },
+    'slider-bar-viz-smooth': { presets: [0, 35, 55, 90], unit: '%' },
+    'slider-tvk-vis-opacity-setting': { presets: [25, 50, 85, 100], unit: '%' },
+    'slider-tvk-bg-blur-setting': { presets: [0, 22, 40, 60], unit: 'px' },
+    'slider-viz-smooth': { presets: [0, 35, 65, 95], unit: '%' },
+    'slider-viz-sens': { presets: [50, 100, 200, 300], unit: '%' },
+    'slider-theme-intensity': { presets: [0, 35, 70, 100], unit: '%' },
+    'slider-theme-brightness': { presets: [0, 20, 50, 100], unit: '%' },
+    'slider-theme-mono-brightness': { presets: [25, 50, 75, 100], unit: '%' },
+    'slider-mesh-brightness': { presets: [0, 35, 70, 100], unit: '%' },
+    'slider-cover-bg-brightness': { presets: [5, 45, 75, 100], unit: '%' },
+    'slider-cover-bg-blur': { presets: [20, 56, 88, 120], unit: 'px' },
+    'slider-cover-bg-speed': { presets: [8, 16, 24, 48], unit: 's' },
+    'slider-bg-blur': { presets: [0, 12, 24, 40], unit: 'px' },
+    'slider-bg-opacity': { presets: [25, 50, 75, 100], unit: '%' },
+    'slider-banner-blur': { presets: [0, 3, 6, 12], unit: 'px' },
+    'slider-banner-opacity': { presets: [20, 60, 80, 100], unit: '%' },
+    'slider-banner-fade': { presets: [20, 50, 75, 100], unit: '%' },
+    'slider-crossfade': { presets: [0, 3, 6, 12], unit: 's' },
+    'slider-stream-timeout': { presets: [5, 12, 20, 30], unit: 's' },
+    'slider-lyrics-speed': { presets: [5, 10, 15, 25], unit: 'x', displayScale: 0.1, decimals: 1 },
+    'slider-lyrics-tightness': { presets: [2, 8, 16, 24], unit: '%' }
+  };
+
+  function inferRangePresets(rangeEl, hostItem) {
+    const id = rangeEl.id || '';
+    if (SETTINGS_SEG_PRESETS[id]) return SETTINGS_SEG_PRESETS[id];
+    const min = parseFloat(rangeEl.min);
+    const max = parseFloat(rangeEl.max);
+    const safeMin = Number.isFinite(min) ? min : 0;
+    const safeMax = Number.isFinite(max) ? max : 100;
+    const span = safeMax - safeMin;
+    const p1 = Math.round(safeMin + span * 0.33);
+    const p2 = Math.round(safeMin + span * 0.66);
+    const rawList = [safeMin, p1, p2, safeMax].filter((v, i, arr) => arr.indexOf(v) === i);
+    let unit = '';
+    const valEl = hostItem ? hostItem.querySelector('.setting-value, .setting-val') : null;
+    if (valEl && valEl.textContent) {
+      const m = valEl.textContent.trim().match(/(%|px|ms|s|x|°)$/);
+      if (m) unit = m[1];
+    }
+    return { presets: rawList, unit };
+  }
+
+  function upgradeSettingsRangeSlider(rangeEl) {
+    if (!rangeEl || rangeEl._segUpgraded) return;
+    if (rangeEl.id === 'slider-theme-hue' || rangeEl.classList.contains('theme-hue-slider')) return;
+    if (rangeEl.closest('.hue-seg')) return;
+    const hostItem = rangeEl.closest('.setting-subitem') || rangeEl.closest('.setting-item');
+    if (!hostItem) return;
+
+    rangeEl._segUpgraded = true;
+    const cfg = inferRangePresets(rangeEl, hostItem);
+    const displayScale = cfg.displayScale || 1;
+    const decimals = cfg.decimals || 0;
+    const unit = cfg.unit || '';
+    const minVal = Number.isFinite(parseFloat(rangeEl.min)) ? parseFloat(rangeEl.min) : 0;
+    const maxVal = Number.isFinite(parseFloat(rangeEl.max)) ? parseFloat(rangeEl.max) : 100;
+    const origStep = Number.isFinite(parseFloat(rangeEl.step)) && parseFloat(rangeEl.step) > 0 ? parseFloat(rangeEl.step) : 1;
+
+    if (!cfg.keepStep && origStep > 1) {
+      rangeEl.step = '1';
+    }
+
+    rangeEl.classList.add('sl-done', 'seg-range-hidden');
+    const slParent = rangeEl.parentElement;
+    if (slParent && slParent.classList.contains('sl') && !slParent.classList.contains('hue-seg')) {
+      slParent.classList.add('seg-range-hidden');
+    }
+    hostItem.classList.add('has-seg-control');
+    hostItem.querySelectorAll('.setting-hints, .slider-ticks').forEach((node) => {
+      if ((node.closest('.setting-subitem') || node.closest('.setting-item')) === hostItem) {
+        node.classList.add('seg-range-hidden');
+      }
+    });
+
+    const formatDisplay = (raw) => {
+      const scaled = raw * displayScale;
+      if (decimals > 0) return scaled.toFixed(decimals);
+      return String(Math.round(scaled));
+    };
+
+    const wrap = document.createElement('div');
+    wrap.className = 'setting-seg-wrap';
+    wrap.dataset.forSlider = rangeEl.id || '';
+
+    const track = document.createElement('div');
+    track.className = 'setting-seg-track';
+    track.setAttribute('role', 'radiogroup');
+    track.style.setProperty('--seg-count', String(cfg.presets.length));
+
+    const indicator = document.createElement('div');
+    indicator.className = 'setting-seg-indicator no-anim';
+    track.appendChild(indicator);
+
+    const buttons = cfg.presets.map((presetVal, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'setting-seg-btn';
+      btn.dataset.segVal = String(presetVal);
+      btn.dataset.segIdx = String(idx);
+      btn.textContent = `${formatDisplay(presetVal)}${unit}`;
+      track.appendChild(btn);
+      return btn;
+    });
+
+    const customWrap = document.createElement('label');
+    customWrap.className = unit ? 'setting-seg-custom' : 'setting-seg-custom no-unit';
+
+    const customInput = document.createElement('input');
+    customInput.type = 'text';
+    customInput.inputMode = decimals > 0 ? 'decimal' : 'numeric';
+    customInput.autocomplete = 'off';
+    customInput.spellcheck = false;
+    customInput.className = 'setting-seg-input';
+    customInput.setAttribute('aria-label', 'Custom value');
+    customWrap.appendChild(customInput);
+
+    if (unit) {
+      const unitSpan = document.createElement('span');
+      unitSpan.className = 'setting-seg-unit';
+      unitSpan.textContent = unit;
+      customWrap.appendChild(unitSpan);
+    }
+
+    wrap.appendChild(track);
+    wrap.appendChild(customWrap);
+    hostItem.appendChild(wrap);
+
+    const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const getRawValue = () => {
+      const raw = parseFloat(valueDesc && valueDesc.get ? valueDesc.get.call(rangeEl) : rangeEl.value);
+      return Number.isFinite(raw) ? raw : minVal;
+    };
+    const setRawNative = (v) => {
+      if (valueDesc && valueDesc.set) {
+        valueDesc.set.call(rangeEl, String(v));
+      } else {
+        rangeEl.value = String(v);
+      }
+    };
+
+    let internalSync = false;
+
+    const syncUI = (rawVal, updateInputText) => {
+      const num = Number.isFinite(rawVal) ? rawVal : getRawValue();
+      const matchIdx = cfg.presets.findIndex((p) => Math.abs(p - num) < 0.001);
+      if (matchIdx >= 0) {
+        track.classList.remove('is-custom');
+        track.style.setProperty('--seg-idx', String(matchIdx));
+        customWrap.classList.remove('is-custom-active');
+        buttons.forEach((b, i) => {
+          const active = i === matchIdx;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+      } else {
+        track.classList.add('is-custom');
+        customWrap.classList.add('is-custom-active');
+        buttons.forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-checked', 'false');
+        });
+      }
+      if (updateInputText) {
+        customInput.value = formatDisplay(num);
+      }
+    };
+
+    const syncFromRange = (updateInputText) => {
+      if (internalSync) return;
+      syncUI(getRawValue(), updateInputText);
+    };
+
+    const applyValue = (rawVal, updateInputText) => {
+      let clamped = Math.min(maxVal, Math.max(minVal, rawVal));
+      if (cfg.keepStep && origStep > 1) {
+        clamped = Math.min(maxVal, Math.max(minVal, Math.round(clamped / origStep) * origStep));
+      } else if (decimals === 0) {
+        clamped = Math.round(clamped);
+      } else {
+        clamped = Math.round(clamped);
+      }
+      internalSync = true;
+      setRawNative(clamped);
+      syncUI(clamped, updateInputText);
+      internalSync = false;
+      rangeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      rangeEl.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    if (valueDesc && valueDesc.get && valueDesc.set && !rangeEl._segValueHooked) {
+      rangeEl._segValueHooked = true;
+      Object.defineProperty(rangeEl, 'value', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return valueDesc.get.call(this);
+        },
+        set(v) {
+          valueDesc.set.call(this, v);
+          syncFromRange(document.activeElement !== customInput);
+        }
+      });
+    }
+
+    buttons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        applyValue(cfg.presets[idx], true);
+      });
+    });
+
+    customInput.addEventListener('focus', () => {
+      customInput.select();
+    });
+
+    customInput.addEventListener('input', () => {
+      const cleaned = customInput.value.replace(',', '.').replace(/[^0-9.\-]/g, '');
+      const parsed = parseFloat(cleaned);
+      if (!Number.isFinite(parsed)) return;
+      const rawCandidate = parsed / displayScale;
+      if (rawCandidate >= minVal && rawCandidate <= maxVal) {
+        applyValue(rawCandidate, false);
+      }
+    });
+
+    const commitFromInput = () => {
+      const cleaned = customInput.value.replace(',', '.').replace(/[^0-9.\-]/g, '');
+      const parsed = parseFloat(cleaned);
+      if (!Number.isFinite(parsed)) {
+        syncFromRange(true);
+        return;
+      }
+      applyValue(parsed / displayScale, true);
+    };
+
+    customInput.addEventListener('change', commitFromInput);
+    customInput.addEventListener('blur', commitFromInput);
+    customInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitFromInput();
+        customInput.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        syncFromRange(true);
+        customInput.blur();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const delta = (e.key === 'ArrowUp' ? 1 : -1) * (cfg.keepStep ? origStep : 1);
+        applyValue(getRawValue() + delta, true);
+      }
+    });
+
+    rangeEl.addEventListener('input', () => syncFromRange(document.activeElement !== customInput));
+    rangeEl.addEventListener('change', () => syncFromRange(document.activeElement !== customInput));
+
+    syncFromRange(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        indicator.classList.remove('no-anim');
+      });
+    });
+  }
+
+  function initSettingsSegmentedControls(scopeRoot) {
+    const root = scopeRoot || document.getElementById('view-settings');
+    if (!root) return;
+    root.querySelectorAll('input[type="range"]').forEach((rangeEl) => {
+      upgradeSettingsRangeSlider(rangeEl);
+    });
+  }
+  window.initSettingsSegmentedControls = initSettingsSegmentedControls;
+
+  initSettingsSegmentedControls();
+  setTimeout(() => initSettingsSegmentedControls(), 0);
+  setTimeout(() => initSettingsSegmentedControls(), 350);
+
+  const settingsViewNode = document.getElementById('view-settings');
+  if (settingsViewNode && !settingsViewNode._segObserver) {
+    const segObserver = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (!node || node.nodeType !== 1) continue;
+          if (node.matches && node.matches('input[type="range"]')) {
+            upgradeSettingsRangeSlider(node);
+          } else if (node.querySelectorAll) {
+            node.querySelectorAll('input[type="range"]').forEach((r) => upgradeSettingsRangeSlider(r));
+          }
+        }
+      }
+    });
+    segObserver.observe(settingsViewNode, { childList: true, subtree: true });
+    settingsViewNode._segObserver = segObserver;
+  }
+
   function isLyricsFullscreenOnly() {
     return localStorage.getItem('riff_lyrics_fullscreen_only') !== '0';
   }
