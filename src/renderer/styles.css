@@ -27742,24 +27742,156 @@ body.perf .cache-limit-indicator {
   display: none !important;
 }
 
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > input[type="range"],
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .pill-range,
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .sl:not(.hue-seg),
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-hints,
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .slider-ticks,
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control .seg-range-hidden,
 #view-settings .seg-range-hidden {
   display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
 }
 
-#view-settings .setting-item.has-seg-control > .setting-item-top .setting-value,
-#view-settings .setting-item.has-seg-control > .setting-item-top .setting-val,
-#view-settings .setting-subitem.has-seg-control > .setting-item-top .setting-value,
-#view-settings .setting-subitem.has-seg-control > .setting-item-top .setting-val {
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top .setting-value,
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top .setting-val {
   display: none !important;
 }
 
-.setting-seg-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 6px;
-  box-sizing: border-box;
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  flex-wrap: nowrap !important;
+}
+
+html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+html body #view-settings .setting-seg-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  margin-top: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-track {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: calc(var(--seg-count, 4) * 58px + 6px) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(var(--seg-count, 4), minmax(0, 1fr)) !important;
+  align-items: center !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-indicator {
+  position: absolute !important;
+  top: 3px !important;
+  bottom: 3px !important;
+  left: 3px !important;
+  width: calc((100% - 6px) / var(--seg-count, 4)) !important;
+  border-radius: 8px !important;
+  background: var(--md-sys-color-primary) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+html body.rtl-ui #view-settings .setting-seg-wrap .setting-seg-indicator {
+  left: auto !important;
+  right: 3px !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-btn {
+  height: 30px !important;
+  min-width: 0 !important;
+  padding: 0 6px !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  background-image: none !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-btn.active {
+  color: var(--md-sys-color-on-primary) !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-custom {
+  flex: 0 0 auto !important;
+  height: 36px !important;
+  min-width: 68px !important;
+  padding: 0 8px !important;
+  border-radius: 10px !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-input {
+  width: 38px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  color: inherit !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  text-align: right !important;
+}
+
+html body #view-settings .setting-seg-wrap .setting-seg-custom.no-unit .setting-seg-input {
+  width: 44px !important;
+  text-align: center !important;
+}
+
+@media (max-width: 760px) {
+  html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top {
+    width: 100% !important;
+  }
+
+  html body #view-settings .setting-seg-wrap {
+    width: 100% !important;
+  }
+
+  html body #view-settings .setting-seg-wrap .setting-seg-track {
+    flex: 1 1 0 !important;
+    width: auto !important;
+  }
 }
 
 .setting-seg-track {

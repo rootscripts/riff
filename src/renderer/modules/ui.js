@@ -658,32 +658,64 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     });
   }
 
+  SETTINGS_SEG_PRESETS['slider-track-row-height'] = { presets: [48, 56, 64, 80], unit: 'px' };
+  SETTINGS_SEG_PRESETS['slider-cover-bg-speed'] = { presets: [12, 24, 36, 48], unit: 's' };
+
+  function hideLeftoverRangeArtifacts(scopeRoot) {
+    const root = scopeRoot || document.getElementById('view-settings');
+    if (!root) return;
+    const hosts = [];
+    if (root.matches && root.matches('.has-seg-control')) hosts.push(root);
+    if (root.querySelectorAll) {
+      root.querySelectorAll('.has-seg-control').forEach((h) => hosts.push(h));
+    }
+    hosts.forEach((host) => {
+      Array.from(host.children).forEach((child) => {
+        if (!child || !child.matches) return;
+        if (child.matches('input[type="range"], .pill-range, .sl:not(.hue-seg), .setting-hints, .slider-ticks')) {
+          child.classList.add('seg-range-hidden');
+        }
+      });
+    });
+  }
+
   function initSettingsSegmentedControls(scopeRoot) {
     const root = scopeRoot || document.getElementById('view-settings');
     if (!root) return;
     root.querySelectorAll('input[type="range"]').forEach((rangeEl) => {
       upgradeSettingsRangeSlider(rangeEl);
     });
+    hideLeftoverRangeArtifacts(root);
   }
   window.initSettingsSegmentedControls = initSettingsSegmentedControls;
 
   initSettingsSegmentedControls();
   setTimeout(() => initSettingsSegmentedControls(), 0);
   setTimeout(() => initSettingsSegmentedControls(), 350);
+  setTimeout(() => initSettingsSegmentedControls(), 900);
 
   const settingsViewNode = document.getElementById('view-settings');
   if (settingsViewNode && !settingsViewNode._segObserver) {
     const segObserver = new MutationObserver((mutations) => {
+      let needsArtifactSweep = false;
       for (const m of mutations) {
         for (const node of m.addedNodes) {
           if (!node || node.nodeType !== 1) continue;
           if (node.matches && node.matches('input[type="range"]')) {
             upgradeSettingsRangeSlider(node);
+            needsArtifactSweep = true;
+          } else if (node.matches && node.matches('.sl:not(.hue-seg), .slider-ticks, .setting-hints')) {
+            needsArtifactSweep = true;
           } else if (node.querySelectorAll) {
-            node.querySelectorAll('input[type="range"]').forEach((r) => upgradeSettingsRangeSlider(r));
+            const ranges = node.querySelectorAll('input[type="range"]');
+            if (ranges.length) {
+              ranges.forEach((r) => upgradeSettingsRangeSlider(r));
+              needsArtifactSweep = true;
+            }
           }
         }
       }
+      if (needsArtifactSweep) hideLeftoverRangeArtifacts(settingsViewNode);
     });
     segObserver.observe(settingsViewNode, { childList: true, subtree: true });
     settingsViewNode._segObserver = segObserver;
