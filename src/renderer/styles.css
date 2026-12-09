@@ -27063,7 +27063,8 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-p
 #view-favorites .playlist-actions .sp-quiet-icon-btn,
 #view-playlist-detail .playlist-actions .sp-quiet-icon-btn,
 #view-playlist-detail .playlist-actions .m3-dropdown-trigger,
-#view-local .playlist-actions .sp-quiet-icon-btn {
+#view-local .playlist-actions .sp-quiet-icon-btn,
+#view-local .playlist-actions .m3-dropdown-trigger {
   width: 38px !important;
   height: 38px !important;
   min-width: 38px !important;
@@ -27080,7 +27081,8 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-p
 #view-favorites .playlist-actions .sp-quiet-icon-btn:hover,
 #view-playlist-detail .playlist-actions .sp-quiet-icon-btn:hover,
 #view-playlist-detail .playlist-actions .m3-dropdown-trigger:hover,
-#view-local .playlist-actions .sp-quiet-icon-btn:hover {
+#view-local .playlist-actions .sp-quiet-icon-btn:hover,
+#view-local .playlist-actions .m3-dropdown-trigger:hover {
   background: rgba(255, 255, 255, 0.14) !important;
   border: none !important;
   box-shadow: none !important;
@@ -27090,7 +27092,8 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-album .album-actions-b
 body:is(.light, .theme-light, [data-theme="light"]) #view-favorites .playlist-actions .sp-quiet-icon-btn,
 body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .sp-quiet-icon-btn,
 body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .m3-dropdown-trigger,
-body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .sp-quiet-icon-btn {
+body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .sp-quiet-icon-btn,
+body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .m3-dropdown-trigger {
   background: rgba(0, 0, 0, 0.06) !important;
 }
 
@@ -27098,7 +27101,8 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-album .album-actions-b
 body:is(.light, .theme-light, [data-theme="light"]) #view-favorites .playlist-actions .sp-quiet-icon-btn:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .sp-quiet-icon-btn:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .m3-dropdown-trigger:hover,
-body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .sp-quiet-icon-btn:hover {
+body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .sp-quiet-icon-btn:hover,
+body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .m3-dropdown-trigger:hover {
   background: rgba(0, 0, 0, 0.11) !important;
 }
 
@@ -31416,6 +31420,102 @@ body:not(.mini) .artist-content-section {
 
 .riff-recap-error-close:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+
+#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .fav-artists-row).fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 100%) !important;
+}
+
+#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .fav-artists-row).fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 32px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 32px), transparent 100%) !important;
+}
+
+#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .fav-artists-row).fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%) !important;
+}
+
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap),
+html body.sidebar-expanded #sidebar #sidebar-library-feed * {
+  scrollbar-width: auto !important;
+  -ms-overflow-style: auto !important;
+}
+
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar {
+  display: block !important;
+  width: 8px !important;
+  height: 8px !important;
+  background: transparent !important;
+}
+
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-track,
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-track-piece,
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-corner,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-track,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-track-piece,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-corner {
+  display: block !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-button,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb {
+  display: block !important;
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-radius: 999px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb:hover,
+html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.38) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb,
+html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.22) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb:hover,
+html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.36) !important;
+}
+
+#view-local .playlist-actions {
+  justify-content: flex-start !important;
+  align-items: center !important;
+}
+
+#view-local .playlist-actions .playlist-actions-tools {
+  margin-left: auto !important;
+  min-width: 0 !important;
+  gap: 8px !important;
+}
+
+#view-local #local-search-box {
+  height: 38px !important;
+  border-radius: 10px !important;
+}
+
+#view-local #local-search-box.open {
+  width: min(210px, 28vw) !important;
+  max-width: min(210px, 28vw) !important;
+  padding: 0 12px !important;
 }
 
 

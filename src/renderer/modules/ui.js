@@ -1120,10 +1120,12 @@ function ensureAboutSupportStyles() {}
 window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
   function updateRowFade(row) {
-    
-    
-    
-    return;
+    if (!row) return;
+    const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
+    const hasLeft = row.scrollLeft > 4;
+    const hasRight = maxScroll > 4 && row.scrollLeft < maxScroll - 4;
+    row.classList.toggle('fade-left', hasLeft);
+    row.classList.toggle('fade-right', hasRight);
   }
   window.updateRowFade = updateRowFade;
 
@@ -1133,6 +1135,23 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (!row || row._wheelBound || row.classList.contains('home-compact-grid') || row.id === 'sp-quick' || row.id === 'sp-something-new' || row.id === 'sp-trend' || row.id === 'sp-chart') return;
     row._wheelBound = true;
     row.style.scrollBehavior = 'auto';
+
+    let fadeRaf = 0;
+    const scheduleRowFade = () => {
+      if (fadeRaf) return;
+      fadeRaf = requestAnimationFrame(() => {
+        fadeRaf = 0;
+        updateRowFade(row);
+      });
+    };
+    row.addEventListener('scroll', scheduleRowFade, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(scheduleRowFade).observe(row);
+    }
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(scheduleRowFade).observe(row, { childList: true });
+    }
+    scheduleRowFade();
 
     let isDown = false;
     let startX = 0;
@@ -14228,6 +14247,10 @@ function bindCoverHoldZoom(wrapEl) {
       updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
       updateDiscoveryRowArrows('sp-something-new', 'btn-snew-prev', 'btn-snew-next');
       updateDiscoveryRowArrows('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next');
+      const spHome = document.getElementById('sp-home');
+      if (spHome) {
+        spHome.querySelectorAll('.sp-row, .hd-row, .comm-row, .fav-artists-row').forEach(r => updateRowFade(r));
+      }
     };
 
     var bindDiscoveryRowControls = (rowId, prevId, nextId) => {
@@ -14549,7 +14572,10 @@ function bindCoverHoldZoom(wrapEl) {
       });
       row.appendChild(frag);
       bindHorizontalWheel(row);
-      requestAnimationFrame(() => updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next'));
+      requestAnimationFrame(() => {
+        updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
+        updateRowFade(row);
+      });
     };
 
     var renderSimilarArtistsShelf = (seedArtist, artists) => {
@@ -14635,7 +14661,10 @@ function bindCoverHoldZoom(wrapEl) {
       });
       row.appendChild(frag);
       bindHorizontalWheel(row);
-      requestAnimationFrame(() => updateDiscoveryRowArrows('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next'));
+      requestAnimationFrame(() => {
+        updateDiscoveryRowArrows('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next');
+        updateRowFade(row);
+      });
     };
 
     var renderSomethingNewShelf = (tracks) => {
@@ -15255,6 +15284,11 @@ function bindCoverHoldZoom(wrapEl) {
 
       upgradeSpRowCards(document.getElementById('sp-trend'));
       upgradeSpRowCards(document.getElementById('sp-chart'));
+
+      spHome.querySelectorAll('.sp-row, .hd-row, .comm-row, .fav-artists-row').forEach(r => {
+        bindHorizontalWheel(r);
+        requestAnimationFrame(() => updateRowFade(r));
+      });
 
       const spArtists = document.getElementById('sp-artists');
       if (spArtists) {
