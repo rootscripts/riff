@@ -9202,6 +9202,9 @@ function bindCoverHoldZoom(wrapEl) {
     const cur = (audio && Number.isFinite(audio.currentTime)) ? audio.currentTime : 0;
     const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
     pb.style.setProperty('--mini-progress', pct.toFixed(2) + '%');
+    if (typeof window.updateAudioBufferUI === 'function') {
+      window.updateAudioBufferUI();
+    }
   }
 
   function initMiniCapsuleInteractions() {
@@ -9210,12 +9213,21 @@ function bindCoverHoldZoom(wrapEl) {
     if (audio && !audio._miniProgressBound) {
       audio._miniProgressBound = true;
       audio.addEventListener('timeupdate', syncMiniProgressFromAudio);
+      audio.addEventListener('progress', syncMiniProgressFromAudio);
+      audio.addEventListener('canplay', syncMiniProgressFromAudio);
+      audio.addEventListener('playing', syncMiniProgressFromAudio);
       audio.addEventListener('seeking', syncMiniProgressFromAudio);
       audio.addEventListener('seeked', syncMiniProgressFromAudio);
       audio.addEventListener('loadedmetadata', syncMiniProgressFromAudio);
       audio.addEventListener('durationchange', syncMiniProgressFromAudio);
       audio.addEventListener('emptied', () => {
-        if (pb) pb.style.setProperty('--mini-progress', '0%');
+        if (pb) {
+          pb.style.setProperty('--mini-progress', '0%');
+          pb.style.setProperty('--buffered-pct', '0%');
+        }
+        if (typeof window.resetAudioBufferUI === 'function') {
+          window.resetAudioBufferUI();
+        }
       });
     }
     if (pb && !pb._miniScrubBound) {

@@ -8523,7 +8523,8 @@ body.mini .playbar {
   column-gap: 10px !important;
   row-gap: 0 !important;
   align-items: center !important;
-  background: var(--mini-bg-color, #181818) !important;
+  background-color: var(--mini-bg-color, #181818) !important;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.09) var(--buffered-pct, 0%), transparent var(--buffered-pct, 0%)) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -27781,6 +27782,7 @@ html body #view-settings .setting-stepper {
   box-sizing: border-box !important;
   gap: 0 !important;
   margin: 0 !important;
+  font-size: 13px !important;
   transition: background-color 140ms ease !important;
 }
 

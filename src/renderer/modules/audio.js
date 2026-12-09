@@ -118,12 +118,23 @@ function startAudioElementSource(streamUrl, options = {}) {
           if (hlsInstance === hls) hlsInstance = null;
           recoverCurrentStream(resumePos);
         });
+        if (Hls.Events.FRAG_BUFFERED) {
+          hls.on(Hls.Events.FRAG_BUFFERED, () => {
+            if (token === state.loadToken && hlsInstance === hls) updateAudioBufferUI();
+          });
+        }
+        if (Hls.Events.BUFFER_APPENDED) {
+          hls.on(Hls.Events.BUFFER_APPENDED, () => {
+            if (token === state.loadToken && hlsInstance === hls) updateAudioBufferUI();
+          });
+        }
         hls.loadSource(streamUrl);
         hls.attachMedia(el.nativeAudio);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           if (token === state.loadToken && hlsInstance === hls) {
             applySeekIfNeeded();
             playSmooth();
+            updateAudioBufferUI();
           }
         });
         watchInitialTrackLoad(token, 9000);
@@ -132,6 +143,7 @@ function startAudioElementSource(streamUrl, options = {}) {
         try { el.nativeAudio.load(); } catch (_) {}
         applySeekIfNeeded();
         playSmooth();
+        updateAudioBufferUI(true);
         watchInitialTrackLoad(token, 8000);
       }
     }
@@ -177,6 +189,7 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
         evictRamPrefetchEntry(getTrackStatId(cur));
       }
 
+      resetAudioBufferUI();
       while ((cur._retryCount || 0) < 2) {
         if (myToken !== state.loadToken) return;
         cur._retryCount = (cur._retryCount || 0) + 1;
@@ -215,6 +228,7 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
       document.body.classList.remove('is-playing');
       setPlayPauseState(false, false);
       window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
+      resetAudioBufferUI();
       try {
         if (el.nativeAudio) {
           el.nativeAudio.pause();
@@ -289,7 +303,86 @@ function isTrackDurationCompatible() {
       return true;
     }
 
+var lastReportedBufferRatio = -1;
 
+function computeAudioBufferedRatio(audioEl) {
+      const audio = audioEl || (el && el.nativeAudio) || document.getElementById('native-audio');
+      if (!audio) return 0;
+      const src = String(audio.currentSrc || audio.getAttribute('src') || '');
+      const curTrack = state && state.currentTrack;
+      if (!curTrack || !src) return 0;
+      const isLocalOrCached = Boolean(
+        curTrack.platform === 'local' ||
+        curTrack.isCached ||
+        (typeof isStaticTikTokTrack === 'function' && isStaticTikTokTrack(curTrack)) ||
+        src.startsWith('blob:') ||
+        src.startsWith('file:') ||
+        src.startsWith('capacitor:') ||
+        src.includes('/api/local-track') ||
+        src.includes('/api/library-file')
+      );
+      if (isLocalOrCached) return 1;
+      const dur = getReliableTrackDuration();
+      if (!(dur > 0)) return 0;
+      const ranges = audio.buffered;
+      if (!ranges || ranges.length === 0) return 0;
+      const curTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      let bufferedEnd = 0;
+      let maxEnd = 0;
+      for (let i = 0; i < ranges.length; i++) {
+        let start = 0;
+        let end = 0;
+        try {
+          start = ranges.start(i);
+          end = ranges.end(i);
+        } catch (_) {
+          continue;
+        }
+        if (!Number.isFinite(end)) continue;
+        if (end > maxEnd) maxEnd = end;
+        if (curTime >= start - 0.5 && curTime <= end + 0.5) {
+          if (end > bufferedEnd) bufferedEnd = end;
+        }
+      }
+      const targetEnd = bufferedEnd > 0 ? bufferedEnd : maxEnd;
+      if (!(targetEnd > 0)) return 0;
+      const ratio = Math.max(0, Math.min(1, targetEnd / dur));
+      return ratio >= 0.995 ? 1 : ratio;
+    }
+
+function applyAudioBufferRatio(ratio, immediate = false) {
+      const clamped = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+      state.bufferedRatio = clamped;
+      window.__riffBufferedRatio = clamped;
+      if (immediate) {
+        window.__riffBufferedImmediate = true;
+      }
+      if (!immediate && Math.abs(clamped - lastReportedBufferRatio) < 0.002) return;
+      lastReportedBufferRatio = clamped;
+      const pct = `${(clamped * 100).toFixed(2)}%`;
+      if (el.scrubberTrack) el.scrubberTrack.style.setProperty('--buffered-pct', pct);
+      const tvkRow = document.getElementById('tvk-progress-row');
+      if (tvkRow) tvkRow.style.setProperty('--buffered-pct', pct);
+      if (el.playbar) el.playbar.style.setProperty('--buffered-pct', pct);
+      if (typeof window.onAudioBufferUpdated === 'function') {
+        window.onAudioBufferUpdated(clamped, immediate);
+      }
+    }
+
+function resetAudioBufferUI() {
+      lastReportedBufferRatio = -1;
+      applyAudioBufferRatio(0, true);
+    }
+
+function updateAudioBufferUI(immediate = false) {
+      const ratio = computeAudioBufferedRatio(el.nativeAudio);
+      applyAudioBufferRatio(ratio, immediate);
+    }
+
+
+window.computeAudioBufferedRatio = computeAudioBufferedRatio;
+window.resetAudioBufferUI = resetAudioBufferUI;
+window.updateAudioBufferUI = updateAudioBufferUI;
 window.clearInitialLoadWatchdog = clearInitialLoadWatchdog;
 window.watchInitialTrackLoad = watchInitialTrackLoad;
 window.clearPlaybackStallTimer = clearPlaybackStallTimer;
@@ -1726,6 +1819,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (el.tvkSeekSlider) el.tvkSeekSlider.value = 0;
     scrubPrevKnobX = null;
     scrubProgress = 0;
+    resetAudioBufferUI();
     if (!el.progressEl || !el.progressEl.isConnected) {
       el.progressEl = document.getElementById('scrubber-track');
     }
@@ -2339,6 +2433,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         el.nativeAudio.load();
       } catch (_) {}
     }
+    resetAudioBufferUI();
     try { localStorage.removeItem('riff_last_playback_state'); } catch (_) {}
     document.body.classList.remove('is-playing');
     if (el.coverContainer) el.coverContainer.classList.remove('spinning');
@@ -3912,6 +4007,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (!el.nativeAudio.paused) watchPlaybackStall();
     });
 
+    el.nativeAudio.addEventListener('progress', () => {
+      updateAudioBufferUI();
+    });
+
+    el.nativeAudio.addEventListener('emptied', () => {
+      resetAudioBufferUI();
+    });
+
     el.nativeAudio.addEventListener('playing', () => {
       clearPlaybackLoadingUI(true);
       state.isPlaying = true;
@@ -3924,12 +4027,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       preloadedTrack10sFired = true;
       applyAudioSettings();
+      updateAudioBufferUI();
       prefetchUpcomingQueueStreams();
       document.body.classList.add('is-playing');
     });
 
     el.nativeAudio.addEventListener('canplay', () => {
       applyAudioSettings();
+      updateAudioBufferUI();
       if (state.isPlaying && el.nativeAudio && el.nativeAudio.paused && el.nativeAudio.getAttribute('src') && !isPauseFading && !activeStreamRecovery) {
         const retryToken = state.loadToken;
         const retryFade = smoothFadeToken;
@@ -3951,11 +4056,15 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     el.nativeAudio.addEventListener('loadstart', () => {
       state.audioDurationStale = true;
+      const ratio = computeAudioBufferedRatio(el.nativeAudio);
+      if (ratio >= 1) applyAudioBufferRatio(1, true);
+      else resetAudioBufferUI();
     });
 
     el.nativeAudio.addEventListener('loadedmetadata', () => {
       state.audioDurationStale = false;
       applyAudioSettings();
+      updateAudioBufferUI();
       try {
         const tr = getTrackTrim(state.currentTrack);
         if (tr && Number.isFinite(tr.end) && tr.end > (tr.start || 0) + 1.5 && el.nativeAudio.currentTime < tr.start) {
@@ -4125,6 +4234,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       if (el.timeDuration) el.timeDuration.textContent = formatDuration(getReliableTrackDuration());
       if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = formatDuration(getReliableTrackDuration());
+      updateAudioBufferUI();
       updateMediaPositionState();
       if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
     });
@@ -4132,6 +4242,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     el.nativeAudio.addEventListener('seeked', () => {
       lastKnownAudioTime = el.nativeAudio.currentTime || 0;
       lastAudioTimePerf = performance.now();
+      updateAudioBufferUI();
       updateMediaPositionState();
       state.forceLyricsScroll = true;
       state.forceSnapLyrics = true;
@@ -4146,6 +4257,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     var lastTimeupdateSec = -1;
     var lastPlaybackStateSaveTime = 0;
     el.nativeAudio.addEventListener('timeupdate', () => {
+      updateAudioBufferUI();
       if (state.isLoadingTrack) return;
       lastKnownAudioTime = el.nativeAudio.currentTime || 0;
       lastAudioTimePerf = performance.now();
