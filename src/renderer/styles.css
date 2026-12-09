@@ -27795,14 +27795,14 @@ html body #view-settings .setting-seg-wrap {
 html body #view-settings .setting-seg-wrap .setting-seg-track {
   position: relative !important;
   flex: 0 0 auto !important;
-  width: calc(var(--seg-count, 4) * 58px + 6px) !important;
+  width: calc(var(--seg-count, 4) * 46px + 4px) !important;
   max-width: 100% !important;
   min-width: 0 !important;
   display: grid !important;
   grid-template-columns: repeat(var(--seg-count, 4), minmax(0, 1fr)) !important;
   align-items: center !important;
-  padding: 3px !important;
-  border-radius: 10px !important;
+  padding: 2px !important;
+  border-radius: 8px !important;
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
@@ -27810,11 +27810,11 @@ html body #view-settings .setting-seg-wrap .setting-seg-track {
 
 html body #view-settings .setting-seg-wrap .setting-seg-indicator {
   position: absolute !important;
-  top: 3px !important;
-  bottom: 3px !important;
-  left: 3px !important;
-  width: calc((100% - 6px) / var(--seg-count, 4)) !important;
-  border-radius: 8px !important;
+  top: 2px !important;
+  bottom: 2px !important;
+  left: 2px !important;
+  width: calc((100% - 4px) / var(--seg-count, 4)) !important;
+  border-radius: 6px !important;
   background: var(--md-sys-color-primary) !important;
   pointer-events: none !important;
   z-index: 1 !important;
@@ -27822,19 +27822,20 @@ html body #view-settings .setting-seg-wrap .setting-seg-indicator {
 
 html body.rtl-ui #view-settings .setting-seg-wrap .setting-seg-indicator {
   left: auto !important;
-  right: 3px !important;
+  right: 2px !important;
 }
 
 html body #view-settings .setting-seg-wrap .setting-seg-btn {
-  height: 30px !important;
+  height: 24px !important;
   min-width: 0 !important;
-  padding: 0 6px !important;
+  padding: 0 4px !important;
   border: none !important;
   outline: none !important;
-  border-radius: 8px !important;
+  border-radius: 6px !important;
   background: transparent !important;
   background-image: none !important;
-  font: inherit !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
   font-weight: 600 !important;
   white-space: nowrap !important;
 }
@@ -27845,17 +27846,18 @@ html body #view-settings .setting-seg-wrap .setting-seg-btn.active {
 
 html body #view-settings .setting-seg-wrap .setting-seg-custom {
   flex: 0 0 auto !important;
-  height: 36px !important;
-  min-width: 68px !important;
-  padding: 0 8px !important;
-  border-radius: 10px !important;
-  font: inherit !important;
+  height: 28px !important;
+  min-width: 56px !important;
+  padding: 0 6px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
   font-weight: 600 !important;
   box-sizing: border-box !important;
 }
 
 html body #view-settings .setting-seg-wrap .setting-seg-input {
-  width: 38px !important;
+  width: 32px !important;
   min-width: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -27863,13 +27865,14 @@ html body #view-settings .setting-seg-wrap .setting-seg-input {
   outline: none !important;
   background: transparent !important;
   color: inherit !important;
-  font: inherit !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
   font-weight: 600 !important;
   text-align: right !important;
 }
 
 html body #view-settings .setting-seg-wrap .setting-seg-custom.no-unit .setting-seg-input {
-  width: 44px !important;
+  width: 38px !important;
   text-align: center !important;
 }
 
