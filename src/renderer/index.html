@@ -4080,7 +4080,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="modal-backdrop hidden" id="create-playlist-modal">
     <div class="dialog-card">
-      <div class="sp-modes" id="cpm-tabs">
+      <div class="sp-modes cpm-segmented-tabs" id="cpm-tabs">
+        <span class="cpm-tab-slider" id="cpm-tab-slider" aria-hidden="true"></span>
         <button type="button" class="active" data-cpm-tab="new" data-i18n>New playlist</button>
         <button type="button" data-cpm-tab="import" data-i18n>Import</button>
       </div>
@@ -4099,15 +4100,17 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
       <div id="cpm-pane-import" class="hidden">
         <div class="import-url-input-wrap">
-          <span class="import-url-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          <span class="import-url-icon" id="cpm-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
           <input type="text" id="cpm-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder">
-          <span id="cpm-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <textarea id="cpm-vk-import-text" class="pill-text-input hidden" rows="4" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
         <div id="cpm-import-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <div class="cpm-import-into-head">
             <label class="dialog-label" data-i18n>Import into</label>
             <button type="button" class="cpm-json-secondary-btn" id="btn-cpm-json">
@@ -4116,15 +4119,20 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </button>
           </div>
           <select class="pill-select" id="cpm-import-target" style="display:none">
-            <option value="__new__">Create new playlist</option>
+            <option value="__new__">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="cpm-target-dropdown">
-            <button class="m3-dropdown-trigger" id="cpm-target-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-              <span id="cpm-target-label">Create new playlist</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="cpm-target-picker">
+            <button class="cpm-target-trigger" id="cpm-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="cpm-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="cpm-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="cpm-target-menu" role="listbox">
-              <button class="m3-dropdown-option selected" data-value="__new__" type="button" role="option" aria-selected="true">Create new playlist</button>
+            <div class="cpm-target-accordion" id="cpm-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="cpm-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4160,25 +4168,32 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
       <div class="sp-pane" data-mode="link">
         <div class="import-url-input-wrap">
-          <span class="import-url-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          <span class="import-url-icon" id="spotify-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
           <input type="text" id="spotify-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link...">
-          <span id="spotify-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <div id="spotify-link-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <select class="pill-select" id="spotify-import-target" style="display:none">
-            <option value="new">New playlist (Spotify name)</option>
+            <option value="new">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="spotify-target-dropdown">
-            <button class="m3-dropdown-trigger" id="spotify-target-trigger" type="button">
-              <span id="spotify-target-label">New playlist (Spotify name)</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="spotify-target-picker">
+            <button class="cpm-target-trigger" id="spotify-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="spotify-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="spotify-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="spotify-target-menu">
-              <button class="m3-dropdown-option selected" data-value="new" type="button">New playlist (Spotify name)</button>
+            <div class="cpm-target-accordion" id="spotify-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="spotify-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4270,25 +4285,32 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
       <div class="sp-pane" data-mode="link">
         <div class="import-url-input-wrap">
-          <span class="import-url-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          <span class="import-url-icon" id="apple-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
           <input type="text" id="apple-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link...">
-          <span id="apple-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <div id="apple-link-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <select class="pill-select" id="apple-import-target" style="display:none">
-            <option value="new">New playlist (Apple Music name)</option>
+            <option value="new">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="apple-target-dropdown">
-            <button class="m3-dropdown-trigger" id="apple-target-trigger" type="button">
-              <span id="apple-target-label">New playlist (Apple Music name)</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="apple-target-picker">
+            <button class="cpm-target-trigger" id="apple-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="apple-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="apple-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="apple-target-menu">
-              <button class="m3-dropdown-option selected" data-value="new" type="button">New playlist (Apple Music name)</button>
+            <div class="cpm-target-accordion" id="apple-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="apple-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4349,27 +4371,34 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </div>
       <div class="link-pane sp-pane" data-mode="link">
         <div class="import-url-input-wrap">
-          <span class="import-url-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          <span class="import-url-icon" id="link-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
           <input type="text" id="link-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder">
-          <span id="link-detected-platform" class="import-detected-badge hidden" aria-live="polite"></span>
         </div>
         <textarea id="vk-import-text" class="pill-text-input hidden" rows="5" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
         <div id="link-import-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <input type="hidden" id="link-import-name-input">
           <select class="pill-select" id="link-import-target" style="display:none">
-            <option value="__new__">Create new playlist</option>
+            <option value="__new__">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="link-target-dropdown">
-            <button class="m3-dropdown-trigger" id="link-target-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-              <span id="link-target-label">Create new playlist</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="link-target-picker">
+            <button class="cpm-target-trigger" id="link-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="link-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="link-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="link-target-menu" role="listbox">
-              <button class="m3-dropdown-option selected" data-value="__new__" type="button" role="option" aria-selected="true">Create new playlist</button>
+            <div class="cpm-target-accordion" id="link-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="link-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4396,18 +4425,23 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <input type="checkbox" id="google-chk-playlists" class="m3-checkbox" checked> <span>Playlists</span>
           </label>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <select class="pill-select" id="google-import-target" style="display:none">
             <option value="new">Separate playlists</option>
           </select>
-          <div class="m3-dropdown" id="google-target-dropdown">
-            <button class="m3-dropdown-trigger" id="google-target-trigger" type="button">
-              <span id="google-target-label">Separate playlists</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="google-target-picker">
+            <button class="cpm-target-trigger" id="google-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="google-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="google-target-label">Separate playlists</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="google-target-menu">
-              <button class="m3-dropdown-option selected" data-value="new" type="button">Separate playlists</button>
+            <div class="cpm-target-accordion" id="google-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="google-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>

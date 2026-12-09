@@ -312,10 +312,10 @@
   var btnConfirmSpotifyImport = document.getElementById('btn-confirm-spotify-import');
   var spotifyImportUrl = document.getElementById('spotify-import-url');
   var spotifyImportTarget = document.getElementById('spotify-import-target');
-  var spotifyTargetDropdown = document.getElementById('spotify-target-dropdown');
+  var spotifyTargetDropdown = document.getElementById('spotify-target-picker');
   var spotifyTargetTrigger = document.getElementById('spotify-target-trigger');
   var spotifyTargetLabel = document.getElementById('spotify-target-label');
-  var spotifyTargetMenu = document.getElementById('spotify-target-menu');
+  var spotifyTargetMenu = document.getElementById('spotify-target-list');
   var spotifyProgressWrap = document.getElementById('spotify-import-progress-wrap');
   var spotifyWavyContainer = document.getElementById('spotify-import-wavy-container');
   var spotifyProgressLabel = document.getElementById('spotify-import-progress-label');
@@ -630,36 +630,147 @@
     });
   }
 
-  if (spotifyTargetTrigger && spotifyTargetDropdown) {
-    spotifyTargetTrigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      spotifyTargetDropdown.classList.toggle('open');
-    });
-    document.addEventListener('click', () => {
-      spotifyTargetDropdown.classList.remove('open');
-    });
+  var TARGET_PLUS_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+  var TARGET_HEART_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C11.15 20.6 10.22 19.9 9.15 19.04C6.15 16.66 2.25 14.08 2.25 9.25C2.25 5.95 4.85 3.5 7.95 3.5C9.78 3.5 11.22 4.38 12 5.65C12.78 4.38 14.22 3.5 16.05 3.5C19.15 3.5 21.75 5.95 21.75 9.25C21.75 14.08 17.85 16.66 14.85 19.04C13.78 19.9 12.85 20.6 12 20.6Z"/></svg>';
+  var TARGET_MUSIC_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  var TARGET_CHECK_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7.5"/></svg>';
+
+  function getImportPlaylistCoverUrl(playlist) {
+    if (!playlist) return '';
+    if (playlist.cover && typeof playlist.cover === 'string' && playlist.cover.trim()) {
+      return playlist.cover.trim();
+    }
+    if (Array.isArray(playlist.tracks) && playlist.tracks.length > 0) {
+      for (let i = 0; i < Math.min(playlist.tracks.length, 4); i++) {
+        const tr = playlist.tracks[i];
+        if (!tr) continue;
+        const thumb = typeof getTrackThumbUrl === 'function'
+          ? getTrackThumbUrl(tr)
+          : (tr.thumbnail || tr.cover || tr.image || tr.artwork || '');
+        if (thumb && typeof thumb.trim === 'function' && thumb.trim()) return thumb.trim();
+      }
+    }
+    return '';
   }
 
-    function attachDropdownSearch(menu) {
-    if (!menu || (state.playlists || []).length <= 4) return;
-    const searchWrap = document.createElement('div');
-    searchWrap.className = 'm3-dropdown-search-wrap';
-    const searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.className = 'm3-dropdown-search';
-    searchInput.placeholder = 'Search playlist...';
-    searchInput.autocomplete = 'off';
-    searchWrap.appendChild(searchInput);
-    searchWrap.addEventListener('click', (e) => e.stopPropagation());
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.toLowerCase().trim();
-      menu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-        const match = !q || (opt.textContent || '').toLowerCase().includes(q);
-        opt.classList.toggle('hidden', !match);
-        opt.style.setProperty('display', match ? 'block' : 'none', 'important');
+  function renderImportTargetThumbHtml(item) {
+    if (!item) return TARGET_PLUS_SVG;
+    if (item.kind === 'new') return TARGET_PLUS_SVG;
+    if (item.kind === 'favorites') return TARGET_HEART_SVG;
+    if (item.cover) {
+      return `${TARGET_MUSIC_SVG}<img class="cpm-target-cover" src="${escapeHtml(item.cover)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+    }
+    return TARGET_MUSIC_SVG;
+  }
+
+  function renderImportTriggerThumbHtml(item) {
+    if (!item) return TARGET_PLUS_SVG;
+    if (item.kind === 'new') return TARGET_PLUS_SVG;
+    if (item.kind === 'favorites') return TARGET_HEART_SVG;
+    if (item.cover) {
+      return `<img src="${escapeHtml(item.cover)}" alt="" onerror="this.style.display='none'">`;
+    }
+    return TARGET_MUSIC_SVG;
+  }
+
+  function populateTargetPicker(selectId, triggerId, pickerId, listId, labelId, thumbId, options = {}) {
+    const sel = document.getElementById(selectId);
+    const trig = document.getElementById(triggerId);
+    const picker = document.getElementById(pickerId);
+    const listEl = document.getElementById(listId);
+    const lbl = document.getElementById(labelId);
+    const thumbEl = thumbId ? document.getElementById(thumbId) : null;
+    if (!sel || !listEl) return;
+
+    const newValue = options.newValue !== undefined ? options.newValue : '__new__';
+    const newLabel = options.newLabel || 'New playlist';
+    const includeFavorites = options.includeFavorites !== false;
+
+    const items = [{ value: newValue, label: newLabel, kind: 'new', cover: '' }];
+    if (includeFavorites) {
+      items.push({ value: '__favorites__', label: 'Favorites', kind: 'favorites', cover: '' });
+    }
+    (state.playlists || []).forEach(p => {
+      items.push({
+        value: p.id,
+        label: p.name || 'untitled',
+        kind: 'playlist',
+        cover: getImportPlaylistCoverUrl(p)
       });
     });
-    menu.prepend(searchWrap);
+
+    sel.innerHTML = '';
+    listEl.innerHTML = '';
+
+    const setSelectedItem = (selectedItem) => {
+      if (!selectedItem) return;
+      sel.value = selectedItem.value;
+      if (lbl) lbl.textContent = selectedItem.label;
+      if (thumbEl) thumbEl.innerHTML = renderImportTriggerThumbHtml(selectedItem);
+      listEl.querySelectorAll('.cpm-target-row').forEach(r => {
+        const isSel = r.dataset.value === String(selectedItem.value);
+        r.classList.toggle('selected', isSel);
+        r.setAttribute('aria-selected', isSel ? 'true' : 'false');
+      });
+    };
+
+    items.forEach((item, index) => {
+      const opt = document.createElement('option');
+      opt.value = item.value;
+      opt.textContent = item.label;
+      sel.appendChild(opt);
+
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `cpm-target-row${index === 0 ? ' selected' : ''}`;
+      row.dataset.value = String(item.value);
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+      row.innerHTML = `
+        <span class="cpm-target-thumb">${renderImportTargetThumbHtml(item)}</span>
+        <span class="cpm-target-name">${escapeHtml(item.label)}</span>
+        <span class="cpm-target-check" aria-hidden="true">${TARGET_CHECK_SVG}</span>
+      `;
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSelectedItem(item);
+        if (picker && picker._collapseTimer) {
+          clearTimeout(picker._collapseTimer);
+          picker._collapseTimer = null;
+        }
+        if (picker) {
+          picker._collapseTimer = setTimeout(() => {
+            picker._collapseTimer = null;
+            picker.classList.remove('open');
+            if (trig) trig.setAttribute('aria-expanded', 'false');
+          }, 180);
+        }
+      });
+      listEl.appendChild(row);
+    });
+
+    setSelectedItem(items[0]);
+    if (picker) {
+      if (picker._collapseTimer) {
+        clearTimeout(picker._collapseTimer);
+        picker._collapseTimer = null;
+      }
+      picker.classList.remove('open');
+    }
+    if (trig) trig.setAttribute('aria-expanded', 'false');
+
+    if (trig && picker && !trig._pickerBound) {
+      trig._pickerBound = true;
+      trig.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (picker._collapseTimer) {
+          clearTimeout(picker._collapseTimer);
+          picker._collapseTimer = null;
+        }
+        const isOpen = picker.classList.toggle('open');
+        trig.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    }
   }
 
   function openSpotifyImportModal() {
@@ -681,44 +792,20 @@
     if (spotifyImportUrl) {
       spotifyImportUrl.value = '';
       spotifyImportUrl.disabled = false;
+      updateDetectedPlatformBadge(spotifyImportUrl, document.getElementById('spotify-url-icon'), null);
     }
     clearImportError(spotifyLinkError);
     if (spotifyTargetTrigger) spotifyTargetTrigger.disabled = false;
-    if (spotifyImportTarget) {
-      spotifyImportTarget.disabled = false;
-      spotifyImportTarget.innerHTML = '<option value="new">New playlist (Spotify name)</option><option value="__favorites__">Add directly to Favorites</option>';
-      state.playlists.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = `Merge into: ${p.name || 'untitled'}`;
-        spotifyImportTarget.appendChild(opt);
-      });
-      spotifyImportTarget.value = 'new';
-    }
-    if (spotifyTargetMenu) {
-      spotifyTargetMenu.innerHTML = '<button class="m3-dropdown-option selected" data-value="new" type="button">New playlist (Spotify name)</button><button class="m3-dropdown-option" data-value="__favorites__" type="button">Add directly to Favorites</button>';
-      if (spotifyTargetLabel) spotifyTargetLabel.textContent = 'New playlist (Spotify name)';
-      state.playlists.forEach(p => {
-        const opt = document.createElement('button');
-        opt.type = 'button';
-        opt.className = 'm3-dropdown-option';
-        opt.dataset.value = p.id;
-        opt.textContent = `Merge into: ${p.name || 'untitled'}`;
-        spotifyTargetMenu.appendChild(opt);
-      });
-      attachDropdownSearch(spotifyTargetMenu);
-      spotifyTargetMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-        opt.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const val = opt.dataset.value;
-          if (spotifyImportTarget) spotifyImportTarget.value = val;
-          if (spotifyTargetLabel) spotifyTargetLabel.textContent = opt.textContent;
-          spotifyTargetMenu.querySelectorAll('.m3-dropdown-option').forEach(o => o.classList.remove('selected'));
-          opt.classList.add('selected');
-          if (spotifyTargetDropdown) spotifyTargetDropdown.classList.remove('open');
-        });
-      });
-    }
+    if (spotifyImportTarget) spotifyImportTarget.disabled = false;
+    populateTargetPicker(
+      'spotify-import-target',
+      'spotify-target-trigger',
+      'spotify-target-picker',
+      'spotify-target-list',
+      'spotify-target-label',
+      'spotify-target-thumb',
+      { newValue: 'new', newLabel: 'New playlist', includeFavorites: true }
+    );
     if (spotifyProgressWrap) spotifyProgressWrap.classList.add('hidden');
     if (spotifyWavyContainer) spotifyWavyContainer.innerHTML = '';
     if (spotifyStatus) {
@@ -1018,10 +1105,10 @@
   var appleImportUrl = document.getElementById('apple-import-url');
   var appleLinkError = document.getElementById('apple-link-error');
   var appleImportTarget = document.getElementById('apple-import-target');
-  var appleTargetDropdown = document.getElementById('apple-target-dropdown');
+  var appleTargetDropdown = document.getElementById('apple-target-picker');
   var appleTargetTrigger = document.getElementById('apple-target-trigger');
   var appleTargetLabel = document.getElementById('apple-target-label');
-  var appleTargetMenu = document.getElementById('apple-target-menu');
+  var appleTargetMenu = document.getElementById('apple-target-list');
   var appleModesContainer = document.getElementById('apple-modes');
   var btnApplePickFiles = document.getElementById('btn-apple-pick-files');
   var appleFileInput = document.getElementById('apple-file-input');
@@ -1257,16 +1344,6 @@
     });
   }
 
-  if (appleTargetTrigger && appleTargetDropdown) {
-    appleTargetTrigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      appleTargetDropdown.classList.toggle('open');
-    });
-    document.addEventListener('click', () => {
-      appleTargetDropdown.classList.remove('open');
-    });
-  }
-
   function openAppleImportModal() {
     if (!appleModal) return;
     setAppleImportMode('link');
@@ -1281,44 +1358,20 @@
     if (appleImportUrl) {
       appleImportUrl.value = '';
       appleImportUrl.disabled = false;
+      updateDetectedPlatformBadge(appleImportUrl, document.getElementById('apple-url-icon'), null);
     }
     clearImportError(appleLinkError);
     if (appleTargetTrigger) appleTargetTrigger.disabled = false;
-    if (appleImportTarget) {
-      appleImportTarget.disabled = false;
-      appleImportTarget.innerHTML = '<option value="new">New playlist (Apple Music name)</option>';
-      state.playlists.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.name;
-        appleImportTarget.appendChild(opt);
-      });
-      appleImportTarget.value = 'new';
-    }
-    if (appleTargetMenu) {
-      appleTargetMenu.innerHTML = '<button class="m3-dropdown-option selected" data-value="new" type="button">New playlist (Apple Music name)</button>';
-      if (appleTargetLabel) appleTargetLabel.textContent = 'New playlist (Apple Music name)';
-      state.playlists.forEach(p => {
-        const opt = document.createElement('button');
-        opt.type = 'button';
-        opt.className = 'm3-dropdown-option';
-        opt.dataset.value = p.id;
-        opt.textContent = p.name || 'untitled';
-        appleTargetMenu.appendChild(opt);
-      });
-      attachDropdownSearch(appleTargetMenu);
-      appleTargetMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-        opt.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const val = opt.dataset.value;
-          if (appleImportTarget) appleImportTarget.value = val;
-          if (appleTargetLabel) appleTargetLabel.textContent = opt.textContent;
-          appleTargetMenu.querySelectorAll('.m3-dropdown-option').forEach(o => o.classList.remove('selected'));
-          opt.classList.add('selected');
-          if (appleTargetDropdown) appleTargetDropdown.classList.remove('open');
-        });
-      });
-    }
+    if (appleImportTarget) appleImportTarget.disabled = false;
+    populateTargetPicker(
+      'apple-import-target',
+      'apple-target-trigger',
+      'apple-target-picker',
+      'apple-target-list',
+      'apple-target-label',
+      'apple-target-thumb',
+      { newValue: 'new', newLabel: 'New playlist', includeFavorites: true }
+    );
     if (appleProgressWrap) appleProgressWrap.classList.add('hidden');
     if (appleWavyContainer) appleWavyContainer.innerHTML = '';
     if (appleStatus) {
@@ -1438,7 +1491,16 @@
       const tracks = data.tracks;
       const foundTracks = await matchSpotifyTracks(tracks, data.name || 'Apple Music Playlist', null, { playlistCover: '' });
 
-      if (targetVal === 'new') {
+      if (targetVal === '__favorites__') {
+        const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
+        const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
+        state.favorites.push(...newFavs.map(stampAddedAt));
+        localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+        if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
+        if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
+        if (state.currentView === 'favorites' && typeof renderFavoritesView === 'function') renderFavoritesView();
+        hydrateMissingPlaylistCovers(state.favorites);
+      } else if (targetVal === 'new' || targetVal === '__new__') {
         createPlaylist(data.name || 'Apple Music Playlist', foundTracks, data.cover || '', {
           syncUrl: url,
           syncPlatform: 'apple',
@@ -1726,80 +1788,57 @@
     }
   }
 
-  function populateTargetDropdown(selectId, triggerId, dropdownId, menuId, labelId, defaultText, initialOptions = [{ value: 'new', label: defaultText }], playlistLabel = playlist => playlist.name || 'untitled') {
-    const sel = document.getElementById(selectId);
-    const trig = document.getElementById(triggerId);
-    const drop = document.getElementById(dropdownId);
-    const menu = document.getElementById(menuId);
-    const lbl = document.getElementById(labelId);
-    if (!sel || !menu) return;
+  function syncCpmTabSlider(instant = false) {
+    const tabs = document.getElementById('cpm-tabs');
+    const slider = document.getElementById('cpm-tab-slider');
+    if (!tabs || !slider) return;
+    const activeBtn = tabs.querySelector('button.active') || tabs.querySelector('button');
+    if (!activeBtn) return;
+    const left = activeBtn.offsetLeft;
+    const width = activeBtn.offsetWidth;
+    if (width <= 0) return;
+    if (instant) {
+      slider.style.transition = 'none';
+    }
+    slider.style.width = `${width}px`;
+    slider.style.transform = `translateX(${left}px)`;
+    slider.classList.add('ready');
+    if (instant) {
+      void slider.offsetWidth;
+      slider.style.transition = '';
+    }
+  }
+  window.syncCpmTabSlider = syncCpmTabSlider;
 
-    sel.innerHTML = '';
-    menu.innerHTML = '';
-    initialOptions.forEach((option, index) => {
-      const selectOption = document.createElement('option');
-      selectOption.value = option.value;
-      selectOption.textContent = option.label;
-      sel.appendChild(selectOption);
+  function initCpmTabsSlider() {
+    const tabs = document.getElementById('cpm-tabs');
+    const modal = document.getElementById('create-playlist-modal');
+    if (!tabs || tabs._sliderInitialized) return;
+    tabs._sliderInitialized = true;
 
-      const menuOption = document.createElement('button');
-      menuOption.type = 'button';
-      menuOption.className = `m3-dropdown-option${index === 0 ? ' selected' : ''}`;
-      menuOption.dataset.value = option.value;
-      menuOption.textContent = option.label;
-      menuOption.setAttribute('role', 'option');
-      menuOption.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
-      menu.appendChild(menuOption);
+    tabs.addEventListener('click', () => {
+      requestAnimationFrame(() => syncCpmTabSlider(false));
     });
-    if (lbl) lbl.textContent = initialOptions[0].label;
-    if (trig) trig.setAttribute('aria-expanded', 'false');
 
-    (state.playlists || []).forEach(p => {
-      const label = playlistLabel(p);
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = label;
-      sel.appendChild(opt);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'm3-dropdown-option';
-      btn.dataset.value = p.id;
-      btn.textContent = label;
-      btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-selected', 'false');
-      menu.appendChild(btn);
+    const tabsObserver = new MutationObserver(() => {
+      requestAnimationFrame(() => syncCpmTabSlider(false));
     });
-    attachDropdownSearch(menu);
+    tabsObserver.observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
-    if (trig && drop && !trig._dropdownBound) {
-      trig._dropdownBound = true;
-      trig.addEventListener('click', (e) => {
-        e.stopPropagation();
-        drop.classList.toggle('open');
-        trig.setAttribute('aria-expanded', drop.classList.contains('open') ? 'true' : 'false');
+    if (modal) {
+      const modalObserver = new MutationObserver(() => {
+        if (!modal.classList.contains('hidden')) {
+          requestAnimationFrame(() => syncCpmTabSlider(true));
+          setTimeout(() => syncCpmTabSlider(false), 60);
+        }
       });
-      document.addEventListener('click', () => {
-        drop.classList.remove('open');
-        trig.setAttribute('aria-expanded', 'false');
-      });
+      modalObserver.observe(modal, { attributes: true, attributeFilter: ['class'] });
     }
 
-    menu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
-      opt.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const val = opt.dataset.value;
-        sel.value = val;
-        if (lbl) lbl.textContent = opt.textContent;
-        menu.querySelectorAll('.m3-dropdown-option').forEach(o => {
-          o.classList.remove('selected');
-          o.setAttribute('aria-selected', 'false');
-        });
-        opt.classList.add('selected');
-        opt.setAttribute('aria-selected', 'true');
-        if (drop) drop.classList.remove('open');
-        if (trig) trig.setAttribute('aria-expanded', 'false');
-      });
+    window.addEventListener('resize', () => {
+      if (modal && !modal.classList.contains('hidden')) {
+        syncCpmTabSlider(true);
+      }
     });
   }
 
@@ -1910,16 +1949,16 @@
   checkGoogleAuthStatus();
 
   var DETECTED_PLATFORM_META = {
-    spotify: { label: 'Spotify', icon: '<img src="https://cdn.simpleicons.org/spotify/1ED760" width="14" height="14" alt="" />' },
-    ytm: { label: 'YouTube Music', icon: '<img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="14" height="14" alt="" />' },
-    ytmusic: { label: 'YouTube Music', icon: '<img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="14" height="14" alt="" />' },
-    youtube: { label: 'YouTube', icon: '<img src="https://cdn.simpleicons.org/youtube/FF0000" width="14" height="14" alt="" />' },
-    soundcloud: { label: 'SoundCloud', icon: '<img src="https://cdn.simpleicons.org/soundcloud/FF5500" width="14" height="14" alt="" />' },
-    vk: { label: 'VK Music', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#0077FF"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 16.945h-1.668c-.63 0-.824-.5-1.957-1.636-1-.986-1.443-1.113-1.689-1.113-.346 0-.444.1-.444.577v1.547c0 .414-.133.625-1.23.625-1.815 0-3.83-1.101-5.253-3.155-2.14-3.033-2.73-5.319-2.73-5.787 0-.256.1-.495.59-.495h1.668c.444 0 .61.205.78.69.854 2.476 2.28 4.646 2.872 4.646.222 0 .324-.102.324-.662V9.827c-.07-.946-.554-1.026-.554-1.365 0-.166.138-.33.364-.33h2.3c.312 0 .424.164.424.536v3.29c0 .354.156.495.259.495.223 0 .408-.141.818-.55 1.254-1.405 2.148-3.565 2.148-3.565.118-.256.326-.406.77-.406h1.668c.501 0 .607.256.499.614-.205.952-2.186 3.73-2.287 3.883-.242.36-.337.52 0 .967.238.32 1.026.997 1.554 1.611.968 1.121 1.705 2.062 1.902 2.712.197.64-.108.971-.74.971z"/></svg>' },
-    yandex: { label: 'Yandex Music', icon: '<img src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" width="14" height="14" alt="" />' },
-    apple: { label: 'Apple Music', icon: '<img src="https://cdn.simpleicons.org/applemusic/FA243C" width="14" height="14" alt="" />' },
-    deezer: { label: 'Deezer', icon: '<img src="https://cdn.simpleicons.org/deezer/A238FF" width="14" height="14" alt="" />' },
-    tiktok: { label: 'TikTok', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' }
+    spotify: { label: 'Spotify', icon: '<img src="https://cdn.simpleicons.org/spotify/1ED760" width="18" height="18" alt="" />' },
+    ytm: { label: 'YouTube Music', icon: '<img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="18" height="18" alt="" />' },
+    ytmusic: { label: 'YouTube Music', icon: '<img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="18" height="18" alt="" />' },
+    youtube: { label: 'YouTube', icon: '<img src="https://cdn.simpleicons.org/youtube/FF0000" width="18" height="18" alt="" />' },
+    soundcloud: { label: 'SoundCloud', icon: '<img src="https://cdn.simpleicons.org/soundcloud/FF5500" width="18" height="18" alt="" />' },
+    vk: { label: 'VK Music', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="#0077FF"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 16.945h-1.668c-.63 0-.824-.5-1.957-1.636-1-.986-1.443-1.113-1.689-1.113-.346 0-.444.1-.444.577v1.547c0 .414-.133.625-1.23.625-1.815 0-3.83-1.101-5.253-3.155-2.14-3.033-2.73-5.319-2.73-5.787 0-.256.1-.495.59-.495h1.668c.444 0 .61.205.78.69.854 2.476 2.28 4.646 2.872 4.646.222 0 .324-.102.324-.662V9.827c-.07-.946-.554-1.026-.554-1.365 0-.166.138-.33.364-.33h2.3c.312 0 .424.164.424.536v3.29c0 .354.156.495.259.495.223 0 .408-.141.818-.55 1.254-1.405 2.148-3.565 2.148-3.565.118-.256.326-.406.77-.406h1.668c.501 0 .607.256.499.614-.205.952-2.186 3.73-2.287 3.883-.242.36-.337.52 0 .967.238.32 1.026.997 1.554 1.611.968 1.121 1.705 2.062 1.902 2.712.197.64-.108.971-.74.971z"/></svg>' },
+    yandex: { label: 'Yandex Music', icon: '<img src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" width="18" height="18" alt="" />' },
+    apple: { label: 'Apple Music', icon: '<img src="https://cdn.simpleicons.org/applemusic/FA243C" width="18" height="18" alt="" />' },
+    deezer: { label: 'Deezer', icon: '<img src="https://cdn.simpleicons.org/deezer/A238FF" width="18" height="18" alt="" />' },
+    tiktok: { label: 'TikTok', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' }
   };
 
   function detectImportPlatformFromUrl(rawUrl) {
@@ -1957,26 +1996,38 @@
   }
   window.detectImportPlatformFromUrl = detectImportPlatformFromUrl;
 
-  function updateDetectedPlatformBadge(inputEl, badgeEl, vkTextEl) {
+  function updateUrlInputFadeMask(inputEl) {
+    if (!inputEl) return;
+    const hasVal = Boolean(inputEl.value && inputEl.value.length > 0);
+    const overflows = hasVal && (inputEl.scrollWidth > inputEl.clientWidth + 1);
+    inputEl.classList.toggle('has-overflow', overflows);
+  }
+
+  function updateDetectedPlatformBadge(inputEl, iconEl, vkTextEl) {
     if (!inputEl) return '';
     const detected = detectImportPlatformFromUrl(inputEl.value);
     const meta = detected ? DETECTED_PLATFORM_META[detected] : null;
     const wrapEl = inputEl.closest('.import-url-input-wrap');
-    if (badgeEl) {
+    const targetIcon = iconEl || (wrapEl ? wrapEl.querySelector('.import-url-icon') : null);
+    if (targetIcon) {
+      const platSlot = targetIcon.querySelector('.import-url-icon-platform');
       if (meta) {
-        badgeEl.innerHTML = `${meta.icon}<span>${escapeHtml(meta.label)}</span>`;
-        badgeEl.dataset.platform = detected;
-        badgeEl.classList.remove('hidden');
+        if (platSlot && targetIcon.dataset.platform !== detected) {
+          platSlot.innerHTML = meta.icon;
+        }
+        targetIcon.dataset.platform = detected;
+        targetIcon.classList.add('has-platform');
         inputEl.classList.add('has-detected-platform');
         if (wrapEl) wrapEl.classList.add('has-detected-platform');
       } else {
-        badgeEl.innerHTML = '';
-        delete badgeEl.dataset.platform;
-        badgeEl.classList.add('hidden');
+        delete targetIcon.dataset.platform;
+        targetIcon.classList.remove('has-platform');
         inputEl.classList.remove('has-detected-platform');
         if (wrapEl) wrapEl.classList.remove('has-detected-platform');
       }
     }
+    updateUrlInputFadeMask(inputEl);
+    requestAnimationFrame(() => updateUrlInputFadeMask(inputEl));
     if (vkTextEl) {
       const hasVkText = Boolean(vkTextEl.value && vkTextEl.value.trim());
       if (detected === 'vk' || hasVkText) {
@@ -2191,28 +2242,25 @@
 
   function prepareCpmImportPane() {
     const cpmUrl = document.getElementById('cpm-import-url');
-    const cpmBadge = document.getElementById('cpm-detected-platform');
+    const cpmIcon = document.getElementById('cpm-url-icon');
     const cpmVkText = document.getElementById('cpm-vk-import-text');
     const cpmErr = document.getElementById('cpm-import-error');
     clearImportError(cpmErr);
     if (cpmUrl) {
       cpmUrl.disabled = false;
       cpmUrl.placeholder = 'Paste playlist or track link...';
-      updateDetectedPlatformBadge(cpmUrl, cpmBadge, cpmVkText);
+      updateDetectedPlatformBadge(cpmUrl, cpmIcon, cpmVkText);
     }
-    populateTargetDropdown(
+    populateTargetPicker(
       'cpm-import-target',
       'cpm-target-trigger',
-      'cpm-target-dropdown',
-      'cpm-target-menu',
+      'cpm-target-picker',
+      'cpm-target-list',
       'cpm-target-label',
-      'Create new playlist',
-      [
-        { value: '__new__', label: 'Create new playlist' },
-        { value: '__favorites__', label: 'Add directly to Favorites' }
-      ],
-      playlist => `Merge into: ${playlist.name || 'untitled'}`
+      'cpm-target-thumb',
+      { newValue: '__new__', newLabel: 'New playlist', includeFavorites: true }
     );
+    requestAnimationFrame(() => syncCpmTabSlider(false));
   }
   window.prepareCpmImportPane = prepareCpmImportPane;
 
@@ -2247,28 +2295,32 @@
 
     setLinkImportMode('link');
 
-    const linkBadgeEl = document.getElementById('link-detected-platform');
+    const linkIconEl = document.getElementById('link-url-icon');
     if (linkImportUrl) {
       linkImportUrl.value = '';
       linkImportUrl.disabled = false;
       linkImportUrl.placeholder = 'Paste playlist or track link...';
-      updateDetectedPlatformBadge(linkImportUrl, linkBadgeEl, vkTextEl);
+      updateDetectedPlatformBadge(linkImportUrl, linkIconEl, vkTextEl);
     }
 
-    populateTargetDropdown(
+    populateTargetPicker(
       'link-import-target',
       'link-target-trigger',
-      'link-target-dropdown',
-      'link-target-menu',
+      'link-target-picker',
+      'link-target-list',
       'link-target-label',
-      'Create new playlist',
-      [
-        { value: '__new__', label: 'Create new playlist' },
-        { value: '__favorites__', label: 'Add directly to Favorites' }
-      ],
-      playlist => `Merge into: ${playlist.name || 'untitled'}`
+      'link-target-thumb',
+      { newValue: '__new__', newLabel: 'New playlist', includeFavorites: true }
     );
-    populateTargetDropdown('google-import-target', 'google-target-trigger', 'google-target-dropdown', 'google-target-menu', 'google-target-label', 'Separate playlists');
+    populateTargetPicker(
+      'google-import-target',
+      'google-target-trigger',
+      'google-target-picker',
+      'google-target-list',
+      'google-target-label',
+      'google-target-thumb',
+      { newValue: 'new', newLabel: 'Separate playlists', includeFavorites: false }
+    );
 
     if (linkImportProgressWrap) linkImportProgressWrap.classList.add('hidden');
     if (linkImportWavyContainer) linkImportWavyContainer.innerHTML = '';
@@ -2346,13 +2398,24 @@
     if (ok) {
       if (cpmUrlEl) cpmUrlEl.value = '';
       if (cpmVkTextEl) cpmVkTextEl.value = '';
-      updateDetectedPlatformBadge(cpmUrlEl, document.getElementById('cpm-detected-platform'), cpmVkTextEl);
+      updateDetectedPlatformBadge(cpmUrlEl, document.getElementById('cpm-url-icon'), cpmVkTextEl);
     }
   }
 
   (function bindUnifiedImportInputs() {
+    initCpmTabsSlider();
+
+    const bindFadeEvents = (inputEl) => {
+      if (!inputEl || inputEl._riffFadeBound) return;
+      inputEl._riffFadeBound = true;
+      const syncFade = () => updateUrlInputFadeMask(inputEl);
+      inputEl.addEventListener('scroll', syncFade, { passive: true });
+      inputEl.addEventListener('focus', syncFade);
+      inputEl.addEventListener('blur', syncFade);
+    };
+
     const cpmUrlEl = document.getElementById('cpm-import-url');
-    const cpmBadgeEl = document.getElementById('cpm-detected-platform');
+    const cpmIconEl = document.getElementById('cpm-url-icon');
     const cpmVkTextEl = document.getElementById('cpm-vk-import-text');
     const cpmErrEl = document.getElementById('cpm-import-error');
     const btnConfirmCpm = document.getElementById('btn-confirm-cpm-import');
@@ -2360,9 +2423,10 @@
 
     if (cpmUrlEl && !cpmUrlEl._riffUnifiedBound) {
       cpmUrlEl._riffUnifiedBound = true;
+      bindFadeEvents(cpmUrlEl);
       cpmUrlEl.addEventListener('input', () => {
         clearImportError(cpmErrEl);
-        updateDetectedPlatformBadge(cpmUrlEl, cpmBadgeEl, cpmVkTextEl);
+        updateDetectedPlatformBadge(cpmUrlEl, cpmIconEl, cpmVkTextEl);
       });
       cpmUrlEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -2386,13 +2450,14 @@
       });
     }
 
-    const linkBadgeEl = document.getElementById('link-detected-platform');
+    const linkIconEl = document.getElementById('link-url-icon');
     const vkTextEl = document.getElementById('vk-import-text');
     if (linkImportUrl && !linkImportUrl._riffUnifiedBadgeBound) {
       linkImportUrl._riffUnifiedBadgeBound = true;
+      bindFadeEvents(linkImportUrl);
       linkImportUrl.addEventListener('input', () => {
         clearImportError(linkImportError);
-        updateDetectedPlatformBadge(linkImportUrl, linkBadgeEl, vkTextEl);
+        updateDetectedPlatformBadge(linkImportUrl, linkIconEl, vkTextEl);
       });
       linkImportUrl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -2417,18 +2482,20 @@
       });
     });
 
-    const spBadgeEl = document.getElementById('spotify-detected-platform');
+    const spIconEl = document.getElementById('spotify-url-icon');
     if (spotifyImportUrl && !spotifyImportUrl._riffUnifiedBadgeBound) {
       spotifyImportUrl._riffUnifiedBadgeBound = true;
+      bindFadeEvents(spotifyImportUrl);
       spotifyImportUrl.addEventListener('input', () => {
-        updateDetectedPlatformBadge(spotifyImportUrl, spBadgeEl, null);
+        updateDetectedPlatformBadge(spotifyImportUrl, spIconEl, null);
       });
     }
-    const apBadgeEl = document.getElementById('apple-detected-platform');
+    const apIconEl = document.getElementById('apple-url-icon');
     if (appleImportUrl && !appleImportUrl._riffUnifiedBadgeBound) {
       appleImportUrl._riffUnifiedBadgeBound = true;
+      bindFadeEvents(appleImportUrl);
       appleImportUrl.addEventListener('input', () => {
-        updateDetectedPlatformBadge(appleImportUrl, apBadgeEl, null);
+        updateDetectedPlatformBadge(appleImportUrl, apIconEl, null);
       });
     }
   })();
