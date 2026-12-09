@@ -386,35 +386,36 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   document.documentElement.style.setProperty('--md-shape-corner-m', `${Math.max(0, parseInt(savedRadius) - 4)}px`);
 
   const SETTINGS_SEG_PRESETS = {
-    'slider-font-weight': { presets: [300, 400, 500, 700], unit: '', keepStep: true },
-    'settings-slider-scale': { presets: [90, 100, 105, 120], unit: '%' },
-    'slider-font-scale': { presets: [90, 100, 115, 130], unit: '%' },
-    'slider-corner-radius': { presets: [0, 8, 16, 24], unit: 'px' },
-    'slider-ui-alpha': { presets: [50, 75, 90, 100], unit: '%' },
-    'slider-panel-blur': { presets: [0, 12, 24, 48], unit: 'px' },
-    'slider-bar-viz-opacity': { presets: [10, 22, 50, 85], unit: '%' },
-    'slider-bar-viz-sens': { presets: [50, 100, 150, 250], unit: '%' },
-    'slider-bar-viz-smooth': { presets: [0, 35, 55, 90], unit: '%' },
-    'slider-tvk-vis-opacity-setting': { presets: [25, 50, 85, 100], unit: '%' },
-    'slider-tvk-bg-blur-setting': { presets: [0, 22, 40, 60], unit: 'px' },
-    'slider-viz-smooth': { presets: [0, 35, 65, 95], unit: '%' },
-    'slider-viz-sens': { presets: [50, 100, 200, 300], unit: '%' },
-    'slider-theme-intensity': { presets: [0, 35, 70, 100], unit: '%' },
-    'slider-theme-brightness': { presets: [0, 20, 50, 100], unit: '%' },
-    'slider-theme-mono-brightness': { presets: [25, 50, 75, 100], unit: '%' },
-    'slider-mesh-brightness': { presets: [0, 35, 70, 100], unit: '%' },
-    'slider-cover-bg-brightness': { presets: [5, 45, 75, 100], unit: '%' },
-    'slider-cover-bg-blur': { presets: [20, 56, 88, 120], unit: 'px' },
-    'slider-cover-bg-speed': { presets: [8, 16, 24, 48], unit: 's' },
-    'slider-bg-blur': { presets: [0, 12, 24, 40], unit: 'px' },
-    'slider-bg-opacity': { presets: [25, 50, 75, 100], unit: '%' },
-    'slider-banner-blur': { presets: [0, 3, 6, 12], unit: 'px' },
-    'slider-banner-opacity': { presets: [20, 60, 80, 100], unit: '%' },
-    'slider-banner-fade': { presets: [20, 50, 75, 100], unit: '%' },
-    'slider-crossfade': { presets: [0, 3, 6, 12], unit: 's' },
-    'slider-stream-timeout': { presets: [5, 12, 20, 30], unit: 's' },
-    'slider-lyrics-speed': { presets: [5, 10, 15, 25], unit: 'x', displayScale: 0.1, decimals: 1 },
-    'slider-lyrics-tightness': { presets: [2, 8, 16, 24], unit: '%' }
+    'slider-font-weight': { step: 25, unit: '', keepStep: true },
+    'settings-slider-scale': { step: 5, unit: '%' },
+    'slider-font-scale': { step: 5, unit: '%' },
+    'slider-corner-radius': { step: 4, unit: 'px' },
+    'slider-ui-alpha': { step: 5, unit: '%' },
+    'slider-panel-blur': { step: 4, unit: 'px' },
+    'slider-bar-viz-opacity': { step: 5, unit: '%' },
+    'slider-bar-viz-sens': { step: 10, unit: '%' },
+    'slider-bar-viz-smooth': { step: 5, unit: '%' },
+    'slider-tvk-vis-opacity-setting': { step: 5, unit: '%' },
+    'slider-tvk-bg-blur-setting': { step: 4, unit: 'px' },
+    'slider-viz-smooth': { step: 5, unit: '%' },
+    'slider-viz-sens': { step: 10, unit: '%' },
+    'slider-theme-intensity': { step: 5, unit: '%' },
+    'slider-theme-brightness': { step: 5, unit: '%' },
+    'slider-theme-mono-brightness': { step: 5, unit: '%' },
+    'slider-mesh-brightness': { step: 5, unit: '%' },
+    'slider-cover-bg-brightness': { step: 5, unit: '%' },
+    'slider-cover-bg-blur': { step: 4, unit: 'px' },
+    'slider-cover-bg-speed': { step: 4, unit: 's' },
+    'slider-bg-blur': { step: 2, unit: 'px' },
+    'slider-bg-opacity': { step: 5, unit: '%' },
+    'slider-banner-blur': { step: 1, unit: 'px' },
+    'slider-banner-opacity': { step: 5, unit: '%' },
+    'slider-banner-fade': { step: 5, unit: '%' },
+    'slider-crossfade': { step: 1, unit: 's' },
+    'slider-stream-timeout': { step: 1, unit: 's' },
+    'slider-lyrics-speed': { step: 1, unit: 'x', displayScale: 0.1, decimals: 1 },
+    'slider-lyrics-tightness': { step: 2, unit: '%' },
+    'slider-track-row-height': { step: 4, unit: 'px' }
   };
 
   function inferRangePresets(rangeEl, hostItem) {
@@ -658,8 +659,223 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     });
   }
 
-  SETTINGS_SEG_PRESETS['slider-track-row-height'] = { presets: [48, 56, 64, 80], unit: 'px' };
-  SETTINGS_SEG_PRESETS['slider-cover-bg-speed'] = { presets: [12, 24, 36, 48], unit: 's' };
+  function resolveStepperConfig(rangeEl, hostItem) {
+    const id = rangeEl.id || '';
+    if (SETTINGS_SEG_PRESETS[id]) return SETTINGS_SEG_PRESETS[id];
+    const attrStep = parseFloat(rangeEl.step);
+    const step = Number.isFinite(attrStep) && attrStep > 0 ? attrStep : 1;
+    let unit = '';
+    const valEl = hostItem ? hostItem.querySelector('.setting-value, .setting-val') : null;
+    if (valEl && valEl.textContent) {
+      const m = valEl.textContent.trim().match(/(%|px|ms|s|x|°)$/);
+      if (m) unit = m[1];
+    }
+    return { step, unit };
+  }
+
+  function upgradeSettingsStepper(rangeEl) {
+    if (!rangeEl || rangeEl._stepperUpgraded) return;
+    if (rangeEl.id === 'slider-theme-hue' || rangeEl.classList.contains('theme-hue-slider')) return;
+    if (rangeEl.closest('.hue-seg')) return;
+    const hostItem = rangeEl.closest('.setting-subitem') || rangeEl.closest('.setting-item');
+    if (!hostItem) return;
+
+    rangeEl._stepperUpgraded = true;
+    rangeEl._segUpgraded = true;
+    const cfg = resolveStepperConfig(rangeEl, hostItem);
+    const displayScale = cfg.displayScale || 1;
+    const decimals = cfg.decimals || 0;
+    const unit = cfg.unit || '';
+    const minVal = Number.isFinite(parseFloat(rangeEl.min)) ? parseFloat(rangeEl.min) : 0;
+    const maxVal = Number.isFinite(parseFloat(rangeEl.max)) ? parseFloat(rangeEl.max) : 100;
+    const attrStep = Number.isFinite(parseFloat(rangeEl.step)) && parseFloat(rangeEl.step) > 0 ? parseFloat(rangeEl.step) : 1;
+    const stepDelta = Number.isFinite(cfg.step) && cfg.step > 0 ? cfg.step : attrStep;
+
+    if (!cfg.keepStep && attrStep > 1) {
+      rangeEl.step = '1';
+    }
+
+    rangeEl.classList.add('sl-done', 'seg-range-hidden');
+    const slParent = rangeEl.parentElement;
+    if (slParent && slParent.classList.contains('sl') && !slParent.classList.contains('hue-seg')) {
+      slParent.classList.add('seg-range-hidden');
+    }
+    hostItem.classList.add('has-seg-control');
+    hostItem.querySelectorAll('.setting-hints, .slider-ticks').forEach((node) => {
+      if ((node.closest('.setting-subitem') || node.closest('.setting-item')) === hostItem) {
+        node.classList.add('seg-range-hidden');
+      }
+    });
+    hostItem.querySelectorAll(':scope > .setting-seg-wrap, :scope > .setting-stepper').forEach((old) => old.remove());
+
+    const formatDisplay = (raw) => {
+      const scaled = raw * displayScale;
+      if (decimals > 0) return scaled.toFixed(decimals);
+      return String(Math.round(scaled));
+    };
+
+    const stepper = document.createElement('div');
+    stepper.className = 'setting-stepper';
+    stepper.dataset.forSlider = rangeEl.id || '';
+
+    const decBtn = document.createElement('button');
+    decBtn.type = 'button';
+    decBtn.className = 'setting-stepper-btn';
+    decBtn.setAttribute('aria-label', 'Decrease');
+    decBtn.textContent = '\u2212';
+
+    const valLabel = document.createElement('label');
+    valLabel.className = 'setting-stepper-val';
+
+    const valInput = document.createElement('input');
+    valInput.type = 'text';
+    valInput.inputMode = decimals > 0 ? 'decimal' : 'numeric';
+    valInput.autocomplete = 'off';
+    valInput.spellcheck = false;
+    valInput.className = 'setting-stepper-input';
+    valInput.setAttribute('aria-label', 'Value');
+    valLabel.appendChild(valInput);
+
+    if (unit) {
+      const unitSpan = document.createElement('span');
+      unitSpan.className = 'setting-stepper-unit';
+      unitSpan.textContent = unit;
+      valLabel.appendChild(unitSpan);
+    }
+
+    const incBtn = document.createElement('button');
+    incBtn.type = 'button';
+    incBtn.className = 'setting-stepper-btn';
+    incBtn.setAttribute('aria-label', 'Increase');
+    incBtn.textContent = '+';
+
+    stepper.appendChild(decBtn);
+    stepper.appendChild(valLabel);
+    stepper.appendChild(incBtn);
+    hostItem.appendChild(stepper);
+
+    const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const getRawValue = () => {
+      const raw = parseFloat(valueDesc && valueDesc.get ? valueDesc.get.call(rangeEl) : rangeEl.value);
+      return Number.isFinite(raw) ? raw : minVal;
+    };
+    const setRawNative = (v) => {
+      if (valueDesc && valueDesc.set) {
+        valueDesc.set.call(rangeEl, String(v));
+      } else {
+        rangeEl.value = String(v);
+      }
+    };
+
+    const resizeInput = (text) => {
+      const len = Math.max(1, Math.min(5, String(text || '').length));
+      valInput.style.width = `${len + 0.35}ch`;
+    };
+
+    let internalSync = false;
+
+    const syncUI = (rawVal, updateInputText) => {
+      const num = Number.isFinite(rawVal) ? rawVal : getRawValue();
+      decBtn.disabled = num <= minVal + 0.0001;
+      incBtn.disabled = num >= maxVal - 0.0001;
+      if (updateInputText) {
+        const formatted = formatDisplay(num);
+        valInput.value = formatted;
+        resizeInput(formatted);
+      }
+    };
+
+    const syncFromRange = (updateInputText) => {
+      if (internalSync) return;
+      syncUI(getRawValue(), updateInputText);
+    };
+
+    const applyValue = (rawVal, updateInputText) => {
+      let clamped = Math.min(maxVal, Math.max(minVal, rawVal));
+      if (cfg.keepStep && attrStep > 1) {
+        clamped = Math.min(maxVal, Math.max(minVal, Math.round(clamped / attrStep) * attrStep));
+      } else {
+        clamped = Math.round(clamped);
+      }
+      internalSync = true;
+      setRawNative(clamped);
+      syncUI(clamped, updateInputText);
+      internalSync = false;
+      rangeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      rangeEl.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    if (valueDesc && valueDesc.get && valueDesc.set && !rangeEl._segValueHooked) {
+      rangeEl._segValueHooked = true;
+      Object.defineProperty(rangeEl, 'value', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return valueDesc.get.call(this);
+        },
+        set(v) {
+          valueDesc.set.call(this, v);
+          syncFromRange(document.activeElement !== valInput);
+        }
+      });
+    }
+
+    decBtn.addEventListener('click', () => {
+      applyValue(getRawValue() - stepDelta, true);
+    });
+
+    incBtn.addEventListener('click', () => {
+      applyValue(getRawValue() + stepDelta, true);
+    });
+
+    valInput.addEventListener('focus', () => {
+      valInput.select();
+    });
+
+    valInput.addEventListener('input', () => {
+      resizeInput(valInput.value);
+      const cleaned = valInput.value.replace(',', '.').replace(/[^0-9.\-]/g, '');
+      const parsed = parseFloat(cleaned);
+      if (!Number.isFinite(parsed)) return;
+      const rawCandidate = parsed / displayScale;
+      if (rawCandidate >= minVal && rawCandidate <= maxVal) {
+        applyValue(rawCandidate, false);
+      }
+    });
+
+    const commitFromInput = () => {
+      const cleaned = valInput.value.replace(',', '.').replace(/[^0-9.\-]/g, '');
+      const parsed = parseFloat(cleaned);
+      if (!Number.isFinite(parsed)) {
+        syncFromRange(true);
+        return;
+      }
+      applyValue(parsed / displayScale, true);
+    };
+
+    valInput.addEventListener('change', commitFromInput);
+    valInput.addEventListener('blur', commitFromInput);
+    valInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitFromInput();
+        valInput.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        syncFromRange(true);
+        valInput.blur();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const delta = (e.key === 'ArrowUp' ? 1 : -1) * stepDelta;
+        applyValue(getRawValue() + delta, true);
+      }
+    });
+
+    rangeEl.addEventListener('input', () => syncFromRange(document.activeElement !== valInput));
+    rangeEl.addEventListener('change', () => syncFromRange(document.activeElement !== valInput));
+
+    syncFromRange(true);
+  }
 
   function hideLeftoverRangeArtifacts(scopeRoot) {
     const root = scopeRoot || document.getElementById('view-settings');
@@ -683,7 +899,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     const root = scopeRoot || document.getElementById('view-settings');
     if (!root) return;
     root.querySelectorAll('input[type="range"]').forEach((rangeEl) => {
-      upgradeSettingsRangeSlider(rangeEl);
+      upgradeSettingsStepper(rangeEl);
     });
     hideLeftoverRangeArtifacts(root);
   }
@@ -702,14 +918,14 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         for (const node of m.addedNodes) {
           if (!node || node.nodeType !== 1) continue;
           if (node.matches && node.matches('input[type="range"]')) {
-            upgradeSettingsRangeSlider(node);
+            upgradeSettingsStepper(node);
             needsArtifactSweep = true;
           } else if (node.matches && node.matches('.sl:not(.hue-seg), .slider-ticks, .setting-hints')) {
             needsArtifactSweep = true;
           } else if (node.querySelectorAll) {
             const ranges = node.querySelectorAll('input[type="range"]');
             if (ranges.length) {
-              ranges.forEach((r) => upgradeSettingsRangeSlider(r));
+              ranges.forEach((r) => upgradeSettingsStepper(r));
               needsArtifactSweep = true;
             }
           }

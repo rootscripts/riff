@@ -27742,6 +27742,10 @@ body.perf .cache-limit-indicator {
   display: none !important;
 }
 
+html body #view-settings .setting-row-hidden {
+  display: none !important;
+}
+
 html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > input[type="range"],
 html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .pill-range,
 html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .sl:not(.hue-seg),
@@ -27759,6 +27763,123 @@ html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control .s
 html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top .setting-value,
 html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top .setting-val {
   display: none !important;
+}
+
+html body #view-settings .setting-stepper {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 132px !important;
+  min-width: 132px !important;
+  max-width: 132px !important;
+  height: 34px !important;
+  padding: 0 3px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  flex: 0 0 132px !important;
+  box-sizing: border-box !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  transition: background-color 140ms ease !important;
+}
+
+html body #view-settings .setting-stepper:focus-within {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .setting-stepper {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .setting-stepper:focus-within {
+  background: rgba(0, 0, 0, 0.1) !important;
+}
+
+html body #view-settings .setting-stepper-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  flex: 0 0 28px !important;
+  user-select: none !important;
+  transform: none !important;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease !important;
+}
+
+html body #view-settings .setting-stepper-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .setting-stepper-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.08) !important;
+}
+
+html body #view-settings .setting-stepper-btn:disabled {
+  opacity: 0.32 !important;
+  pointer-events: none !important;
+}
+
+html body #view-settings .setting-stepper-btn .ripple-host {
+  display: none !important;
+}
+
+html body #view-settings .setting-stepper-val {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  padding: 0 2px !important;
+  margin: 0 !important;
+  cursor: text !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  overflow: hidden !important;
+}
+
+html body #view-settings .setting-stepper-input {
+  min-width: 1.5ch !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  color: inherit !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html body #view-settings .setting-stepper-unit {
+  color: inherit !important;
+  opacity: 0.72 !important;
+  font: inherit !important;
+  font-weight: 600 !important;
+  user-select: none !important;
+  pointer-events: none !important;
+  flex-shrink: 0 !important;
 }
 
 html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control {

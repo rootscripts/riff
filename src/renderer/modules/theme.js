@@ -1674,6 +1674,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           localStorage.setItem('riff_bg_url', url);
           updateCustomBg();
           onBackgroundChanged('custom', true);
+          if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
           if (typeof window.flushSync === 'function') window.flushSync();
         }
       }
@@ -1685,6 +1686,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.removeItem('riff_bg_url');
       updateCustomBg();
       onBackgroundChanged('custom', false);
+      if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
       if (typeof window.flushSync === 'function') window.flushSync();
     });
   }
@@ -1725,6 +1727,41 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   updateCustomBg();
+
+  function syncBannersDependentVisibility() {
+    const coverBgBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
+    const isCoverBgOn = typeof getAdv === 'function'
+      ? Boolean(getAdv('cover_bg', false))
+      : Boolean(coverBgBtn && coverBgBtn.classList.contains('active'));
+    const isDriftOn = localStorage.getItem('riff_cover_bg_drift') !== 'false';
+    const hasCustomBg = Boolean((localStorage.getItem('riff_bg_url') || '').trim());
+
+    const coverBrightRow = document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item');
+    const coverBlurRow = document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item');
+    const coverDriftRow = document.getElementById('setting-cover-bg-drift');
+    const coverSpeedRow = document.getElementById('setting-cover-bg-speed');
+    const customBlurRow = document.getElementById('slider-bg-blur')?.closest('.setting-item');
+    const customOpacityRow = document.getElementById('slider-bg-opacity')?.closest('.setting-item');
+
+    if (coverBrightRow) coverBrightRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverBlurRow) coverBlurRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverDriftRow) coverDriftRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverSpeedRow) coverSpeedRow.classList.toggle('setting-row-hidden', !(isCoverBgOn && isDriftOn));
+    if (customBlurRow) customBlurRow.classList.toggle('setting-row-hidden', !hasCustomBg);
+    if (customOpacityRow) customOpacityRow.classList.toggle('setting-row-hidden', !hasCustomBg);
+  }
+  window.syncBannersDependentVisibility = syncBannersDependentVisibility;
+
+  const coverBgAdvBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
+  if (coverBgAdvBtn && !coverBgAdvBtn._bannersVisBound) {
+    coverBgAdvBtn._bannersVisBound = true;
+    coverBgAdvBtn.addEventListener('click', () => {
+      setTimeout(syncBannersDependentVisibility, 0);
+    });
+  }
+  syncBannersDependentVisibility();
+  setTimeout(syncBannersDependentVisibility, 0);
+  setTimeout(syncBannersDependentVisibility, 400);
 
   var sliderCoverBgBrightness = document.getElementById('slider-cover-bg-brightness');
   var valCoverBgBrightness = document.getElementById('val-cover-bg-brightness');
@@ -1808,6 +1845,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     refItem.parentNode.insertBefore(driftItem, refItem.nextSibling);
     refItem.parentNode.insertBefore(speedItem, driftItem.nextSibling);
+    if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(speedItem);
+    if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
 
     const btnDrift = driftItem.querySelector('#btn-cover-bg-drift');
     if (btnDrift) {
@@ -1816,6 +1855,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         btnDrift.classList.toggle('active', next);
         localStorage.setItem('riff_cover_bg_drift', String(next));
         document.body.classList.toggle('cover-bg-drift', next);
+        if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
       };
     }
 
