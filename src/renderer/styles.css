@@ -221,42 +221,7 @@ button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn):active, .chip-
   display: block;
 }
 
-::-webkit-scrollbar { width: 5px; height: 5px; background: transparent; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
-.is-scrolling::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 28%, transparent); }
 
-body.show-scrollbars ::-webkit-scrollbar {
-  width: 6px !important;
-  height: 6px !important;
-}
-
-body.show-scrollbars ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 26%, transparent) !important;
-  border-radius: 999px !important;
-}
-
-body.show-scrollbars ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 42%, transparent) !important;
-}
-
-body.show-scrollbars .main-content,
-body.show-scrollbars .sidebar-library-feed,
-body.show-scrollbars .playlists-list,
-body.show-scrollbars .album-tracks-col,
-body.show-scrollbars #view-artist {
-  scrollbar-width: thin !important;
-}
-
-body.show-scrollbars .main-content::-webkit-scrollbar,
-body.show-scrollbars .sidebar-library-feed::-webkit-scrollbar,
-body.show-scrollbars .playlists-list::-webkit-scrollbar,
-body.show-scrollbars .album-tracks-col::-webkit-scrollbar,
-body.show-scrollbars #view-artist::-webkit-scrollbar {
-  display: block !important;
-  width: 6px !important;
-  height: 6px !important;
-}
 
 html.platform-win32,
 body.platform-win32 {
@@ -291,17 +256,7 @@ body.platform-win32 {
 .platform-win32 :is(.setting-hint, .setting-desc, .track-row-artist, .sp-card-sub, .sp-tile-sub, .sb-lib-sub, .m3-dropdown-option) {
   font-weight: 400 !important;
 }
-.settings-card::-webkit-scrollbar,
-.modal-card::-webkit-scrollbar,
-.dialog-card::-webkit-scrollbar,
-.custom-lyrics-textarea::-webkit-scrollbar,
-.sync-mode-lyrics::-webkit-scrollbar {
-  display: none;
-}
-.settings-card, .dialog-card, .modal-card, .custom-lyrics-textarea, .sync-mode-lyrics {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+
 
 body:not(.mini) .titlebar {
   display: none !important;
@@ -2117,25 +2072,10 @@ body.perf .artist-link-part { transition: none !important; }
   padding-left: 0 !important;
   padding-right: 0 !important;
   padding-top: 0 !important;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-.main-content[data-active-view="artist"]::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 #view-artist {
   text-transform: none;
   padding-bottom: 40px;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-#view-artist::-webkit-scrollbar,
-#view-artist *::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 .artist-hero {
   position: relative;
@@ -10524,14 +10464,6 @@ body.perf .cpm-target-accordion {
   outline: none !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-.cpm-target-list::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 
 body:is(.theme-light, .light, [data-theme="light"]) .cpm-target-list {
@@ -10868,8 +10800,7 @@ body.perf .home-out, body.perf .home-in {
 .m3-dropdown-search-wrap { padding: 6px 8px; position: sticky; top: 0; background: transparent; z-index: 2; border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 30%, transparent); box-sizing: border-box; }
 .m3-dropdown-search { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: var(--md-shape-corner-s, 8px); border: none !important; outline: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: calc(12px * var(--font-scale, 1)); }
 .m3-dropdown-search:focus, .m3-dropdown-search:focus-visible { outline: none !important; border: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container-highest); }
-.m3-dropdown-list { overflow-y: auto; max-height: 230px; flex: 1; scrollbar-width: none; -ms-overflow-style: none; }
-.m3-dropdown-list::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+.m3-dropdown-list { overflow-y: auto; max-height: 230px; flex: 1; }
 
 #cover-bg {
   position: fixed;
@@ -11560,8 +11491,6 @@ body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
   flex-direction: column;
   gap: 14px;
   box-sizing: border-box;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
   transform: translateY(-6px);
@@ -11569,11 +11498,6 @@ body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
 }
 .tv-karaoke .tvk-panel.open .tvk-panel-inner {
   transform: translateY(0) !important;
-}
-.tvk-panel-inner::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 body.theme-light .tv-karaoke .tvk-panel, body.light .tv-karaoke .tvk-panel,
 .tv-karaoke .tvk-panel {
@@ -19608,35 +19532,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       #sp-something-new-sec[hidden] {
         display: none !important;
       }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list) {
-        scrollbar-width: auto !important;
-      }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar {
-        display: block !important;
-        width: 8px !important;
-        height: 8px !important;
-        background: transparent !important;
-      }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-track,
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-track-piece,
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-corner {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-      }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-button {
-        display: none !important;
-        width: 0 !important;
-        height: 0 !important;
-      }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-thumb {
-        background: rgba(160, 160, 160, 0.42) !important;
-        border-radius: 999px !important;
-        border: none !important;
-      }
-      html body.show-scrollbars :is(.main-content, .content-view, #view-library, #view-artist, #view-playlist-detail, #view-favorites, #view-history, #view-queue, #view-settings, .settings-pane, .settings-card, .playlists-list, .sb-library-list, .playlist-pick-list, .m3-dropdown-list)::-webkit-scrollbar-thumb:hover {
-        background: rgba(180, 180, 180, 0.65) !important;
-      }
+
       html body :is(#view-library, #sidebar, #rail-drawer, .playlists-list, .sb-library-list) :is(.playlist-item-name, .sb-lib-title, .sb-lib-name, .sb-lib-row-title, .unified-library-card-title, .sp-card-title, .sp-tile-title, .search-album-title, .track-title) {
         white-space: nowrap !important;
         overflow: hidden !important;
@@ -30958,27 +30854,7 @@ body.perf .lan-sync-action-btn .lan-btn-label {
   flex-wrap: wrap;
 }
 
-*,
-*::before,
-*::after {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
 
-*::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  background: transparent !important;
-}
-
-*::-webkit-scrollbar-track,
-*::-webkit-scrollbar-thumb,
-.is-scrolling::-webkit-scrollbar-thumb,
-*::-webkit-scrollbar-thumb:hover {
-  display: none !important;
-  background: transparent !important;
-}
 
 .sp-chart-country-wrap,
 .sp-chart-country-btn,
@@ -31437,63 +31313,125 @@ body:not(.mini) .artist-content-section {
   mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%) !important;
 }
 
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap),
-html body.sidebar-expanded #sidebar #sidebar-library-feed * {
+html.hide-scrollbars,
+html.hide-scrollbars *,
+html.hide-scrollbars *::before,
+html.hide-scrollbars *::after,
+html:not(.show-scrollbars) body:not(.show-scrollbars),
+html:not(.show-scrollbars) body:not(.show-scrollbars) *,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::before,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::after {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html.hide-scrollbars::-webkit-scrollbar,
+html.hide-scrollbars *::-webkit-scrollbar,
+html.hide-scrollbars *::-webkit-scrollbar-track,
+html.hide-scrollbars *::-webkit-scrollbar-track-piece,
+html.hide-scrollbars *::-webkit-scrollbar-thumb,
+html.hide-scrollbars *::-webkit-scrollbar-corner,
+html.hide-scrollbars *::-webkit-scrollbar-button,
+html:not(.show-scrollbars) body:not(.show-scrollbars)::-webkit-scrollbar,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::-webkit-scrollbar,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::-webkit-scrollbar-track,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::-webkit-scrollbar-track-piece,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::-webkit-scrollbar-thumb,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::-webkit-scrollbar-corner,
+html:not(.show-scrollbars) body:not(.show-scrollbars) *::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
+}
+
+html.show-scrollbars,
+html.show-scrollbars body.show-scrollbars,
+html.show-scrollbars body.show-scrollbars * {
   scrollbar-width: auto !important;
   -ms-overflow-style: auto !important;
 }
 
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar {
+html.show-scrollbars::-webkit-scrollbar,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar {
   display: block !important;
   width: 8px !important;
   height: 8px !important;
+  opacity: 1 !important;
   background: transparent !important;
 }
 
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-track,
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-track-piece,
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-corner,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-track,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-track-piece,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-corner {
+html.show-scrollbars::-webkit-scrollbar-track,
+html.show-scrollbars::-webkit-scrollbar-track-piece,
+html.show-scrollbars::-webkit-scrollbar-corner,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar-track,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar-track-piece,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar-corner,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar-track,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar-track-piece,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar-corner {
   display: block !important;
   background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
 }
 
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-button,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-button {
+html.show-scrollbars::-webkit-scrollbar-button,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar-button,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar-button {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
 
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb {
+html.show-scrollbars::-webkit-scrollbar-thumb,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar-thumb,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar-thumb {
   display: block !important;
+  opacity: 1 !important;
   background: rgba(255, 255, 255, 0.24) !important;
   border-radius: 999px !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
 }
 
-html body.sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb:hover,
-html body.sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb:hover {
+html.show-scrollbars::-webkit-scrollbar-thumb:hover,
+html.show-scrollbars body.show-scrollbars::-webkit-scrollbar-thumb:hover,
+html.show-scrollbars body.show-scrollbars *::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.38) !important;
 }
 
-html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb,
-html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb {
+html.show-scrollbars body.show-scrollbars:is(.light, .theme-light, [data-theme="light"])::-webkit-scrollbar-thumb,
+html.show-scrollbars body.show-scrollbars:is(.light, .theme-light, [data-theme="light"]) *::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.22) !important;
 }
 
-html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar :is(#sidebar-library-feed, #sidebar-library-wrap)::-webkit-scrollbar-thumb:hover,
-html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sidebar #sidebar-library-feed *::-webkit-scrollbar-thumb:hover {
+html.show-scrollbars body.show-scrollbars:is(.light, .theme-light, [data-theme="light"])::-webkit-scrollbar-thumb:hover,
+html.show-scrollbars body.show-scrollbars:is(.light, .theme-light, [data-theme="light"]) *::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.36) !important;
+}
+
+html.show-scrollbars body.show-scrollbars :is(.my-wave-tracks-row, .artist-albums-shelf, .search-albums-row, .search-playlists-row, .sp-row, .comm-row, .hd-row, .fav-artists-row, .qs-filter-chips, .horizontal-scroll, .shelf-row) {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html.show-scrollbars body.show-scrollbars :is(.my-wave-tracks-row, .artist-albums-shelf, .search-albums-row, .search-playlists-row, .sp-row, .comm-row, .hd-row, .fav-artists-row, .qs-filter-chips, .horizontal-scroll, .shelf-row)::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+@media (max-width: 760px) {
+  html.show-scrollbars body.show-scrollbars .settings-nav {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  html.show-scrollbars body.show-scrollbars .settings-nav::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
 #view-local .playlist-actions {

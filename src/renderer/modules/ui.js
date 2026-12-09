@@ -413,32 +413,59 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   document.body.classList.toggle('np-align-left', npAlignInit === 'left');
   document.body.classList.toggle('np-align-center', npAlignInit === 'center');
   document.body.classList.toggle('track-rows-compact', localStorage.getItem('riff_track_row_style') === 'compact');
-  document.body.classList.toggle('show-scrollbars', localStorage.getItem('riff_show_scrollbars') === '1');
+
+  const applyShowScrollbarsState = (enabled) => {
+    const isOn = Boolean(enabled);
+    document.documentElement.classList.toggle('show-scrollbars', isOn);
+    document.documentElement.classList.toggle('hide-scrollbars', !isOn);
+    document.body.classList.toggle('show-scrollbars', isOn);
+    document.body.classList.toggle('hide-scrollbars', !isOn);
+    const btnShowScrollbars = document.getElementById('btn-show-scrollbars');
+    if (btnShowScrollbars) {
+      btnShowScrollbars.classList.toggle('active', isOn);
+      btnShowScrollbars.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    }
+    const toggle = document.getElementById('toggle-show-scrollbars');
+    if (toggle) {
+      if (toggle.type === 'checkbox') {
+        toggle.checked = isOn;
+      } else {
+        toggle.classList.toggle('active', isOn);
+        toggle.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      }
+    }
+  };
+  window.applyShowScrollbarsState = applyShowScrollbarsState;
+  applyShowScrollbarsState(localStorage.getItem('riff_show_scrollbars') === '1');
 
   (function initShowScrollbarsToggle() {
     const isOn = localStorage.getItem('riff_show_scrollbars') === '1';
-    document.body.classList.toggle('show-scrollbars', isOn);
+    applyShowScrollbarsState(isOn);
     const btnShowScrollbars = document.getElementById('btn-show-scrollbars');
     if (btnShowScrollbars && !btnShowScrollbars._scrollbarsBound) {
       btnShowScrollbars._scrollbarsBound = true;
-      btnShowScrollbars.classList.toggle('active', isOn);
       btnShowScrollbars.addEventListener('click', () => {
-        const next = !btnShowScrollbars.classList.contains('active');
-        btnShowScrollbars.classList.toggle('active', next);
+        const next = !document.documentElement.classList.contains('show-scrollbars');
         localStorage.setItem('riff_show_scrollbars', next ? '1' : '0');
-        document.body.classList.toggle('show-scrollbars', next);
+        applyShowScrollbarsState(next);
       });
     }
     const toggle = document.getElementById('toggle-show-scrollbars');
     if (toggle && !toggle._scrollbarsBound) {
       toggle._scrollbarsBound = true;
-      toggle.checked = isOn;
-      toggle.addEventListener('change', () => {
-        const enabled = Boolean(toggle.checked);
-        localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
-        document.body.classList.toggle('show-scrollbars', enabled);
-        if (btnShowScrollbars) btnShowScrollbars.classList.toggle('active', enabled);
-      });
+      if (toggle.type === 'checkbox') {
+        toggle.addEventListener('change', () => {
+          const enabled = Boolean(toggle.checked);
+          localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
+          applyShowScrollbarsState(enabled);
+        });
+      } else {
+        toggle.addEventListener('click', () => {
+          const enabled = !document.documentElement.classList.contains('show-scrollbars');
+          localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
+          applyShowScrollbarsState(enabled);
+        });
+      }
     }
   })();
 
