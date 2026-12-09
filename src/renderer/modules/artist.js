@@ -339,8 +339,9 @@
       }
 
       const avatarUrl = artist.avatar || (searchTracks && searchTracks[0] ? searchTracks[0].thumbnail : '');
-      const fans = artist.fans || artist.nb_fan || 0;
-      const label = fans > 0 ? `Artist \u2022 ${fans.toLocaleString()} listeners` : 'Artist';
+      const fans = parseListenerCount(artist.monthlyListeners) || parseListenerCount(artist.fans || artist.nb_fan || 0);
+      const formattedFans = fans > 0 ? formatCount(fans) : '';
+      const label = formattedFans ? `Artist \u2022 ${formattedFans} listeners` : 'Artist';
       container.innerHTML = `
         <div class="search-artist-section">
           <div class="section-sub-header">
@@ -1160,8 +1161,53 @@
   }
 
 
-  function formatCount(num) {
-    if (!num || isNaN(num) || num <= 0) return '';
+  function parseListenerCount(raw) {
+    if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+    if (!raw) return 0;
+    const s = String(raw).replace(/[\u00a0\u202f\s]+/g, ' ').trim();
+    if (!s) return 0;
+    const m = s.match(/(\d+(?:[.,\s]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(k|m|b|тыс\.?|млн|млрд)?/i);
+    if (!m) return 0;
+    let numStr = m[1].trim();
+    const suf = (m[2] || '').toLowerCase();
+    let multiplier = 1;
+    if (suf.startsWith('k') || suf.startsWith('тыс')) multiplier = 1e3;
+    else if (suf.startsWith('m') || suf.startsWith('млн')) multiplier = 1e6;
+    else if (suf.startsWith('b') || suf.startsWith('млрд')) multiplier = 1e9;
+    if (multiplier > 1) {
+      if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(numStr)) {
+        numStr = numStr.replace(/,/g, '');
+      } else if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(numStr)) {
+        numStr = numStr.replace(/\./g, '').replace(',', '.');
+      } else if (/^\d{1,3}(?:\s\d{3})+$/.test(numStr)) {
+        numStr = numStr.replace(/\s+/g, '');
+      } else {
+        numStr = numStr.replace(/\s+/g, '').replace(',', '.');
+      }
+      const val = parseFloat(numStr);
+      return Number.isFinite(val) && val > 0 ? Math.round(val * multiplier) : 0;
+    }
+    if (/^\d{1,3}(?:,\d{3})+$/.test(numStr) || /^\d{1,3}(?:\.\d{3})+$/.test(numStr) || /^\d{1,3}(?:\s\d{3})+$/.test(numStr)) {
+      const val = parseInt(numStr.replace(/[.,\s]/g, ''), 10);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    }
+    if (/^\d{1,3}(?:,\d{3})+\.\d+$/.test(numStr)) {
+      const val = parseFloat(numStr.replace(/,/g, ''));
+      return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+    }
+    if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(numStr)) {
+      const val = parseFloat(numStr.replace(/\./g, '').replace(',', '.'));
+      return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+    }
+    const clean = numStr.replace(/\s+/g, '').replace(',', '.');
+    const val = parseFloat(clean);
+    return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+  }
+  window.parseListenerCount = parseListenerCount;
+
+  function formatCount(raw) {
+    const num = parseListenerCount(raw);
+    if (!num || num <= 0) return '';
     const lang = localStorage.getItem('riff_ui_lang') || 'en';
     try {
       return new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(num);
@@ -1174,6 +1220,7 @@
       return String(num);
     }
   }
+  window.formatCount = formatCount;
 
 var MULTI_ARTIST_EXCEPTIONS = new Set([
   'simon & garfunkel', 'hall & oates', 'brooks & dunn', 'tegan and sara',
@@ -1920,12 +1967,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
 
     const fans = artistData.fans || artistData.nb_fan || 0;
-    let numListeners = 0;
-    if (artistData.monthlyListeners) {
-      const digits = String(artistData.monthlyListeners).replace(/[^\d]/g, '');
-      if (digits) numListeners = parseInt(digits, 10);
-    }
-    if (!numListeners) numListeners = Number(fans || 0);
+    let numListeners = parseListenerCount(artistData.monthlyListeners);
+    if (!numListeners) numListeners = parseListenerCount(fans);
     if (el.artistFansLine) {
       if (numListeners > 0) {
         const lang = localStorage.getItem('riff_ui_lang') || 'en';

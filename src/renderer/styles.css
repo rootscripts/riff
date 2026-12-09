@@ -25633,6 +25633,32 @@ body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search
   color: #ffffff !important;
 }
 
+#search-filter-chips .search-platform-chips {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: auto !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+#search-filter-chips .search-platform-chip {
+  min-height: 34px !important;
+  padding: 7px 11px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+#search-filter-chips .search-plat-img {
+  width: 14px !important;
+  height: 14px !important;
+  object-fit: contain !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
 body.perf #search-filter-chips .search-chip {
   transition: none !important;
 }
@@ -27800,6 +27826,36 @@ body:is(.light, .theme-light, [data-theme="light"]) .rail-callout-tip {
 .qs-chip.active {
   background: var(--md-sys-color-primary) !important;
   color: var(--md-sys-color-on-primary) !important;
+}
+.qs-platform-chips {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.qs-platform-chip {
+  height: 28px !important;
+  padding: 0 9px !important;
+  border-radius: 7px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.qs-platform-chip .search-plat-img {
+  width: 14px !important;
+  height: 14px !important;
+  object-fit: contain !important;
+  display: block !important;
+  flex-shrink: 0 !important;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .qs-chip {

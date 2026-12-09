@@ -1792,7 +1792,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           if (state.searchHasMore && !state.searchLoadingMore && state.searchQuery) {
             state.searchLoadingMore = true;
             try {
-              const searchPlat = localStorage.getItem('riff_library_enabled') !== '0' ? 'rifflibrary' : state.platform;
+              const searchPlat = getActiveSearchPlatform();
               const sortParam = searchSortMode === 'plays' ? 'plays' : 'relevance';
               const reqToken = state.searchToken;
               const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(state.searchQuery)}&platform=${searchPlat}&limit=12&offset=${state.searchOffset}&sort=${sortParam}`);
@@ -9435,9 +9435,10 @@ function bindCoverHoldZoom(wrapEl) {
       if (titleEl && artistEl) {
         if (homeMode === 'artists') {
           titleEl.textContent = item.name || 'Unknown';
+          const fanNum = typeof parseListenerCount === 'function' ? parseListenerCount(item.fans) : Number(item.fans || 0);
           const pText = item.plays > 0
             ? `${formatCount(item.plays)} play${item.plays === 1 ? '' : 's'}`
-            : (item.fans > 0 ? `${formatCount(item.fans)} listeners` : '0 plays');
+            : (fanNum > 0 ? `${formatCount(fanNum)} listeners` : '0 plays');
           artistEl.textContent = pText;
         } else {
           titleEl.textContent = item.title || 'Untitled';
@@ -9633,9 +9634,10 @@ function bindCoverHoldZoom(wrapEl) {
     if (focusedMeta && source[0]) {
       if (mode === 'artists') {
         const item = source[0];
+        const fanNum = typeof parseListenerCount === 'function' ? parseListenerCount(item.fans) : Number(item.fans || 0);
         const pText = item.plays > 0
           ? `${formatCount(item.plays)} play${item.plays === 1 ? '' : 's'}`
-          : (item.fans > 0 ? `${formatCount(item.fans)} listeners` : '0 plays');
+          : (fanNum > 0 ? `${formatCount(fanNum)} listeners` : '0 plays');
         focusedMeta.innerHTML = `
           <div class="my-wave-focused-title" id="my-wave-focused-title">${escapeHtml(item.name || 'Unknown')}</div>
           <div class="my-wave-focused-artist" id="my-wave-focused-artist">${escapeHtml(pText)}</div>
@@ -12077,16 +12079,65 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
 
+  function getActiveSearchPlatform() {
+    try {
+      const saved = localStorage.getItem('riff_search_platform') || 'all';
+      return ['all', 'spotify', 'ytmusic', 'soundcloud'].includes(saved) ? saved : 'all';
+    } catch (_) {
+      return 'all';
+    }
+  }
+
   function initSearchFilterChips() {
     const container = document.getElementById('search-filter-chips');
     if (!container) return;
-    const chips = container.querySelectorAll('.search-chip');
+    const chips = container.querySelectorAll('.search-chip[data-filter]');
     chips.forEach(chip => {
       chip.addEventListener('click', () => {
         const filter = chip.getAttribute('data-filter') || 'all';
         applySearchFilter(filter);
       });
     });
+
+    if (!container.querySelector('.search-platform-chips')) {
+      const platGroup = document.createElement('div');
+      platGroup.className = 'search-platform-chips';
+      const activePlat = getActiveSearchPlatform();
+      const plats = [
+        { key: 'all', label: 'All' },
+        { key: 'spotify', label: 'Spotify', icon: 'assets/platforms/spotify.png' },
+        { key: 'ytmusic', label: 'YouTube Music', icon: 'assets/platforms/ytmusic.png' },
+        { key: 'soundcloud', label: 'SoundCloud', icon: 'assets/platforms/soundcloud.png' }
+      ];
+      plats.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-platform-chip' + (activePlat === p.key ? ' active' : '');
+        btn.setAttribute('data-platform', p.key);
+        if (p.icon) {
+          const img = document.createElement('img');
+          img.src = p.icon;
+          img.alt = p.label;
+          img.className = 'search-plat-img';
+          btn.appendChild(img);
+        } else {
+          btn.textContent = typeof t === 'function' ? t(p.label) : p.label;
+        }
+        btn.title = typeof t === 'function' ? t(p.label) : p.label;
+        btn.addEventListener('click', () => {
+          try { localStorage.setItem('riff_search_platform', p.key); } catch (_) {}
+          platGroup.querySelectorAll('.search-platform-chip').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-platform') === p.key);
+          });
+          if (state.searchQuery && state.searchQuery.trim()) {
+            performSearch(state.searchQuery);
+          }
+        });
+        platGroup.appendChild(btn);
+      });
+      container.appendChild(platGroup);
+    }
+
     if (!document.getElementById('btn-search-sort-plays')) {
       const sortBtn = document.createElement('button');
       sortBtn.type = 'button';
@@ -16271,6 +16322,47 @@ function bindCoverHoldZoom(wrapEl) {
       });
       chipsBar.appendChild(btn);
     });
+
+    const qsPlatGroup = document.createElement('div');
+    qsPlatGroup.className = 'qs-platform-chips';
+    const activeQsPlat = getActiveSearchPlatform();
+    [
+      { key: 'all', label: 'All' },
+      { key: 'spotify', label: 'Spotify', icon: 'assets/platforms/spotify.png' },
+      { key: 'ytmusic', label: 'YouTube Music', icon: 'assets/platforms/ytmusic.png' },
+      { key: 'soundcloud', label: 'SoundCloud', icon: 'assets/platforms/soundcloud.png' }
+    ].forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'qs-platform-chip' + (activeQsPlat === p.key ? ' active' : '');
+      btn.setAttribute('data-platform', p.key);
+      if (p.icon) {
+        const img = document.createElement('img');
+        img.src = p.icon;
+        img.alt = p.label;
+        img.className = 'search-plat-img';
+        btn.appendChild(img);
+      } else {
+        btn.textContent = typeof t === 'function' ? t(p.label) : p.label;
+      }
+      btn.title = typeof t === 'function' ? t(p.label) : p.label;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try { localStorage.setItem('riff_search_platform', p.key); } catch (_) {}
+        document.querySelectorAll('#search-filter-chips .search-platform-chip').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-platform') === p.key);
+        });
+        if (quickSearchState.query && quickSearchState.query.trim()) {
+          runQuickSearch(quickSearchState.query);
+        } else {
+          renderQuickSearchResults();
+        }
+      });
+      qsPlatGroup.appendChild(btn);
+    });
+    chipsBar.appendChild(qsPlatGroup);
+
     resultsHost.appendChild(chipsBar);
 
     const body = document.createElement('div');
