@@ -2,6 +2,7 @@ const { app, ipcMain, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 const CHECK_DELAY_MS = 1500;
@@ -16,9 +17,13 @@ function writeIgnored(file, version) {
 }
 
 function isNewer(latest, current) {
-  const p1 = String(latest || '').split('.').map(n => parseInt(n, 10) || 0);
-  const p2 = String(current || '').split('.').map(n => parseInt(n, 10) || 0);
+  const cleanL = String(latest || '').trim().replace(/^v/i, '');
+  const cleanC = String(current || '').trim().replace(/^v/i, '');
+  if (!cleanL || cleanL === cleanC) return false;
+  const p1 = cleanL.split('.').map(n => parseInt(n, 10) || 0);
+  const p2 = cleanC.split('.').map(n => parseInt(n, 10) || 0);
   if (p2[0] >= 40 && p1[0] < 40) return true;
+  if (p1[0] >= 40 && p2[0] < 40) return false;
   for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
     const a = p1[i] || 0;
     const b = p2[i] || 0;
@@ -26,6 +31,134 @@ function isNewer(latest, current) {
     if (a < b) return false;
   }
   return false;
+}
+
+function getPlatformYmlFilename() {
+  if (process.platform === 'linux') return 'latest-linux.yml';
+  if (process.platform === 'darwin') return 'latest-mac.yml';
+  return 'latest.yml';
+}
+
+function parseExpectedHashFromYml(ymlText, assetName) {
+  if (!ymlText || typeof ymlText !== 'string') return null;
+  const lines = ymlText.split(/\r?\n/);
+  const escapedName = String(assetName || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const nameRe = escapedName ? new RegExp(`(?:url|path)\\s*:\\s*['"]?[^'"]*${escapedName}['"]?`, 'i') : null;
+
+  if (nameRe) {
+    for (let i = 0; i < lines.length; i++) {
+      if (nameRe.test(lines[i])) {
+        const windowStart = Math.max(0, i - 3);
+        const windowEnd = Math.min(lines.length - 1, i + 5);
+        for (let j = windowStart; j <= windowEnd; j++) {
+          const m256 = lines[j].match(/sha256\s*:\s*['"]?([A-Za-z0-9+/=_-]{40,128})['"]?/i);
+          if (m256 && m256[1]) return { algo: 'sha256', value: m256[1].trim() };
+          const m512 = lines[j].match(/sha512\s*:\s*['"]?([A-Za-z0-9+/=_-]{60,160})['"]?/i);
+          if (m512 && m512[1]) return { algo: 'sha512', value: m512[1].trim() };
+        }
+      }
+    }
+  }
+
+  for (const line of lines) {
+    const m256 = line.match(/^\s*sha256\s*:\s*['"]?([A-Za-z0-9+/=_-]{40,128})['"]?/i);
+    if (m256 && m256[1]) return { algo: 'sha256', value: m256[1].trim() };
+    const m512 = line.match(/^\s*sha512\s*:\s*['"]?([A-Za-z0-9+/=_-]{60,160})['"]?/i);
+    if (m512 && m512[1]) return { algo: 'sha512', value: m512[1].trim() };
+  }
+  return null;
+}
+
+function computeFileHashes(filePath) {
+  return new Promise((resolve, reject) => {
+    const h256 = crypto.createHash('sha256');
+    const h512 = crypto.createHash('sha512');
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', reject);
+    stream.on('data', (chunk) => {
+      h256.update(chunk);
+      h512.update(chunk);
+    });
+    stream.on('end', () => {
+      const d256 = h256.digest();
+      const d512 = h512.digest();
+      resolve({
+        sha256Hex: d256.toString('hex').toLowerCase(),
+        sha256Base64: d256.toString('base64'),
+        sha512Hex: d512.toString('hex').toLowerCase(),
+        sha512Base64: d512.toString('base64')
+      });
+    });
+  });
+}
+
+async function verifyDownloadedAssetHash(filePath, assetName, expectedMeta) {
+  let expected = null;
+  if (expectedMeta && expectedMeta.sha256) {
+    expected = { algo: 'sha256', value: String(expectedMeta.sha256).trim() };
+  } else if (expectedMeta && expectedMeta.sha512) {
+    expected = { algo: 'sha512', value: String(expectedMeta.sha512).trim() };
+  }
+
+  if (!expected && expectedMeta && expectedMeta.ymlUrl) {
+    const ymlMirrors = [
+      expectedMeta.ymlUrl,
+      `https://ghfast.top/${expectedMeta.ymlUrl}`,
+      `https://ghp.ci/${expectedMeta.ymlUrl}`
+    ];
+    for (const u of ymlMirrors) {
+      try {
+        const res = await fetch(u, {
+          headers: { 'User-Agent': 'Riff-Player' },
+          signal: AbortSignal.timeout(8000)
+        });
+        if (res.ok) {
+          const txt = await res.text();
+          expected = parseExpectedHashFromYml(txt, assetName);
+          if (expected) break;
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (!expected || !expected.value) {
+    return false;
+  }
+
+  const hashes = await computeFileHashes(filePath);
+  const val = expected.value.replace(/^sha(?:256|512):/i, '').trim();
+  if (expected.algo === 'sha256') {
+    return hashes.sha256Hex === val.toLowerCase() || hashes.sha256Base64 === val;
+  }
+  return hashes.sha512Base64 === val || hashes.sha512Hex === val.toLowerCase();
+}
+
+function selectPlatformAsset(assets) {
+  const list = Array.isArray(assets) ? assets : [];
+  if (process.platform === 'win32') {
+    const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+    if (isPortable) {
+      const port = list.find(a => a && a.name && a.name.toLowerCase().endsWith('.exe') && /portable/i.test(a.name));
+      if (port) return port;
+    }
+    return list.find(a => a && a.name && a.name.toLowerCase().endsWith('.exe') && !/blockmap/i.test(a.name) && (isPortable ? true : !/portable/i.test(a.name)))
+      || list.find(a => a && a.name && a.name.toLowerCase().endsWith('.exe') && !/blockmap/i.test(a.name))
+      || null;
+  }
+  if (process.platform === 'linux') {
+    if (process.env.APPIMAGE) {
+      return list.find(a => a && a.name && a.name.endsWith('.AppImage')) || null;
+    }
+    return list.find(a => a && a.name && a.name.endsWith('.AppImage'))
+      || list.find(a => a && a.name && a.name.endsWith('.deb'))
+      || null;
+  }
+  if (process.platform === 'darwin') {
+    return list.find(a => a && a.name && a.name.toLowerCase().endsWith('.dmg'))
+      || list.find(a => a && a.name && a.name.toLowerCase().endsWith('.zip') && /mac|darwin/i.test(a.name))
+      || null;
+  }
+  return null;
 }
 
 function initUpdater(getWindow) {
@@ -56,8 +189,9 @@ function initUpdater(getWindow) {
     if (isDownloadingAsset) return;
     isDownloadingAsset = true;
 
+    const safeName = path.basename(String(assetName || 'riff-update.bin'));
     const mirrors = [assetUrl, `https://ghfast.top/${assetUrl}`, `https://ghp.ci/${assetUrl}`];
-    const tmpFile = path.join(os.tmpdir(), assetName);
+    const tmpFile = path.join(os.tmpdir(), safeName);
     let downloaded = false;
 
     for (const url of mirrors) {
@@ -68,7 +202,7 @@ function initUpdater(getWindow) {
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
           controller.abort(new Error('Download timeout/stall'));
-        }, 10000);
+        }, 12000);
       };
 
       try {
@@ -104,9 +238,6 @@ function initUpdater(getWindow) {
         }
 
         downloaded = true;
-        if (typeof sendProgress === 'function') {
-          sendProgress('update-progress', { percent: 100 });
-        }
         break;
       } catch (err) {
         if (timer) clearTimeout(timer);
@@ -125,10 +256,34 @@ function initUpdater(getWindow) {
       return;
     }
 
+    try {
+      const verified = await verifyDownloadedAssetHash(tmpFile, safeName, current);
+      if (!verified) {
+        try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
+        isDownloadingAsset = false;
+        if (typeof sendProgress === 'function') {
+          sendProgress('update-error', { message: 'SHA hash verification failed' });
+        }
+        return;
+      }
+    } catch (err) {
+      try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
+      isDownloadingAsset = false;
+      if (typeof sendProgress === 'function') {
+        sendProgress('update-error', { message: 'SHA verification error' });
+      }
+      return;
+    }
+
+    if (typeof sendProgress === 'function') {
+      sendProgress('update-progress', { percent: 100 });
+    }
+
     if (process.platform === 'linux' && process.env.APPIMAGE) {
       try {
         fs.chmodSync(tmpFile, 0o755);
         fs.copyFileSync(tmpFile, process.env.APPIMAGE);
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
         app.relaunch();
         app.exit(0);
       } catch (e) {
@@ -165,60 +320,122 @@ function initUpdater(getWindow) {
       }
       return;
     }
+
+    shell.showItemInFolder(tmpFile);
+    isDownloadingAsset = false;
   }
 
   const checkViaGithubApi = async () => {
     try {
-      const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
-        headers: { 'User-Agent': 'Riff-Player' }
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      const latestVer = (json.tag_name || '').replace(/^v/i, '');
       const currentVersion = pkg.version || app.getVersion();
-      if (isNewer(latestVer, currentVersion)) {
-        const assets = Array.isArray(json.assets) ? json.assets : [];
-        let matchedAsset = null;
-        if (process.platform === 'win32') {
-          const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
-          if (isPortable) {
-            matchedAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe') && /portable/i.test(a.name));
-          }
-          if (!matchedAsset) {
-            matchedAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe') && !/blockmap/i.test(a.name) && (isPortable ? true : !/portable/i.test(a.name)))
-              || assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe') && !/blockmap/i.test(a.name));
-          }
-        } else if (process.platform === 'linux' && process.env.APPIMAGE) {
-          matchedAsset = assets.find(a => a.name && a.name.endsWith('.AppImage'));
-        }
-
-        const canInstallFromAsset = (process.platform === 'win32' || (process.platform === 'linux' && !!process.env.APPIMAGE)) && !!matchedAsset;
-
-        current = {
-          version: latestVer,
-          releaseNotes: json.body || '',
-          publishedAt: json.published_at || '',
-          htmlUrl: json.html_url || '',
-          assetUrl: matchedAsset ? matchedAsset.browser_download_url : null,
-          assetName: matchedAsset ? matchedAsset.name : null
-        };
-        const ignored = readIgnored(ignoreFile) === latestVer;
-        if (ignored && !manualCheck) return;
-        manualCheck = false;
-        send('update-available', {
-          version: latestVer,
-          releaseNotes: json.body || '',
-          publishedAt: json.published_at || '',
-          htmlUrl: json.html_url || '',
-          canInstall: canInstallFromAsset,
-          url: json.html_url || `${releasesUrl}/tag/v${latestVer}`
+      let json = null;
+      try {
+        const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
+          headers: { 'User-Agent': 'Riff-Player' },
+          signal: AbortSignal.timeout(9000)
         });
-      } else {
+        if (res.ok) json = await res.json();
+      } catch (_) {}
+
+      if (json && json.tag_name) {
+        const latestVer = String(json.tag_name || '').replace(/^v/i, '').trim();
+        if (isNewer(latestVer, currentVersion)) {
+          const assets = Array.isArray(json.assets) ? json.assets : [];
+          const matchedAsset = selectPlatformAsset(assets);
+          const ymlName = getPlatformYmlFilename();
+          const ymlAsset = assets.find(a => a && a.name === ymlName) || assets.find(a => a && /^latest.*\.yml$/i.test(a.name || ''));
+          const ymlUrl = (ymlAsset && ymlAsset.browser_download_url)
+            || `https://github.com/rootscripts/riff/releases/download/v${latestVer}/${ymlName}`;
+          const assetDigest = matchedAsset && typeof matchedAsset.digest === 'string' && matchedAsset.digest.startsWith('sha256:')
+            ? matchedAsset.digest.slice(7).trim()
+            : '';
+
+          const canInstallFromAsset = (process.platform === 'win32' || (process.platform === 'linux' && !!process.env.APPIMAGE)) && !!matchedAsset;
+
+          current = {
+            version: latestVer,
+            releaseNotes: json.body || '',
+            publishedAt: json.published_at || '',
+            htmlUrl: json.html_url || `${releasesUrl}/tag/v${latestVer}`,
+            assetUrl: matchedAsset ? matchedAsset.browser_download_url : null,
+            assetName: matchedAsset ? matchedAsset.name : null,
+            ymlUrl,
+            sha256: assetDigest
+          };
+          const ignored = readIgnored(ignoreFile) === latestVer;
+          if (ignored && !manualCheck) return;
+          manualCheck = false;
+          send('update-available', {
+            version: latestVer,
+            releaseNotes: json.body || '',
+            publishedAt: json.published_at || '',
+            htmlUrl: current.htmlUrl,
+            canInstall: canInstallFromAsset,
+            url: current.htmlUrl
+          });
+          return;
+        }
         if (manualCheck) {
           send('update-not-available', { version: currentVersion });
         }
         manualCheck = false;
+        return;
       }
+
+      const ymlName = getPlatformYmlFilename();
+      const rawYmlUrl = `https://github.com/rootscripts/riff/releases/latest/download/${ymlName}`;
+      const ymlMirrors = [rawYmlUrl, `https://ghfast.top/${rawYmlUrl}`, `https://ghp.ci/${rawYmlUrl}`];
+      for (const u of ymlMirrors) {
+        try {
+          const r = await fetch(u, {
+            headers: { 'User-Agent': 'Riff-Player' },
+            signal: AbortSignal.timeout(8000)
+          });
+          if (!r.ok) continue;
+          const ymlText = await r.text();
+          const verMatch = ymlText.match(/^\s*version\s*:\s*['"]?([0-9]+\.[0-9]+\.[0-9]+[^\s'"]*)['"]?/m);
+          const pathMatch = ymlText.match(/^\s*path\s*:\s*['"]?([^\r\n'"]+)['"]?/m) || ymlText.match(/^\s*url\s*:\s*['"]?([^\r\n'"]+)['"]?/m);
+          if (verMatch && verMatch[1]) {
+            const latestVer = verMatch[1].trim().replace(/^v/i, '');
+            if (isNewer(latestVer, currentVersion)) {
+              const assetName = pathMatch && pathMatch[1] ? pathMatch[1].trim() : '';
+              const parsedHash = parseExpectedHashFromYml(ymlText, assetName);
+              const assetUrl = assetName ? `https://github.com/rootscripts/riff/releases/download/v${latestVer}/${assetName}` : null;
+              const htmlUrl = `${releasesUrl}/tag/v${latestVer}`;
+              const canInstallFromAsset = (process.platform === 'win32' || (process.platform === 'linux' && !!process.env.APPIMAGE)) && !!assetUrl;
+              current = {
+                version: latestVer,
+                releaseNotes: '',
+                publishedAt: '',
+                htmlUrl,
+                assetUrl,
+                assetName,
+                ymlUrl: rawYmlUrl,
+                sha256: parsedHash && parsedHash.algo === 'sha256' ? parsedHash.value : '',
+                sha512: parsedHash && parsedHash.algo === 'sha512' ? parsedHash.value : ''
+              };
+              const ignored = readIgnored(ignoreFile) === latestVer;
+              if (ignored && !manualCheck) return;
+              manualCheck = false;
+              send('update-available', {
+                version: latestVer,
+                releaseNotes: '',
+                publishedAt: '',
+                htmlUrl,
+                canInstall: canInstallFromAsset,
+                url: htmlUrl
+              });
+              return;
+            }
+            if (manualCheck) {
+              send('update-not-available', { version: currentVersion });
+            }
+            manualCheck = false;
+            return;
+          }
+        } catch (_) {}
+      }
+      throw new Error('Could not reach update servers');
     } catch (err) {
       if (manualCheck) {
         send('update-error', { message: err && err.message ? err.message : 'Update failed' });
@@ -227,115 +444,11 @@ function initUpdater(getWindow) {
     }
   };
   const fallbackFetchGitHub = checkViaGithubApi;
-
   let autoUpdater = null;
-  const hasUpdaterSupport = !isDev || fs.existsSync(devConfigFile);
-  if (hasUpdaterSupport && canInstall) {
-    try {
-      const eu = require('electron-updater');
-      autoUpdater = eu.autoUpdater;
-      autoUpdater.allowDowngrade = true;
-      if (isDev) autoUpdater.forceDevUpdateConfig = true;
-      autoUpdater.autoDownload = false;
-      autoUpdater.autoInstallOnAppQuit = false;
-
-      let isDownloaded = false;
-
-      autoUpdater.on('update-available', async (info) => {
-        current = info;
-        const ignored = readIgnored(ignoreFile) === info.version;
-        if (ignored && !manualCheck) return;
-        manualCheck = false;
-
-        let releaseNotes = info.releaseNotes || info.releaseName || '';
-        let publishedAt = info.releaseDate || '';
-        let htmlUrl = `${releasesUrl}/tag/v${info.version}`;
-
-        try {
-          const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
-            headers: { 'User-Agent': 'Riff-Player' }
-          });
-          if (res.ok) {
-            const json = await res.json();
-            if (json.body) releaseNotes = json.body;
-            if (json.published_at) publishedAt = json.published_at;
-            if (json.html_url) htmlUrl = json.html_url;
-
-            const assets = Array.isArray(json.assets) ? json.assets : [];
-            let matchedAsset = null;
-            if (process.platform === 'win32') {
-              const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
-              if (isPortable) {
-                matchedAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe') && /portable/i.test(a.name));
-              }
-              if (!matchedAsset) {
-                matchedAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe') && !/blockmap/i.test(a.name) && (isPortable ? true : !/portable/i.test(a.name)))
-                  || assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe') && !/blockmap/i.test(a.name));
-              }
-            } else if (process.platform === 'linux' && process.env.APPIMAGE) {
-              matchedAsset = assets.find(a => a.name && a.name.endsWith('.AppImage'));
-            }
-            if (matchedAsset) {
-              current.assetUrl = matchedAsset.browser_download_url;
-              current.assetName = matchedAsset.name;
-            }
-          }
-        } catch (_) {}
-
-        current.releaseNotes = releaseNotes;
-        current.publishedAt = publishedAt;
-        current.htmlUrl = htmlUrl;
-
-        send('update-available', {
-          version: info.version,
-          canInstall,
-          url: `${releasesUrl}/tag/v${info.version}`,
-          releaseNotes,
-          publishedAt,
-          htmlUrl
-        });
-
-        autoUpdater.downloadUpdate().catch(() => {});
-      });
-
-      autoUpdater.on('update-not-available', () => {
-        if (manualCheck) send('update-not-available', { version: app.getVersion() });
-        manualCheck = false;
-      });
-
-      autoUpdater.on('download-progress', (p) => send('update-progress', { percent: Math.round(p.percent) }));
-
-      autoUpdater.on('update-downloaded', () => {
-        isDownloaded = true;
-        if (installNow) {
-          autoUpdater.quitAndInstall();
-        } else {
-          send('update-ready', { version: current && current.version });
-          send('update-downloaded', {
-            version: current && current.version,
-            releaseNotes: current && (current.releaseNotes || current.body || ''),
-            publishedAt: current && (current.publishedAt || current.published_at || ''),
-            htmlUrl: current && (current.htmlUrl || current.html_url || ''),
-            canInstall: true
-          });
-        }
-      });
-
-      autoUpdater.on('error', () => {
-        fallbackFetchGitHub();
-      });
-    } catch (_) {
-      autoUpdater = null;
-    }
-  }
+  let isDownloaded = false;
 
   const check = () => {
-    if (!autoUpdater || !canInstall || isDev) {
-      return fallbackFetchGitHub();
-    }
-    return autoUpdater.checkForUpdates().catch(() => {
-      return fallbackFetchGitHub();
-    });
+    return checkViaGithubApi();
   };
 
   try { ipcMain.removeHandler('update-check'); } catch (_) {}

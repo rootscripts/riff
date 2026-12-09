@@ -75,19 +75,20 @@
   #tg-account-hero.tg-account-hero {
     position: relative !important;
     width: 100% !important;
-    min-height: 236px !important;
-    border-radius: 26px !important;
-    overflow: hidden !important;
-    padding: 30px 24px 24px 24px !important;
+    min-height: 0 !important;
+    border-radius: 20px !important;
+    overflow: visible !important;
+    padding: 20px 22px !important;
     margin-bottom: 14px !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    background: radial-gradient(circle 280px at 50% 36%, var(--acc-c1, #733952) 0%, var(--acc-c2, #381a27) 100%) !important;
+    justify-content: flex-start !important;
+    background: var(--md-sys-color-surface-container, #1c1c1c) !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #tg-account-hero.tg-account-hero::after {
     display: none !important;
@@ -154,34 +155,37 @@
     position: relative !important;
     z-index: 3 !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
+    justify-content: flex-start !important;
+    gap: 16px !important;
+    width: 100% !important;
+    text-align: left !important;
   }
   #btn-pick-account-avatar.account-avatar-picker {
     position: relative !important;
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
     border-radius: 50% !important;
     overflow: hidden !important;
     cursor: pointer !important;
     flex-shrink: 0 !important;
-    background: rgba(0, 0, 0, 0.25) !important;
+    background: var(--md-sys-color-surface-container-highest, #2b2b2b) !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #account-profile-avatar {
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
     display: block !important;
@@ -201,23 +205,68 @@
   #btn-pick-account-avatar.account-avatar-picker:hover .account-avatar-overlay {
     opacity: 1 !important;
   }
+  .account-header-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+  .account-name-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
   #account-nickname-input.tg-account-name-input {
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: #ffffff !important;
-    font-family: var(--font-family) !important;
-    font-size: calc(21px * var(--font-scale, 1)) !important;
+    box-shadow: none !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    font-family: 'Unbounded', sans-serif !important;
+    font-size: calc(22px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
-    text-align: center !important;
-    padding: 2px 10px !important;
-    border-radius: 10px !important;
-    width: min(260px, 70vw) !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    padding: 4px 6px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    width: auto !important;
+    min-width: 48px !important;
+    max-width: min(360px, 48vw) !important;
+    field-sizing: content !important;
     text-shadow: none !important;
   }
   #account-nickname-input.tg-account-name-input:hover,
   #account-nickname-input.tg-account-name-input:focus {
-    background: rgba(255, 255, 255, 0.14) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+  }
+  .account-edit-name-btn {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+  }
+  .account-edit-name-btn:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
   .tg-account-status {
     display: none !important;
@@ -494,6 +543,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button id="search-clear-btn" class="search-clear-btn hidden" title="Clear">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
         </button>
+        <button type="button" id="search-shortcut-badge" class="search-shortcut-badge" aria-label="Search shortcut">CTRL K</button>
       </div>
     </div>
 
@@ -875,9 +925,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   <button type="button" class="btn-icon-pill spotify-promo-close" id="btn-spotify-promo-close" aria-label="Dismiss">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
   </button>
-</div><section class="sp-section hd-section" id="sp-community-sec" hidden><div class="sp-sec-head hd-sec-head"><h2 class="hd-sec-title"><svg class="sp-ico hd-sec-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.50989 2.00001H15.49C15.7225 1.99995 15.9007 1.99991 16.0565 2.01515C17.1643 2.12352 18.0711 2.78958 18.4556 3.68678H5.54428C5.92879 2.78958 6.83555 2.12352 7.94337 2.01515C8.09917 1.99991 8.27741 1.99995 8.50989 2.00001Z"/><path fill="currentColor" d="M6.31052 4.72312C4.91989 4.72312 3.77963 5.56287 3.3991 6.67691C3.39117 6.70013 3.38356 6.72348 3.37629 6.74693C3.77444 6.62636 4.18881 6.54759 4.60827 6.49382C5.68865 6.35531 7.05399 6.35538 8.64002 6.35547H15.5321C17.1181 6.35538 18.4835 6.35531 19.5639 6.49382C19.9833 6.54759 20.3977 6.62636 20.7958 6.74693C20.7886 6.72348 20.781 6.70013 20.773 6.67691C20.3925 5.56287 19.2522 4.72312 17.8616 4.72312H6.31052Z"/><path fill="currentColor" fill-rule="evenodd" d="M15.3276 7.54204H8.67239C5.29758 7.54204 3.61017 7.54204 2.66232 8.52887C1.71447 9.5157 1.93748 11.0403 2.38351 14.0896L2.80648 16.9811C3.15626 19.3724 3.33115 20.568 4.22834 21.284C5.12553 22 6.4488 22 9.09534 22H14.9046C17.5512 22 18.8745 22 19.7717 21.284C20.6689 20.568 20.8437 19.3724 21.1935 16.9811L21.6165 14.0896C22.0625 11.0404 22.2855 9.51569 21.3377 8.52887C20.3898 7.54204 18.7024 7.54204 15.3276 7.54204Z" clip-rule="evenodd"/></svg><span data-i18n>Community picks</span></h2><div class="hd-nav-arrows"><button type="button" class="hd-nav-btn" id="btn-comm-prev" aria-label="Scroll left" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><button type="button" class="hd-nav-btn" id="btn-comm-next" aria-label="Scroll right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div></div><div class="sp-row hd-row comm-row" id="sp-community"></div></section><section class="sp-section hd-section" id="sp-something-new-sec" hidden><div class="sp-sec-head hd-sec-head"><h2 class="hd-sec-title"><svg class="sp-ico hd-sec-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12 2C12.5 6.5 14.5 9.5 19 10C14.5 10.5 12.5 13.5 12 18C11.5 13.5 9.5 10.5 5 10C9.5 9.5 11.5 6.5 12 2Z"/><path fill="currentColor" d="M18.5 14C18.8 16.2 19.8 17.2 22 17.5C19.8 17.8 18.8 18.8 18.5 21C18.2 18.8 17.2 17.8 15 17.5C17.2 17.2 18.2 16.2 18.5 14Z"/></svg><span data-i18n>Fresh drops</span></h2></div><div class="home-compact-grid" id="sp-something-new"></div></section><section class="sp-section hd-section" id="sp-similar-artists-sec" hidden><div class="sp-sec-head hd-sec-head"><h2 class="hd-sec-title"><svg class="sp-ico hd-sec-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M9 12C11.2091 12 13 10.2091 13 8C13 5.79086 11.2091 4 9 4C6.79086 4 5 5.79086 5 8C5 10.2091 6.79086 12 9 12Z"/><path fill="currentColor" d="M16.5 11.5C18.1569 11.5 19.5 10.1569 19.5 8.5C19.5 6.84315 18.1569 5.5 16.5 5.5C14.8431 5.5 13.5 6.84315 13.5 8.5C13.5 10.1569 14.8431 11.5 16.5 11.5Z"/><path fill="currentColor" d="M9 14C5.13401 14 2 15.7909 2 18C2 20.2091 5.13401 21 9 21C12.866 21 16 20.2091 16 18C16 15.7909 12.866 14 9 14Z"/><path fill="currentColor" d="M17.1636 13.6881C19.9154 14.0518 22 15.4694 22 17.5C22 19.0484 20.2145 19.9039 17.5565 20.2647C17.8442 19.6317 18 18.8672 18 18C18 16.2156 17.6512 14.773 17.1636 13.6881Z"/></svg><span id="sp-similar-artists-title" data-i18n>Similar artists</span></h2><div class="hd-nav-arrows"><button type="button" class="hd-nav-btn" id="btn-simart-prev" aria-label="Scroll left" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><button type="button" class="hd-nav-btn" id="btn-simart-next" aria-label="Scroll right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div></div><div class="sp-row hd-row hd-artist-row" id="sp-similar-artists"></div></section><section class="sp-section" id="sp-made-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg><span data-i18n>Picked for you</span><button class="btn-icon-pill" id="btn-regen-mixes" aria-label="Regenerate mixes" title="Regenerate mixes" style="margin-left: auto; width: 32px; height: 32px;">
+</div><section class="sp-section" id="sp-quick-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24"><path d="M4,19V10Q4,9.52 4.21,9.1Q4.43,8.67 4.8,8.4l6-4.5Q11.33,3.5 12,3.5t1.2,0.4l6,4.5q0.38,0.28 0.59,0.7Q20,9.52 20,10v9q0,0.82-0.59,1.41T18,21H15q-0.42,0-0.71-0.29Q14,20.43 14,20V15q0-0.43-0.29-0.71T13,14H11q-0.42,0-0.71,0.29T10,15v5q0,0.43-0.29,0.71T9,21H6q-0.82,0-1.41-0.59T4,19Z"/></svg><span data-i18n>Jump back in</span></h2><div class="home-compact-grid" id="sp-quick"></div></section><section class="sp-section" id="sp-chart-sec"><div class="sp-sec-head sp-sec-clickable"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M10.0909 11.9629L19.3636 8.63087V14.1707C18.8126 13.8538 18.1574 13.67 17.4545 13.67C15.4964 13.67 13.9091 15.096 13.9091 16.855C13.9091 18.614 15.4964 20.04 17.4545 20.04C19.4126 20.04 21 18.614 21 16.855C21 16.855 21 16.8551 21 16.855L21 7.49236C21 6.37238 21 5.4331 20.9123 4.68472C20.8999 4.57895 20.8852 4.4738 20.869 4.37569C20.7845 3.86441 20.6352 3.38745 20.347 2.98917C20.2028 2.79002 20.024 2.61055 19.8012 2.45628C19.7594 2.42736 19.716 2.39932 19.6711 2.3722L19.6621 2.36679C18.8906 1.90553 18.0233 1.93852 17.1298 2.14305C16.2657 2.34086 15.1944 2.74368 13.8808 3.23763L11.5963 4.09656C10.9806 4.32806 10.4589 4.52419 10.0494 4.72734C9.61376 4.94348 9.23849 5.1984 8.95707 5.57828C8.67564 5.95817 8.55876 6.36756 8.50501 6.81203C8.4545 7.22978 8.45452 7.7378 8.45455 8.33743V16.1307C7.90347 15.8138 7.24835 15.63 6.54545 15.63C4.58735 15.63 3 17.056 3 18.815C3 20.574 4.58735 22 6.54545 22C8.50355 22 10.0909 20.574 10.0909 18.815C10.0909 18.815 10.0909 18.8151 10.0909 18.815L10.0909 11.9629Z"/></svg><span data-i18n>Top chart</span></h2><button type="button" class="artist-section-arrow-btn sp-sec-open-btn" aria-label="Show all"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div><div class="home-compact-grid" id="sp-chart"></div></section><section class="sp-section hd-section" id="sp-community-sec" hidden><div class="sp-sec-head hd-sec-head"><h2 class="hd-sec-title"><svg class="sp-ico hd-sec-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.50989 2.00001H15.49C15.7225 1.99995 15.9007 1.99991 16.0565 2.01515C17.1643 2.12352 18.0711 2.78958 18.4556 3.68678H5.54428C5.92879 2.78958 6.83555 2.12352 7.94337 2.01515C8.09917 1.99991 8.27741 1.99995 8.50989 2.00001Z"/><path fill="currentColor" d="M6.31052 4.72312C4.91989 4.72312 3.77963 5.56287 3.3991 6.67691C3.39117 6.70013 3.38356 6.72348 3.37629 6.74693C3.77444 6.62636 4.18881 6.54759 4.60827 6.49382C5.68865 6.35531 7.05399 6.35538 8.64002 6.35547H15.5321C17.1181 6.35538 18.4835 6.35531 19.5639 6.49382C19.9833 6.54759 20.3977 6.62636 20.7958 6.74693C20.7886 6.72348 20.781 6.70013 20.773 6.67691C20.3925 5.56287 19.2522 4.72312 17.8616 4.72312H6.31052Z"/><path fill="currentColor" fill-rule="evenodd" d="M15.3276 7.54204H8.67239C5.29758 7.54204 3.61017 7.54204 2.66232 8.52887C1.71447 9.5157 1.93748 11.0403 2.38351 14.0896L2.80648 16.9811C3.15626 19.3724 3.33115 20.568 4.22834 21.284C5.12553 22 6.4488 22 9.09534 22H14.9046C17.5512 22 18.8745 22 19.7717 21.284C20.6689 20.568 20.8437 19.3724 21.1935 16.9811L21.6165 14.0896C22.0625 11.0404 22.2855 9.51569 21.3377 8.52887C20.3898 7.54204 18.7024 7.54204 15.3276 7.54204Z" clip-rule="evenodd"/></svg><span data-i18n>Community picks</span></h2><div class="hd-nav-arrows"><button type="button" class="hd-nav-btn" id="btn-comm-prev" aria-label="Scroll left" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><button type="button" class="hd-nav-btn" id="btn-comm-next" aria-label="Scroll right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div></div><div class="sp-row hd-row comm-row" id="sp-community"></div></section><section class="sp-section" id="sp-made-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg><span data-i18n>Picked for you</span><button class="btn-icon-pill" id="btn-regen-mixes" aria-label="Regenerate mixes" title="Regenerate mixes" style="margin-left: auto; width: 32px; height: 32px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.0789 2.25C7.28537 2.25 3.34474 5.913 2.96052 10.5833H1.99999C1.69611 10.5833 1.42226 10.7667 1.30652 11.0477C1.19078 11.3287 1.25603 11.6517 1.47175 11.8657L3.15156 13.5324C3.44397 13.8225 3.91564 13.8225 4.20805 13.5324L5.88786 11.8657C6.10358 11.6517 6.16883 11.3287 6.05309 11.0477C5.93735 10.7667 5.6635 10.5833 5.35961 10.5833H4.46677C4.84649 6.75167 8.10476 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0001 7.42199 20.1103 6.96007 19.8934 6.60721C18.287 3.99427 15.3873 2.25 12.0789 2.25Z"/><path fill="currentColor" d="M20.8411 10.4666C20.5489 10.1778 20.0788 10.1778 19.7867 10.4666L18.1004 12.1333C17.8841 12.3471 17.8183 12.6703 17.9339 12.9517C18.0495 13.233 18.3235 13.4167 18.6277 13.4167H19.5268C19.1455 17.2462 15.8759 20.25 11.8827 20.25C9.10023 20.25 6.66583 18.7903 5.31793 16.6061C5.10039 16.2536 4.6383 16.1442 4.2858 16.3618C3.93331 16.5793 3.8239 17.0414 4.04143 17.3939C5.65404 20.007 8.56403 21.75 11.8827 21.75C16.6906 21.75 20.6474 18.0892 21.0331 13.4167H22.0001C22.3043 13.4167 22.5783 13.233 22.6939 12.9517C22.8094 12.6703 22.7437 12.3471 22.5273 12.1333L20.8411 10.4666Z"/></svg>
-              </button></h2><div class="sp-row" id="sp-made"></div></section><section class="sp-section" id="sp-quick-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24"><path d="M4,19V10Q4,9.52 4.21,9.1Q4.43,8.67 4.8,8.4l6-4.5Q11.33,3.5 12,3.5t1.2,0.4l6,4.5q0.38,0.28 0.59,0.7Q20,9.52 20,10v9q0,0.82-0.59,1.41T18,21H15q-0.42,0-0.71-0.29Q14,20.43 14,20V15q0-0.43-0.29-0.71T13,14H11q-0.42,0-0.71,0.29T10,15v5q0,0.43-0.29,0.71T9,21H6q-0.82,0-1.41-0.59T4,19Z"/></svg><span data-i18n>Jump back in</span></h2><div class="home-compact-grid" id="sp-quick"></div></section><section class="sp-section" id="sp-trend-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.8324 21.8013C15.9583 21.1747 20 18.926 20 13.1112C20 7.8196 16.1267 4.29593 13.3415 2.67685C12.7235 2.31757 12 2.79006 12 3.50492V5.3334C12 6.77526 11.3938 9.40711 9.70932 10.5018C8.84932 11.0607 7.92052 10.2242 7.816 9.20388L7.73017 8.36604C7.6304 7.39203 6.63841 6.80075 5.85996 7.3946C4.46147 8.46144 3 10.3296 3 13.1112C3 20.2223 8.28889 22.0001 10.9333 22.0001C11.0871 22.0001 11.2488 21.9955 11.4171 21.9858C10.1113 21.8742 8 21.064 8 18.4442C8 16.3949 9.49507 15.0085 10.631 14.3346C10.9365 14.1533 11.2941 14.3887 11.2941 14.7439V15.3331C11.2941 15.784 11.4685 16.4889 11.8836 16.9714C12.3534 17.5174 13.0429 16.9454 13.0985 16.2273C13.1161 16.0008 13.3439 15.8564 13.5401 15.9711C14.1814 16.3459 15 17.1465 15 18.4442C15 20.4922 13.871 21.4343 12.8324 21.8013Z"/></svg><span data-i18n>Trending now</span></h2><div class="home-compact-grid" id="sp-trend"></div></section><section class="sp-section" id="sp-artists-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15 9C15 10.6569 13.6569 12 12 12C10.3431 12 9 10.6569 9 9C9 7.34315 10.3431 6 12 6C13.6569 6 15 7.34315 15 9ZM12 20.5C13.784 20.5 15.4397 19.9504 16.8069 19.0112C17.4108 18.5964 17.6688 17.8062 17.3178 17.1632C16.59 15.8303 15.0902 15 11.9999 15C8.90969 15 7.40997 15.8302 6.68214 17.1632C6.33105 17.8062 6.5891 18.5963 7.19296 19.0111C8.56018 19.9503 10.2159 20.5 12 20.5Z" clip-rule="evenodd"/></svg><span data-i18n>Favorite artists</span></h2><div class="sp-row fav-artists-row" id="sp-artists"></div></section></div>
+              </button></h2><div class="sp-row" id="sp-made"></div></section><section class="sp-section hd-section" id="sp-something-new-sec" hidden style="display:none"><div class="sp-sec-head hd-sec-head"><h2 class="hd-sec-title"><svg class="sp-ico hd-sec-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12 2C12.5 6.5 14.5 9.5 19 10C14.5 10.5 12.5 13.5 12 18C11.5 13.5 9.5 10.5 5 10C9.5 9.5 11.5 6.5 12 2Z"/><path fill="currentColor" d="M18.5 14C18.8 16.2 19.8 17.2 22 17.5C19.8 17.8 18.8 18.8 18.5 21C18.2 18.8 17.2 17.8 15 17.5C17.2 17.2 18.2 16.2 18.5 14Z"/></svg><span data-i18n>Fresh drops</span></h2></div><div class="home-compact-grid" id="sp-something-new"></div></section><section class="sp-section hd-section" id="sp-similar-artists-sec" hidden><div class="sp-sec-head hd-sec-head"><h2 class="hd-sec-title"><svg class="sp-ico hd-sec-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M9 12C11.2091 12 13 10.2091 13 8C13 5.79086 11.2091 4 9 4C6.79086 4 5 5.79086 5 8C5 10.2091 6.79086 12 9 12Z"/><path fill="currentColor" d="M16.5 11.5C18.1569 11.5 19.5 10.1569 19.5 8.5C19.5 6.84315 18.1569 5.5 16.5 5.5C14.8431 5.5 13.5 6.84315 13.5 8.5C13.5 10.1569 14.8431 11.5 16.5 11.5Z"/><path fill="currentColor" d="M9 14C5.13401 14 2 15.7909 2 18C2 20.2091 5.13401 21 9 21C12.866 21 16 20.2091 16 18C16 15.7909 12.866 14 9 14Z"/><path fill="currentColor" d="M17.1636 13.6881C19.9154 14.0518 22 15.4694 22 17.5C22 19.0484 20.2145 19.9039 17.5565 20.2647C17.8442 19.6317 18 18.8672 18 18C18 16.2156 17.6512 14.773 17.1636 13.6881Z"/></svg><span id="sp-similar-artists-title" data-i18n>Similar artists</span></h2><div class="hd-nav-arrows"><button type="button" class="hd-nav-btn" id="btn-simart-prev" aria-label="Scroll left" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><button type="button" class="hd-nav-btn" id="btn-simart-next" aria-label="Scroll right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div></div><div class="sp-row hd-row hd-artist-row" id="sp-similar-artists"></div></section><section class="sp-section" id="sp-trend-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.8324 21.8013C15.9583 21.1747 20 18.926 20 13.1112C20 7.8196 16.1267 4.29593 13.3415 2.67685C12.7235 2.31757 12 2.79006 12 3.50492V5.3334C12 6.77526 11.3938 9.40711 9.70932 10.5018C8.84932 11.0607 7.92052 10.2242 7.816 9.20388L7.73017 8.36604C7.6304 7.39203 6.63841 6.80075 5.85996 7.3946C4.46147 8.46144 3 10.3296 3 13.1112C3 20.2223 8.28889 22.0001 10.9333 22.0001C11.0871 22.0001 11.2488 21.9955 11.4171 21.9858C10.1113 21.8742 8 21.064 8 18.4442C8 16.3949 9.49507 15.0085 10.631 14.3346C10.9365 14.1533 11.2941 14.3887 11.2941 14.7439V15.3331C11.2941 15.784 11.4685 16.4889 11.8836 16.9714C12.3534 17.5174 13.0429 16.9454 13.0985 16.2273C13.1161 16.0008 13.3439 15.8564 13.5401 15.9711C14.1814 16.3459 15 17.1465 15 18.4442C15 20.4922 13.871 21.4343 12.8324 21.8013Z"/></svg><span data-i18n>Trending now</span></h2><div class="home-compact-grid" id="sp-trend"></div></section><section class="sp-section" id="sp-artists-sec"><h2><svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15 9C15 10.6569 13.6569 12 12 12C10.3431 12 9 10.6569 9 9C9 7.34315 10.3431 6 12 6C13.6569 6 15 7.34315 15 9ZM12 20.5C13.784 20.5 15.4397 19.9504 16.8069 19.0112C17.4108 18.5964 17.6688 17.8062 17.3178 17.1632C16.59 15.8303 15.0902 15 11.9999 15C8.90969 15 7.40997 15.8302 6.68214 17.1632C6.33105 17.8062 6.5891 18.5963 7.19296 19.0111C8.56018 19.9503 10.2159 20.5 12 20.5Z" clip-rule="evenodd"/></svg><span data-i18n>Favorite artists</span></h2><div class="sp-row fav-artists-row" id="sp-artists"></div></section></div>
           </div>
         </div>
 
@@ -992,19 +1042,19 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <button class="sp-quiet-icon-btn" id="btn-add-local" title="Add files" aria-label="Add files" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z" clip-rule="evenodd"/></svg></button>
               <button class="sp-quiet-icon-btn" id="btn-add-local-folder" title="Add folder" aria-label="Add folder" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839ZM12 11C12.4142 11 12.75 11.3358 12.75 11.75V13H14C14.4142 13 14.75 13.3358 14.75 13.75C14.75 14.1642 14.4142 14.5 14 14.5H12.75V15.75C12.75 16.1642 12.4142 16.5 12 16.5C11.5858 16.5 11.25 16.1642 11.25 15.75V14.5H10C9.58579 14.5 9.25 14.1642 9.25 13.75C9.25 13.3358 9.58579 13 10 13H11.25V11.75C11.25 11.3358 11.5858 11 12 11Z" clip-rule="evenodd"/></svg></button>
               <button class="sp-quiet-icon-btn" id="btn-rescan-local" title="Rescan metadata" aria-label="Rescan metadata" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.0789 2.25C7.28537 2.25 3.34474 5.913 2.96052 10.5833H1.99999C1.69611 10.5833 1.42226 10.7667 1.30652 11.0477C1.19078 11.3287 1.25603 11.6517 1.47175 11.8657L3.15156 13.5324C3.44397 13.8225 3.91564 13.8225 4.20805 13.5324L5.88786 11.8657C6.10358 11.6517 6.16883 11.3287 6.05309 11.0477C5.93735 10.7667 5.6635 10.5833 5.35961 10.5833H4.46677C4.84649 6.75167 8.10476 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0001 7.42199 20.1103 6.96007 19.8934 6.60721C18.287 3.99427 15.3873 2.25 12.0789 2.25Z"/><path fill="currentColor" d="M20.8411 10.4666C20.5489 10.1778 20.0788 10.1778 19.7867 10.4666L18.1004 12.1333C17.8841 12.3471 17.8183 12.6703 17.9339 12.9517C18.0495 13.233 18.3235 13.4167 18.6277 13.4167H19.5268C19.1455 17.2462 15.8759 20.25 11.8827 20.25C9.10023 20.25 6.66583 18.7903 5.31793 16.6061C5.10039 16.2536 4.6383 16.1442 4.2858 16.3618C3.93331 16.5793 3.8239 17.0414 4.04143 17.3939C5.65404 20.007 8.56403 21.75 11.8827 21.75C16.6906 21.75 20.6474 18.0892 21.0331 13.4167H22.0001C22.3043 13.4167 22.5783 13.233 22.6939 12.9517C22.8094 12.6703 22.7437 12.3471 22.5273 12.1333L20.8411 10.4666Z"/></svg></button>
+              <div class="playlist-actions-tools" id="local-table-toolbar">
+                <select class="pill-select" id="local-sort" title="Sort files" aria-label="Sort files" style="display:none"><option value="manual">Manual order</option><option value="added-desc">Date added (newest)</option><option value="added-asc">Date added (oldest)</option><option value="title-asc">Title (A-Z)</option></select>
+                <button type="button" class="sp-quiet-icon-btn" id="btn-toggle-local-search" title="Search my files" aria-label="Search my files"><svg width="18" height="18" viewBox="0 0 24 24" data-icon-style="linear"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="11.5" cy="11.5" r="9.5"/><path d="M18.2168 18.2178L21.9994 22.0004"/></g></svg></button>
+                <div class="view-search-box" id="local-search-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
+                  <input type="text" class="view-search-input" id="local-search-input" placeholder="Search my files..." autocomplete="off">
+                </div>
+                <div class="m3-dropdown" id="local-sort-dropdown"><button class="sp-quiet-icon-btn m3-dropdown-trigger" id="local-sort-trigger" type="button" title="Sort files" aria-label="Sort files"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M17 3.25C17.4142 3.25 17.75 3.58579 17.75 4V17.75L19.4 15.55C19.6485 15.2186 20.1186 15.1515 20.45 15.4C20.7814 15.6485 20.8485 16.1186 20.6 16.45L17.6 20.45C17.4063 20.7083 17.0691 20.8136 16.7628 20.7115C16.4566 20.6094 16.25 20.3228 16.25 20V4C16.25 3.58579 16.5858 3.25 17 3.25ZM7.25 6C7.25 5.58579 7.58579 5.25 8 5.25H13C13.4142 5.25 13.75 5.58579 13.75 6C13.75 6.41421 13.4142 6.75 13 6.75H8C7.58579 6.75 7.25 6.41421 7.25 6ZM5.25 11C5.25 10.5858 5.58579 10.25 6 10.25H13C13.4142 10.25 13.75 10.5858 13.75 11C13.75 11.4142 13.4142 11.75 13 11.75H6C5.58579 11.75 5.25 11.4142 5.25 11ZM3.25 16C3.25 15.5858 3.58579 15.25 4 15.25H13C13.4142 15.25 13.75 15.5858 13.75 16C13.75 16.4142 13.4142 16.75 13 16.75H4C3.58579 16.75 3.25 16.4142 3.25 16Z" clip-rule="evenodd"/></svg><span id="local-sort-label" style="display:none">Manual order</span></button><div class="m3-dropdown-menu" id="local-sort-menu"><button class="m3-dropdown-option selected" data-value="manual" type="button" data-i18n>Manual order</button><button class="m3-dropdown-option" data-value="added-desc" type="button" data-i18n>Date added (newest)</button><button class="m3-dropdown-option" data-value="added-asc" type="button" data-i18n>Date added (oldest)</button><button class="m3-dropdown-option" data-value="title-asc" type="button" data-i18n>Title (A-Z)</button></div></div>
+              </div>
             </div>
           </div>
         </div>
         <div class="playlist-content-section" id="local-main-content">
-          <div class="playlist-table-toolbar" id="local-table-toolbar">
-            <select class="pill-select" id="local-sort" title="Sort files" aria-label="Sort files" style="display:none"><option value="manual">Manual order</option><option value="added-desc">Date added (newest)</option><option value="added-asc">Date added (oldest)</option><option value="title-asc">Title (A-Z)</option></select>
-            <button type="button" class="sp-quiet-icon-btn" id="btn-toggle-local-search" title="Search my files" aria-label="Search my files"><svg width="18" height="18" viewBox="0 0 24 24" data-icon-style="linear"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="11.5" cy="11.5" r="9.5"/><path d="M18.2168 18.2178L21.9994 22.0004"/></g></svg></button>
-            <div class="view-search-box" id="local-search-box">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
-              <input type="text" class="view-search-input" id="local-search-input" placeholder="Search my files..." autocomplete="off">
-            </div>
-            <div class="m3-dropdown" id="local-sort-dropdown"><button class="sp-quiet-icon-btn m3-dropdown-trigger" id="local-sort-trigger" type="button" title="Sort files" aria-label="Sort files"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M17 3.25C17.4142 3.25 17.75 3.58579 17.75 4V17.75L19.4 15.55C19.6485 15.2186 20.1186 15.1515 20.45 15.4C20.7814 15.6485 20.8485 16.1186 20.6 16.45L17.6 20.45C17.4063 20.7083 17.0691 20.8136 16.7628 20.7115C16.4566 20.6094 16.25 20.3228 16.25 20V4C16.25 3.58579 16.5858 3.25 17 3.25ZM7.25 6C7.25 5.58579 7.58579 5.25 8 5.25H13C13.4142 5.25 13.75 5.58579 13.75 6C13.75 6.41421 13.4142 6.75 13 6.75H8C7.58579 6.75 7.25 6.41421 7.25 6ZM5.25 11C5.25 10.5858 5.58579 10.25 6 10.25H13C13.4142 10.25 13.75 10.5858 13.75 11C13.75 11.4142 13.4142 11.75 13 11.75H6C5.58579 11.75 5.25 11.4142 5.25 11ZM3.25 16C3.25 15.5858 3.58579 15.25 4 15.25H13C13.4142 15.25 13.75 15.5858 13.75 16C13.75 16.4142 13.4142 16.75 13 16.75H4C3.58579 16.75 3.25 16.4142 3.25 16Z" clip-rule="evenodd"/></svg><span id="local-sort-label" style="display:none">Manual order</span></button><div class="m3-dropdown-menu" id="local-sort-menu"><button class="m3-dropdown-option selected" data-value="manual" type="button" data-i18n>Manual order</button><button class="m3-dropdown-option" data-value="added-desc" type="button" data-i18n>Date added (newest)</button><button class="m3-dropdown-option" data-value="added-asc" type="button" data-i18n>Date added (oldest)</button><button class="m3-dropdown-option" data-value="title-asc" type="button" data-i18n>Title (A-Z)</button></div></div>
-          </div>
           <div class="search-albums-row" id="local-albums-row" style="margin-bottom: 18px; display: none;"></div>
           <div class="tracks-list-surface">
             <div class="tracks-list" id="local-tracks-list">
@@ -1335,6 +1385,25 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
+            <div class="setting-item" id="setting-local-view-mode-row">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Local files layout</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose between Riff list and AIMP-style cover grid</span>
+                </div>
+                <div class="m3-dropdown" id="local-view-mode-dropdown">
+                  <button class="m3-dropdown-trigger" id="local-view-mode-trigger" type="button">
+                    <span id="local-view-mode-label">Riff</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="local-view-mode-menu">
+                    <button class="m3-dropdown-option selected" data-value="riff" type="button">Riff</button>
+                    <button class="m3-dropdown-option" data-value="aimp" type="button">AIMP</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -1426,56 +1495,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
-            <div class="setting-item">
+            <div class="setting-item" id="setting-show-scrollbars-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="setting-name" data-i18n>Icon style</span>
-                    <span class="riff-beta-badge">BETA</span>
-                  </div>
-                  <span class="setting-hint" data-i18n>Choose the icon pack used across navigation and player controls</span>
+                  <span class="setting-name" data-i18n>Show scrollbars</span>
+                  <span class="setting-hint" data-i18n>Display thin scrollbars in lists and pages for easier dragging</span>
                 </div>
-                <div class="m3-dropdown" id="icon-pack-dropdown" style="width: 236px; flex-shrink: 0;">
-                  <button class="m3-dropdown-trigger" id="icon-pack-trigger" type="button">
-                    <span class="m3-dropdown-label" id="icon-pack-label">Solar Linear (Default)</span>
-                    <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </button>
-                  <div class="m3-dropdown-menu" id="icon-pack-menu">
-                    <button class="m3-dropdown-option selected" data-value="solar" type="button">Solar Linear (Default)</button>
-                    <button class="m3-dropdown-option" data-value="material" type="button">Material Outlined</button>
-                    <button class="m3-dropdown-option" data-value="material-rounded" type="button">Material Symbols Rounded</button>
-                    <button class="m3-dropdown-option" data-value="material-filled" type="button">Material Symbols Filled</button>
-                    <button class="m3-dropdown-option" data-value="material-sharp" type="button">Material Symbols Sharp</button>
-                    <button class="m3-dropdown-option" data-value="sf" type="button">iOS / SF Symbols</button>
-                    <button class="m3-dropdown-option" data-value="lucide" type="button">Lucide Crisp</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-icon-figma-controls">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <span class="setting-name" data-i18n>Icon roundness & weight</span>
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <span style="font-size:12px;color:var(--md-sys-color-outline);" data-i18n>Filled</span>
-                  <button type="button" class="effect-switch-btn" id="btn-icon-filled"><span class="thumb"></span></button>
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px;">
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--md-sys-color-outline);margin-bottom:4px;">
-                    <span data-i18n>Roundness</span>
-                    <span id="val-icon-roundness">Rounded</span>
-                  </div>
-                  <input type="range" class="pill-range" id="slider-icon-roundness" min="0" max="2" step="1" value="2">
-                </div>
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--md-sys-color-outline);margin-bottom:4px;">
-                    <span data-i18n>Weight</span>
-                    <span id="val-icon-weight">400</span>
-                  </div>
-                  <input type="range" class="pill-range" id="slider-icon-weight" min="100" max="700" step="50" value="400">
-                </div>
+                <button type="button" class="effect-switch-btn" id="btn-show-scrollbars"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -1909,30 +1935,22 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
 
               <div class="settings-section cat-hidden" data-cat="account" id="settings-section-account">
-                <div class="tg-account-hero" id="tg-account-hero">
-                  <div class="tg-account-pattern" aria-hidden="true">
-                    <span class="tg-pat-icon p1"></span>
-                    <span class="tg-pat-icon p2"></span>
-                    <span class="tg-pat-icon p3"></span>
-                    <span class="tg-pat-icon p4"></span>
-                    <span class="tg-pat-icon p5"></span>
-                    <span class="tg-pat-icon p6"></span>
-                    <span class="tg-pat-icon p7"></span>
-                    <span class="tg-pat-icon p8"></span>
-                    <span class="tg-pat-icon p9"></span>
-                    <span class="tg-pat-icon p10"></span>
-                    <img id="tg-easter-meme" class="tg-pat-meme" alt="" title="Meow! Click me" draggable="false" />
-                  </div>
-                  <div class="tg-account-center">
+                <div class="tg-account-hero account-header-card" id="tg-account-hero">
+                  <div class="tg-account-center account-header-row">
                     <div class="account-avatar-picker" id="btn-pick-account-avatar" title="Click to change avatar">
                       <img id="account-profile-avatar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%232b2d31'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%23949ba4'/%3E%3Cpath d='M12 56c0-11 9-18 20-18s20 7 20 18' fill='%23949ba4'/%3E%3C/svg%3E" alt="" draggable="false" />
                       <div class="account-avatar-overlay">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                       </div>
                     </div>
-                    <div class="tg-account-name-wrap">
-                      <input type="text" id="account-nickname-input" class="tg-account-name-input" value="User" maxlength="32" placeholder="User" autocomplete="off" />
-                      <span class="account-badges-inline" id="account-hero-badges"></span>
+                    <div class="tg-account-name-wrap account-header-info">
+                      <div class="account-name-row">
+                        <input type="text" id="account-nickname-input" class="tg-account-name-input" value="User" maxlength="32" placeholder="User" autocomplete="off" />
+                        <button type="button" class="account-edit-name-btn" id="btn-edit-account-name" title="Edit username" aria-label="Edit username">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.3601 4.07866L15.2869 3.15178C16.8226 1.61607 19.3125 1.61607 20.8482 3.15178C22.3839 4.68748 22.3839 7.17735 20.8482 8.71306L19.9213 9.63993M14.3601 4.07866C14.3601 4.07866 14.4759 6.04866 16.2136 7.78637C17.9513 9.52408 19.9213 9.63993 19.9213 9.63993M14.3601 4.07866L5.84574 12.593C5.26776 13.171 4.97878 13.46 4.77049 13.8068C4.56221 14.1536 4.44462 14.5453 4.20945 15.3287L3.14998 18.8602C2.96933 19.4618 2.879 19.7626 3.05818 19.9418C3.23736 20.121 3.53816 20.0307 4.13977 19.85L7.67128 18.7905C8.4547 18.5554 8.84641 18.4378 9.19318 18.2295C9.53995 18.0212 9.82894 17.7322 10.4069 17.1543L18.9213 8.63993"/></svg>
+                        </button>
+                        <span class="account-badges-inline" id="account-hero-badges"></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2015,60 +2033,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       </button>
                     </div>
                   </div>
-                  <div class="setting-item" id="account-integrations-item" style="padding: 18px 24px !important;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; flex-wrap: wrap;">
-                      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 200px; flex: 1;">
-                        <span class="setting-name" style="font-size: calc(16px * var(--font-scale, 1)); font-weight: 600;" data-i18n>Connected services</span>
-                        <span class="setting-hint" style="max-width: 380px; line-height: 1.45;" data-i18n>Manage your accounts, import playlists and stream from linked platforms</span>
-                        <button type="button" class="btn-outline-pill acc-btn" id="btn-acc-open-integrations" style="margin-top: 12px; width: fit-content;" data-i18n>
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                          <span>Manage integrations</span>
-                        </button>
-                      </div>
 
-                      
-                      <div class="acc-orbital-widget" id="acc-orbital-widget">
-                        <div class="acc-orbital-center" title="Riff Core">
-                          <span class="acc-orbital-riff-icon"></span>
-                        </div>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-soundcloud" data-platform="soundcloud" title="SoundCloud">
-                          <svg width="19" height="19" viewBox="0 0 24 24" fill="#ffffff"><path d="M11.5 14.5c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-4c0-.28.22-.5.5-.5s.5.22.5.5v4zm-2 0c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-3c0-.28.22-.5.5-.5s.5.22.5.5v3zm-2 0c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-2c0-.28.22-.5.5-.5s.5.22.5.5v2zm-2 0c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-1c0-.28.22-.5.5-.5s.5.22.5.5v1zm14.5-.5c0 1.93-1.57 3.5-3.5 3.5H13V9.1c.7-.6 1.6-1.1 2.6-1.1 2.2 0 4.1 1.6 4.4 3.8.3-.2.7-.3 1-.3 1.4 0 2.5 1.1 2.5 2.5z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-wave" data-platform="wave" title="For you / Wave">
-                          <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#9333ea"/><path d="M7 9.5v5m2.5-7.5v10m3-9v8m2.5-6v4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-lastfm" data-platform="lastfm" title="Last.fm">
-                          <svg width="19" height="19" viewBox="0 0 24 24" fill="#ffffff"><path d="M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.285 4.81 3.409 0 5.718-1.045 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.93-1.457-4.59-3.464l-.907-2.749c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.334 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-discord" data-platform="discord" title="Discord RPC">
-                          <svg width="20" height="20" viewBox="0 0 127.14 96.36" fill="#ffffff"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.31,60,73.31,53s5-12.74,11.43-12.74S96.1,46,96,53,91.08,65.69,84.69,65.69Z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-ytmusic" data-platform="ytmusic" title="YouTube Music">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.333c-3.44 0-6.229 2.789-6.229 6.229s2.789 6.229 6.229 6.229 6.229-2.789 6.229-6.229-2.789-6.229-6.229-6.229zm-1.75 9.138V9.091l5.426 3.092-5.426 3.092z"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-spotify" data-platform="spotify" title="Spotify">
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#121214" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#1ed760" stroke="none"/><path d="M7 9.5c3.5-1 7.5-.7 10.5 1"/><path d="M7.5 12.7c3-.8 6-.5 8.5.9"/><path d="M8 15.8c2.5-.6 4.5-.4 6.5.7"/></svg>
-                        </button>
-
-                        
-                        <button type="button" class="acc-satellite-btn sat-youtube" data-platform="youtube" title="YouTube">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="#ff0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                   <div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -2725,6 +2690,16 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
+            <div class="setting-item" id="card-discord-source-icon">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Show source icon in Discord RPC</span>
+                  <span class="setting-hint" data-i18n>Display SoundCloud, YouTube Music, or YouTube badge on the cover</span>
+                </div>
+                <button type="button" class="effect-switch-btn active" id="btn-discord-source-icon"><span class="thumb"></span></button>
+              </div>
+            </div>
+
             <div class="setting-item" id="card-spotify-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
@@ -2836,18 +2811,50 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <span class="settings-section-title">Storage</span>
 
             <div class="m3-group">
-            <div class="setting-item clickable clear-cache-row" id="btn-open-clear-cache">
-              <div class="setting-item-top" style="cursor: pointer; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="setting-item apple-storage-card" id="apple-storage-card">
+              <div class="apple-storage-head">
+                <div class="apple-storage-title-wrap">
                   <div class="storage-item-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="pointer-events: none;"><path d="M9.17065 4C9.58249 2.83481 10.6937 2 11.9999 2C13.3062 2 14.4174 2.83481 14.8292 4H20.5C20.9142 4 21.25 4.33579 21.25 4.75C21.25 5.16421 20.9142 5.5 20.5 5.5H3.5C3.08579 5.5 2.75 5.16421 2.75 4.75C2.75 4.33579 3.08579 4 3.5 4H9.17065Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M5.16565 7.5H18.8344L18.2349 16.4929C18.0812 18.7986 18.0043 19.9514 17.2496 20.7257C16.4949 21.5 15.3395 21.5 13.0287 21.5H10.9713C8.66052 21.5 7.50512 21.5 6.75041 20.7257C5.9957 19.9514 5.91884 18.7986 5.76513 16.4929L5.16565 7.5ZM9.5 10.25C9.91421 10.25 10.25 10.5858 10.25 11V16C10.25 16.4142 9.91421 16.75 9.5 16.75C9.08579 16.75 8.75 16.4142 8.75 16V11C8.75 10.5858 9.08579 10.25 9.5 10.25ZM14.5 10.25C14.9142 10.25 15.25 10.5858 15.25 11V16C15.25 16.4142 14.9142 16.75 14.5 16.75C14.0858 16.75 13.75 16.4142 13.75 16V11C13.75 10.5858 14.0858 10.25 14.5 10.25Z"/></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20 18C20 20.2091 16.4183 22 12 22C7.58172 22 4 20.2091 4 18V13.974C4.50221 14.5906 5.21495 15.1029 6.00774 15.4992C7.58004 16.2854 9.69967 16.75 12 16.75C14.3003 16.75 16.42 16.2854 17.9923 15.4992C18.7851 15.1029 19.4978 14.5906 20 13.974V18Z"/><path d="M12 10.75C14.3003 10.75 16.42 10.2854 17.9923 9.49925C18.7851 9.10285 19.4978 8.59059 20 7.97397V12C20 12.5 18.2143 13.5911 17.3214 14.1576C15.9983 14.8192 14.118 15.25 12 15.25C9.88205 15.25 8.00168 14.8192 6.67856 14.1576C5.5 13.5683 4 12.5 4 12V7.97397C4.50221 8.59059 5.21495 9.10285 6.00774 9.49925C7.58004 10.2854 9.69967 10.75 12 10.75Z"/><path d="M17.3214 8.15761C15.9983 8.81917 14.118 9.25 12 9.25C9.88205 9.25 8.00168 8.81917 6.67856 8.15761C6.16384 7.95596 5.00637 7.31492 4.2015 6.27935C4.06454 6.10313 4.00576 5.87853 4.03988 5.65798C4.06283 5.50969 4.0948 5.35695 4.13578 5.26226C4.82815 3.40554 8.0858 2 12 2C15.9142 2 19.1718 3.40554 19.8642 5.26226C19.9052 5.35695 19.9372 5.50969 19.9601 5.65798C19.9942 5.87853 19.9355 6.10313 19.7985 6.27935C18.9936 7.31492 17.8362 7.95596 17.3214 8.15761Z"/></svg>
                   </div>
-                  <div style="display: flex; flex-direction: column;">
-                    <span class="setting-name">Clear cache</span>
-                    <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Temporary web and partial data</span>
+                  <div class="apple-storage-title-col">
+                    <span class="setting-name" data-i18n>Storage usage</span>
+                    <span class="apple-storage-sub" data-i18n>Cached audio, artwork, and local app data</span>
                   </div>
                 </div>
+                <span class="apple-storage-total" id="apple-storage-total">0 MB</span>
               </div>
+              <div class="apple-storage-bar-wrap" id="apple-storage-bar-wrap">
+                <div class="apple-storage-tooltip hidden" id="apple-storage-tooltip"></div>
+                <div class="apple-storage-bar" id="apple-storage-bar">
+                  <div class="apple-storage-seg seg-tracks" data-cat="tracks" data-label="Tracks"></div>
+                  <div class="apple-storage-seg seg-covers" data-cat="covers" data-label="Covers"></div>
+                  <div class="apple-storage-seg seg-other" data-cat="other" data-label="Other"></div>
+                  <div class="apple-storage-seg seg-extra" data-cat="extra" data-label="Extra"></div>
+                  <div class="apple-storage-seg seg-local" data-cat="local" data-label="Local Data"></div>
+                </div>
+              </div>
+              <div class="apple-storage-legend" id="apple-storage-legend">
+                <span class="apple-legend-item" data-cat="tracks"><i class="apple-legend-dot dot-tracks"></i><span data-i18n>Tracks</span><strong class="apple-legend-val" data-val="tracks">0 MB</strong></span>
+                <span class="apple-legend-item" data-cat="covers"><i class="apple-legend-dot dot-covers"></i><span data-i18n>Covers</span><strong class="apple-legend-val" data-val="covers">0 MB</strong></span>
+                <span class="apple-legend-item" data-cat="other"><i class="apple-legend-dot dot-other"></i><span data-i18n>Other</span><strong class="apple-legend-val" data-val="other">0 MB</strong></span>
+                <span class="apple-legend-item" data-cat="extra"><i class="apple-legend-dot dot-extra"></i><span data-i18n>Extra</span><strong class="apple-legend-val" data-val="extra">0 MB</strong></span>
+                <span class="apple-legend-item" data-cat="local"><i class="apple-legend-dot dot-local"></i><span data-i18n>Local Data</span><strong class="apple-legend-val" data-val="local">0 KB</strong></span>
+              </div>
+              <div class="apple-storage-clear-progress hidden" id="apple-storage-clear-progress">
+                <div class="apple-storage-clear-fill" id="apple-storage-clear-fill"></div>
+              </div>
+              <div class="apple-storage-actions">
+                <button type="button" class="btn-outline-pill apple-storage-btn" id="btn-refresh-storage-bar">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C7.16751 3.25 3.25 7.16751 3.25 12C3.25 16.8325 7.16751 20.75 12 20.75C15.9781 20.75 19.336 18.0953 20.3991 14.4622C20.5156 14.0645 20.9324 13.8367 21.3301 13.9532C21.7278 14.0698 21.9556 14.4865 21.8391 14.8842C20.5944 19.1337 16.6633 22.25 12 22.25C6.33908 22.25 1.75 17.6609 1.75 12C1.75 6.33908 6.33908 1.75 12 1.75C14.7995 1.75 17.3385 2.87266 19.1904 4.69156L19.25 3C19.2647 2.58605 19.6122 2.26237 20.0262 2.27707C20.4401 2.29176 20.7638 2.63928 20.7491 3.05324L20.6164 6.79458C20.6018 7.20357 20.2624 7.52509 19.8533 7.51774L16.1112 7.45053C15.697 7.44309 15.3673 7.10134 15.3747 6.6872C15.3822 6.27305 15.7239 5.94335 16.1381 5.95079L18.3081 5.98977C16.7099 4.29972 14.4744 3.25 12 3.25Z"/></svg>
+                  <span data-i18n>Refresh</span>
+                </button>
+                <button type="button" class="btn-pill-primary apple-storage-btn" id="btn-inline-clear-cache">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.17065 4C9.58249 2.83481 10.6937 2 11.9999 2C13.3062 2 14.4174 2.83481 14.8292 4H20.5C20.9142 4 21.25 4.33579 21.25 4.75C21.25 5.16421 20.9142 5.5 20.5 5.5H3.5C3.08579 5.5 2.75 5.16421 2.75 4.75C2.75 4.33579 3.08579 4 3.5 4H9.17065Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M5.16565 7.5H18.8344L18.2349 16.4929C18.0812 18.7986 18.0043 19.9514 17.2496 20.7257C16.4949 21.5 15.3395 21.5 13.0287 21.5H10.9713C8.66052 21.5 7.50512 21.5 6.75041 20.7257C5.9957 19.9514 5.91884 18.7986 5.76513 16.4929L5.16565 7.5ZM9.5 10.25C9.91421 10.25 10.25 10.5858 10.25 11V16C10.25 16.4142 9.91421 16.75 9.5 16.75C9.08579 16.75 8.75 16.4142 8.75 16V11C8.75 10.5858 9.08579 10.25 9.5 10.25ZM14.5 10.25C14.9142 10.25 15.25 10.5858 15.25 11V16C15.25 16.4142 14.9142 16.75 14.5 16.75C14.0858 16.75 13.75 16.4142 13.75 16V11C13.75 10.5858 14.0858 10.25 14.5 10.25Z"/></svg>
+                  <span data-i18n>Clear cache</span>
+                </button>
+              </div>
+              <div id="btn-open-clear-cache" class="hidden" style="display:none;"></div>
             </div>
 
             <div class="setting-item" id="cache-limit-item">
@@ -3050,6 +3057,15 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         </div>
                       </div>
                     </div>
+                    <div class="setting-item" id="setting-ytm-liked-import">
+                      <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                        <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                          <span class="setting-name" data-i18n>Import YouTube Music liked songs</span>
+                          <span class="setting-hint" data-i18n>Create a playlist from your liked songs on YouTube Music</span>
+                        </div>
+                        <button type="button" class="btn-pill-primary" id="btn-import-ytm-liked" style="height: 32px; padding: 0 16px; font-size: 12.5px; border-radius: 8px; border: none; outline: none; box-shadow: none; flex-shrink: 0;" data-i18n>Import</button>
+                      </div>
+                    </div>
                     <div class="setting-item" id="setting-proxy-manager">
                       <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                         <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -3107,6 +3123,16 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Keep running in background when window is closed</span>
                       </div>
                       <button class="effect-switch-btn active" id="btn-tray-on-close"><span class="thumb"></span></button>
+                    </div>
+                  </div>
+
+                  <div class="setting-item">
+                    <div class="setting-item-top" style="align-items: center;">
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span class="setting-name" data-i18n>Auto-show miniplayer on minimize</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Switch to compact capsule miniplayer when minimizing the main window</span>
+                      </div>
+                      <button type="button" class="effect-switch-btn active" id="btn-auto-mini-minimize"><span class="thumb"></span></button>
                     </div>
                   </div>
 
@@ -3370,7 +3396,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   </div>
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Riff</span>
-                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 0.8.1</span>
+                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 0.8.2</span>
                   </div>
                 </div>
                 <button class="btn-pill-primary" id="btn-check-updates" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Check for updates</button>
@@ -3407,7 +3433,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </svg>
               Riff made by rootless, support me: <a href="https://t.me/riffplayer" target="_blank" rel="noopener">t.me/riffplayer</a>
             </span>
-            <span class="settings-version-tag">v0.8.1</span>
+            <span class="settings-version-tag">v0.8.2</span>
           </div>
             </div>
           </div>
@@ -3501,7 +3527,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="bulk-select-bar hidden" id="bulk-select-bar">
     <span id="bulk-select-count" style="font-size: 13px; font-weight: 600; padding: 0 6px;">0 selected</span>
-    <button type="button" class="btn-outline-pill" id="btn-bulk-select-all" style="height: 32px; padding: 0 14px; font-size: 12px;" data-i18n>Select all</button>
+    <button type="button" class="btn-outline-pill" id="btn-bulk-select-all" style="height: 32px; padding: 0 14px; font-size: 12px; border-radius: 10px;" data-i18n>Select all</button>
+    <button type="button" class="btn-outline-pill" id="btn-bulk-move-top" style="height: 32px; padding: 0 14px; font-size: 12px; border-radius: 10px; display: none;" data-i18n>Move to top</button>
     <button type="button" class="btn-pill-primary" id="btn-bulk-add-playlist" style="height: 32px; padding: 0 14px; font-size: 12px;" data-i18n>Add to playlist</button>
     <button type="button" class="btn-outline-pill" id="btn-bulk-add-fav" style="height: 32px; padding: 0 14px; font-size: 12px;" data-i18n>Like all</button>
     <button type="button" class="btn-outline-pill" id="btn-bulk-remove" style="height: 32px; padding: 0 14px; font-size: 12px; display: none;" data-i18n>Remove</button>
@@ -3519,6 +3546,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <div class="artwork-fallback" id="artwork-fallback">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
         </div>
+        <span class="playbar-tvk-chevron" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9L12 15L5 9"/></svg>
+        </span>
       </div>
       <div class="track-meta">
         <div class="track-title-marquee">
@@ -4050,7 +4080,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="modal-backdrop hidden" id="create-playlist-modal">
     <div class="dialog-card">
-      <div class="sp-modes" id="cpm-tabs">
+      <div class="sp-modes cpm-segmented-tabs" id="cpm-tabs">
+        <span class="cpm-tab-slider" id="cpm-tab-slider" aria-hidden="true"></span>
         <button type="button" class="active" data-cpm-tab="new" data-i18n>New playlist</button>
         <button type="button" data-cpm-tab="import" data-i18n>Import</button>
       </div>
@@ -4068,80 +4099,55 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         </div>
       </div>
       <div id="cpm-pane-import" class="hidden">
-        <button type="button" class="cpm-service-row" id="btn-cpm-spotify">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="https://cdn.simpleicons.org/spotify/1ED760" width="24" height="24" alt="Spotify" />
-            <span>Spotify</span>
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon" id="cpm-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
+          </span>
+          <input type="text" id="cpm-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder">
+        </div>
+        <textarea id="cpm-vk-import-text" class="pill-text-input hidden" rows="4" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
+        <div id="cpm-import-error" class="import-error-block hidden"></div>
+        <div class="cpm-target-section">
+          <div class="cpm-import-into-head">
+            <label class="dialog-label" data-i18n>Import into</label>
+            <button type="button" class="cpm-json-secondary-btn" id="btn-cpm-json">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span data-i18n>JSON file</span>
+            </button>
           </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row btn-open-link-import" data-platform="ytmusic">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="https://cdn.simpleicons.org/youtubemusic/FF0000" width="24" height="24" alt="YouTube Music" />
-            <span>YouTube Music</span>
+          <select class="pill-select" id="cpm-import-target" style="display:none">
+            <option value="__new__">New playlist</option>
+          </select>
+          <div class="cpm-target-picker" id="cpm-target-picker">
+            <button class="cpm-target-trigger" id="cpm-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="cpm-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="cpm-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="cpm-target-accordion" id="cpm-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="cpm-target-list" role="listbox"></div>
+              </div>
+            </div>
           </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row btn-open-link-import" data-platform="soundcloud">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="https://cdn.simpleicons.org/soundcloud/FF5500" width="24" height="24" alt="SoundCloud" />
-            <span>SoundCloud</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row" id="btn-cpm-apple">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="https://cdn.simpleicons.org/applemusic/FA243C" width="24" height="24" alt="Apple Music" />
-            <span>Apple Music</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row btn-open-link-import" data-platform="deezer">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="https://cdn.simpleicons.org/deezer/A238FF" width="24" height="24" alt="Deezer" />
-            <span>Deezer</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row btn-open-link-import" data-platform="yandex">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" width="24" height="24" alt="Yandex Music" />
-            <span>Yandex Music</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row btn-open-link-import" data-platform="tiktok">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg width="24" height="24" viewBox="0 0 24 24" style="flex-shrink: 0;">
-              <path fill="#25F4EE" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" transform="translate(1, 1)"/>
-              <path fill="#FE2C55" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" transform="translate(-1, -1)"/>
-              <path fill="#FFFFFF" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
-            </svg>
-            <span>TikTok</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row btn-open-link-import" data-platform="vk">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="#0077FF" style="flex-shrink: 0;">
-              <path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 16.945h-1.668c-.63 0-.824-.5-1.957-1.636-1-.986-1.443-1.113-1.689-1.113-.346 0-.444.1-.444.577v1.547c0 .414-.133.625-1.23.625-1.815 0-3.83-1.101-5.253-3.155-2.14-3.033-2.73-5.319-2.73-5.787 0-.256.1-.495.59-.495h1.668c.444 0 .61.205.78.69.854 2.476 2.28 4.646 2.872 4.646.222 0 .324-.102.324-.662V9.827c-.07-.946-.554-1.026-.554-1.365 0-.166.138-.33.364-.33h2.3c.312 0 .424.164.424.536v3.29c0 .354.156.495.259.495.223 0 .408-.141.818-.55 1.254-1.405 2.148-3.565 2.148-3.565.118-.256.326-.406.77-.406h1.668c.501 0 .607.256.499.614-.205.952-2.186 3.73-2.287 3.883-.242.36-.337.52 0 .967.238.32 1.026.997 1.554 1.611.968 1.121 1.705 2.062 1.902 2.712.197.64-.108.971-.74.971z"/>
-            </svg>
-            <span>VK Music</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="cpm-service-row" id="btn-cpm-json">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: var(--md-sys-color-primary);">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="12" y1="18" x2="12" y2="12"></line>
-              <polyline points="9 15 12 12 15 15"></polyline>
-            </svg>
-            <span>JSON Playlist</span>
-          </div>
-          <span class="cpm-chevron" aria-hidden="true">›</span>
-        </button>
+        </div>
+        <div class="cpm-sync-row">
+          <label class="cpm-sync-label">
+            <input type="checkbox" id="chk-cpm-sync-playlist" class="m3-checkbox" checked>
+            <span data-i18n>Enable playlist synchronization</span>
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn-outline-pill" id="btn-cancel-cpm-import" type="button" data-i18n>Cancel</button>
+          <button class="btn-pill-primary" id="btn-confirm-cpm-import" type="button">
+            <span id="cpm-import-btn-text" data-i18n>Import</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -4161,25 +4167,33 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button type="button" data-mode="login">Log in</button>
       </div>
       <div class="sp-pane" data-mode="link">
-        <div style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon" id="spotify-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
-          <input type="text" id="spotify-import-url" class="pill-text-input" placeholder="URL" style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="spotify-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link...">
         </div>
         <div id="spotify-link-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <select class="pill-select" id="spotify-import-target" style="display:none">
-            <option value="new">New playlist (Spotify name)</option>
+            <option value="new">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="spotify-target-dropdown">
-            <button class="m3-dropdown-trigger" id="spotify-target-trigger" type="button">
-              <span id="spotify-target-label">New playlist (Spotify name)</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="spotify-target-picker">
+            <button class="cpm-target-trigger" id="spotify-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="spotify-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="spotify-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="spotify-target-menu">
-              <button class="m3-dropdown-option selected" data-value="new" type="button">New playlist (Spotify name)</button>
+            <div class="cpm-target-accordion" id="spotify-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="spotify-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4270,25 +4284,33 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button type="button" data-mode="file">Export files</button>
       </div>
       <div class="sp-pane" data-mode="link">
-        <div style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon" id="apple-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
-          <input type="text" id="apple-import-url" class="pill-text-input" placeholder="Paste an Apple Music playlist link" style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="apple-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link...">
         </div>
         <div id="apple-link-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <select class="pill-select" id="apple-import-target" style="display:none">
-            <option value="new">New playlist (Apple Music name)</option>
+            <option value="new">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="apple-target-dropdown">
-            <button class="m3-dropdown-trigger" id="apple-target-trigger" type="button">
-              <span id="apple-target-label">New playlist (Apple Music name)</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="apple-target-picker">
+            <button class="cpm-target-trigger" id="apple-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="apple-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="apple-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="apple-target-menu">
-              <button class="m3-dropdown-option selected" data-value="new" type="button">New playlist (Apple Music name)</button>
+            <div class="cpm-target-accordion" id="apple-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="apple-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4348,27 +4370,35 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button type="button" data-mode="login" id="link-mode-login">Log in</button>
       </div>
       <div class="link-pane sp-pane" data-mode="link">
-        <div style="position: relative; width: 100%; margin-bottom: 12px;">
-          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--md-sys-color-on-surface-variant); pointer-events: none;">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <div class="import-url-input-wrap">
+          <span class="import-url-icon" id="link-url-icon" aria-hidden="true">
+            <span class="import-url-icon-default">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </span>
+            <span class="import-url-icon-platform"></span>
           </span>
-          <input type="text" id="link-import-url" class="pill-text-input" placeholder="Paste a YouTube, YouTube Music or SoundCloud link" data-i18n-fixed style="width: 100%; box-sizing: border-box; padding-left: 40px;">
+          <input type="text" id="link-import-url" class="pill-text-input import-url-input" placeholder="Paste playlist or track link..." data-i18n-attr="placeholder">
         </div>
         <textarea id="vk-import-text" class="pill-text-input hidden" rows="5" placeholder="Or open VK Music in browser, press Ctrl+A then Ctrl+C, and paste here (or paste Artist - Title lines)..." style="width:100%;margin-bottom:12px;resize:vertical;"></textarea>
         <div id="link-import-error" class="import-error-block hidden"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <input type="hidden" id="link-import-name-input">
           <select class="pill-select" id="link-import-target" style="display:none">
-            <option value="__new__">Create new playlist</option>
+            <option value="__new__">New playlist</option>
           </select>
-          <div class="m3-dropdown" id="link-target-dropdown">
-            <button class="m3-dropdown-trigger" id="link-target-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-              <span id="link-target-label">Create new playlist</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="link-target-picker">
+            <button class="cpm-target-trigger" id="link-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="link-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="link-target-label">New playlist</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="link-target-menu" role="listbox">
-              <button class="m3-dropdown-option selected" data-value="__new__" type="button" role="option" aria-selected="true">Create new playlist</button>
+            <div class="cpm-target-accordion" id="link-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="link-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4395,18 +4425,23 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <input type="checkbox" id="google-chk-playlists" class="m3-checkbox" checked> <span>Playlists</span>
           </label>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <div class="cpm-target-section">
           <label class="dialog-label">Import into</label>
           <select class="pill-select" id="google-import-target" style="display:none">
             <option value="new">Separate playlists</option>
           </select>
-          <div class="m3-dropdown" id="google-target-dropdown">
-            <button class="m3-dropdown-trigger" id="google-target-trigger" type="button">
-              <span id="google-target-label">Separate playlists</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <div class="cpm-target-picker" id="google-target-picker">
+            <button class="cpm-target-trigger" id="google-target-trigger" type="button" aria-expanded="false">
+              <span class="cpm-target-trigger-main">
+                <span class="cpm-target-trigger-thumb" id="google-target-thumb"></span>
+                <span class="cpm-target-trigger-label" id="google-target-label">Separate playlists</span>
+              </span>
+              <svg class="cpm-target-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="m3-dropdown-menu" id="google-target-menu">
-              <button class="m3-dropdown-option selected" data-value="new" type="button">Separate playlists</button>
+            <div class="cpm-target-accordion" id="google-target-accordion">
+              <div class="cpm-target-accordion-inner">
+                <div class="cpm-target-list" id="google-target-list" role="listbox"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4550,14 +4585,21 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   </div>
 
   <div class="modal-backdrop hidden" id="shortcuts-modal">
-    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title" style="width: 440px; max-width: 90vw; max-height: 80vh; display: flex; flex-direction: column;">
-      <div class="dialog-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h3 id="shortcuts-modal-title" style="margin: 0;">Keyboard shortcuts</h3>
-        <button class="btn-icon-pill" id="btn-close-shortcuts-modal" type="button" title="Close" aria-label="Close">
+    <div class="dialog-card shortcuts-modal-card" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+      <div class="dialog-header shortcuts-modal-header">
+        <h3 id="shortcuts-modal-title">Keyboard shortcuts</h3>
+        <button class="btn-icon-pill shortcuts-close-btn" id="btn-close-shortcuts-modal" type="button" title="Close" aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
         </button>
       </div>
-      <div style="overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: calc(13px * var(--font-scale, 1)); padding-right: 4px;">
+      <div class="shortcut-toggle-row">
+        <div class="shortcut-toggle-text">
+          <span class="shortcut-toggle-title" data-i18n>Disable keyboard shortcuts</span>
+          <span class="shortcut-toggle-sub" data-i18n>Ignore all app shortcuts (useful while gaming)</span>
+        </div>
+        <button type="button" class="effect-switch-btn" id="btn-toggle-shortcuts-disabled" role="switch" aria-checked="false" aria-label="Disable keyboard shortcuts"><span class="thumb"></span></button>
+      </div>
+      <div class="shortcuts-modal-body">
         <div style="display: flex; justify-content: space-between; align-items: center;"><span>Play / Pause</span><div style="display: flex; align-items: center; gap: 6px;"><span class="keycap wide">Space</span></div></div>
         <div style="display: flex; justify-content: space-between; align-items: center;"><span>Next / Previous</span><div style="display: flex; align-items: center; gap: 6px;"><span class="keycap wide">Ctrl</span><span style="color: var(--md-sys-color-on-surface-variant);">+</span><span class="keycap">→</span><span style="color: var(--md-sys-color-on-surface-variant);">/</span><span class="keycap">←</span></div></div>
         <div style="display: flex; justify-content: space-between; align-items: center;"><span>Seek ±5s</span><div style="display: flex; align-items: center; gap: 6px;"><span class="keycap wide">Shift</span><span style="color: var(--md-sys-color-on-surface-variant);">+</span><span class="keycap">→</span><span style="color: var(--md-sys-color-on-surface-variant);">/</span><span class="keycap">←</span></div></div>
@@ -4755,23 +4797,30 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
   <div class="modal-backdrop ota-update-backdrop hidden" id="update-modal">
     <div class="ota-update-sheet" id="update-sheet-card">
-      <div class="ota-update-time" id="update-release-time">Just now</div>
-      <div class="ota-update-top-row">
-        <span class="ota-update-version" id="update-version-badge">v0.8.1</span>
-        <div class="ota-update-actions">
-          <button class="ota-btn-update" id="btn-update-now" type="button" data-i18n>Update</button>
-          <button class="ota-btn-ignore" id="btn-update-later" type="button" data-i18n>Ignore</button>
+      <div class="ota-modal-head">
+        <div class="ota-modal-title-row">
+          <h3 class="ota-modal-title" data-i18n>New version available</h3>
+          <span class="ota-update-version" id="update-version-badge">v0.8.1</span>
         </div>
+        <span class="ota-update-time hidden" id="update-release-time">Just now</span>
       </div>
-      <div class="ota-update-body" id="update-body-grid">
+      <a class="ota-changelog-link" id="update-changelog-link" href="https://github.com/rootscripts/riff/releases" target="_blank" rel="noopener noreferrer">
+        <span data-i18n>View changelog</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+      <div class="ota-update-body hidden" id="update-body-grid" style="display:none !important;">
         <div class="ota-update-notes" id="update-notes"></div>
         <div class="ota-update-banner-wrap hidden" id="update-banner-wrap">
           <img id="update-banner-img" alt="Release banner" draggable="false" />
         </div>
       </div>
-      <div class="update-progress-wrap hidden" id="update-progress-wrap" style="display:none !important;">
+      <div class="update-progress-wrap hidden" id="update-progress-wrap">
         <div class="update-progress-bar"><div class="update-progress-fill" id="update-progress-fill"></div></div>
         <span class="update-progress-label" id="update-progress-label">0%</span>
+      </div>
+      <div class="ota-update-actions">
+        <button class="ota-btn-ignore" id="btn-update-later" type="button" data-i18n>Later</button>
+        <button class="ota-btn-update" id="btn-update-now" type="button" data-i18n>Update</button>
       </div>
     </div>
     <div class="ota-center-spinner hidden" id="update-center-spinner">
@@ -5202,6 +5251,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button id="quick-search-clear-btn" class="search-clear-btn hidden" title="Clear" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
         </button>
+        <button type="button" id="quick-search-shortcut-badge" class="search-shortcut-badge is-esc" aria-label="Close search">ESC</button>
       </div>
       <div class="quick-search-history" id="quick-search-history"></div>
       <div class="quick-search-results hidden" id="quick-search-results"></div>

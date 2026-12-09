@@ -4,6 +4,7 @@ const RPC = require('discord-rpc');
 const CLIENT_ID = '1520100510877749358';
 const RECONNECT_BASE_MS = 15000;
 const RECONNECT_MAX_MS = 60000;
+const LOCAL_FALLBACK_COVER_URL = 'https://raw.githubusercontent.com/rootscripts/riff/bcb9f99441569741b239965b61a882c4ec2b14a3/github/readme/Frame%2024.png';
 
 let rpcClient = null;
 let isConnected = false;
@@ -98,6 +99,59 @@ function scheduleReconnect() {
   }, delay);
 }
 
+function _resolveSourceAsset(trackInfo) {
+  if (!trackInfo || trackInfo.showSourceIcon === false) return null;
+  const rawSource = String(trackInfo.source || trackInfo.platform || '').toLowerCase().trim();
+  const rawUrl = String(trackInfo.trackUrl || trackInfo.streamUrl || trackInfo.url || '').toLowerCase();
+  if (rawSource === 'local' || trackInfo.isLocal) return null;
+  if (rawSource === 'soundcloud' || rawSource === 'sc' || rawUrl.includes('soundcloud.com')) {
+    return {
+      small_image: 'https://cdn-icons-png.flaticon.com/512/145/145809.png',
+      small_text: 'SoundCloud'
+    };
+  }
+  if (rawSource === 'ytmusic' || rawSource === 'youtube_music' || rawSource === 'youtubemusic' || rawSource === 'ytm' || rawUrl.includes('music.youtube.com')) {
+    return {
+      small_image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Youtube_Music_icon.svg/1280px-Youtube_Music_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail',
+      small_text: 'YouTube Music'
+    };
+  }
+  if (rawSource === 'youtube' || rawSource === 'yt' || rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be')) {
+    return {
+      small_image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/YouTube_social_white_circle_%282024%29.svg/3840px-YouTube_social_white_circle_%282024%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail',
+      small_text: 'YouTube'
+    };
+  }
+  return null;
+}
+
+function _resolveLargeImageKey(trackInfo) {
+  if (!trackInfo) return LOCAL_FALLBACK_COVER_URL;
+  const rawSource = String(trackInfo.source || trackInfo.platform || '').toLowerCase().trim();
+  const rawTrackUrl = String(trackInfo.trackUrl || trackInfo.streamUrl || trackInfo.url || '').toLowerCase().trim();
+  const rawId = String(trackInfo.id || '').toLowerCase().trim();
+  const isLocalTrack = rawSource === 'local' ||
+    Boolean(trackInfo.isLocal) ||
+    rawId.startsWith('local_') ||
+    rawTrackUrl.startsWith('file://') ||
+    rawTrackUrl.includes('/api/local-file') ||
+    rawTrackUrl.includes('/api/local-track');
+  if (isLocalTrack) return LOCAL_FALLBACK_COVER_URL;
+
+  const rawThumb = String(trackInfo.largeImageKey || trackInfo.thumbnail || trackInfo.cover || '').trim();
+  if (!rawThumb || !/^https?:\/\//i.test(rawThumb)) return LOCAL_FALLBACK_COVER_URL;
+  if (/^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(?::\d+)?(?:\/|$)/i.test(rawThumb)) {
+    return LOCAL_FALLBACK_COVER_URL;
+  }
+  if (/github\.com\/[^/]+\/[^/]+\/blob\//i.test(rawThumb)) {
+    return LOCAL_FALLBACK_COVER_URL;
+  }
+  if (/file:\/\/|\/assets\/|local\.png/i.test(rawThumb)) {
+    return LOCAL_FALLBACK_COVER_URL;
+  }
+  return rawThumb;
+}
+
 function _setActivity(trackInfo) {
   if (!rpcClient || !isConnected || !trackInfo) return;
   const now = Math.floor(Date.now() / 1000);
@@ -105,20 +159,30 @@ function _setActivity(trackInfo) {
   const showArtistStatus = trackInfo.artistInStatus !== false;
   const cleanTitle = String(trackInfo.title || 'Unknown Track').substring(0, 128).padEnd(2, ' ');
   const cleanArtist = String(trackInfo.artist || 'Unknown Artist').substring(0, 128).padEnd(2, ' ');
+  const sourceAsset = _resolveSourceAsset(trackInfo);
+  const largeImageKey = _resolveLargeImageKey(trackInfo);
+  const assets = { large_image: largeImageKey };
+  if (sourceAsset) {
+    assets.small_image = sourceAsset.small_image;
+    assets.small_text = sourceAsset.small_text;
+  }
   const baseActivity = {
     type: 2,
     details: cleanTitle,
     state: showArtistStatus ? cleanArtist : (`by ${trackInfo.artist || 'Unknown Artist'}`).substring(0, 128).padEnd(2, ' '),
     timestamps: { start: startEpoch },
-    assets: { large_image: trackInfo.thumbnail || undefined },
+    assets,
     instance: false,
   };
   if (trackInfo.duration && trackInfo.duration > 0) {
     baseActivity.timestamps.end = startEpoch + Math.floor(trackInfo.duration);
   }
+  const rpcButtons = [];
   if (trackInfo.url && typeof trackInfo.url === 'string' && trackInfo.url.startsWith('https://') && trackInfo.url.length <= 512) {
-    baseActivity.buttons = [{ label: 'Listen', url: trackInfo.url }];
+    rpcButtons.push({ label: 'Listen on Riff', url: trackInfo.url });
   }
+  rpcButtons.push({ label: 'Download Riff', url: 'https://riff.hs.vc' });
+  baseActivity.buttons = rpcButtons.slice(0, 2);
   const primaryActivity = showArtistStatus
     ? Object.assign({}, baseActivity, { status_display_type: 1 })
     : baseActivity;

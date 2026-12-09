@@ -175,6 +175,9 @@ function runGUI() {
   let isQuitting = false;
   let trayOnClose = process.platform !== 'linux';
   let isMiniWindow = false;
+  let isAutoMiniWindow = false;
+  let isTransitioningAutoMini = false;
+  let autoMiniOnMinimize = readStartupConfig().autoMiniOnMinimize !== false;
   let preMiniBounds = null;
 
   const windowStatePath = path.join(app.getPath('userData'), 'window-state.json');
@@ -583,7 +586,9 @@ function runGUI() {
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-      backgroundColor: firstRun ? '#8d5ef2' : '#000000',
+      ...(IS_MAC
+        ? { backgroundColor: firstRun ? '#8d5ef2' : '#000000' }
+        : { transparent: true, backgroundColor: '#00000000' }),
       title: 'Riff',
       icon: path.join(__dirname, '../../assets', 'icon.png'),
       frame: IS_MAC,
@@ -638,7 +643,7 @@ function runGUI() {
         if (detail && detail.launcher) installLauncher();
         if (!mainWindow || mainWindow.isDestroyed()) return;
         const result = detail && !detail.skipped ? detail : null;
-        mainWindow.setBackgroundColor('#000000');
+        if (IS_MAC) mainWindow.setBackgroundColor('#000000');
         mainWindow.webContents.once('did-finish-load', () => { if (result) mainWindow.webContents.send('welcome-result', result); });
         mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
         require('./updater').initUpdater(() => mainWindow);
@@ -646,7 +651,9 @@ function runGUI() {
     }
 
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-      shell.openExternal(url);
+      if (typeof url === 'string' && /^https?:\/\//i.test(url.trim())) {
+        shell.openExternal(url.trim());
+      }
       return { action: 'deny' };
     });
 
@@ -664,6 +671,18 @@ function runGUI() {
     });
 
     mainWindow.on('minimize', () => {
+      if (autoMiniOnMinimize && !isMiniWindow && !isQuitting && !isTransitioningAutoMini) {
+        isTransitioningAutoMini = true;
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            enterMiniWindow(true);
+            if (!mainWindow.isVisible()) mainWindow.show();
+          }
+          setTimeout(() => { isTransitioningAutoMini = false; }, 200);
+        }, 20);
+        return;
+      }
       safeSend(mainWindow, 'window-visibility', false);
       if (global.gc) global.gc();
     });
@@ -673,6 +692,9 @@ function runGUI() {
     });
 
     mainWindow.on('restore', () => {
+      if (isAutoMiniWindow && !isTransitioningAutoMini) {
+        exitMiniWindow();
+      }
       safeSend(mainWindow, 'window-visibility', true);
     });
 
@@ -681,6 +703,9 @@ function runGUI() {
     });
 
     mainWindow.on('show', () => {
+      if (isAutoMiniWindow && !isTransitioningAutoMini) {
+        exitMiniWindow();
+      }
       safeSend(mainWindow, 'window-visibility', true);
       updateWindowsThumbar(lastThumbarPlaying);
     });
@@ -690,6 +715,11 @@ function runGUI() {
     mainWindow.on('resize', () => schedulePersistWindowState(250));
     mainWindow.on('move', () => schedulePersistWindowState(250));
     mainWindow.on('maximize', () => {
+      if (isMiniWindow) {
+        mainWindow.unmaximize();
+        exitMiniWindow();
+        return;
+      }
       lastIsMaximized = true;
       persistWindowState();
     });
@@ -729,7 +759,14 @@ function runGUI() {
   ipcMain.removeHandler('rescan-local-metadata');
 
   ipcMain.on('window-minimize', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (autoMiniOnMinimize && !isMiniWindow) {
+      isTransitioningAutoMini = true;
+      enterMiniWindow(true);
+      setTimeout(() => { isTransitioningAutoMini = false; }, 200);
+      return;
+    }
+    mainWindow.minimize();
   });
 
     ipcMain.on('window-maximize', () => {
@@ -969,34 +1006,85 @@ function runGUI() {
       ipcMain.handle('get-cache-size', async () => {
         const fs = require('fs');
         const path = require('path');
-        const os = require('os');
         const { session } = require('electron');
+        const platformPaths = require('../shared/platform');
 
         let webSize = 0;
-        try { webSize = await session.defaultSession.getCacheSize(); } catch(e) {}
+        try { webSize = await session.defaultSession.getCacheSize(); } catch (e) {}
 
-        let audioSize = 0;
-        const tracksDir = require('../shared/platform').CACHE_DIR;
-        const thumbnailsDir = require('../shared/platform').THUMBNAILS_DIR;
-        const audioExtRegex = /\.(opus|webm|m4a|mp3)$/i;
+        let tracksSize = 0;
+        let coversSize = 0;
+        let otherSize = 0;
+        let extraSize = 0;
+        let localDataSize = 0;
+
+        const tracksDir = platformPaths.CACHE_DIR;
+        const thumbnailsDir = platformPaths.THUMBNAILS_DIR;
+        const dataDir = platformPaths.DATA_DIR || path.dirname(tracksDir);
+        const audioExtRegex = /\.(opus|webm|m4a|mp3|wav|flac|ogg)$/i;
+        const imgExtRegex = /\.(jpg|jpeg|png|webp|gif|avif)$/i;
+
         try {
           if (fs.existsSync(tracksDir)) {
             for (const file of fs.readdirSync(tracksDir)) {
-              if (audioExtRegex.test(file)) {
-                try { audioSize += fs.statSync(path.join(tracksDir, file)).size; } catch(e) {}
-              }
+              try {
+                const st = fs.statSync(path.join(tracksDir, file));
+                if (!st.isFile()) continue;
+                if (audioExtRegex.test(file)) tracksSize += st.size;
+                else if (imgExtRegex.test(file)) coversSize += st.size;
+                else otherSize += st.size;
+              } catch (_) {}
             }
           }
-        } catch(e) {}
+        } catch (_) {}
+
         try {
           if (fs.existsSync(thumbnailsDir)) {
             for (const file of fs.readdirSync(thumbnailsDir)) {
-              try { audioSize += fs.statSync(path.join(thumbnailsDir, file)).size; } catch(e) {}
+              try {
+                const st = fs.statSync(path.join(thumbnailsDir, file));
+                if (st.isFile()) coversSize += st.size;
+              } catch (_) {}
             }
           }
-        } catch(e) {}
+        } catch (_) {}
 
-        return { audio: audioSize, web: webSize };
+        try {
+          if (fs.existsSync(dataDir)) {
+            for (const entry of fs.readdirSync(dataDir)) {
+              if (entry === path.basename(tracksDir) || entry === path.basename(thumbnailsDir)) continue;
+              const full = path.join(dataDir, entry);
+              try {
+                const st = fs.statSync(full);
+                if (st.isFile()) {
+                  if (/\.json$/i.test(entry)) localDataSize += st.size;
+                  else extraSize += st.size;
+                } else if (st.isDirectory()) {
+                  for (const sub of fs.readdirSync(full)) {
+                    try {
+                      const subSt = fs.statSync(path.join(full, sub));
+                      if (subSt.isFile()) {
+                        if (/i18n|lyrics|state|storage/i.test(entry)) localDataSize += subSt.size;
+                        else extraSize += subSt.size;
+                      }
+                    } catch (_) {}
+                  }
+                }
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+
+        otherSize += webSize;
+        return {
+          audio: tracksSize + coversSize,
+          web: webSize,
+          tracks: tracksSize,
+          covers: coversSize,
+          other: otherSize,
+          extra: extraSize,
+          localData: localDataSize
+        };
       });
 
       ipcMain.handle('clear-cache', async () => {
@@ -1602,6 +1690,13 @@ function runGUI() {
         syncGlobalShortcuts();
       });
 
+      ipcMain.removeHandler('get-auto-mini-on-minimize');
+      ipcMain.handle('get-auto-mini-on-minimize', () => autoMiniOnMinimize);
+      ipcMain.on('set-auto-mini-on-minimize', (e, val) => {
+        autoMiniOnMinimize = val !== false;
+        writeStartupConfig({ autoMiniOnMinimize });
+      });
+
       const MEDIA_KEYS = { MediaPlayPause: 'toggle', MediaNextTrack: 'next', MediaPreviousTrack: 'prev', MediaStop: 'stop' };
       let mediaKeysWanted = true;
       let mediaKeysActive = false;
@@ -1678,56 +1773,60 @@ function runGUI() {
       }
 
       let preMiniLyricsH = null;
+      function enterMiniWindow(auto = false) {
+        if (!mainWindow || mainWindow.isDestroyed()) return false;
+        if (isMiniWindow) return true;
+        isMiniWindow = true;
+        isAutoMiniWindow = !!auto;
+        preMiniBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
+          ? mainWindow.getNormalBounds()
+          : mainWindow.getBounds();
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        if (!IS_MAC) {
+          try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        }
+        mainWindow.setMinimumSize(260, 64);
+        mainWindow.setSize(360, 64);
+        mainWindow.setAlwaysOnTop(true);
+        syncWindowButtons();
+        safeSend(mainWindow, 'mini-window-state', true);
+        return true;
+      }
+
+      function exitMiniWindow() {
+        if (!mainWindow || mainWindow.isDestroyed()) return false;
+        if (!isMiniWindow) return false;
+        isMiniWindow = false;
+        isAutoMiniWindow = false;
+        preMiniLyricsH = null;
+        mainWindow.setAlwaysOnTop(false);
+        if (!IS_MAC) {
+          try { mainWindow.setBackgroundColor('#000000'); } catch (_) {}
+        }
+        syncWindowButtons();
+        mainWindow.setMinimumSize(800, 540);
+        if (preMiniBounds) {
+          mainWindow.setBounds(clampBoundsToDisplay(preMiniBounds));
+        } else {
+          mainWindow.setSize(1000, 700);
+        }
+        safeSend(mainWindow, 'mini-window-state', false);
+        return false;
+      }
+
       ipcMain.removeHandler('toggle-mini-window');
       ipcMain.handle('toggle-mini-window', () => {
         if (!mainWindow || mainWindow.isDestroyed()) return false;
         if (!isMiniWindow) {
-          isMiniWindow = true;
-          preMiniBounds = mainWindow.isMaximized() ? mainWindow.getNormalBounds() : mainWindow.getBounds();
-          if (mainWindow.isMaximized()) mainWindow.unmaximize();
-          mainWindow.setMinimumSize(280, 115);
-          mainWindow.setSize(380, 160);
-          mainWindow.setAlwaysOnTop(true);
-          syncWindowButtons();
-          return true;
+          return enterMiniWindow(false);
         } else {
-          isMiniWindow = false;
-          preMiniLyricsH = null;
-          mainWindow.setAlwaysOnTop(false);
-          syncWindowButtons();
-          mainWindow.setMinimumSize(800, 540);
-          if (preMiniBounds) {
-            mainWindow.setBounds(clampBoundsToDisplay(preMiniBounds));
-          } else {
-            mainWindow.setSize(1000, 700);
-          }
-          return false;
+          return exitMiniWindow();
         }
       });
 
       ipcMain.removeHandler('set-mini-lyrics');
-      ipcMain.handle('set-mini-lyrics', (e, enabled) => {
-        if (!mainWindow || mainWindow.isDestroyed() || !isMiniWindow) return false;
-        const bounds = mainWindow.getBounds();
-        const display = screen.getDisplayMatching(bounds);
-        const maxH = Math.floor(display.workArea.height * 0.9);
-        if (enabled) {
-          if (!preMiniLyricsH) preMiniLyricsH = bounds.height;
-          mainWindow.setMinimumSize(320, 240);
-          const targetH = Math.min(Math.max(bounds.height, 360), maxH);
-          if (bounds.y + targetH > display.workArea.y + display.workArea.height) {
-            const newY = Math.max(display.workArea.y, display.workArea.y + display.workArea.height - targetH);
-            mainWindow.setBounds({ x: bounds.x, y: newY, width: bounds.width, height: targetH });
-          } else {
-            mainWindow.setSize(bounds.width, targetH);
-          }
-        } else {
-          mainWindow.setMinimumSize(320, 140);
-          const targetH = preMiniLyricsH || 160;
-          mainWindow.setSize(bounds.width, targetH);
-          preMiniLyricsH = null;
-        }
-        return true;
+      ipcMain.handle('set-mini-lyrics', () => {
+        return false;
       });
 
       ipcMain.handle('get-app-version', () => app.getVersion());
@@ -2150,7 +2249,9 @@ function runGUI() {
               loginWindow.loadURL(targetUrl, { userAgent: CLEAN_LOGIN_UA }).catch(() => {});
               return { action: 'deny' };
             }
-            shell.openExternal(targetUrl);
+            if (typeof targetUrl === 'string' && /^https?:\/\//i.test(targetUrl.trim())) {
+              shell.openExternal(targetUrl.trim());
+            }
             return { action: 'deny' };
           });
 

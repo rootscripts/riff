@@ -133,6 +133,8 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
   let container = null;
   let onReorder = null;
   let isFilterActive = null;
+  let getSelectedIndices = null;
+  let onBulkReorder = null;
 
   if (containerOrOpts && containerOrOpts.nodeType) {
     container = containerOrOpts;
@@ -141,6 +143,8 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
     container = containerOrOpts.container;
     onReorder = onReorderCb || containerOrOpts.onReorder || containerOrOpts.setOrder;
     isFilterActive = containerOrOpts.isFilterActive;
+    getSelectedIndices = typeof containerOrOpts.getSelectedIndices === 'function' ? containerOrOpts.getSelectedIndices : null;
+    onBulkReorder = typeof containerOrOpts.onBulkReorder === 'function' ? containerOrOpts.onBulkReorder : null;
   }
   if (!container) return;
 
@@ -162,6 +166,10 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
   let items = [];
   let draggedHeight = 0;
   let draggedStartTop = 0;
+  let isMultiDrag = false;
+  let multiSelectedIndices = [];
+  let multiCompanions = [];
+  let dragBadgeEl = null;
 
   window.addEventListener('click', (e) => {
     if (suppressClick) {
@@ -283,6 +291,40 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
       height: el.offsetHeight
     }));
 
+    isMultiDrag = false;
+    multiSelectedIndices = [];
+    multiCompanions = [];
+    if (dragBadgeEl && dragBadgeEl.parentNode) {
+      dragBadgeEl.remove();
+    }
+    dragBadgeEl = null;
+
+    const realStartIdx = savedBaseTrackIdx + fromIdx;
+    if (getSelectedIndices && onBulkReorder) {
+      const rawSel = getSelectedIndices();
+      if (Array.isArray(rawSel) && rawSel.length > 1) {
+        const uniqSorted = Array.from(new Set(rawSel.filter(n => typeof n === 'number' && n >= 0))).sort((a, b) => a - b);
+        if (uniqSorted.length > 1 && uniqSorted.includes(realStartIdx)) {
+          isMultiDrag = true;
+          multiSelectedIndices = uniqSorted;
+          const selSet = new Set(uniqSorted);
+          draggedItem.classList.add('is-multi-dragging');
+          dragBadgeEl = document.createElement('span');
+          dragBadgeEl.className = 'track-drag-count-badge';
+          dragBadgeEl.textContent = String(uniqSorted.length);
+          draggedItem.appendChild(dragBadgeEl);
+          items.forEach(el => {
+            if (el === draggedItem) return;
+            const rIdx = parseInt(el.dataset.trackIndex, 10);
+            if (Number.isFinite(rIdx) && selSet.has(rIdx)) {
+              el.classList.add('is-multi-drag-companion');
+              multiCompanions.push(el);
+            }
+          });
+        }
+      }
+    }
+
     if (scrollEl) {
       scrollEl.addEventListener('scroll', onScroll, { passive: true });
     }
@@ -291,12 +333,13 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
 
   function onPointerDown(e) {
     if (e.button !== 0) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (isFilterActive && isFilterActive()) return;
 
     const item = e.target.closest('.track-row');
     if (!item || item.parentElement !== container) return;
 
-    if (e.target.closest('button, input, select, textarea, a, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
+    if (e.target.closest('button, input, select, textarea, a, .tg-select-check, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
 
     draggedItem = item;
     startX = e.clientX;
@@ -369,10 +412,17 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
       item.style.setProperty('transform', `translate3d(0, ${targetSlotDy}px, 0) scale(1)`, 'important');
 
       setTimeout(() => {
-        item.classList.remove('is-dragging');
+        item.classList.remove('is-dragging', 'is-multi-dragging');
         item.style.removeProperty('transform');
         item.style.transition = '';
         item.style.willChange = '';
+
+        if (dragBadgeEl && dragBadgeEl.parentNode) {
+          dragBadgeEl.remove();
+        }
+        dragBadgeEl = null;
+        multiCompanions.forEach(el => el.classList.remove('is-multi-drag-companion'));
+        multiCompanions = [];
 
         items.forEach(el => {
           el.style.removeProperty('transform');
@@ -383,31 +433,39 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
         container.classList.add('no-enter-anim');
 
         const baseTrackIdx = savedBaseTrackIdx;
-        if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
-          const currentChildren = Array.from(container.querySelectorAll('.track-row'));
-          if (toIdx > fromIdx) {
-            const targetEl = currentChildren[toIdx];
-            if (targetEl) {
-              container.insertBefore(item, targetEl.nextSibling);
-            }
-          } else {
-            const targetEl = currentChildren[toIdx];
-            if (targetEl) {
-              container.insertBefore(item, targetEl);
-            }
-          }
+        const didMultiDrag = isMultiDrag;
+        const draggedSelIndices = multiSelectedIndices.slice();
+        isMultiDrag = false;
+        multiSelectedIndices = [];
 
+        if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
           const realFromIdx = baseTrackIdx + fromIdx;
           const realToIdx = baseTrackIdx + toIdx;
+          if (didMultiDrag && typeof onBulkReorder === 'function') {
+            onBulkReorder(draggedSelIndices, realToIdx, realFromIdx);
+          } else {
+            const currentChildren = Array.from(container.querySelectorAll('.track-row'));
+            if (toIdx > fromIdx) {
+              const targetEl = currentChildren[toIdx];
+              if (targetEl) {
+                container.insertBefore(item, targetEl.nextSibling);
+              }
+            } else {
+              const targetEl = currentChildren[toIdx];
+              if (targetEl) {
+                container.insertBefore(item, targetEl);
+              }
+            }
 
-          container.querySelectorAll('.track-row').forEach((r, i) => {
-            r.dataset.trackIndex = String(baseTrackIdx + i);
-            const num = r.querySelector('.track-num-text, .track-row-index');
-            if (num) num.textContent = String(baseTrackIdx + i + 1);
-          });
+            container.querySelectorAll('.track-row').forEach((r, i) => {
+              r.dataset.trackIndex = String(baseTrackIdx + i);
+              const num = r.querySelector('.track-num-text, .track-row-index');
+              if (num) num.textContent = String(baseTrackIdx + i + 1);
+            });
 
-          if (typeof onReorder === 'function') {
-            onReorder(realFromIdx, realToIdx);
+            if (typeof onReorder === 'function') {
+              onReorder(realFromIdx, realToIdx);
+            }
           }
         }
 
@@ -415,6 +473,8 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
         setTimeout(() => { suppressClick = false; }, 80);
       }, isPerf ? 0 : 160);
     } else {
+      isMultiDrag = false;
+      multiSelectedIndices = [];
       container._isDraggingReorder = false;
       suppressClick = false;
     }

@@ -70,7 +70,7 @@ window.updateLyricsBadge = updateLyricsBadge;
   function normalizeWordSeconds(val, refS) {
     const num = Number(val);
     if (!Number.isFinite(num) || num < 0) return NaN;
-    if (num > 1000 && refS < 600 && Math.abs(num / 1000 - refS) < Math.abs(num - refS)) {
+    if (num > 1000 && Math.abs(num / 1000 - refS) < Math.abs(num - refS)) {
       return num / 1000;
     }
     return num;
@@ -121,16 +121,12 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
     const rawDurMs = Math.max(250, durationMs);
     const totalUnits = Math.max(1, totalSpeakWeight + totalPauseWeight);
-    const naturalSingMs = Math.max(700, Math.round(totalSpeakWeight * 215 + totalPauseWeight * 165));
-    let activeLineMs;
-    if (rawDurMs > naturalSingMs) {
-      activeLineMs = naturalSingMs;
-    } else {
-      const endBreathMs = rawDurMs > 1100
-        ? Math.min(460, Math.max(130, Math.round(rawDurMs * 0.14)))
-        : Math.round(rawDurMs * 0.08);
-      activeLineMs = Math.max(200, rawDurMs - endBreathMs);
-    }
+    const maxNaturalSpanMs = Math.max(5500, Math.min(9500, Math.round(totalSpeakWeight * 520 + totalPauseWeight * 260)));
+    const singSpanMs = Math.min(rawDurMs, maxNaturalSpanMs);
+    const endBreathMs = singSpanMs > 1200
+      ? Math.min(280, Math.max(80, Math.round(singSpanMs * 0.06)))
+      : Math.round(singSpanMs * 0.04);
+    const activeLineMs = Math.max(220, singSpanMs - endBreathMs);
     const msPerUnit = activeLineMs / totalUnits;
     const pauseMs = new Array(tokens.length);
     let totalPauseMs = 0;
@@ -144,7 +140,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         pauseMs[i] = 0;
       }
     }
-    const maxPauseBudget = Math.floor(activeLineMs * 0.36);
+    const maxPauseBudget = Math.floor(activeLineMs * 0.28);
     if (totalPauseMs > maxPauseBudget && totalPauseMs > 0) {
       const scale = maxPauseBudget / totalPauseMs;
       totalPauseMs = 0;
@@ -153,13 +149,12 @@ window.updateLyricsBadge = updateLyricsBadge;
         totalPauseMs += pauseMs[i];
       }
     }
-    const speakBudgetMs = Math.max(160, activeLineMs - totalPauseMs);
+    const speakBudgetMs = Math.max(180, activeLineMs - totalPauseMs);
     const parts = [];
     let cursorMs = startTimeMs;
     for (let i = 0; i < tokens.length; i++) {
       const rawWordMs = Math.round((speakBudgetMs * speakWeights[i]) / Math.max(0.1, totalSpeakWeight));
-      const maxWordMs = Math.max(380, Math.round(speakWeights[i] * 330));
-      const wordDurMs = Math.max(60, Math.min(rawWordMs, maxWordMs));
+      const wordDurMs = Math.max(80, rawWordMs);
       parts.push({
         startTimeMs: cursorMs,
         durationMs: wordDurMs,
@@ -234,21 +229,17 @@ window.updateLyricsBadge = updateLyricsBadge;
       let wEndMs;
       if (Number.isFinite(wEndS) && wEndS > wStartS) {
         wEndMs = Math.max(wStartMs + 40, Math.round(wEndS * 1000));
+      } else if (Number.isFinite(nextStartS) && nextStartS > wStartS) {
+        const gapS = Math.min(3.5, nextStartS - wStartS);
+        const pSpec = getTokenPunctuationPauseSpec(wText);
+        const punctHoldS = pSpec.weight > 0 && gapS > 0.4 ? Math.min(gapS * 0.18, pSpec.maxMs / 1000) : 0;
+        const wordSpanS = Math.max(0.06, gapS - punctHoldS);
+        wEndMs = Math.max(wStartMs + 60, Math.round((wStartS + wordSpanS) * 1000));
       } else {
-        const cleanLen = wText.replace(/[^\p{L}\p{N}]/gu, '').length;
-        const estMaxDurS = Math.max(0.28, Math.min(1.1, cleanLen * 0.105 + 0.22));
-        if (Number.isFinite(nextStartS) && nextStartS > wStartS) {
-          const gapS = nextStartS - wStartS;
-          const pSpec = getTokenPunctuationPauseSpec(wText);
-          const punctHoldS = pSpec.weight > 0 && gapS > 0.28 ? Math.min(gapS * 0.32, pSpec.maxMs / 1000) : 0;
-          const cappedDurS = gapS > estMaxDurS + 0.35 ? estMaxDurS : Math.max(0.06, gapS - punctHoldS);
-          wEndMs = Math.max(wStartMs + 60, Math.round((wStartS + cappedDurS) * 1000));
-        } else {
-          const remainS = Math.max(0.18, safeEndS - wStartS);
-          const endBreathS = remainS > 0.6 ? Math.min(0.4, Math.max(0.14, remainS * 0.22)) : 0;
-          const lastWordDurS = Math.min(estMaxDurS, Math.max(0.16, remainS - endBreathS));
-          wEndMs = Math.max(wStartMs + 60, Math.round((wStartS + lastWordDurS) * 1000));
-        }
+        const remainS = Math.min(4.0, Math.max(0.18, safeEndS - wStartS));
+        const endBreathS = remainS > 0.8 ? Math.min(0.25, remainS * 0.1) : 0;
+        const lastWordDurS = Math.max(0.16, remainS - endBreathS);
+        wEndMs = Math.max(wStartMs + 60, Math.round((wStartS + lastWordDurS) * 1000));
       }
       const wordsStr = wIdx < validWords.length - 1 ? (/\s$/.test(wRaw) ? wRaw : `${wText} `) : wText;
       const partObj = {
@@ -285,14 +276,14 @@ window.updateLyricsBadge = updateLyricsBadge;
       : '';
     const trCount = state.trActive && Array.isArray(state.currentTranslations) ? state.currentTranslations.length : 0;
     const writers = Array.isArray(state.braccatoSongwriters) ? state.braccatoSongwriters.join(',') : '';
-    const allowWord = state.lyricsMode === 'word' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
+    const allowWord = state.lyricsMode !== 'line' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
     return `${songKey}|${lines.length}|${wordLineCount}|${firstWordStamp}|${allowWord ? 'w' : 'l'}|${state.isCustomLyrics ? 'c' : 'n'}|${state.trActive ? (state.trLang || '1') : '0'}|${trCount}|${parsedMeta}|${writers}|${firstText}|${lastText}`;
   }
 
   function buildBraccatoLyricsPayload() {
     const songKey = getTvkBraccatoSongKey();
     const songwriters = Array.isArray(state.braccatoSongwriters) ? state.braccatoSongwriters : [];
-    const allowWordMode = state.lyricsMode === 'word' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
+    const allowWordMode = state.lyricsMode !== 'line' && (typeof getAdv === 'function' ? getAdv('karaoke_words', true) : true);
     const translations = (state.trActive && Array.isArray(state.currentTranslations)) ? state.currentTranslations : null;
     const trLang = state.trLang || 'en';
     const synced = Array.isArray(state.syncedLyrics) ? state.syncedLyrics : [];
@@ -441,6 +432,7 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   function syncTvkBraccatoLyrics(force = false) {
+    if (!state.isTvKaraokeOpen) return;
     const view = ensureTvkBraccatoView();
     if (!view) return;
     const sig = computeTvkBraccatoSignature();
@@ -466,11 +458,22 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (state.isTvKaraokeOpen) {
       const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
       tickTvkBraccato(audio ? (audio.currentTime || 0) : 0, true);
+      if (state.isPlaying && audio && !audio.paused) {
+        startTvkBraccatoLoop();
+      } else {
+        stopTvkBraccatoLoop();
+      }
     }
   }
 
   function tickTvkBraccato(currentTimeOverride, forceTick = false) {
-    if (!state.isTvKaraokeOpen) return;
+    if (!state.isTvKaraokeOpen) {
+      if (tvkBraccatoRafId) {
+        cancelAnimationFrame(tvkBraccatoRafId);
+        tvkBraccatoRafId = 0;
+      }
+      return;
+    }
     const view = tvkBraccatoEl || ensureTvkBraccatoView();
     if (!view) return;
     if (computeTvkBraccatoSignature() !== tvkBraccatoLastSig) {
@@ -492,15 +495,13 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (forceTick || !isPlaying || tvkBraccatoLastTimeS < 0 || tvkBraccatoLastPlaying !== isPlaying) {
       nextTime = targetTime;
     } else {
-      const dtS = Math.max(0, Math.min(0.12, (nowPerf - tvkBraccatoLastFramePerf) / 1000));
-      const predicted = tvkBraccatoLastTimeS + dtS * playbackRate;
-      const err = targetTime - predicted;
-      if (Math.abs(err) > 0.35) {
+      const err = targetTime - tvkBraccatoLastTimeS;
+      if (err < -0.04 || err > 0.18) {
         nextTime = targetTime;
-      } else if (targetTime < tvkBraccatoLastTimeS) {
-        nextTime = Math.max(tvkBraccatoLastTimeS, predicted);
+      } else if (err < 0) {
+        nextTime = tvkBraccatoLastTimeS;
       } else {
-        nextTime = Math.max(tvkBraccatoLastTimeS, predicted + err * 0.14);
+        nextTime = targetTime;
       }
     }
 
@@ -534,22 +535,30 @@ window.updateLyricsBadge = updateLyricsBadge;
 
   function startTvkBraccatoLoop() {
     stopTvkBraccatoLoop();
-    if (!state.isTvKaraokeOpen || document.hidden) return;
+    const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+    const isPlaying = Boolean(state.isPlaying && audio && !audio.paused);
+    if (!state.isTvKaraokeOpen || document.hidden || !isPlaying) return;
     const step = () => {
       tvkBraccatoRafId = 0;
-      if (!state.isTvKaraokeOpen || document.hidden) return;
+      const curAudio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
+      if (!state.isTvKaraokeOpen || document.hidden || !state.isPlaying || !curAudio || curAudio.paused) {
+        resetTvkBraccatoClock();
+        return;
+      }
       tickTvkBraccato();
       tvkBraccatoRafId = requestAnimationFrame(step);
     };
     tvkBraccatoRafId = requestAnimationFrame(step);
   }
+  window.startTvkBraccatoLoop = startTvkBraccatoLoop;
+  window.stopTvkBraccatoLoop = stopTvkBraccatoLoop;
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopTvkBraccatoLoop();
     } else if (state.isTvKaraokeOpen) {
       tickTvkBraccato(undefined, true);
-      startTvkBraccatoLoop();
+      if (state.isPlaying) startTvkBraccatoLoop();
     }
   });
 
@@ -800,6 +809,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       const hasSync = state.syncedLyrics && state.syncedLyrics.some(p => p.time >= 0);
       const alreadyHasWords = state.syncedLyrics && state.syncedLyrics.some(p => Array.isArray(p.words) && p.words.length > 0);
       if (state.isCustomLyrics && !hasSync) return;
+      if (alreadyHasWords && !isPrimaryWordProvider) return;
 
       const adoptWordLinesDirectly = () => {
         state.syncedLyrics = data.lines.map(l => {
@@ -815,13 +825,14 @@ window.updateLyricsBadge = updateLyricsBadge;
         wordsSessionCache.set(trackId, { fullLines: data.lines, provider: wordProvider, time: Date.now() });
       };
 
+      if (isPrimaryWordProvider && !state.isCustomLyrics && data.lines.length >= 3) {
+        adoptWordLinesDirectly();
+        return;
+      }
+
       if (hasSync) {
         const countDiff = Math.abs(state.syncedLyrics.length - data.lines.length) / Math.max(state.syncedLyrics.length, data.lines.length);
         if (countDiff > 0.15) {
-          if (isPrimaryWordProvider && !state.isCustomLyrics && !alreadyHasWords && data.lines.length >= 4) {
-            adoptWordLinesDirectly();
-            return;
-          }
           wordsSessionCache.set(trackId, { negative: true, time: Date.now() });
           return;
         }
@@ -1974,7 +1985,8 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       const isLocalTrack = Boolean(state.currentTrack && (state.currentTrack.platform === 'local' || state.currentTrack.source === 'local' || String(state.currentTrack.id || '').startsWith('local_')));
       const alreadyWordSynced = parsed.some(p => Array.isArray(p.words) && p.words.length > 0);
-      if (!isLocalTrack && !state.isCustomLyrics && !alreadyWordSynced) {
+      const isPrimaryProvider = state.lyricsProvider === 'lyricsplus' || state.lyricsProvider === 'apple-music';
+      if (!isLocalTrack && !state.isCustomLyrics && (!alreadyWordSynced || !isPrimaryProvider)) {
         fetchAndUpgradeWords(title, artist, trackId, token);
       }
     } catch (e) {
@@ -2753,7 +2765,16 @@ window.updateLyricsBadge = updateLyricsBadge;
       'Connected services & integrations': 'Подключённые сервисы и интеграции',
       'Manage Spotify, YouTube, Last.fm, Yandex Music, and Discord RPC': 'Управление Spotify, YouTube, Last.fm, Яндекс Музыкой и Discord RPC',
       'Open Integrations': 'Открыть интеграции',
+      'Show source icon in Discord RPC': 'Показывать иконку источника в Discord RPC',
+      'Display SoundCloud, YouTube Music, or YouTube badge on the cover': 'Отображать значок SoundCloud, YouTube Music или YouTube на обложке',
       'Interface language': 'Язык интерфейса',
+      'Disable keyboard shortcuts': 'Отключить горячие клавиши',
+      'Ignore all app shortcuts (useful while gaming)': 'Игнорировать все горячие клавиши приложения (удобно в играх)',
+      'Keyboard shortcuts disabled': 'Горячие клавиши отключены',
+      'Keyboard shortcuts enabled': 'Горячие клавиши включены',
+      'Click to rebind · Esc to cancel': 'Нажмите для смены · Esc для отмены',
+      'Reset to defaults': 'Сбросить по умолчанию',
+      'Shortcuts reset to defaults': 'Горячие клавиши сброшены',
       'Hide top titlebar': 'Скрыть верхнюю панель окна',
       'Hide the window titlebar and reveal it on top edge hover': 'Скрывает заголовок окна и показывает его при наведении на верхний край',
       'Auto-hide timeline timestamps': 'Автоскрытие времени трека',
@@ -2984,7 +3005,16 @@ window.updateLyricsBadge = updateLyricsBadge;
       'Connected services & integrations': 'Підключені сервіси та інтеграції',
       'Manage Spotify, YouTube, Last.fm, Yandex Music, and Discord RPC': 'Керування Spotify, YouTube, Last.fm, Яндекс Музикою та Discord RPC',
       'Open Integrations': 'Відкрити інтеграції',
+      'Show source icon in Discord RPC': 'Показувати іконку джерела в Discord RPC',
+      'Display SoundCloud, YouTube Music, or YouTube badge on the cover': 'Відображати значок SoundCloud, YouTube Music або YouTube на обкладинці',
       'Interface language': 'Мова інтерфейсу',
+      'Disable keyboard shortcuts': 'Вимкнути гарячі клавіші',
+      'Ignore all app shortcuts (useful while gaming)': 'Ігнорувати всі гарячі клавіші застосунку (зручно в іграх)',
+      'Keyboard shortcuts disabled': 'Гарячі клавіші вимкнено',
+      'Keyboard shortcuts enabled': 'Гарячі клавіші увімкнено',
+      'Click to rebind · Esc to cancel': 'Натисніть для зміни · Esc для скасування',
+      'Reset to defaults': 'Скинути за замовчуванням',
+      'Shortcuts reset to defaults': 'Гарячі клавіші скинуто',
       'Hide top titlebar': 'Приховати верхню панель вікна',
       'Auto-hide timeline timestamps': 'Автоприховування часу треку',
       'UI scale': 'Масштаб інтерфейсу',
@@ -4324,6 +4354,9 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   function updateLyricsModeButton() {
+    if (state.lyricsMode !== 'line' && state.lyricsMode !== 'word') {
+      state.lyricsMode = 'word';
+    }
     const isWordEnabled = getAdv('karaoke_words', true);
     if (!isWordEnabled && state.lyricsMode === 'word') {
       state.lyricsMode = 'line';
@@ -4858,30 +4891,48 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
   window.updateTvkLyricsStatus = updateTvkLyricsStatus;
 
-  function updateTvkTitleMarquee() {
-    const titleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
-    if (!titleEl) return;
-    let inner = titleEl.querySelector('.tvk-title-inner');
-    if (!inner) {
-      const txt = titleEl.textContent || '';
-      titleEl.textContent = '';
-      inner = document.createElement('span');
-      inner.className = 'tvk-title-inner';
-      inner.textContent = txt;
-      titleEl.appendChild(inner);
-    }
-    titleEl.classList.remove('is-marquee');
-    titleEl.style.removeProperty('--tvk-marquee-dist');
-    titleEl.style.removeProperty('--tvk-marquee-dur');
-    const boxW = titleEl.clientWidth;
-    const textW = inner.scrollWidth;
-    if (boxW > 20 && textW > boxW + 2) {
-      const dist = Math.ceil(textW - boxW + 20);
-      const dur = Math.max(7, Math.min(22, 6 + dist / 22));
-      titleEl.style.setProperty('--tvk-marquee-dist', '-' + dist + 'px');
-      titleEl.style.setProperty('--tvk-marquee-dur', dur.toFixed(1) + 's');
-      titleEl.classList.add('is-marquee');
-    }
+  var _tvkMarqueeRaf = 0;
+  var _tvkMarqueeLastText = '';
+  var _tvkMarqueeLastBoxW = 0;
+
+  function updateTvkTitleMarquee(force = false) {
+    if (!state.isTvKaraokeOpen) return;
+    if (_tvkMarqueeRaf) cancelAnimationFrame(_tvkMarqueeRaf);
+    _tvkMarqueeRaf = requestAnimationFrame(() => {
+      _tvkMarqueeRaf = 0;
+      if (!state.isTvKaraokeOpen) return;
+      const titleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
+      if (!titleEl) return;
+      let inner = titleEl.querySelector('.tvk-title-inner');
+      if (!inner) {
+        const txt = titleEl.textContent || '';
+        titleEl.textContent = '';
+        inner = document.createElement('span');
+        inner.className = 'tvk-title-inner';
+        inner.textContent = txt;
+        titleEl.appendChild(inner);
+        _tvkMarqueeLastText = '';
+      }
+      const curText = inner.textContent || '';
+      const boxW = titleEl.clientWidth;
+      if (!force && curText === _tvkMarqueeLastText && boxW === _tvkMarqueeLastBoxW && boxW > 0) {
+        return;
+      }
+      const textW = inner.scrollWidth;
+      _tvkMarqueeLastText = curText;
+      _tvkMarqueeLastBoxW = boxW;
+      if (boxW > 20 && textW > boxW + 2) {
+        const dist = Math.ceil(textW - boxW + 20);
+        const dur = Math.max(7, Math.min(22, 6 + dist / 22));
+        titleEl.style.setProperty('--tvk-marquee-dist', '-' + dist + 'px');
+        titleEl.style.setProperty('--tvk-marquee-dur', dur.toFixed(1) + 's');
+        titleEl.classList.add('is-marquee');
+      } else {
+        titleEl.classList.remove('is-marquee');
+        titleEl.style.removeProperty('--tvk-marquee-dist');
+        titleEl.style.removeProperty('--tvk-marquee-dur');
+      }
+    });
   }
   window.updateTvkTitleMarquee = updateTvkTitleMarquee;
 

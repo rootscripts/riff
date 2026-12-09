@@ -118,12 +118,23 @@ function startAudioElementSource(streamUrl, options = {}) {
           if (hlsInstance === hls) hlsInstance = null;
           recoverCurrentStream(resumePos);
         });
+        if (Hls.Events.FRAG_BUFFERED) {
+          hls.on(Hls.Events.FRAG_BUFFERED, () => {
+            if (token === state.loadToken && hlsInstance === hls) updateAudioBufferUI();
+          });
+        }
+        if (Hls.Events.BUFFER_APPENDED) {
+          hls.on(Hls.Events.BUFFER_APPENDED, () => {
+            if (token === state.loadToken && hlsInstance === hls) updateAudioBufferUI();
+          });
+        }
         hls.loadSource(streamUrl);
         hls.attachMedia(el.nativeAudio);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           if (token === state.loadToken && hlsInstance === hls) {
             applySeekIfNeeded();
             playSmooth();
+            updateAudioBufferUI();
           }
         });
         watchInitialTrackLoad(token, 9000);
@@ -132,6 +143,7 @@ function startAudioElementSource(streamUrl, options = {}) {
         try { el.nativeAudio.load(); } catch (_) {}
         applySeekIfNeeded();
         playSmooth();
+        updateAudioBufferUI(true);
         watchInitialTrackLoad(token, 8000);
       }
     }
@@ -177,6 +189,7 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
         evictRamPrefetchEntry(getTrackStatId(cur));
       }
 
+      resetAudioBufferUI();
       while ((cur._retryCount || 0) < 2) {
         if (myToken !== state.loadToken) return;
         cur._retryCount = (cur._retryCount || 0) + 1;
@@ -215,6 +228,7 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
       document.body.classList.remove('is-playing');
       setPlayPauseState(false, false);
       window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
+      resetAudioBufferUI();
       try {
         if (el.nativeAudio) {
           el.nativeAudio.pause();
@@ -289,7 +303,86 @@ function isTrackDurationCompatible() {
       return true;
     }
 
+var lastReportedBufferRatio = -1;
 
+function computeAudioBufferedRatio(audioEl) {
+      const audio = audioEl || (el && el.nativeAudio) || document.getElementById('native-audio');
+      if (!audio) return 0;
+      const src = String(audio.currentSrc || audio.getAttribute('src') || '');
+      const curTrack = state && state.currentTrack;
+      if (!curTrack || !src) return 0;
+      const isLocalOrCached = Boolean(
+        curTrack.platform === 'local' ||
+        curTrack.isCached ||
+        (typeof isStaticTikTokTrack === 'function' && isStaticTikTokTrack(curTrack)) ||
+        src.startsWith('blob:') ||
+        src.startsWith('file:') ||
+        src.startsWith('capacitor:') ||
+        src.includes('/api/local-track') ||
+        src.includes('/api/library-file')
+      );
+      if (isLocalOrCached) return 1;
+      const dur = getReliableTrackDuration();
+      if (!(dur > 0)) return 0;
+      const ranges = audio.buffered;
+      if (!ranges || ranges.length === 0) return 0;
+      const curTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      let bufferedEnd = 0;
+      let maxEnd = 0;
+      for (let i = 0; i < ranges.length; i++) {
+        let start = 0;
+        let end = 0;
+        try {
+          start = ranges.start(i);
+          end = ranges.end(i);
+        } catch (_) {
+          continue;
+        }
+        if (!Number.isFinite(end)) continue;
+        if (end > maxEnd) maxEnd = end;
+        if (curTime >= start - 0.5 && curTime <= end + 0.5) {
+          if (end > bufferedEnd) bufferedEnd = end;
+        }
+      }
+      const targetEnd = bufferedEnd > 0 ? bufferedEnd : maxEnd;
+      if (!(targetEnd > 0)) return 0;
+      const ratio = Math.max(0, Math.min(1, targetEnd / dur));
+      return ratio >= 0.995 ? 1 : ratio;
+    }
+
+function applyAudioBufferRatio(ratio, immediate = false) {
+      const clamped = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+      state.bufferedRatio = clamped;
+      window.__riffBufferedRatio = clamped;
+      if (immediate) {
+        window.__riffBufferedImmediate = true;
+      }
+      if (!immediate && Math.abs(clamped - lastReportedBufferRatio) < 0.002) return;
+      lastReportedBufferRatio = clamped;
+      const pct = `${(clamped * 100).toFixed(2)}%`;
+      if (el.scrubberTrack) el.scrubberTrack.style.setProperty('--buffered-pct', pct);
+      const tvkRow = document.getElementById('tvk-progress-row');
+      if (tvkRow) tvkRow.style.setProperty('--buffered-pct', pct);
+      if (el.playbar) el.playbar.style.setProperty('--buffered-pct', pct);
+      if (typeof window.onAudioBufferUpdated === 'function') {
+        window.onAudioBufferUpdated(clamped, immediate);
+      }
+    }
+
+function resetAudioBufferUI() {
+      lastReportedBufferRatio = -1;
+      applyAudioBufferRatio(0, true);
+    }
+
+function updateAudioBufferUI(immediate = false) {
+      const ratio = computeAudioBufferedRatio(el.nativeAudio);
+      applyAudioBufferRatio(ratio, immediate);
+    }
+
+
+window.computeAudioBufferedRatio = computeAudioBufferedRatio;
+window.resetAudioBufferUI = resetAudioBufferUI;
+window.updateAudioBufferUI = updateAudioBufferUI;
 window.clearInitialLoadWatchdog = clearInitialLoadWatchdog;
 window.watchInitialTrackLoad = watchInitialTrackLoad;
 window.clearPlaybackStallTimer = clearPlaybackStallTimer;
@@ -318,14 +411,34 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     else if (isHttpUrl(track.cover)) rpcThumb = track.cover;
     const shareUrl = buildRiffShareUrl(track, '', '', 500);
     const curSec = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+    const isLocalTrack = !!(track.isLocal || track.local || track.source === 'local' || track.platform === 'local' || track.filePath || (typeof track.id === 'string' && track.id.startsWith('local_')));
+    const rawTrackUrl = String(track.url || track.webpage_url || '');
+    let detectedSource = track.source || track.platform || '';
+    if (isLocalTrack) {
+      detectedSource = 'local';
+    } else if (!detectedSource) {
+      if (rawTrackUrl.includes('soundcloud.com') || (typeof track.id === 'string' && track.id.startsWith('sc_'))) {
+        detectedSource = 'soundcloud';
+      } else if (rawTrackUrl.includes('music.youtube.com') || track.isYtMusic) {
+        detectedSource = 'ytmusic';
+      } else if (rawTrackUrl.includes('youtube.com') || rawTrackUrl.includes('youtu.be') || state.platform === 'youtube' || state.platform === 'ytmusic') {
+        detectedSource = state.platform === 'ytmusic' ? 'ytmusic' : 'youtube';
+      } else {
+        detectedSource = state.platform || 'youtube';
+      }
+    }
     window.electronAPI.discordRpcUpdate({
       title: track.title || 'Unknown Track',
       artist: track.artist || 'Unknown Artist',
       artistInStatus: localStorage.getItem('riff_discord_artist_status') !== '0',
+      showSourceIcon: localStorage.getItem('riff_discord_rpc_source_icon') !== '0',
       duration: track.duration || 0,
       thumbnail: rpcThumb,
       url: shareUrl,
-      platform: track.platform || state.platform,
+      trackUrl: rawTrackUrl,
+      isLocal: isLocalTrack,
+      source: detectedSource,
+      platform: detectedSource,
       startTimestamp: Math.floor(Date.now() / 1000 - curSec)
     });
   }
@@ -798,6 +911,270 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   window.getTrackStatsMap = getTrackStatsMap;
   window.getTrackPlayStats = getTrackPlayStats;
 
+  var RECAP_LOG_KEY = 'riff_recap_log';
+  var RECAP_BUILT_IN_PRESET_NAMES = {
+    p_default: 'Normal',
+    p_slowed: 'Slowed + Reverb',
+    p_nightcore: 'Nightcore',
+    p_bass: 'Bass Boost',
+    p_lofi: 'Lo-Fi',
+    p_8d: '8D Audio',
+    p_vaporwave: 'Vaporwave',
+    p_concert: 'Concert Hall',
+    p_vocal: 'Vocal Boost',
+    p_daycore: 'Daycore'
+  };
+
+  function getActivePresetLabel() {
+    const pid = (typeof state !== 'undefined' && state && state.activePresetId) || localStorage.getItem('riff_active_preset') || 'p_default';
+    if (RECAP_BUILT_IN_PRESET_NAMES[pid]) return RECAP_BUILT_IN_PRESET_NAMES[pid];
+    if (typeof state !== 'undefined' && state && Array.isArray(state.customPresets)) {
+      const found = state.customPresets.find(p => p && String(p.id) === String(pid));
+      if (found && found.name) return String(found.name).trim();
+    }
+    try {
+      const raw = JSON.parse(localStorage.getItem('devsize_custom_presets') || '[]');
+      if (Array.isArray(raw)) {
+        const found = raw.find(p => p && String(p.id) === String(pid));
+        if (found && found.name) return String(found.name).trim();
+      }
+    } catch (_) {}
+    const activeChip = document.querySelector('#presets-container .preset-chip.active, #sb-inline-presets-list .preset-chip.active');
+    if (activeChip && activeChip.textContent) return activeChip.textContent.trim();
+    return 'Normal';
+  }
+  window.getActivePresetLabel = getActivePresetLabel;
+
+  function getRecapLogEntries() {
+    try {
+      const raw = localStorage.getItem(RECAP_LOG_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function recordRecapListeningEntry(track, listenedSec, presetName) {
+    if (!track || !(listenedSec >= 15)) return;
+    const title = String(track.title || '').trim();
+    if (!title) return;
+    const artist = String(track.artist || 'Unknown Artist').trim();
+    const id = getTrackStatId(track) || String(track.id || `${artist}:${title}`);
+    const cover = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
+    const preset = String(presetName || getActivePresetLabel() || 'Normal').trim();
+    const list = getRecapLogEntries();
+    list.push({
+      ts: Date.now(),
+      id,
+      title,
+      artist,
+      cover,
+      sec: Math.round(listenedSec),
+      preset
+    });
+    if (list.length > 2500) {
+      list.splice(0, list.length - 2500);
+    }
+    try {
+      localStorage.setItem(RECAP_LOG_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function computeRecapStats(period = 'monthly') {
+    const now = new Date();
+    const isYearly = period === 'yearly' || now.getMonth() === 11;
+    let startTs = 0;
+    let endTs = Date.now() + 86400000;
+    let periodLabel = '';
+    if (isYearly) {
+      const targetYear = 2026;
+      startTs = new Date(targetYear, 0, 1).getTime();
+      endTs = new Date(targetYear + 1, 0, 1).getTime();
+      periodLabel = '2026 Yearly Recap';
+    } else {
+      const targetDate = now.getDate() <= 7 ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
+      startTs = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1).getTime();
+      endTs = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 1).getTime();
+      periodLabel = 'Monthly Recap';
+    }
+
+    const allLogs = getRecapLogEntries();
+    let entries = allLogs.filter(e => e && Number(e.ts) >= startTs && Number(e.ts) < endTs);
+    if (entries.length === 0 && allLogs.length > 0) {
+      entries = allLogs.slice();
+      periodLabel = isYearly ? '2026 Yearly Recap' : 'Monthly Recap';
+    }
+
+    let totalSec = 0;
+    const todSec = [0, 0, 0, 0];
+    const presetCounts = new Map();
+    const artistMap = new Map();
+    const trackMap = new Map();
+
+    if (entries.length > 0) {
+      for (const item of entries) {
+        const sec = Math.max(15, Number(item.sec) || 0);
+        totalSec += sec;
+        const d = new Date(Number(item.ts) || Date.now());
+        const hr = d.getHours();
+        if (hr >= 6 && hr < 12) todSec[0] += sec;
+        else if (hr >= 12 && hr < 18) todSec[1] += sec;
+        else if (hr >= 18 && hr < 24) todSec[2] += sec;
+        else todSec[3] += sec;
+
+        const pName = String(item.preset || 'Normal').trim() || 'Normal';
+        presetCounts.set(pName, (presetCounts.get(pName) || 0) + 1);
+
+        const rawArtist = String(item.artist || 'Unknown Artist').trim();
+        const primaryArtist = rawArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim() || rawArtist;
+        const aKey = primaryArtist.toLowerCase();
+        if (aKey) {
+          const prevA = artistMap.get(aKey) || { name: primaryArtist, cover: item.cover || '', plays: 0, sec: 0 };
+          prevA.plays += 1;
+          prevA.sec += sec;
+          if (!prevA.cover && item.cover) prevA.cover = item.cover;
+          artistMap.set(aKey, prevA);
+        }
+
+        const tKey = String(item.id || `${aKey}:${String(item.title || '').toLowerCase()}`);
+        const prevT = trackMap.get(tKey) || {
+          id: item.id || tKey,
+          title: item.title || 'Untitled',
+          artist: item.artist || 'Unknown Artist',
+          cover: item.cover || '',
+          plays: 0,
+          sec: 0
+        };
+        prevT.plays += 1;
+        prevT.sec += sec;
+        if (!prevT.cover && item.cover) prevT.cover = item.cover;
+        trackMap.set(tKey, prevT);
+      }
+    } else {
+      const statsMap = getTrackStatsMap();
+      const historyList = (typeof state !== 'undefined' && state && Array.isArray(state.history)) ? state.history : [];
+      const byKey = new Map();
+      historyList.forEach(t => {
+        if (!t) return;
+        const k = getTrackStatId(t);
+        if (k && !byKey.has(k)) byKey.set(k, t);
+      });
+      Object.keys(statsMap).forEach(k => {
+        const st = statsMap[k];
+        if (!st) return;
+        const tr = byKey.get(k);
+        const plays = Math.max(1, Number(st.plays) || 1);
+        const sec = Math.max(plays * 165, Math.round((Number(st.totalMs) || 0) / 1000));
+        totalSec += sec;
+        const hr = new Date(Number(st.lastPlayed) || Date.now()).getHours();
+        if (hr >= 6 && hr < 12) todSec[0] += sec;
+        else if (hr >= 12 && hr < 18) todSec[1] += sec;
+        else if (hr >= 18 && hr < 24) todSec[2] += sec;
+        else todSec[3] += sec;
+        if (tr) {
+          const cover = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '';
+          const rawArtist = String(tr.artist || 'Unknown Artist').trim();
+          const primaryArtist = rawArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim() || rawArtist;
+          const aKey = primaryArtist.toLowerCase();
+          const prevA = artistMap.get(aKey) || { name: primaryArtist, cover, plays: 0, sec: 0 };
+          prevA.plays += plays;
+          prevA.sec += sec;
+          if (!prevA.cover && cover) prevA.cover = cover;
+          artistMap.set(aKey, prevA);
+          trackMap.set(k, {
+            id: tr.id || k,
+            title: tr.title || 'Untitled',
+            artist: rawArtist,
+            cover,
+            plays,
+            sec,
+            url: tr.url || '',
+            platform: tr.platform || 'ytmusic'
+          });
+        }
+      });
+      if (trackMap.size === 0 && historyList.length > 0) {
+        historyList.slice(0, 25).forEach((tr, idx) => {
+          if (!tr || !tr.title) return;
+          const plays = Math.max(1, 10 - Math.floor(idx / 3));
+          const sec = plays * (Number(tr.duration) || 180);
+          totalSec += sec;
+          todSec[idx % 4] += sec;
+          const cover = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '';
+          const rawArtist = String(tr.artist || 'Unknown Artist').trim();
+          const primaryArtist = rawArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim() || rawArtist;
+          const aKey = primaryArtist.toLowerCase();
+          const prevA = artistMap.get(aKey) || { name: primaryArtist, cover, plays: 0, sec: 0 };
+          prevA.plays += plays;
+          prevA.sec += sec;
+          artistMap.set(aKey, prevA);
+          const k = getTrackStatId(tr) || `hist_${idx}`;
+          trackMap.set(k, {
+            id: tr.id || k,
+            title: tr.title,
+            artist: rawArtist,
+            cover,
+            plays,
+            sec,
+            url: tr.url || '',
+            platform: tr.platform || 'ytmusic'
+          });
+        });
+      }
+      presetCounts.set(getActivePresetLabel(), Math.max(1, trackMap.size));
+    }
+
+    const todSum = todSec.reduce((a, b) => a + b, 0) || 1;
+    const timeOfDay = todSec.map(v => Math.round((v / todSum) * 100));
+
+    let topPresetName = getActivePresetLabel() || 'Normal';
+    let topPresetCount = 0;
+    let totalPresetCount = 0;
+    presetCounts.forEach((cnt, name) => {
+      totalPresetCount += cnt;
+      if (cnt > topPresetCount) {
+        topPresetCount = cnt;
+        topPresetName = name;
+      }
+    });
+    const topPresetPct = totalPresetCount > 0 ? Math.round((topPresetCount / totalPresetCount) * 100) : 100;
+
+    const topArtists = Array.from(artistMap.values())
+      .sort((a, b) => (b.plays - a.plays) || (b.sec - a.sec))
+      .slice(0, 5)
+      .map(a => ({ name: a.name, cover: a.cover, plays: a.plays }));
+
+    const topTracks = Array.from(trackMap.values())
+      .sort((a, b) => (b.plays - a.plays) || (b.sec - a.sec))
+      .slice(0, 5)
+      .map(t => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        cover: t.cover,
+        plays: t.plays,
+        url: t.url || '',
+        platform: t.platform || 'ytmusic'
+      }));
+
+    const minutes = Math.max(1, Math.round(totalSec / 60));
+    const hours = Number((minutes / 60).toFixed(1));
+
+    return {
+      period,
+      periodLabel,
+      minutes,
+      hours,
+      timeOfDay,
+      topPreset: { name: topPresetName, count: topPresetCount, pct: topPresetPct },
+      topArtists,
+      topTracks
+    };
+  }
+  window.computeRecapStats = computeRecapStats;
+  window.recordRecapListeningEntry = recordRecapListeningEntry;
+
   var trackStatsSession = {
     key: '',
     track: null,
@@ -805,7 +1182,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     lastTickMs: 0,
     countedPlay: false,
     flushedMs: 0,
-    diskCacheNotified: false
+    diskCacheNotified: false,
+    recapLoggedSec: 0,
+    presetName: 'Normal'
   };
 
   function extractRawStreamUrlForTrack(track) {
@@ -857,10 +1236,18 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     trackStatsSession.countedPlay = false;
     trackStatsSession.flushedMs = 0;
     trackStatsSession.diskCacheNotified = false;
+    trackStatsSession.recapLoggedSec = 0;
+    trackStatsSession.presetName = getActivePresetLabel();
   }
 
   function flushTrackStatsSession(forceComplete = false) {
     if (!trackStatsSession.key || !trackStatsSession.track) return;
+    const totalSecNow = Math.round(trackStatsSession.accumulatedMs / 1000);
+    const unloggedSec = totalSecNow - (trackStatsSession.recapLoggedSec || 0);
+    if (totalSecNow >= 15 && unloggedSec >= 15) {
+      recordRecapListeningEntry(trackStatsSession.track, unloggedSec, getActivePresetLabel() || trackStatsSession.presetName);
+      trackStatsSession.recapLoggedSec = totalSecNow;
+    }
     const durSec = typeof getReliableTrackDuration === 'function' ? getReliableTrackDuration() : (Number(trackStatsSession.track.duration) || 0);
     const playThresholdMs = (durSec > 0 && durSec < 40) ? Math.max(8000, Math.round(durSec * 600)) : 25000;
     const audioPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
@@ -1432,6 +1819,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (el.tvkSeekSlider) el.tvkSeekSlider.value = 0;
     scrubPrevKnobX = null;
     scrubProgress = 0;
+    resetAudioBufferUI();
     if (!el.progressEl || !el.progressEl.isConnected) {
       el.progressEl = document.getElementById('scrubber-track');
     }
@@ -2012,6 +2400,69 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
 
+  function stopAndResetPlayback() {
+    state.loadToken = (state.loadToken || 0) + 1;
+    if (state.currentAbortController) {
+      try { state.currentAbortController.abort(); } catch (_) {}
+      state.currentAbortController = null;
+    }
+    if (window._lyricsLoadDebounceTimer) {
+      clearTimeout(window._lyricsLoadDebounceTimer);
+      window._lyricsLoadDebounceTimer = null;
+    }
+    stopCrossfadeTail();
+    clearInitialLoadWatchdog();
+    clearPlaybackStallTimer();
+    if (hlsInstance) {
+      try { hlsInstance.destroy(); } catch (_) {}
+      hlsInstance = null;
+    }
+    smoothFadeToken++;
+    isPauseFading = false;
+    frozenCurTime = 0;
+    state.currentTrack = null;
+    state.isPlaying = false;
+    state.isLoadingTrack = false;
+    state.audioDurationStale = true;
+    state._pendingResumeTime = 0;
+    if (el.nativeAudio) {
+      try {
+        el.nativeAudio.pause();
+        el.nativeAudio.currentTime = 0;
+        el.nativeAudio.removeAttribute('src');
+        el.nativeAudio.load();
+      } catch (_) {}
+    }
+    resetAudioBufferUI();
+    try { localStorage.removeItem('riff_last_playback_state'); } catch (_) {}
+    document.body.classList.remove('is-playing');
+    if (el.coverContainer) el.coverContainer.classList.remove('spinning');
+    if (typeof stopVisualizers === 'function') stopVisualizers();
+    clearPlaybackLoadingUI(false);
+    if (typeof setPlayPauseState === 'function') setPlayPauseState(false, false);
+    if (typeof updatePlayPauseButton === 'function') updatePlayPauseButton(false, false);
+    if (typeof window.updateNowPlayingUI === 'function') window.updateNowPlayingUI(null);
+    else if (typeof updateNowPlayingUI === 'function') updateNowPlayingUI(null);
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch (_) {}
+    }
+    try {
+      if (window.electronAPI && typeof window.electronAPI.discordRpcClear === 'function') {
+        window.electronAPI.discordRpcClear();
+      } else if (typeof sendDiscordRpcUpdate === 'function') {
+        sendDiscordRpcUpdate(null, false);
+      }
+    } catch (_) {}
+    if (typeof window.refreshQueuePanel === 'function') {
+      try { window.refreshQueuePanel(); } catch (_) {}
+    }
+    if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed(false);
+  }
+
+  window.stopAndResetPlayback = stopAndResetPlayback;
   window.pauseSmooth = pauseSmooth;
   window.playSmooth = playSmooth;
 
@@ -3556,6 +4007,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (!el.nativeAudio.paused) watchPlaybackStall();
     });
 
+    el.nativeAudio.addEventListener('progress', () => {
+      updateAudioBufferUI();
+    });
+
+    el.nativeAudio.addEventListener('emptied', () => {
+      resetAudioBufferUI();
+    });
+
     el.nativeAudio.addEventListener('playing', () => {
       clearPlaybackLoadingUI(true);
       state.isPlaying = true;
@@ -3568,12 +4027,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       preloadedTrack10sFired = true;
       applyAudioSettings();
+      updateAudioBufferUI();
       prefetchUpcomingQueueStreams();
       document.body.classList.add('is-playing');
     });
 
     el.nativeAudio.addEventListener('canplay', () => {
       applyAudioSettings();
+      updateAudioBufferUI();
       if (state.isPlaying && el.nativeAudio && el.nativeAudio.paused && el.nativeAudio.getAttribute('src') && !isPauseFading && !activeStreamRecovery) {
         const retryToken = state.loadToken;
         const retryFade = smoothFadeToken;
@@ -3595,11 +4056,15 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     el.nativeAudio.addEventListener('loadstart', () => {
       state.audioDurationStale = true;
+      const ratio = computeAudioBufferedRatio(el.nativeAudio);
+      if (ratio >= 1) applyAudioBufferRatio(1, true);
+      else resetAudioBufferUI();
     });
 
     el.nativeAudio.addEventListener('loadedmetadata', () => {
       state.audioDurationStale = false;
       applyAudioSettings();
+      updateAudioBufferUI();
       try {
         const tr = getTrackTrim(state.currentTrack);
         if (tr && Number.isFinite(tr.end) && tr.end > (tr.start || 0) + 1.5 && el.nativeAudio.currentTime < tr.start) {
@@ -3769,6 +4234,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       if (el.timeDuration) el.timeDuration.textContent = formatDuration(getReliableTrackDuration());
       if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = formatDuration(getReliableTrackDuration());
+      updateAudioBufferUI();
       updateMediaPositionState();
       if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
     });
@@ -3776,6 +4242,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     el.nativeAudio.addEventListener('seeked', () => {
       lastKnownAudioTime = el.nativeAudio.currentTime || 0;
       lastAudioTimePerf = performance.now();
+      updateAudioBufferUI();
       updateMediaPositionState();
       state.forceLyricsScroll = true;
       state.forceSnapLyrics = true;
@@ -3790,6 +4257,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     var lastTimeupdateSec = -1;
     var lastPlaybackStateSaveTime = 0;
     el.nativeAudio.addEventListener('timeupdate', () => {
+      updateAudioBufferUI();
       if (state.isLoadingTrack) return;
       lastKnownAudioTime = el.nativeAudio.currentTime || 0;
       lastAudioTimePerf = performance.now();
@@ -4218,10 +4686,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     };
     const remapIndex = (index) => removed.has(index) ? -1 : index - removedBefore(index);
 
+    const removedCurrent = oldQueueIndex >= 0 && removed.has(oldQueueIndex);
     state.queue = state.queue.filter((_, index) => !removed.has(index));
     if (oldQueueIndex < 0) {
       state.queueIndex = -1;
-    } else if (removed.has(oldQueueIndex)) {
+    } else if (removedCurrent) {
       state.queueIndex = oldQueueIndex - removedBefore(oldQueueIndex) - 1;
     } else {
       state.queueIndex = remapIndex(oldQueueIndex);
@@ -4253,6 +4722,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state._shuffleOrderPos = Math.max(-1, Math.min(state._shuffleOrder.length - 1, state._shuffleOrderPos - removedBeforePos));
     }
 
+    if (removedCurrent) {
+      stopAndResetPlayback();
+    }
     updateQueueBadge();
     if (typeof window.refreshQueuePanel === 'function') {
       try { window.refreshQueuePanel(); } catch (_) {}
@@ -4265,7 +4737,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (state.currentView === 'queue' && el.queueTracksList) {
       const allRows = Array.from(el.queueTracksList.querySelectorAll('.track-row:not(.track-row-removing)'));
       const targetRows = new Set();
-      if (sourceRow && sourceRow.isConnected) {
+      if (sourceRow && sourceRow.isConnected && sourceRow.classList && sourceRow.classList.contains('track-row') && el.queueTracksList.contains(sourceRow)) {
         targetRows.add(sourceRow);
       }
       removedIndices.forEach(idx => {
@@ -4743,6 +5215,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const next = !btnDiscordArtistStatus.classList.contains('active');
       btnDiscordArtistStatus.classList.toggle('active', next);
       localStorage.setItem('riff_discord_artist_status', next ? '1' : '0');
+      if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
+        sendDiscordRpcUpdate(state.currentTrack, true);
+      }
+    });
+  }
+
+  var btnDiscordSourceIcon = document.getElementById('btn-discord-source-icon');
+  if (btnDiscordSourceIcon) {
+    const on = localStorage.getItem('riff_discord_rpc_source_icon') !== '0';
+    btnDiscordSourceIcon.classList.toggle('active', on);
+    btnDiscordSourceIcon.addEventListener('click', () => {
+      const next = !btnDiscordSourceIcon.classList.contains('active');
+      btnDiscordSourceIcon.classList.toggle('active', next);
+      localStorage.setItem('riff_discord_rpc_source_icon', next ? '1' : '0');
       if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
         sendDiscordRpcUpdate(state.currentTrack, true);
       }
@@ -5337,7 +5823,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state.myWaveActive = true;
       const startIdx = (currentWaveFocusedIndex >= 0 && currentWaveFocusedIndex < myWaveCurrentTracks.length) ? currentWaveFocusedIndex : 0;
       playTrack(myWaveCurrentTracks[startIdx], [...myWaveCurrentTracks], startIdx);
-      showToast('Playing For you');
     }
   }
 

@@ -603,25 +603,46 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
+  var pendingCoverBgUrl = '';
   var coverBgBakedCache = new Map();
   var coverBgOffscreenCanvas = null;
   var coverBgOffscreenCtx = null;
 
-  function bakeCoverBgTexture(img) {
+  function isCoverBgWindowHidden() {
+    return Boolean(
+      document.hidden ||
+      document.body.classList.contains('hidden-window') ||
+      (typeof state !== 'undefined' && state.isWindowVisible === false)
+    );
+  }
+
+  function bakeCoverBgTexture(img, cb) {
     if (!coverBgOffscreenCanvas) {
       coverBgOffscreenCanvas = document.createElement('canvas');
-      coverBgOffscreenCanvas.width = 128;
-      coverBgOffscreenCanvas.height = 128;
+      coverBgOffscreenCanvas.width = 64;
+      coverBgOffscreenCanvas.height = 64;
       coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
     }
     const ctx = coverBgOffscreenCtx;
-    if (!ctx) return '';
+    if (!ctx) {
+      if (typeof cb === 'function') cb('');
+      return '';
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'medium';
-    ctx.filter = 'blur(2px) saturate(1.22)';
-    ctx.drawImage(img, -8, -8, 144, 144);
     ctx.filter = 'none';
-    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.78);
+    ctx.drawImage(img, 0, 0, 64, 64);
+    if (typeof cb === 'function' && typeof coverBgOffscreenCanvas.toBlob === 'function') {
+      coverBgOffscreenCanvas.toBlob((blob) => {
+        if (!blob) {
+          cb('');
+          return;
+        }
+        cb(URL.createObjectURL(blob));
+      }, 'image/jpeg', 0.82);
+      return '';
+    }
+    return '';
   }
 
   function setCoverBg(url) {
@@ -629,25 +650,37 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
     if (!enabled || !url) {
       activeCoverBgUrl = '';
+      pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
       layers.forEach(l => l.classList.remove('on'));
       return;
     }
 
-    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) return;
+    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) {
+      pendingCoverBgUrl = '';
+      return;
+    }
+
+    if (isCoverBgWindowHidden()) {
+      pendingCoverBgUrl = url;
+      return;
+    }
+
+    pendingCoverBgUrl = '';
     activeCoverBgUrl = url;
     document.body.classList.add('cover-bg-on');
 
     const applyBakedUrl = (texUrl) => {
       if (activeCoverBgUrl !== url || layers.length < 2) return;
+      const cssUrl = `url(${JSON.stringify(texUrl)})`;
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
       if (!nextLayer.querySelector('.cover-bg-blob')) {
         nextLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
       }
-      const cssUrl = `url(${JSON.stringify(texUrl)})`;
-      nextLayer.style.backgroundImage = 'none';
+      nextLayer.style.backgroundImage = cssUrl;
+      nextLayer.style.removeProperty('filter');
       nextLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
@@ -664,22 +697,42 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
       if (activeCoverBgUrl !== url) return;
-      let baked = url;
       try {
-        const downscaled = bakeCoverBgTexture(img);
-        if (downscaled) {
-          baked = downscaled;
-          coverBgBakedCache.set(url, baked);
-          if (coverBgBakedCache.size > 24) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
-        }
-      } catch (_) {}
-      applyBakedUrl(baked);
+        bakeCoverBgTexture(img, (downscaledUrl) => {
+          const finalUrl = downscaledUrl || url;
+          if (downscaledUrl) {
+            coverBgBakedCache.set(url, downscaledUrl);
+            if (coverBgBakedCache.size > 32) {
+              const oldestKey = coverBgBakedCache.keys().next().value;
+              const oldestVal = coverBgBakedCache.get(oldestKey);
+              coverBgBakedCache.delete(oldestKey);
+              if (typeof oldestVal === 'string' && oldestVal.startsWith('blob:') && oldestVal !== finalUrl) {
+                try { URL.revokeObjectURL(oldestVal); } catch (_) {}
+              }
+            }
+          }
+          if (activeCoverBgUrl === url) {
+            applyBakedUrl(finalUrl);
+          }
+        });
+      } catch (_) {
+        applyBakedUrl(url);
+      }
     };
     img.onerror = () => {
       if (img.crossOrigin) { img.crossOrigin = null; img.src = url; }
     };
     img.src = url;
   }
+
+  document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('doc-hidden', Boolean(document.hidden));
+    if (!isCoverBgWindowHidden() && pendingCoverBgUrl) {
+      const deferredUrl = pendingCoverBgUrl;
+      pendingCoverBgUrl = '';
+      setCoverBg(deferredUrl);
+    }
+  });
 
   function updateActiveCoverBg() {
     const enabled = getAdv('cover_bg', false);
@@ -1386,6 +1439,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     input.addEventListener('input', onMonoChange);
     input.addEventListener('change', onMonoChange);
     if (typeof enhanceSliders === 'function') enhanceSliders(item);
+    if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(item);
   }
   ensureMonoBrightnessSliderDOM();
 
@@ -1620,6 +1674,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           localStorage.setItem('riff_bg_url', url);
           updateCustomBg();
           onBackgroundChanged('custom', true);
+          if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
           if (typeof window.flushSync === 'function') window.flushSync();
         }
       }
@@ -1631,6 +1686,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       localStorage.removeItem('riff_bg_url');
       updateCustomBg();
       onBackgroundChanged('custom', false);
+      if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
       if (typeof window.flushSync === 'function') window.flushSync();
     });
   }
@@ -1671,6 +1727,41 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   updateCustomBg();
+
+  function syncBannersDependentVisibility() {
+    const coverBgBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
+    const isCoverBgOn = typeof getAdv === 'function'
+      ? Boolean(getAdv('cover_bg', false))
+      : Boolean(coverBgBtn && coverBgBtn.classList.contains('active'));
+    const isDriftOn = localStorage.getItem('riff_cover_bg_drift') !== 'false';
+    const hasCustomBg = Boolean((localStorage.getItem('riff_bg_url') || '').trim());
+
+    const coverBrightRow = document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item');
+    const coverBlurRow = document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item');
+    const coverDriftRow = document.getElementById('setting-cover-bg-drift');
+    const coverSpeedRow = document.getElementById('setting-cover-bg-speed');
+    const customBlurRow = document.getElementById('slider-bg-blur')?.closest('.setting-item');
+    const customOpacityRow = document.getElementById('slider-bg-opacity')?.closest('.setting-item');
+
+    if (coverBrightRow) coverBrightRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverBlurRow) coverBlurRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverDriftRow) coverDriftRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverSpeedRow) coverSpeedRow.classList.toggle('setting-row-hidden', !(isCoverBgOn && isDriftOn));
+    if (customBlurRow) customBlurRow.classList.toggle('setting-row-hidden', !hasCustomBg);
+    if (customOpacityRow) customOpacityRow.classList.toggle('setting-row-hidden', !hasCustomBg);
+  }
+  window.syncBannersDependentVisibility = syncBannersDependentVisibility;
+
+  const coverBgAdvBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
+  if (coverBgAdvBtn && !coverBgAdvBtn._bannersVisBound) {
+    coverBgAdvBtn._bannersVisBound = true;
+    coverBgAdvBtn.addEventListener('click', () => {
+      setTimeout(syncBannersDependentVisibility, 0);
+    });
+  }
+  syncBannersDependentVisibility();
+  setTimeout(syncBannersDependentVisibility, 0);
+  setTimeout(syncBannersDependentVisibility, 400);
 
   var sliderCoverBgBrightness = document.getElementById('slider-cover-bg-brightness');
   var valCoverBgBrightness = document.getElementById('val-cover-bg-brightness');
@@ -1754,6 +1845,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     refItem.parentNode.insertBefore(driftItem, refItem.nextSibling);
     refItem.parentNode.insertBefore(speedItem, driftItem.nextSibling);
+    if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(speedItem);
+    if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
 
     const btnDrift = driftItem.querySelector('#btn-cover-bg-drift');
     if (btnDrift) {
@@ -1762,6 +1855,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         btnDrift.classList.toggle('active', next);
         localStorage.setItem('riff_cover_bg_drift', String(next));
         document.body.classList.toggle('cover-bg-drift', next);
+        if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
       };
     }
 
