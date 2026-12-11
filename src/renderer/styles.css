@@ -31846,6 +31846,8 @@ body:not(.mini) .artist-content-section {
   display: block;
   text-align: left;
   user-select: none;
+  contain: layout paint;
+  transform: translateZ(0);
 }
 
 .account-recap-card-bg {
@@ -31853,6 +31855,7 @@ body:not(.mini) .artist-content-section {
   inset: 0;
   background: linear-gradient(145deg, #2b2b2b 0%, #171717 100%);
   z-index: 1;
+  pointer-events: none;
 }
 
 .account-recap-card-img {
@@ -31860,7 +31863,7 @@ body:not(.mini) .artist-content-section {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: opacity 180ms ease;
+  pointer-events: none;
 }
 
 .account-recap-card-shade {
@@ -31868,7 +31871,6 @@ body:not(.mini) .artist-content-section {
   inset: 0;
   z-index: 2;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.16) 55%, rgba(0, 0, 0, 0.08) 100%);
-  transition: background-color 180ms ease, opacity 180ms ease;
   pointer-events: none;
 }
 
@@ -31876,19 +31878,24 @@ body:not(.mini) .artist-content-section {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: rgba(0, 0, 0, 0.56);
+  background: rgba(0, 0, 0, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px;
   opacity: 0;
-  transition: opacity 180ms ease, background-color 180ms ease;
   pointer-events: none;
+  will-change: opacity;
+  transition: opacity 150ms ease;
 }
 
 .account-recap-card:hover .account-recap-card-hover,
 .account-recap-card:focus-visible .account-recap-card-hover {
   opacity: 1;
+}
+
+body.perf .account-recap-card-hover {
+  transition: none !important;
 }
 
 .account-recap-card-watch {

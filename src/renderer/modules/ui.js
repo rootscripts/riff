@@ -16693,6 +16693,7 @@ function bindCoverHoldZoom(wrapEl) {
         img.addEventListener('error', () => { img.remove(); });
       }
       card.addEventListener('click', () => {
+        if (typeof closeSettingsModal === 'function') closeSettingsModal();
         openRiffRecapStory(item.id);
       });
       frag.appendChild(card);
@@ -16857,6 +16858,10 @@ function bindCoverHoldZoom(wrapEl) {
 
     if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) {
       return false;
+    }
+
+    if (el.viewSettings && el.viewSettings.classList.contains('active') && typeof closeSettingsModal === 'function') {
+      closeSettingsModal();
     }
 
     recapActivePeriod = periodId || period;
