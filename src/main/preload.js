@@ -77,9 +77,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAutoMiniOnMinimize: () => ipcRenderer.invoke('get-auto-mini-on-minimize'),
   setAutoMiniOnMinimize: (v) => ipcRenderer.send('set-auto-mini-on-minimize', v),
   onMiniWindowState: (cb) => ipcRenderer.on('mini-window-state', (e, isMini) => cb(isMini)),
-  onMediaCommand: (cb) => ipcRenderer.on('media-command', (e, cmd) => cb(cmd)),
-  onMediaControl: (cb) => ipcRenderer.on('media-control', (e, action) => cb(action)),
+  onMediaCommand: (cb) => {
+    ipcRenderer.removeAllListeners('media-command');
+    ipcRenderer.on('media-command', (e, cmd) => cb(cmd));
+  },
+  onMediaControl: (cb) => {
+    ipcRenderer.removeAllListeners('media-control');
+    ipcRenderer.on('media-control', (e, action) => cb(action));
+  },
   toggleMiniWindow: () => ipcRenderer.invoke('toggle-mini-window'),
+  setAlwaysOnTop: (enabled) => ipcRenderer.invoke('set-always-on-top', enabled),
+  getAlwaysOnTop: () => ipcRenderer.invoke('get-always-on-top'),
+  onAlwaysOnTopState: (cb) => ipcRenderer.on('always-on-top-state', (e, pinned) => cb(pinned)),
+  setThumbarState: (isPlaying) => ipcRenderer.send('thumbar-update', !!isPlaying),
   setMiniLyrics: (enabled) => ipcRenderer.invoke('set-mini-lyrics', enabled),
   isWindows: process.platform === 'win32',
   platform: process.platform,
