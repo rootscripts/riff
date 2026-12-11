@@ -586,10 +586,9 @@ function runGUI() {
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-      transparent: true,
-      backgroundColor: '#00000000',
-      hasShadow: false,
-      roundedCorners: true,
+      ...(IS_MAC
+        ? { backgroundColor: firstRun ? '#8d5ef2' : '#000000' }
+        : { transparent: true, backgroundColor: '#00000000' }),
       title: 'Riff',
       icon: path.join(__dirname, '../../assets', 'icon.png'),
       frame: IS_MAC,
@@ -669,7 +668,6 @@ function runGUI() {
           }
         }
       } catch (_) {}
-      updateWindowsThumbar(Boolean(lastThumbarPlaying));
     });
 
     mainWindow.on('minimize', () => {
@@ -690,9 +688,6 @@ function runGUI() {
     });
 
     mainWindow.on('blur', () => {
-      if (isMiniWindow && isWindowPinned) {
-        applyWindowAlwaysOnTop(mainWindow, true);
-      }
       if (global.gc) global.gc();
     });
 
@@ -701,7 +696,6 @@ function runGUI() {
         exitMiniWindow();
       }
       safeSend(mainWindow, 'window-visibility', true);
-      updateWindowsThumbar(Boolean(lastThumbarPlaying));
     });
 
     mainWindow.on('hide', () => {
@@ -876,34 +870,40 @@ function runGUI() {
       return img;
     }
 
-    let lastThumbarPlaying = false;
+    let lastThumbarPlaying = null;
     function updateWindowsThumbar(isPlaying = false) {
       if (process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) return;
       lastThumbarPlaying = !!isPlaying;
       try {
         mainWindow.setThumbarButtons([
           {
-            tooltip: 'Previous Track',
+            tooltip: 'Previous',
             icon: createThumbarIcon('prev'),
             click: () => safeSend(mainWindow, 'media-control', 'prev')
           },
           {
-            tooltip: lastThumbarPlaying ? 'Pause' : 'Play',
-            icon: createThumbarIcon(lastThumbarPlaying ? 'pause' : 'play'),
+            tooltip: '-5s',
+            icon: createThumbarIcon('seek-back'),
+            click: () => safeSend(mainWindow, 'media-control', 'seek-back')
+          },
+          {
+            tooltip: isPlaying ? 'Pause' : 'Play',
+            icon: createThumbarIcon(isPlaying ? 'pause' : 'play'),
             click: () => safeSend(mainWindow, 'media-control', 'play-pause')
           },
           {
-            tooltip: 'Next Track',
+            tooltip: '+5s',
+            icon: createThumbarIcon('seek-forward'),
+            click: () => safeSend(mainWindow, 'media-control', 'seek-forward')
+          },
+          {
+            tooltip: 'Next',
             icon: createThumbarIcon('next'),
             click: () => safeSend(mainWindow, 'media-control', 'next')
           }
         ]);
       } catch (_) {}
     }
-
-    ipcMain.on('thumbar-update', (_event, isPlaying) => {
-      updateWindowsThumbar(!!isPlaying);
-    });
 
     let mainLogCount = 0;
     let mainLogReset = Date.now();
@@ -1773,57 +1773,21 @@ function runGUI() {
       }
 
       let preMiniLyricsH = null;
-      let isWindowPinned = false;
-
-      function applyWindowAlwaysOnTop(win, enabled) {
-        if (!win || win.isDestroyed()) return false;
-        const pin = !!enabled;
-        isWindowPinned = pin;
-        try {
-          if (IS_MAC) {
-            win.setAlwaysOnTop(pin, pin ? 'floating' : 'normal');
-            win.setVisibleOnAllWorkspaces(pin, { visibleOnFullScreen: true });
-          } else {
-            win.setAlwaysOnTop(pin, pin ? 'screen-saver' : 'normal');
-            if (pin && typeof win.moveTop === 'function') {
-              win.moveTop();
-            }
-          }
-        } catch (_) {
-          try { win.setAlwaysOnTop(pin); } catch (__) {}
-        }
-        safeSend(win, 'always-on-top-state', isWindowPinned);
-        return isWindowPinned;
-      }
-
-      ipcMain.removeHandler('set-always-on-top');
-      ipcMain.handle('set-always-on-top', (_event, enabled) => {
-        const next = (enabled === undefined || enabled === null) ? !isWindowPinned : !!enabled;
-        return applyWindowAlwaysOnTop(mainWindow, next);
-      });
-
-      ipcMain.removeHandler('get-always-on-top');
-      ipcMain.handle('get-always-on-top', () => isWindowPinned);
-
       function enterMiniWindow(auto = false) {
         if (!mainWindow || mainWindow.isDestroyed()) return false;
         if (isMiniWindow) return true;
         isMiniWindow = true;
         isAutoMiniWindow = !!auto;
-        const candidateBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
+        preMiniBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
           ? mainWindow.getNormalBounds()
           : mainWindow.getBounds();
-        if (candidateBounds && candidateBounds.width >= 800 && candidateBounds.height >= 540) {
-          preMiniBounds = candidateBounds;
-        } else {
-          preMiniBounds = lastNormalBounds || getResponsiveWindowBounds();
-        }
         if (mainWindow.isMaximized()) mainWindow.unmaximize();
-        try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
-        try { if (typeof mainWindow.setHasShadow === 'function') mainWindow.setHasShadow(false); } catch (_) {}
+        if (!IS_MAC) {
+          try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        }
         mainWindow.setMinimumSize(260, 64);
-        mainWindow.setSize(384, 64);
-        applyWindowAlwaysOnTop(mainWindow, true);
+        mainWindow.setSize(360, 64);
+        mainWindow.setAlwaysOnTop(true);
         syncWindowButtons();
         safeSend(mainWindow, 'mini-window-state', true);
         return true;
@@ -1835,9 +1799,10 @@ function runGUI() {
         isMiniWindow = false;
         isAutoMiniWindow = false;
         preMiniLyricsH = null;
-        applyWindowAlwaysOnTop(mainWindow, false);
-        try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
-        try { if (typeof mainWindow.setHasShadow === 'function') mainWindow.setHasShadow(false); } catch (_) {}
+        mainWindow.setAlwaysOnTop(false);
+        if (!IS_MAC) {
+          try { mainWindow.setBackgroundColor('#000000'); } catch (_) {}
+        }
         syncWindowButtons();
         mainWindow.setMinimumSize(800, 540);
         if (preMiniBounds) {
@@ -1846,7 +1811,6 @@ function runGUI() {
           mainWindow.setSize(1000, 700);
         }
         safeSend(mainWindow, 'mini-window-state', false);
-        updateWindowsThumbar(Boolean(lastThumbarPlaying));
         return false;
       }
 

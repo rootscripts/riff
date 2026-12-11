@@ -3113,7 +3113,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           const isValidTrackRow = Boolean(options.row && options.row.classList && options.row.classList.contains('track-row'));
           const targetRow = isValidTrackRow ? options.row : null;
           const targetIdx = typeof options.index === 'number' ? options.index : -1;
-          removeTrackFromCurrentPlaylist(targetId || targetTrack, targetRow, targetIdx);
+          const delBtn = targetRow ? targetRow.querySelector('.btn-delete, .btn-remove, .btn-row-remove-playlist') : null;
+          if (delBtn) {
+            delBtn.click();
+          } else if (targetId) {
+            removeTrackFromCurrentPlaylist(targetId, targetRow, targetIdx);
+          }
         }
       });
     } else if (state.currentView === 'queue' && typeof options.index === 'number') {
@@ -3548,21 +3553,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           }
           const removedCount = removeIndices.size;
           if (removedCount > 0) {
-            const removedItems = pl.tracks.filter((_, idx) => removeIndices.has(idx));
-            if (typeof window.recordDeletedTracksOnPlaylist === 'function') {
-              window.recordDeletedTracksOnPlaylist(pl, removedItems);
-            }
             pl.tracks = pl.tracks.filter((_, idx) => !removeIndices.has(idx));
-            pl.updatedAt = Date.now();
-            if (state.currentPlaylist && state.currentPlaylist.id === pl.id && state.currentPlaylist !== pl) {
-              state.currentPlaylist.tracks = pl.tracks;
-            }
-            if (typeof window.persistPlaylistsState === 'function') {
-              window.persistPlaylistsState();
-            } else {
-              localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-              if (typeof window.flushSync === 'function') window.flushSync();
-            }
+            localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
             renderPlaylistsList();
             openPlaylistDetail(state.currentPlaylistId);
             showToast(`Removed ${removedCount} track${removedCount === 1 ? '' : 's'}`);
@@ -3970,8 +3962,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (btnRemPl) {
           btnRemPl.addEventListener('click', (e) => {
             e.stopPropagation();
-            const currentIndex = typeof row.dataset.trackIndex !== 'undefined' ? parseInt(row.dataset.trackIndex, 10) : idx;
-            removeTrackFromCurrentPlaylist(track.id || (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : track), row, Number.isNaN(currentIndex) ? idx : currentIndex);
+            removeTrackFromCurrentPlaylist(track.id, row);
           });
         }
 
@@ -7758,8 +7749,6 @@ function bindCoverHoldZoom(wrapEl) {
     '#btn-play-pause svg',
     '#btn-tvk-play svg',
     '#btn-mini-play svg',
-    '#btn-mini-pin svg',
-    '#btn-mini-expand svg',
     '#play-icon',
     '#tvk-play-icon',
     '.play-morph-svg'
@@ -9339,46 +9328,6 @@ function bindCoverHoldZoom(wrapEl) {
   if (btnMiniPlayerBack) {
     btnMiniPlayerBack.addEventListener('click', () => {
       toggleMiniWindow();
-    });
-  }
-
-  var btnMiniExpand = document.getElementById('btn-mini-expand');
-  if (btnMiniExpand) {
-    btnMiniExpand.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleMiniWindow();
-    });
-  }
-
-  var btnMiniPin = document.getElementById('btn-mini-pin');
-  function syncMiniPinButtonUI(pinned) {
-    if (!btnMiniPin) return;
-    const isPinned = !!pinned;
-    btnMiniPin.classList.toggle('active', isPinned);
-    btnMiniPin.title = isPinned ? 'Pinned always on top' : 'Pin always on top';
-    btnMiniPin.setAttribute('aria-label', isPinned ? 'Pinned always on top' : 'Pin always on top');
-  }
-  if (btnMiniPin) {
-    if (window.electronAPI && typeof window.electronAPI.getAlwaysOnTop === 'function') {
-      window.electronAPI.getAlwaysOnTop().then((pinned) => {
-        syncMiniPinButtonUI(pinned);
-      }).catch(() => {});
-    }
-    if (window.electronAPI && typeof window.electronAPI.onAlwaysOnTopState === 'function') {
-      window.electronAPI.onAlwaysOnTopState((pinned) => {
-        syncMiniPinButtonUI(pinned);
-      });
-    }
-    btnMiniPin.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const next = !btnMiniPin.classList.contains('active');
-      syncMiniPinButtonUI(next);
-      if (window.electronAPI && typeof window.electronAPI.setAlwaysOnTop === 'function') {
-        try {
-          const actual = await window.electronAPI.setAlwaysOnTop(next);
-          syncMiniPinButtonUI(actual);
-        } catch (_) {}
-      }
     });
   }
 

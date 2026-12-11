@@ -43,71 +43,8 @@ var HomeCache = {
 window.HomeCache = HomeCache;
 
 
-  function persistPlaylistsState() {
-    if (!state || !Array.isArray(state.playlists)) return;
-    try {
-      localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-      if (typeof window.flushSync === 'function') {
-        window.flushSync();
-      }
-    } catch (_) {}
-  }
-  window.persistPlaylistsState = persistPlaylistsState;
-
-  function collectPlaylistTrackRemovalKeys(track) {
-    const keys = [];
-    if (!track || typeof track !== 'object') return keys;
-    if (track.id) keys.push(String(track.id).trim());
-    if (track.resolvedYtId) keys.push(String(track.resolvedYtId).trim());
-    if (typeof getTrackCanonicalId === 'function') {
-      const cid = getTrackCanonicalId(track);
-      if (cid) keys.push(String(cid).trim());
-    }
-    if (track.artist && track.title && typeof getTrackNormalizedKey === 'function') {
-      const nk = getTrackNormalizedKey(track.artist, track.title);
-      if (nk && nk !== '::') keys.push(nk);
-    }
-    const rawKey = `${String(track.artist || '').trim().toLowerCase()} - ${String(track.title || '').trim().toLowerCase()}`;
-    if (rawKey && rawKey !== ' - ') keys.push(rawKey);
-    return Array.from(new Set(keys.filter(Boolean)));
-  }
-  window.collectPlaylistTrackRemovalKeys = collectPlaylistTrackRemovalKeys;
-
-  function recordDeletedTracksOnPlaylist(pl, removedTracks) {
-    if (!pl || typeof pl !== 'object') return;
-    const list = Array.isArray(removedTracks) ? removedTracks : [removedTracks];
-    const existing = new Set(Array.isArray(pl.deletedTrackKeys) ? pl.deletedTrackKeys : []);
-    list.forEach(tr => {
-      collectPlaylistTrackRemovalKeys(tr).forEach(k => existing.add(k));
-    });
-    if (existing.size > 0) {
-      pl.deletedTrackKeys = Array.from(existing).slice(-1000);
-    }
-  }
-  window.recordDeletedTracksOnPlaylist = recordDeletedTracksOnPlaylist;
-
-  function unrecordDeletedTracksOnPlaylist(pl, addedTracks) {
-    if (!pl || !Array.isArray(pl.deletedTrackKeys) || pl.deletedTrackKeys.length === 0) return;
-    const list = Array.isArray(addedTracks) ? addedTracks : [addedTracks];
-    const toClear = new Set();
-    list.forEach(tr => {
-      collectPlaylistTrackRemovalKeys(tr).forEach(k => toClear.add(k));
-    });
-    if (toClear.size > 0) {
-      pl.deletedTrackKeys = pl.deletedTrackKeys.filter(k => !toClear.has(k));
-    }
-  }
-
   function migrateAddedAt() {
     if (!state) return;
-    if ((!Array.isArray(state.favorites) || state.favorites.length === 0) && typeof safeArray === 'function') {
-      const storedFavs = safeArray('devsize_favorites');
-      if (storedFavs.length > 0) state.favorites = storedFavs;
-    }
-    if ((!Array.isArray(state.playlists) || state.playlists.length === 0) && typeof safeArray === 'function') {
-      const storedPls = safeArray('devsize_playlists');
-      if (storedPls.length > 0) state.playlists = storedPls;
-    }
     if (!Array.isArray(state.favorites)) state.favorites = [];
     if (!Array.isArray(state.playlists)) state.playlists = [];
     let favChanged = false;
@@ -4752,18 +4689,13 @@ window.HomeCache = HomeCache;
         return true;
       });
 
-      const deletedSet = new Set(Array.isArray(pl.deletedTrackKeys) ? pl.deletedTrackKeys : []);
-      const nonDeletedFoundTracks = deletedSet.size > 0
-        ? validFoundTracks.filter(tr => !collectPlaylistTrackRemovalKeys(tr).some(k => deletedSet.has(k)))
-        : validFoundTracks;
-
       const existingMap = new Map();
       for (const tr of (pl.tracks || [])) {
         const key = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || `${(tr.artist || '').trim().toLowerCase()} - ${(tr.title || '').trim().toLowerCase()}`;
         if (key) existingMap.set(key, tr);
       }
 
-      const mergedTracks = nonDeletedFoundTracks.map(tr => {
+      const mergedTracks = validFoundTracks.map(tr => {
         const key = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || `${(tr.artist || '').trim().toLowerCase()} - ${(tr.title || '').trim().toLowerCase()}`;
         const old = existingMap.get(key);
         if (old) {
@@ -5558,94 +5490,38 @@ window.HomeCache = HomeCache;
   }
 
   function removeTrackFromCurrentPlaylist(trackId, sourceRow = null, targetIndex = -1) {
-    const pl = state.playlists.find(p => p.id === state.currentPlaylistId) || state.currentPlaylist;
+    const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
     if (!pl || !Array.isArray(pl.tracks)) return;
-    const rowTrack = (sourceRow && sourceRow._trackData) || (trackId && typeof trackId === 'object' ? trackId : null);
-    const rawTrackId = typeof trackId === 'string' || typeof trackId === 'number'
-      ? String(trackId).trim()
-      : (rowTrack && rowTrack.id ? String(rowTrack.id).trim() : '');
-    const targetCanonicalId = rowTrack && typeof getTrackCanonicalId === 'function'
-      ? getTrackCanonicalId(rowTrack)
-      : rawTrackId;
-    const targetNormKey = rowTrack && rowTrack.artist && rowTrack.title && typeof getTrackNormalizedKey === 'function'
-      ? getTrackNormalizedKey(rowTrack.artist, rowTrack.title)
-      : '';
-
-    const dispList = (el.playlistTracksList && Array.isArray(el.playlistTracksList._virtualTracks))
-      ? el.playlistTracksList._virtualTracks
-      : null;
-
-    let removeIdx = -1;
-    if (rowTrack) {
-      removeIdx = pl.tracks.indexOf(rowTrack);
-    }
-    if (removeIdx === -1 && typeof targetIndex === 'number' && targetIndex >= 0) {
-      if (dispList && targetIndex < dispList.length) {
-        const dispItem = dispList[targetIndex];
-        if (dispItem) {
-          removeIdx = pl.tracks.indexOf(dispItem);
-        }
-        if (removeIdx === -1 && typeof window.resolvePlaylistTrackIndex === 'function') {
-          removeIdx = window.resolvePlaylistTrackIndex(pl.tracks, dispList, targetIndex);
-        }
-      } else if (!dispList && targetIndex < pl.tracks.length) {
-        removeIdx = targetIndex;
+    let removedTrack = null;
+    if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < pl.tracks.length) {
+      removedTrack = pl.tracks[targetIndex] || null;
+      pl.tracks.splice(targetIndex, 1);
+    } else {
+      const idx = pl.tracks.findIndex(t => (t && (t.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(t) === trackId))));
+      if (idx !== -1) {
+        removedTrack = pl.tracks[idx] || null;
+        pl.tracks.splice(idx, 1);
+      } else {
+        removedTrack = pl.tracks.find(t => t && t.id === trackId) || null;
+        pl.tracks = pl.tracks.filter(t => t && t.id !== trackId);
       }
     }
-    if (removeIdx === -1) {
-      removeIdx = pl.tracks.findIndex(t => {
-        if (!t) return false;
-        if (rowTrack && t === rowTrack) return true;
-        if (rawTrackId && (String(t.id || '') === rawTrackId || String(t.resolvedYtId || '') === rawTrackId)) return true;
-        if (targetCanonicalId && typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(t) === targetCanonicalId) return true;
-        if (rowTrack && typeof isSameTrack === 'function' && isSameTrack(t, rowTrack)) return true;
-        if (targetNormKey && targetNormKey !== '::' && t.artist && t.title && typeof getTrackNormalizedKey === 'function') {
-          if (getTrackNormalizedKey(t.artist, t.title) === targetNormKey) return true;
-        }
-        return false;
-      });
-    }
-    if (removeIdx === -1) return;
-
-    const removedTrack = pl.tracks[removeIdx] || rowTrack || null;
-    pl.tracks.splice(removeIdx, 1);
-    pl.updatedAt = Date.now();
-    if (removedTrack) {
-      recordDeletedTracksOnPlaylist(pl, [removedTrack]);
-    }
-    if (state.currentPlaylist && state.currentPlaylist.id === pl.id && state.currentPlaylist !== pl) {
-      state.currentPlaylist.tracks = pl.tracks;
-    }
-    if (dispList) {
-      let vIdx = removedTrack ? dispList.indexOf(removedTrack) : -1;
-      if (vIdx === -1 && rowTrack) vIdx = dispList.indexOf(rowTrack);
-      if (vIdx === -1 && typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < dispList.length) {
-        vIdx = targetIndex;
-      }
-      if (vIdx === -1) {
-        vIdx = dispList.findIndex(t => t && ((rawTrackId && String(t.id || '') === rawTrackId) || (targetCanonicalId && typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(t) === targetCanonicalId)));
-      }
-      if (vIdx !== -1) {
-        dispList.splice(vIdx, 1);
-      }
-    }
-
     const isRemovingCurrent = Boolean(
       state.currentTrack && (
         (removedTrack && isSameTrack(state.currentTrack, removedTrack)) ||
-        (rawTrackId && (
-          state.currentTrack.id === rawTrackId ||
-          (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(state.currentTrack) === rawTrackId)
+        (trackId && (
+          state.currentTrack.id === trackId ||
+          (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(state.currentTrack) === trackId)
         ))
       )
     );
-    persistPlaylistsState();
+    localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
     if (isRemovingCurrent && typeof window.stopAndResetPlayback === 'function') {
       window.stopAndResetPlayback();
     }
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     renderPlaylistsList();
-    animateRemovePlaylistTrackRow(rawTrackId || targetCanonicalId, pl, sourceRow);
+    animateRemovePlaylistTrackRow(trackId, pl, sourceRow);
   }
 
   function deleteCurrentPlaylist() {
@@ -5728,10 +5604,8 @@ window.HomeCache = HomeCache;
     }
 
     const stampedList = tracksToInsert.map(t => stampAddedAt(t));
-    unrecordDeletedTracksOnPlaylist(pl, stampedList);
     pl.tracks.push(...stampedList);
-    pl.updatedAt = Date.now();
-    persistPlaylistsState();
+    localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
     renderPlaylistsList();
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
 

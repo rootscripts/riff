@@ -5,16 +5,6 @@
   const STORE_NAME = 'kv';
   const DB_VERSION = 1;
   const MIGRATION_KEY = '__riff_idb_migrated_v1';
-  const STORAGE_TS_KEY = '__riff_storage_ts';
-  const CRITICAL_SYNC_KEYS = new Set([
-    'devsize_playlists',
-    'devsize_favorites',
-    'riff_playlist_folders',
-    'riff_pinned_playlists',
-    'riff_pinned_tracks',
-    'riff_sidebar_pinned_tracks',
-    'riff_sidebar_library_tracks'
-  ]);
 
   let initPromise = null;
   let db = null;
@@ -22,32 +12,6 @@
   let pendingOps = [];
   let flushScheduled = false;
   let activeFlushPromise = Promise.resolve();
-
-  function buildDiskObjectFromMem() {
-    const obj = {};
-    for (const [k, v] of mem.entries()) {
-      if (!k || k === 'undefined' || k === 'null') continue;
-      obj[k] = v;
-    }
-    window.__RIFF_STORAGE_MAP__ = obj;
-    return obj;
-  }
-
-  function syncDiskBatch() {
-    try {
-      if (window.electronAPI && typeof window.electronAPI.storageSaveBatch === 'function') {
-        window.electronAPI.storageSaveBatch(buildDiskObjectFromMem());
-      }
-    } catch (_) {}
-  }
-
-  function syncDiskImmediate() {
-    try {
-      if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
-        window.electronAPI.storageSaveSync(buildDiskObjectFromMem());
-      }
-    } catch (_) {}
-  }
 
   function isEmptyDefault(val) {
     if (val === undefined || val === null) return true;
@@ -148,7 +112,6 @@
 
   function drainQueue() {
     flushScheduled = false;
-    syncDiskBatch();
     if (!db || pendingOps.length === 0) return activeFlushPromise;
     const batch = pendingOps;
     pendingOps = [];
@@ -178,7 +141,6 @@
   }
 
   function flushIdbStorage() {
-    syncDiskImmediate();
     if (pendingOps.length > 0) {
       return drainQueue().then(() => (pendingOps.length > 0 ? flushIdbStorage() : undefined));
     }
@@ -186,11 +148,6 @@
   }
 
   function installLocalStorageProxy() {
-    const touchTs = () => {
-      const ts = String(Date.now());
-      mem.set(STORAGE_TS_KEY, ts);
-      pendingOps.push({ type: 'set', key: STORAGE_TS_KEY, value: ts });
-    };
     const storageApi = {
       getItem(key) {
         const k = String(key);
@@ -201,28 +158,18 @@
         const v = String(value);
         if (mem.get(k) === v) return;
         mem.set(k, v);
-        touchTs();
         enqueueOp({ type: 'set', key: k, value: v });
-        if (CRITICAL_SYNC_KEYS.has(k)) {
-          syncDiskImmediate();
-        }
       },
       removeItem(key) {
         const k = String(key);
         if (!mem.has(k)) return;
         mem.delete(k);
-        touchTs();
         enqueueOp({ type: 'remove', key: k });
-        if (CRITICAL_SYNC_KEYS.has(k)) {
-          syncDiskImmediate();
-        }
       },
       clear() {
         mem.clear();
         mem.set(MIGRATION_KEY, '1');
-        touchTs();
         enqueueOp({ type: 'clear' });
-        syncDiskImmediate();
       },
       key(index) {
         const idx = Number(index);
@@ -347,61 +294,20 @@
           }
 
           merged.set(MIGRATION_KEY, '1');
-          merged.set(STORAGE_TS_KEY, String(Date.now()));
           await writeBatchToDb(db, merged);
           mem.clear();
           for (const [k, v] of merged.entries()) {
             mem.set(k, v);
           }
-          syncDiskImmediate();
-        } else {
-          let diskSync = null;
-          try {
-            if (window.electronAPI && typeof window.electronAPI.storageInitSync === 'function') {
-              diskSync = window.electronAPI.storageInitSync();
-            }
-          } catch (_) {}
-          if (diskSync && typeof diskSync === 'object' && !Array.isArray(diskSync)) {
-            const diskTs = Number(diskSync[STORAGE_TS_KEY] || 0);
-            const idbTs = Number(mem.get(STORAGE_TS_KEY) || 0);
-            let updatedFromDisk = false;
-            if (diskTs > 0 && diskTs >= idbTs) {
-              for (const [k, rawVal] of Object.entries(diskSync)) {
-                if (!k || k === 'undefined' || k === 'null') continue;
-                if (rawVal === undefined || rawVal === null) continue;
-                const strVal = typeof rawVal === 'string' ? rawVal : JSON.stringify(rawVal);
-                if (mem.get(k) !== strVal) {
-                  mem.set(k, strVal);
-                  updatedFromDisk = true;
-                }
-              }
-            } else {
-              for (const [k, rawVal] of Object.entries(diskSync)) {
-                if (!k || k === 'undefined' || k === 'null') continue;
-                if (rawVal === undefined || rawVal === null) continue;
-                if (!mem.has(k)) {
-                  const strVal = typeof rawVal === 'string' ? rawVal : JSON.stringify(rawVal);
-                  mem.set(k, strVal);
-                  updatedFromDisk = true;
-                }
-              }
-            }
-            if (updatedFromDisk) {
-              await writeBatchToDb(db, mem);
-            }
-          }
-          syncDiskImmediate();
         }
 
         installLocalStorageProxy();
-        buildDiskObjectFromMem();
         window.__riffIdbShimActive = true;
         window.__riffStorageDaemonAttached = true;
         window.__riffFlushIdbStorage = flushIdbStorage;
-        window.flushAsync = () => { syncDiskBatch(); };
+        window.flushAsync = () => { flushIdbStorage(); };
         window.flushSync = () => { flushIdbStorage(); };
 
-        window.addEventListener('beforeunload', () => { flushIdbStorage(); });
         window.addEventListener('pagehide', () => { flushIdbStorage(); });
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') flushIdbStorage();

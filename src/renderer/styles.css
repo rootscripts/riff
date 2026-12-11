@@ -8467,32 +8467,20 @@ body.perf .tools-toast-btn {
   transition: none !important;
 }
 
-body:not(.mini) .mini-window-actions {
-  display: none !important;
-}
-
 html.mini {
   background: transparent !important;
-  background-color: transparent !important;
   overflow: hidden !important;
   border-radius: 22px !important;
 }
 
 body.mini {
   background: transparent !important;
-  background-color: transparent !important;
   overflow: hidden !important;
   margin: 0 !important;
   padding: 0 !important;
   border-radius: 22px !important;
 }
 
-html.mini::before,
-html.mini::after,
-body.mini::before,
-body.mini::after,
-body.mini #fx-root,
-body.mini #boot-skeleton,
 body.mini .sidebar,
 body.mini .main-content,
 body.mini .right-panel,
@@ -8525,15 +8513,14 @@ body.mini .playbar {
   max-height: none !important;
   min-height: 0 !important;
   border-radius: 22px !important;
-  background-clip: padding-box !important;
-  isolation: isolate !important;
+  clip-path: inset(0 round 22px) !important;
   margin: 0 !important;
-  padding: 10px 10px !important;
+  padding: 10px 12px !important;
   box-sizing: border-box !important;
   display: grid !important;
-  grid-template-columns: 42px minmax(0, 1fr) auto auto auto !important;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto !important;
   grid-template-rows: 1fr !important;
-  column-gap: 6px !important;
+  column-gap: 10px !important;
   row-gap: 0 !important;
   align-items: center !important;
   background-color: var(--mini-bg-color, #181818) !important;
@@ -8547,6 +8534,7 @@ body.mini .playbar {
   z-index: 9999 !important;
   -webkit-app-region: drag !important;
   user-select: none !important;
+  transform: translateZ(0);
 }
 
 body.mini .playbar::before {
@@ -8837,59 +8825,6 @@ body.mini .playback-controls .btn-play-pause:hover {
 body.mini .playback-controls .btn-play-pause svg {
   width: 18px !important;
   height: 18px !important;
-}
-
-body.mini .mini-window-actions {
-  grid-column: 5 !important;
-  grid-row: 1 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 2px !important;
-  justify-self: end !important;
-  flex: none !important;
-  flex-shrink: 0 !important;
-  margin: 0 !important;
-  position: relative !important;
-  z-index: 5 !important;
-  -webkit-app-region: no-drag !important;
-}
-
-body.mini .mini-action-btn {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  min-height: 28px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  color: rgba(255, 255, 255, 0.86) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-shrink: 0 !important;
-  cursor: pointer !important;
-  -webkit-app-region: no-drag !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
-}
-
-body.mini .mini-action-btn svg {
-  width: 16px !important;
-  height: 16px !important;
-  pointer-events: none !important;
-}
-
-body.mini .mini-action-btn:hover {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: #ffffff !important;
-}
-
-body.mini #btn-mini-pin.active {
-  color: var(--md-sys-color-primary, #a8c7fa) !important;
-  background: rgba(255, 255, 255, 0.14) !important;
 }
 
 body.mini .scrubber-bar-wrapper {

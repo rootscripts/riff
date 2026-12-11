@@ -395,9 +395,6 @@ window.isTrackDurationCompatible = isTrackDurationCompatible;
 window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function sendDiscordRpcUpdate(track, isPlaying) {
-    if (window.electronAPI && typeof window.electronAPI.setThumbarState === 'function') {
-      window.electronAPI.setThumbarState(Boolean(track && isPlaying));
-    }
     if (!window.electronAPI || !window.electronAPI.discordRpcUpdate) return;
     if (!state.discordRpcEnabled) return;
     if (!track || !isPlaying) {
@@ -2577,9 +2574,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       } catch (_) {}
     }
     try {
-      if (window.electronAPI && typeof window.electronAPI.setThumbarState === 'function') {
-        window.electronAPI.setThumbarState(false);
-      }
       if (window.electronAPI && typeof window.electronAPI.discordRpcClear === 'function') {
         window.electronAPI.discordRpcClear();
       } else if (typeof sendDiscordRpcUpdate === 'function') {
