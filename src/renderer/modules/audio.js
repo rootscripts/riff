@@ -673,22 +673,39 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   var levelAvgDb = -120;
+  var levelWatcherTimer = null;
   function normalizeEnabled() { return localStorage.getItem('riff_audio_normalize') === '1'; }
   function resetLevelWatcher() { levelAvgDb = -120; if (audioEngine && audioEngine.setNormalizeGainDb) audioEngine.setNormalizeGainDb(0); }
-  setInterval(() => {
-    const audio = el.nativeAudio;
-    if (!audioEngine || !audioEngine.getLevelDb || !audio || audio.paused || !state.isPlaying) return;
-    const db = audioEngine.getLevelDb();
-    if (normalizeEnabled()) {
+  function syncLevelWatcher() {
+    const audio = el && el.nativeAudio;
+    const shouldRun = Boolean(state && state.isPlaying && audio && !audio.paused && !document.hidden && normalizeEnabled());
+    if (!shouldRun) {
+      if (levelWatcherTimer) {
+        clearInterval(levelWatcherTimer);
+        levelWatcherTimer = null;
+      }
+      if (!normalizeEnabled() && levelAvgDb > -120) {
+        resetLevelWatcher();
+      }
+      return;
+    }
+    if (levelWatcherTimer) return;
+    levelWatcherTimer = setInterval(() => {
+      const curAudio = el && el.nativeAudio;
+      if (!audioEngine || !audioEngine.getLevelDb || !curAudio || curAudio.paused || !state.isPlaying || document.hidden || !normalizeEnabled()) {
+        syncLevelWatcher();
+        return;
+      }
+      const db = audioEngine.getLevelDb();
       if (db > -50) {
         levelAvgDb = levelAvgDb <= -120 ? db : levelAvgDb + (db - levelAvgDb) * 0.05;
         const gainDb = Math.max(-9, Math.min(9, -17 - levelAvgDb));
         audioEngine.setNormalizeGainDb(gainDb);
       }
-    } else if (levelAvgDb > -120) {
-      resetLevelWatcher();
-    }
-  }, 100);
+    }, 150);
+  }
+  window.syncLevelWatcher = syncLevelWatcher;
+  document.addEventListener('visibilitychange', syncLevelWatcher);
 
 
   var lastfmState = {
@@ -1434,9 +1451,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
 
-  var RAM_PREFETCH_MAX_TRACKS = 3;
-  var RAM_PREFETCH_MAX_BYTES = 40 * 1024 * 1024;
-  var RAM_PREFETCH_SINGLE_CAP = 14 * 1024 * 1024;
+  var RAM_PREFETCH_MAX_TRACKS = 2;
+  var RAM_PREFETCH_MAX_BYTES = 16 * 1024 * 1024;
+  var RAM_PREFETCH_SINGLE_CAP = 10 * 1024 * 1024;
   var ramPrefetchCache = new Map();
   var ramPrefetchBytes = 0;
   var ramPrefetchInflight = new Map();
@@ -1485,7 +1502,12 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       evictRamPrefetchEntry(key);
     }
     const size = Number(entry.bytes) || 0;
-    if (size > RAM_PREFETCH_MAX_BYTES) return;
+    if (size > RAM_PREFETCH_MAX_BYTES) {
+      if (entry.blobUrl && entry.blobUrl !== activeRamBlobUrl) {
+        try { URL.revokeObjectURL(entry.blobUrl); } catch (_) {}
+      }
+      return;
+    }
     while (ramPrefetchCache.size >= RAM_PREFETCH_MAX_TRACKS || (ramPrefetchBytes + size) > RAM_PREFETCH_MAX_BYTES) {
       const oldestKey = ramPrefetchCache.keys().next().value;
       if (!oldestKey) break;
@@ -1554,6 +1576,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
     releaseActiveRamBlobIfStale(null);
   }
+
+  function trimIdleAudioCaches() {
+    if (!state || !state.isPlaying) {
+      clearRamPrefetchCache();
+      clearQueuedStreamPrefetch();
+    }
+  }
+  window.trimIdleAudioCaches = trimIdleAudioCaches;
 
   window.addEventListener('beforeunload', () => {
     flushTrackStatsSession(false);
@@ -4257,6 +4287,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (audioEngine.resumeAudioContext) audioEngine.resumeAudioContext();
         audioEngine._applyMasterVolume();
       }
+      syncLevelWatcher();
       if (crossfadeFadeInPending) {
         crossfadeFadeInPending = false;
         const X = parseInt(localStorage.getItem('riff_crossfade') || '0', 10);
@@ -4289,6 +4320,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         updateMediaSession();
       }
       updateMediaPositionState();
+      syncLevelWatcher();
+      if (typeof stopVisualizers === 'function') stopVisualizers();
       if (audioEngine) {
         if (audioEngine.suspendAudioContextDebounced) audioEngine.suspendAudioContextDebounced(5000);
         if (audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
@@ -4302,9 +4335,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       trackStatsSession.lastTickMs = 0;
       flushTrackStatsSession(true);
       updatePlayPauseButton(false, false);
+      syncLevelWatcher();
       if (state.sleepTimer && state.sleepTimer.mode === 'end') {
         state.sleepTimer = null;
         updateSleepTimerUI();
+        if (typeof stopVisualizers === 'function') stopVisualizers();
         return;
       }
       if (audioEngine) {
@@ -6244,12 +6279,30 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
     };
 
+    let queuePanelTimer = null;
+    const syncQueuePanelTimer = (open) => {
+      if (queuePanelTimer) {
+        clearInterval(queuePanelTimer);
+        queuePanelTimer = null;
+      }
+      if (open && !document.hidden) {
+        queuePanelTimer = setInterval(() => {
+          if (document.hidden || !panel.classList.contains('open')) {
+            syncQueuePanelTimer(false);
+            return;
+          }
+          refresh(false);
+        }, 1200);
+      }
+    };
+
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       btn.classList.toggle('active', open);
       localStorage.setItem('riff_queue_panel_open', open ? '1' : '0');
       signature = '';
       syncAutoplaySwitch();
+      syncQueuePanelTimer(open);
       refresh(false);
       setTimeout(updateTabLine, 40);
     };
@@ -6267,7 +6320,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       });
     });
     window.addEventListener('resize', updateTabLine);
-    setInterval(() => refresh(false), 700);
+    document.addEventListener('visibilitychange', () => {
+      syncQueuePanelTimer(panel.classList.contains('open') && !document.hidden);
+    });
     localStorage.removeItem('riff_queue_panel_open');
   }
 

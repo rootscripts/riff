@@ -8518,12 +8518,84 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
     return res.end(JSON.stringify(outcome.body));
   }
 
+  const emitDlProgress = (payload) => {
+    if (typeof global.riffEmitDownloadProgress === 'function') {
+      try { global.riffEmitDownloadProgress(payload); } catch (_) {}
+    }
+  };
+  const attachYtDlpProgress = (proc) => {
+    if (!proc) return;
+    const parseChunk = (buf) => {
+      const text = String(buf || '');
+      const lines = text.split(/[\r\n]+/);
+      for (const line of lines) {
+        const m = line.match(/\[download\]\s+(\d+(?:\.\d+)?)%(?:\s+of\s+~?\s*([\d.]+)\s*(KiB|MiB|GiB|B))?/i);
+        if (m) {
+          const rawPct = parseFloat(m[1]);
+          if (!Number.isFinite(rawPct)) continue;
+          let totalBytes = 0;
+          if (m[2]) {
+            const val = parseFloat(m[2]);
+            const unit = (m[3] || 'B').toUpperCase();
+            const mult = unit === 'GIB' ? 1073741824 : (unit === 'MIB' ? 1048576 : (unit === 'KIB' ? 1024 : 1));
+            if (Number.isFinite(val) && val > 0) totalBytes = Math.round(val * mult);
+          }
+          const receivedBytes = totalBytes > 0 ? Math.round((rawPct / 100) * totalBytes) : 0;
+          const scaledPct = isRaw ? Math.min(48, Math.max(4, rawPct * 0.48)) : Math.min(96, Math.max(4, rawPct * 0.94));
+          emitDlProgress({
+            percent: scaledPct,
+            receivedBytes,
+            totalBytes,
+            done: false,
+            error: null
+          });
+        }
+      }
+    };
+    if (proc.stdout) proc.stdout.on('data', parseChunk);
+    if (proc.stderr) proc.stderr.on('data', parseChunk);
+  };
+  emitDlProgress({ percent: 4, receivedBytes: 0, totalBytes: 0, done: false, error: null });
+
   let resolveDownload;
   const downloadPromise = downloadKey ? new Promise(resolve => { resolveDownload = resolve; }) : null;
   if (downloadKey) downloadInFlight.set(downloadKey, downloadPromise);
   let downloadOutcome = null;
   const sendDownloadResponse = (status, body) => {
     downloadOutcome = { status, body };
+    if (!isRaw) {
+      if (status === 200 && body && body.success) {
+        let finalSize = 0;
+        try {
+          if (fs.existsSync(outPath)) finalSize = fs.statSync(outPath).size || 0;
+        } catch (_) {}
+        emitDlProgress({
+          percent: 100,
+          receivedBytes: finalSize,
+          totalBytes: finalSize,
+          done: true,
+          error: null
+        });
+      } else {
+        emitDlProgress({
+          percent: 0,
+          receivedBytes: 0,
+          totalBytes: 0,
+          done: false,
+          error: (body && body.error) || 'Download failed'
+        });
+      }
+    } else if (status === 200 && body && body.success) {
+      emitDlProgress({ percent: 50, receivedBytes: 0, totalBytes: 0, done: false, error: null });
+    } else if (status !== 200 || !body || !body.success) {
+      emitDlProgress({
+        percent: 0,
+        receivedBytes: 0,
+        totalBytes: 0,
+        done: false,
+        error: (body && body.error) || 'Download failed'
+      });
+    }
     if (resolveDownload) resolveDownload(downloadOutcome);
     if (!res.writableEnded) {
       res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -8640,6 +8712,8 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
     '--no-playlist',
     '--no-check-certificates',
     '--no-warnings',
+    '--newline',
+    '--progress',
     '-x',
     '--audio-format', ext,
     '--audio-quality', safeQuality,
@@ -8697,7 +8771,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
   }
 
   try {
-    await executeYtDlp(args, 60000, { onChild: c => { child = c; } });
+    await executeYtDlp(args, 60000, { onChild: c => { child = c; attachYtDlpProgress(c); } });
     return finalizeDownloadSuccess();
   } catch (err) {
     try { logger.error('Download primary failed: ' + (title || trackUrl), err); } catch (_) {}
@@ -8733,7 +8807,8 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
         }
         retryArgs.push('--', fallbackTarget);
 
-        await executeYtDlp(retryArgs, 60000, { onChild: c => { child = c; } });
+        retryArgs.push('--newline', '--progress');
+        await executeYtDlp(retryArgs, 60000, { onChild: c => { child = c; attachYtDlpProgress(c); } });
         return finalizeDownloadSuccess();
       } catch (retryErr) {
         try { logger.error('Download fallback retry failed: ' + fallbackTarget, retryErr); } catch (_) {}
@@ -8750,6 +8825,8 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
         '--no-playlist',
         '--no-check-certificates',
         '--no-warnings',
+        '--newline',
+        '--progress',
         '-x',
         '--audio-format', ext,
         '--audio-quality', safeQuality,
@@ -8765,7 +8842,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
       }
       fallbackArgs.push('--', targetUrl);
 
-      await executeYtDlp(fallbackArgs, 60000, { onChild: c => { child = c; } });
+      await executeYtDlp(fallbackArgs, 60000, { onChild: c => { child = c; attachYtDlpProgress(c); } });
       return finalizeDownloadSuccess();
     } catch (e2) {
       if (!isRaw) {
@@ -8974,6 +9051,13 @@ async function handleEncode(req, res, parsedUrl) {
     ffmpegArgs.push(outPath);
   }
 
+  const emitEncodeProgress = (payload) => {
+    if (typeof global.riffEmitDownloadProgress === 'function') {
+      try { global.riffEmitDownloadProgress(payload); } catch (_) {}
+    }
+  };
+  emitEncodeProgress({ percent: 65, receivedBytes, totalBytes: receivedBytes, done: false, error: null });
+
   try {
     await new Promise((resolve, reject) => {
       ffmpegProc = spawn(ffmpegBin, ffmpegArgs, { windowsHide: true });
@@ -8985,6 +9069,11 @@ async function handleEncode(req, res, parsedUrl) {
     });
 
     downloadsIndex = null;
+    let finalSize = receivedBytes;
+    try {
+      if (fs.existsSync(outPath)) finalSize = fs.statSync(outPath).size || receivedBytes;
+    } catch (_) {}
+    emitEncodeProgress({ percent: 100, receivedBytes: finalSize, totalBytes: finalSize, done: true, error: null });
     if (!res.writableEnded) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
@@ -8994,6 +9083,7 @@ async function handleEncode(req, res, parsedUrl) {
       }));
     }
   } catch (err) {
+    emitEncodeProgress({ percent: 0, receivedBytes: 0, totalBytes: 0, done: false, error: err.message || 'Encoding failed' });
     try { logger.error('Encode failure: ' + (title || sourceName) + ' (' + err.message + ')', err); } catch (_) {}
     try { await fs.promises.unlink(outPath); } catch (_) {}
     if (!res.writableEnded) {

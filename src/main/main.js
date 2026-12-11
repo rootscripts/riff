@@ -108,7 +108,7 @@ app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-speech-api');
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512 --expose-gc');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256 --expose-gc');
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
 
 function performAppMemoryTrim() {
@@ -117,7 +117,7 @@ function performAppMemoryTrim() {
   } catch (_) {}
 }
 
-const _memTrimInterval = setInterval(performAppMemoryTrim, 180000);
+const _memTrimInterval = setInterval(performAppMemoryTrim, 60000);
 if (_memTrimInterval && typeof _memTrimInterval.unref === 'function') _memTrimInterval.unref();
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
@@ -935,6 +935,31 @@ function runGUI() {
       return lines.join('\n');
     });
     ipcMain.on('open-logs-folder', () => { shell.openPath(LOG_DIR); });
+
+    function emitDownloadProgress(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      const percent = Number.isFinite(Number(payload.percent))
+        ? Math.max(0, Math.min(100, Number(payload.percent)))
+        : 0;
+      const receivedBytes = Number.isFinite(Number(payload.receivedBytes))
+        ? Math.max(0, Number(payload.receivedBytes))
+        : 0;
+      const totalBytes = Number.isFinite(Number(payload.totalBytes))
+        ? Math.max(0, Number(payload.totalBytes))
+        : 0;
+      safeSend(mainWindow, 'download-progress', {
+        percent,
+        receivedBytes,
+        totalBytes,
+        done: Boolean(payload.done),
+        error: payload.error ? String(payload.error) : null
+      });
+    }
+    global.riffEmitDownloadProgress = emitDownloadProgress;
+
+    ipcMain.on('download-progress-report', (_e, payload) => {
+      emitDownloadProgress(payload);
+    });
 
       ipcMain.handle('get-server-port', () => serverPort);
       ipcMain.handle('set-app-proxy', async (event, proxyUrl) => {
@@ -2979,6 +3004,36 @@ function runGUI() {
       app.whenReady().then(() => {
         if (!fs.existsSync(YT_LOGOUT_FLAG)) exportYoutubeCookiesToDisk().catch(() => {});
         global.riffSessionFetch = (urlStr, opts) => session.defaultSession.fetch(urlStr, opts);
+        try {
+          session.defaultSession.on('will-download', (_event, item) => {
+            const reportItem = (doneState, errMsg) => {
+              const receivedBytes = Number(item.getReceivedBytes()) || 0;
+              const totalBytes = Number(item.getTotalBytes()) || 0;
+              const percent = doneState
+                ? 100
+                : (totalBytes > 0 ? Math.min(99, (receivedBytes / totalBytes) * 100) : 0);
+              emitDownloadProgress({
+                percent,
+                receivedBytes,
+                totalBytes,
+                done: Boolean(doneState),
+                error: errMsg || null
+              });
+            };
+            item.on('updated', (_e, state) => {
+              if (state === 'progressing' && !item.isPaused()) {
+                reportItem(false, null);
+              }
+            });
+            item.once('done', (_e, state) => {
+              if (state === 'completed') {
+                reportItem(true, null);
+              } else {
+                reportItem(false, state || 'Download failed');
+              }
+            });
+          });
+        } catch (_) {}
         if (process.platform === 'darwin' && app.dock) {
           try {
             const dockIcon = nativeImage.createFromPath(path.join(__dirname, '../../assets', 'icon.png'));

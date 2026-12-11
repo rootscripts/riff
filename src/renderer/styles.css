@@ -5640,6 +5640,56 @@ body.perf .playbar .time-label { transition: none !important; }
   pointer-events: none !important;
 }
 
+.bottom-download-progress {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+  height: 4px;
+  z-index: 10005;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.bottom-download-progress.visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.bottom-download-progress-track {
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .bottom-download-progress-track {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.bottom-download-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--md-sys-color-primary, #ffffff);
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms ease;
+  will-change: transform;
+}
+
+.bottom-download-progress.is-error .bottom-download-progress-fill {
+  background: var(--md-sys-color-error, #ff5449);
+}
+
+body.perf .bottom-download-progress,
+body.perf .bottom-download-progress-fill {
+  transition: none !important;
+}
+
 .ytm-liked-top-popup {
   position: fixed;
   top: 16px;

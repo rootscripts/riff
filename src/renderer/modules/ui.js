@@ -54,12 +54,111 @@ function hasNativeId(id, url, plat) {
   return /^[a-zA-Z0-9_-]{11}$/.test(s) || /(?:v=|youtu\.be\/|\/embed\/|\/v\/)([a-zA-Z0-9_-]{11})/.test(u);
 }
 
+var _dlBarHideTimer = null;
+var _dlBarResetTimer = null;
+var _dlBarTrickleTimer = null;
+var _dlBarCurrentPct = 0;
+
+function stopBottomDownloadTrickle() {
+  if (_dlBarTrickleTimer) {
+    clearInterval(_dlBarTrickleTimer);
+    _dlBarTrickleTimer = null;
+  }
+}
+
+function updateBottomDownloadProgress(payload) {
+  if (!payload || typeof payload !== 'object') return;
+  const bar = document.getElementById('bottom-download-progress');
+  const fill = document.getElementById('bottom-download-progress-fill');
+  if (!bar || !fill) return;
+
+  if (_dlBarHideTimer) {
+    clearTimeout(_dlBarHideTimer);
+    _dlBarHideTimer = null;
+  }
+  if (_dlBarResetTimer) {
+    clearTimeout(_dlBarResetTimer);
+    _dlBarResetTimer = null;
+  }
+
+  const hasError = Boolean(payload.error);
+  const isDone = Boolean(payload.done);
+  let pct = Number(payload.percent);
+  if (!Number.isFinite(pct)) {
+    const rec = Number(payload.receivedBytes) || 0;
+    const tot = Number(payload.totalBytes) || 0;
+    pct = tot > 0 ? (rec / tot) * 100 : _dlBarCurrentPct;
+  }
+  pct = Math.max(0, Math.min(100, pct));
+
+  if (hasError) {
+    stopBottomDownloadTrickle();
+    _dlBarCurrentPct = 100;
+    bar.classList.add('visible', 'is-error');
+    fill.style.transform = 'scaleX(1)';
+    _dlBarHideTimer = setTimeout(() => {
+      bar.classList.remove('visible', 'is-error');
+      _dlBarResetTimer = setTimeout(() => {
+        _dlBarCurrentPct = 0;
+        fill.style.transform = 'scaleX(0)';
+      }, 240);
+    }, 1100);
+    return;
+  }
+
+  if (isDone || pct >= 100) {
+    stopBottomDownloadTrickle();
+    _dlBarCurrentPct = 100;
+    bar.classList.remove('is-error');
+    bar.classList.add('visible');
+    fill.style.transform = 'scaleX(1)';
+    _dlBarHideTimer = setTimeout(() => {
+      bar.classList.remove('visible');
+      _dlBarResetTimer = setTimeout(() => {
+        _dlBarCurrentPct = 0;
+        fill.style.transform = 'scaleX(0)';
+      }, 240);
+    }, 750);
+    return;
+  }
+
+  if (pct < _dlBarCurrentPct && pct <= 5) {
+    _dlBarCurrentPct = pct;
+  } else {
+    _dlBarCurrentPct = Math.max(_dlBarCurrentPct, pct);
+  }
+  const scale = Math.max(0.03, Math.min(0.98, _dlBarCurrentPct / 100));
+  bar.classList.remove('is-error');
+  bar.classList.add('visible');
+  fill.style.transform = `scaleX(${scale.toFixed(4)})`;
+
+  if (!_dlBarTrickleTimer) {
+    _dlBarTrickleTimer = setInterval(() => {
+      if (!bar.classList.contains('visible') || _dlBarCurrentPct >= 92) {
+        stopBottomDownloadTrickle();
+        return;
+      }
+      _dlBarCurrentPct = Math.min(92, _dlBarCurrentPct + Math.max(0.4, (92 - _dlBarCurrentPct) * 0.06));
+      fill.style.transform = `scaleX(${(_dlBarCurrentPct / 100).toFixed(4)})`;
+    }, 220);
+  }
+}
+window.updateBottomDownloadProgress = updateBottomDownloadProgress;
+
+if (window.electronAPI && typeof window.electronAPI.onDownloadProgress === 'function') {
+  window.electronAPI.onDownloadProgress((data) => {
+    updateBottomDownloadProgress(data);
+  });
+}
+
 if (!window._riffExactFetch && typeof window.fetch === 'function') {
   window._riffExactFetch = true;
   const origFetch = window.fetch.bind(window);
   window.fetch = function(input, init) {
+    let rawUrlStr = '';
     try {
       const raw = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      rawUrlStr = raw;
       if (raw && raw.includes('/api/stream-info')) {
         const u = new URL(raw, window.location.href);
         if (u.searchParams.get('resetSource') !== '1') {
@@ -98,7 +197,32 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         }
       }
     } catch (_) {}
-    return origFetch(input, init);
+    const isDownloadReq = Boolean(rawUrlStr && (rawUrlStr.includes('/api/download') || rawUrlStr.includes('/api/encode')));
+    const isRawStage = Boolean(rawUrlStr && rawUrlStr.includes('/api/download') && /[?&]raw=(?:1|true)\b/i.test(rawUrlStr));
+    if (isDownloadReq) {
+      updateBottomDownloadProgress({
+        percent: rawUrlStr.includes('/api/encode') ? 55 : 4,
+        receivedBytes: 0,
+        totalBytes: 0,
+        done: false,
+        error: null
+      });
+    }
+    const fetchProm = origFetch(input, init);
+    if (!isDownloadReq) return fetchProm;
+    return fetchProm.then((res) => {
+      if (!res.ok) {
+        updateBottomDownloadProgress({ percent: 0, done: false, error: 'HTTP ' + res.status });
+      } else if (isRawStage) {
+        updateBottomDownloadProgress({ percent: 50, done: false, error: null });
+      } else {
+        updateBottomDownloadProgress({ percent: 100, done: true, error: null });
+      }
+      return res;
+    }).catch((err) => {
+      updateBottomDownloadProgress({ percent: 0, done: false, error: (err && err.message) || 'Download failed' });
+      throw err;
+    });
   };
 }
 
@@ -7447,13 +7571,33 @@ function bindCoverHoldZoom(wrapEl) {
   }
   ensureAboutSupportDOM();
 
+  function trimIdleUiCaches() {
+    if (!state || !state.isPlaying) {
+      if (dominantColorsCache && dominantColorsCache.size > 8) {
+        boundMap(dominantColorsCache, 8);
+      }
+      if (artistBioCache && artistBioCache.size > 12) {
+        boundMap(artistBioCache, 12);
+      }
+      if (globalPlayCountCache && globalPlayCountCache.size > 30) {
+        boundMap(globalPlayCountCache, 30);
+      }
+      if (navItemCoordsCache) {
+        navItemCoordsCache.clear();
+      }
+    }
+  }
+  window.trimIdleUiCaches = trimIdleUiCaches;
+
   document.addEventListener('visibilitychange', () => {
     updateAboutSupportLottieState();
+    if (document.hidden) trimIdleUiCaches();
   });
 
   if (window.electronAPI && typeof window.electronAPI.onWindowVisibility === 'function') {
     window.electronAPI.onWindowVisibility((visible) => {
       updateAboutSupportLottieState(!!visible);
+      if (!visible) trimIdleUiCaches();
     });
   }
 
@@ -8948,12 +9092,16 @@ function bindCoverHoldZoom(wrapEl) {
       s.src = '../../vendor/monaco/vs/loader.js';
       s.onload = () => {
         const monacoBaseUrl = new URL('../../vendor/monaco/', window.location.href).href;
+        let monacoWorkerBlobUrl = '';
         window.MonacoEnvironment = {
           getWorkerUrl: function () {
-            const blob = new Blob([
-              `self.MonacoEnvironment = { baseUrl: '${monacoBaseUrl}' }; importScripts('${monacoBaseUrl}vs/base/worker/workerMain.js');`
-            ], { type: 'text/javascript' });
-            return URL.createObjectURL(blob);
+            if (!monacoWorkerBlobUrl) {
+              const blob = new Blob([
+                `self.MonacoEnvironment = { baseUrl: '${monacoBaseUrl}' }; importScripts('${monacoBaseUrl}vs/base/worker/workerMain.js');`
+              ], { type: 'text/javascript' });
+              monacoWorkerBlobUrl = URL.createObjectURL(blob);
+            }
+            return monacoWorkerBlobUrl;
           }
         };
         window.require.config({ paths: { vs: '../../vendor/monaco/vs' } });

@@ -272,11 +272,16 @@ window.scrubProgress = scrubProgress;
   function fadeOutTvkVisualizer() {
     if (tvkFadeOutRaf) { cancelAnimationFrame(tvkFadeOutRaf); tvkFadeOutRaf = null; }
     const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
-    if (!tvkCanvas) return;
+    if (!tvkCanvas) { tvkSmoothedHeights = null; return; }
     const tvkCtx = tvkCanvas.getContext('2d');
-    if (!tvkCtx) return;
+    if (!tvkCtx) { tvkSmoothedHeights = null; return; }
     const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 500;
     const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+    if (!state.isTvKaraokeOpen || !tvkSmoothedHeights || document.hidden || !state.isWindowVisible) {
+      tvkCtx.clearRect(0, 0, w, h);
+      tvkSmoothedHeights = null;
+      return;
+    }
     let fadeStep = 0;
     function decay() {
       if (state.isPlaying) {
@@ -329,6 +334,14 @@ window.scrubProgress = scrubProgress;
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId);
       animationFrameId = null;
+    }
+    if (resizeCanvasesRaf) {
+      cancelAnimationFrame(resizeCanvasesRaf);
+      resizeCanvasesRaf = 0;
+    }
+    if (m3c && !m3c.isHovered && m3c.raf) {
+      cancelAnimationFrame(m3c.raf);
+      m3c.raf = 0;
     }
     const miniCanvas = el.visualizerCanvas;
     const miniCtx = miniCanvas ? miniCanvas.getContext('2d') : null;
@@ -617,6 +630,11 @@ window.scrubProgress = scrubProgress;
       }
 
       const targetBufLoop = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
+      if (!state.isPlaying && !isDraggingScrubber && !isHoveringScrubber && !isHoveringTvkScrubber) {
+        scrubBuffered = targetBufLoop;
+        scrubThicknessAnim = 0;
+        tvkThicknessAnim = 0;
+      }
       const isBufAnimatingLoop = Math.abs(targetBufLoop - scrubBuffered) > 0.002;
       const isScrubAnimating = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingLoop;
       if (!state.isPlaying && !isScrubAnimating) {
@@ -653,7 +671,7 @@ window.scrubProgress = scrubProgress;
       } else {
         minFrameInterval = 100;
       }
-      if (timestamp - lastFrameTime < minFrameInterval) return;
+      if (!hasDrawnPausedFrame && timestamp - lastFrameTime < minFrameInterval) return;
       lastFrameTime = timestamp;
 
       const dpr = window.devicePixelRatio || 1;
@@ -1565,6 +1583,17 @@ window.scrubProgress = scrubProgress;
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
       }
+      if (tvkFadeOutRaf) {
+        cancelAnimationFrame(tvkFadeOutRaf);
+        tvkFadeOutRaf = null;
+      }
+      if (resizeCanvasesRaf) {
+        cancelAnimationFrame(resizeCanvasesRaf);
+        resizeCanvasesRaf = 0;
+      }
+      if (audioEngine && audioEngine.setAnalyserEnabled) {
+        audioEngine.setAnalyserEnabled(false);
+      }
       if (typeof cacheRafId !== 'undefined' && cacheRafId) {
         cancelAnimationFrame(cacheRafId);
         cacheRafId = 0;
@@ -1572,7 +1601,9 @@ window.scrubProgress = scrubProgress;
       document.body.classList.add('app-paused');
       document.body.classList.add('hidden-window');
       if (typeof updateCoverAnimVisibility === 'function') updateCoverAnimVisibility();
+      if (typeof window.trimIdleAudioCaches === 'function') window.trimIdleAudioCaches();
       window.electronAPI?.clearWebFrameCache?.();
+      setTimeout(triggerRendererMemoryTrim, 300);
     } else {
       document.body.classList.remove('app-paused');
       document.body.classList.remove('hidden-window');
@@ -1861,15 +1892,28 @@ window.scrubProgress = scrubProgress;
   }
 
   function setCoverRotationRate(isPlaying) {
-    if (m3c) m3c.targetRate = isPlaying ? 1 : 0.25;
-    if (typeof m3cEnabled === 'function' && m3cEnabled()) m3cStart();
+    if (m3c) {
+      m3c.targetRate = isPlaying ? 1 : 0;
+      if (!isPlaying) m3c.rotRate = 0;
+    }
+    if (typeof m3cEnabled === 'function' && m3cEnabled()) {
+      if (isPlaying || (m3c && m3c.isHovered)) {
+        m3cStart();
+      } else if (m3c) {
+        if (m3c.raf) {
+          cancelAnimationFrame(m3c.raf);
+          m3c.raf = 0;
+        }
+        m3cDraw(performance.now());
+      }
+    }
   }
 
   function updateCoverAnimVisibility() {
     const isHidden = document.hidden || document.body.classList.contains('hidden-window');
     const playbar = el.playbar || document.getElementById('playbar');
     const isBarHidden = playbar && playbar.offsetParent === null;
-    if (isHidden || isBarHidden) {
+    if (isHidden || isBarHidden || (!state.isPlaying && !(m3c && m3c.isHovered))) {
       if (m3c && m3c.raf) {
         cancelAnimationFrame(m3c.raf);
         m3c.raf = 0;
@@ -2067,15 +2111,28 @@ window.scrubProgress = scrubProgress;
       m3c.raf = 0;
     }
   }
-  function m3cStart() { if (m3c && !m3c.raf) m3c.raf = requestAnimationFrame(m3cLoop); }
+  function m3cStart() {
+    if (!m3c || m3c.raf || document.hidden || !state.isWindowVisible) return;
+    if (!state.isPlaying && !m3c.isHovered && Math.abs((m3c.hoverProgress || 0)) <= 0.002) {
+      m3cDraw(performance.now());
+      return;
+    }
+    m3c.raf = requestAnimationFrame(m3cLoop);
+  }
   function applyM3Cover() {
     const on = m3cEnabled();
     document.body.classList.toggle('m3-cover-on', on);
     ensureM3cCoverAnimation();
     if (on) {
-      m3c.targetRate = state.isPlaying ? 1 : 0.25;
+      m3c.targetRate = state.isPlaying ? 1 : 0;
+      if (!state.isPlaying) m3c.rotRate = 0;
       m3cDraw(performance.now());
-      m3cStart();
+      if (state.isPlaying || m3c.isHovered) {
+        m3cStart();
+      } else if (m3c.raf) {
+        cancelAnimationFrame(m3c.raf);
+        m3c.raf = 0;
+      }
     } else {
       if (m3c.raf) {
         cancelAnimationFrame(m3c.raf);
