@@ -7749,6 +7749,8 @@ function bindCoverHoldZoom(wrapEl) {
     '#btn-play-pause svg',
     '#btn-tvk-play svg',
     '#btn-mini-play svg',
+    '#btn-mini-pin svg',
+    '#btn-mini-expand svg',
     '#play-icon',
     '#tvk-play-icon',
     '.play-morph-svg'
@@ -9328,6 +9330,46 @@ function bindCoverHoldZoom(wrapEl) {
   if (btnMiniPlayerBack) {
     btnMiniPlayerBack.addEventListener('click', () => {
       toggleMiniWindow();
+    });
+  }
+
+  var btnMiniExpand = document.getElementById('btn-mini-expand');
+  if (btnMiniExpand) {
+    btnMiniExpand.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMiniWindow();
+    });
+  }
+
+  var btnMiniPin = document.getElementById('btn-mini-pin');
+  function syncMiniPinButtonUI(pinned) {
+    if (!btnMiniPin) return;
+    const isPinned = !!pinned;
+    btnMiniPin.classList.toggle('active', isPinned);
+    btnMiniPin.title = isPinned ? 'Pinned always on top' : 'Pin always on top';
+    btnMiniPin.setAttribute('aria-label', isPinned ? 'Pinned always on top' : 'Pin always on top');
+  }
+  if (btnMiniPin) {
+    if (window.electronAPI && typeof window.electronAPI.getAlwaysOnTop === 'function') {
+      window.electronAPI.getAlwaysOnTop().then((pinned) => {
+        syncMiniPinButtonUI(pinned);
+      }).catch(() => {});
+    }
+    if (window.electronAPI && typeof window.electronAPI.onAlwaysOnTopState === 'function') {
+      window.electronAPI.onAlwaysOnTopState((pinned) => {
+        syncMiniPinButtonUI(pinned);
+      });
+    }
+    btnMiniPin.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const next = !btnMiniPin.classList.contains('active');
+      syncMiniPinButtonUI(next);
+      if (window.electronAPI && typeof window.electronAPI.setAlwaysOnTop === 'function') {
+        try {
+          const actual = await window.electronAPI.setAlwaysOnTop(next);
+          syncMiniPinButtonUI(actual);
+        } catch (_) {}
+      }
     });
   }
 

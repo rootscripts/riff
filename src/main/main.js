@@ -586,9 +586,10 @@ function runGUI() {
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-      ...(IS_MAC
-        ? { backgroundColor: firstRun ? '#8d5ef2' : '#000000' }
-        : { transparent: true, backgroundColor: '#00000000' }),
+      transparent: true,
+      backgroundColor: '#00000000',
+      hasShadow: false,
+      roundedCorners: true,
       title: 'Riff',
       icon: path.join(__dirname, '../../assets', 'icon.png'),
       frame: IS_MAC,
@@ -688,6 +689,9 @@ function runGUI() {
     });
 
     mainWindow.on('blur', () => {
+      if (isMiniWindow && isWindowPinned) {
+        applyWindowAlwaysOnTop(mainWindow, true);
+      }
       if (global.gc) global.gc();
     });
 
@@ -1773,21 +1777,57 @@ function runGUI() {
       }
 
       let preMiniLyricsH = null;
+      let isWindowPinned = false;
+
+      function applyWindowAlwaysOnTop(win, enabled) {
+        if (!win || win.isDestroyed()) return false;
+        const pin = !!enabled;
+        isWindowPinned = pin;
+        try {
+          if (IS_MAC) {
+            win.setAlwaysOnTop(pin, pin ? 'floating' : 'normal');
+            win.setVisibleOnAllWorkspaces(pin, { visibleOnFullScreen: true });
+          } else {
+            win.setAlwaysOnTop(pin, pin ? 'screen-saver' : 'normal');
+            if (pin && typeof win.moveTop === 'function') {
+              win.moveTop();
+            }
+          }
+        } catch (_) {
+          try { win.setAlwaysOnTop(pin); } catch (__) {}
+        }
+        safeSend(win, 'always-on-top-state', isWindowPinned);
+        return isWindowPinned;
+      }
+
+      ipcMain.removeHandler('set-always-on-top');
+      ipcMain.handle('set-always-on-top', (_event, enabled) => {
+        const next = (enabled === undefined || enabled === null) ? !isWindowPinned : !!enabled;
+        return applyWindowAlwaysOnTop(mainWindow, next);
+      });
+
+      ipcMain.removeHandler('get-always-on-top');
+      ipcMain.handle('get-always-on-top', () => isWindowPinned);
+
       function enterMiniWindow(auto = false) {
         if (!mainWindow || mainWindow.isDestroyed()) return false;
         if (isMiniWindow) return true;
         isMiniWindow = true;
         isAutoMiniWindow = !!auto;
-        preMiniBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
+        const candidateBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
           ? mainWindow.getNormalBounds()
           : mainWindow.getBounds();
-        if (mainWindow.isMaximized()) mainWindow.unmaximize();
-        if (!IS_MAC) {
-          try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        if (candidateBounds && candidateBounds.width >= 800 && candidateBounds.height >= 540) {
+          preMiniBounds = candidateBounds;
+        } else {
+          preMiniBounds = lastNormalBounds || getResponsiveWindowBounds();
         }
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        try { if (typeof mainWindow.setHasShadow === 'function') mainWindow.setHasShadow(false); } catch (_) {}
         mainWindow.setMinimumSize(260, 64);
-        mainWindow.setSize(360, 64);
-        mainWindow.setAlwaysOnTop(true);
+        mainWindow.setSize(384, 64);
+        applyWindowAlwaysOnTop(mainWindow, true);
         syncWindowButtons();
         safeSend(mainWindow, 'mini-window-state', true);
         return true;
@@ -1799,10 +1839,9 @@ function runGUI() {
         isMiniWindow = false;
         isAutoMiniWindow = false;
         preMiniLyricsH = null;
-        mainWindow.setAlwaysOnTop(false);
-        if (!IS_MAC) {
-          try { mainWindow.setBackgroundColor('#000000'); } catch (_) {}
-        }
+        applyWindowAlwaysOnTop(mainWindow, false);
+        try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        try { if (typeof mainWindow.setHasShadow === 'function') mainWindow.setHasShadow(false); } catch (_) {}
         syncWindowButtons();
         mainWindow.setMinimumSize(800, 540);
         if (preMiniBounds) {
