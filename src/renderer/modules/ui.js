@@ -8622,7 +8622,15 @@ function bindCoverHoldZoom(wrapEl) {
     if (cat === 'custom-themes' && typeof renderThemeCards === 'function' && !document.getElementById('custom-themes-list')?.children.length) renderThemeCards();
     if (cat === 'plugins' && typeof reloadPluginsList === 'function') reloadPluginsList();
     if (cat === 'marketplace' && typeof mktLoad === 'function') mktLoad();
-    if (cat === 'account' && typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
+    if (cat === 'account') {
+      if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
+      if (typeof renderAccountRecapsArchive === 'function') renderAccountRecapsArchive();
+      if (typeof backfillMissedRecapsToArchive === 'function') {
+        backfillMissedRecapsToArchive().then(() => {
+          if (typeof renderAccountRecapsArchive === 'function') renderAccountRecapsArchive();
+        }).catch(() => {});
+      }
+    }
     requestAnimationFrame(() => {
       refreshStacks();
       if (typeof syncAllThemeToggleIndicators === 'function') syncAllThemeToggleIndicators();
@@ -16507,23 +16515,222 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   var RECAP_REMOTE_HTML_URL = 'https://raw.githubusercontent.com/rootscripts/riffrecap/main/index.html';
-
+  var RECAP_ARCHIVE_KEY = 'devsize_recap_archive';
+  var RECAP_HTML_TEMPLATE_KEY = 'devsize_recap_html_template';
   var recapActivePeriod = 'monthly';
+  var recapActiveStatsPayload = null;
+  var _recapTemplateFetchPromise = null;
+
+  function getRecapArchiveMap() {
+    try {
+      const raw = localStorage.getItem(RECAP_ARCHIVE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveRecapArchiveMap(map) {
+    if (!map || typeof map !== 'object') return;
+    try {
+      const serialized = JSON.stringify(map);
+      localStorage.setItem(RECAP_ARCHIVE_KEY, serialized);
+      if (window.electronAPI && window.electronAPI.storageSaveBatch && window.__RIFF_STORAGE_MAP__) {
+        window.__RIFF_STORAGE_MAP__[RECAP_ARCHIVE_KEY] = serialized;
+        window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
+      }
+    } catch (_) {}
+  }
+
+  async function fetchOrGetCachedRecapHtmlTemplate() {
+    if (_recapTemplateFetchPromise) return _recapTemplateFetchPromise;
+    _recapTemplateFetchPromise = (async () => {
+      try {
+        const ctrl = new AbortController();
+        const tId = setTimeout(() => ctrl.abort(), 6500);
+        const res = await fetch(`${RECAP_REMOTE_HTML_URL}?_t=${Date.now()}`, { signal: ctrl.signal });
+        clearTimeout(tId);
+        if (res && res.ok) {
+          const txt = await res.text();
+          if (txt && txt.includes('<html')) {
+            try { localStorage.setItem(RECAP_HTML_TEMPLATE_KEY, txt); } catch (_) {}
+            return txt;
+          }
+        }
+      } catch (_) {}
+      try {
+        const cached = localStorage.getItem(RECAP_HTML_TEMPLATE_KEY);
+        if (cached && cached.includes('<html')) return cached;
+      } catch (_) {}
+      const archive = getRecapArchiveMap();
+      for (const k of Object.keys(archive)) {
+        if (archive[k] && typeof archive[k].html === 'string' && archive[k].html.includes('<html')) {
+          return archive[k].html;
+        }
+      }
+      return '';
+    })().finally(() => {
+      _recapTemplateFetchPromise = null;
+    });
+    return _recapTemplateFetchPromise;
+  }
+
+  function buildRenderedRecapHtmlSnapshot(templateHtml, stats) {
+    if (!templateHtml || typeof templateHtml !== 'string') return '';
+    if (!stats || typeof stats !== 'object') return templateHtml;
+    const safeJsonPayload = JSON.stringify(stats).replace(/<\//g, '<\\/');
+    const bootstrapScript = `<script>(function(){var d=${safeJsonPayload};window.__RIFF_RECAP_DATA__=d;function s(){try{window.postMessage({type:'riff-recap-data',payload:d},'*');}catch(_){}}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){s();setTimeout(s,120);});}else{s();setTimeout(s,120);}window.addEventListener('load',function(){s();setTimeout(s,200);});})();</script>`;
+    const cleaned = templateHtml.replace(/<script>\(function\(\)\{var d=[\s\S]*?window\.__RIFF_RECAP_DATA__=[\s\S]*?<\/script>/g, '');
+    if (cleaned.includes('</body>')) {
+      return cleaned.replace('</body>', `${bootstrapScript}</body>`);
+    }
+    return cleaned + bootstrapScript;
+  }
+
+  function persistRecapToArchive(stats, templateHtml) {
+    if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) return null;
+    const periodId = String(stats.periodId || '');
+    if (!periodId) return null;
+    const archive = getRecapArchiveMap();
+    const existing = archive[periodId] || {};
+    const baseHtml = templateHtml || existing.html || localStorage.getItem(RECAP_HTML_TEMPLATE_KEY) || '';
+    const renderedHtml = baseHtml ? buildRenderedRecapHtmlSnapshot(baseHtml, stats) : '';
+    const cover = stats.cover
+      || (stats.topTracks && stats.topTracks[0] && stats.topTracks[0].cover)
+      || (stats.topArtists && stats.topArtists[0] && stats.topArtists[0].cover)
+      || existing.cover
+      || '';
+    const entry = {
+      id: periodId,
+      period: stats.period || (/^\d{4}$/.test(periodId) ? 'yearly' : 'monthly'),
+      cardTitle: stats.cardTitle || (/^\d{4}$/.test(periodId) ? `RECAP ${periodId}` : periodId),
+      periodLabel: stats.periodLabel || '',
+      cover,
+      savedAt: existing.savedAt || Date.now(),
+      updatedAt: Date.now(),
+      data: stats,
+      html: renderedHtml
+    };
+    archive[periodId] = entry;
+    saveRecapArchiveMap(archive);
+    return entry;
+  }
+
+  async function backfillMissedRecapsToArchive() {
+    if (typeof window.getEligibleRecapPeriodIds !== 'function') return;
+    const archive = getRecapArchiveMap();
+    let changed = false;
+    Object.keys(archive).forEach(k => {
+      const item = archive[k];
+      const count = Number(item && item.data && (item.data.playedTrackCount || item.data.totalPlayEvents || (Array.isArray(item.data.topTracks) ? item.data.topTracks.length : 0))) || 0;
+      if (count < 15 && (!item || !item.data || !item.data.isEligible)) {
+        delete archive[k];
+        changed = true;
+      }
+    });
+    if (changed) saveRecapArchiveMap(archive);
+
+    const eligibleStatsList = window.getEligibleRecapPeriodIds();
+    if (!Array.isArray(eligibleStatsList) || eligibleStatsList.length === 0) return;
+
+    const needsTemplate = eligibleStatsList.some(st => {
+      const ex = archive[st.periodId];
+      return !ex || !ex.html || !ex.html.includes('<html');
+    });
+    const templateHtml = needsTemplate ? await fetchOrGetCachedRecapHtmlTemplate() : (localStorage.getItem(RECAP_HTML_TEMPLATE_KEY) || '');
+
+    for (const st of eligibleStatsList) {
+      if (!st || !st.periodId || !st.isEligible || !(st.playedTrackCount >= 15)) continue;
+      const existing = archive[st.periodId];
+      if (!existing || !existing.data || !existing.html) {
+        persistRecapToArchive(st, templateHtml);
+      }
+    }
+  }
+  window.backfillMissedRecapsToArchive = backfillMissedRecapsToArchive;
+
+  function renderAccountRecapsArchive() {
+    const section = document.getElementById('account-recaps-section');
+    const grid = document.getElementById('account-recaps-grid');
+    if (!section || !grid) return;
+    const archive = getRecapArchiveMap();
+    const entries = Object.values(archive).filter(item => {
+      if (!item || !item.id || !item.data) return false;
+      const d = item.data;
+      const eligible = Boolean(d.isEligible || (Number(d.playedTrackCount) >= 15));
+      return eligible && Array.isArray(d.topTracks) && d.topTracks.length > 0;
+    });
+
+    if (entries.length === 0) {
+      grid.innerHTML = '';
+      section.classList.add('hidden');
+      return;
+    }
+
+    entries.sort((a, b) => {
+      const aYearly = /^\d{4}$/.test(String(a.id));
+      const bYearly = /^\d{4}$/.test(String(b.id));
+      if (aYearly !== bYearly) return aYearly ? -1 : 1;
+      return String(b.id).localeCompare(String(a.id));
+    });
+
+    section.classList.remove('hidden');
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const watchText = typeof t === 'function' ? t('Click to watch') : 'Click to watch';
+
+    entries.forEach(item => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'account-recap-card';
+      card.dataset.recapId = String(item.id);
+      const cover = String(item.cover || (item.data && item.data.cover) || (item.data && item.data.topTracks && item.data.topTracks[0] && item.data.topTracks[0].cover) || '').trim();
+      const rawTitle = String(item.cardTitle || (item.data && item.data.cardTitle) || item.id).toUpperCase();
+      card.innerHTML = `
+        <div class="account-recap-card-bg">
+          ${cover ? `<img class="account-recap-card-img" src="${escapeHtml(cover)}" alt="" loading="lazy" draggable="false">` : ''}
+        </div>
+        <div class="account-recap-card-shade"></div>
+        <div class="account-recap-card-hover">
+          <span class="account-recap-card-watch">${escapeHtml(watchText)}</span>
+        </div>
+        <span class="account-recap-card-title">${escapeHtml(rawTitle)}</span>
+      `;
+      const img = card.querySelector('.account-recap-card-img');
+      if (img) {
+        img.addEventListener('error', () => { img.remove(); });
+      }
+      card.addEventListener('click', () => {
+        openRiffRecapStory(item.id);
+      });
+      frag.appendChild(card);
+    });
+    grid.appendChild(frag);
+  }
+  window.renderAccountRecapsArchive = renderAccountRecapsArchive;
 
   function getRecapSeenStorageKey(period) {
+    if (typeof window.resolveRecapPeriodSpec === 'function') {
+      const spec = window.resolveRecapPeriodSpec(period);
+      if (spec && spec.periodId) {
+        return `riff_recap_seen_${spec.periodId}`;
+      }
+    }
     const now = new Date();
     const isYearly = period === 'yearly' || now.getMonth() === 11;
     if (isYearly) {
-      return 'riff_recap_seen_yearly_2026';
+      return `riff_recap_seen_yearly_${now.getFullYear()}`;
     }
     return `riff_recap_seen_monthly_${now.getFullYear()}_${now.getMonth()}`;
   }
 
   function markRecapPeriodSeen(period) {
     try {
-      localStorage.setItem(getRecapSeenStorageKey(period), '1');
+      const key = getRecapSeenStorageKey(period);
+      localStorage.setItem(key, '1');
       if (window.electronAPI && window.electronAPI.storageSaveBatch && window.__RIFF_STORAGE_MAP__) {
-        window.__RIFF_STORAGE_MAP__[getRecapSeenStorageKey(period)] = '1';
+        window.__RIFF_STORAGE_MAP__[key] = '1';
         window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
       }
     } catch (_) {}
@@ -16569,21 +16776,34 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function showRecapInvite(period = 'monthly') {
-    const now = new Date();
-    const isYearly = period === 'yearly' || now.getMonth() === 11;
-    recapActivePeriod = isYearly ? 'yearly' : 'monthly';
+    const spec = typeof window.resolveRecapPeriodSpec === 'function'
+      ? window.resolveRecapPeriodSpec(period)
+      : { period: (period === 'yearly' || new Date().getMonth() === 11) ? 'yearly' : 'monthly', periodId: period, periodLabel: period === 'yearly' ? '2026 Yearly Recap' : 'Monthly Recap' };
+    const stats = typeof window.computeRecapStats === 'function' ? window.computeRecapStats(spec.periodId || period) : null;
+    if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) {
+      return false;
+    }
+    recapActivePeriod = spec.periodId || spec.period;
+    recapActiveStatsPayload = stats;
     markRecapPeriodSeen(recapActivePeriod);
+    fetchOrGetCachedRecapHtmlTemplate().then(tpl => {
+      if (tpl) {
+        persistRecapToArchive(stats, tpl);
+        renderAccountRecapsArchive();
+      }
+    }).catch(() => {});
     const banner = ensureRecapInviteBannerPC();
     const periodEl = banner.querySelector('#riff-recap-pc-period');
     const subEl = banner.querySelector('#riff-recap-pc-sub');
     if (periodEl) {
-      periodEl.textContent = isYearly ? '2026 Yearly Recap' : 'Monthly Recap';
+      periodEl.textContent = stats.periodLabel || (spec.period === 'yearly' ? '2026 Yearly Recap' : 'Monthly Recap');
     }
     if (subEl) {
       subEl.textContent = typeof t === 'function' ? t('See your top tracks, artists, and presets.') : 'See your top tracks, artists, and presets.';
     }
     banner.classList.remove('hidden');
     requestAnimationFrame(() => banner.classList.add('visible'));
+    return true;
   }
   window.showRecapInvite = showRecapInvite;
 
@@ -16628,26 +16848,49 @@ function bindCoverHoldZoom(wrapEl) {
   async function openRiffRecapStory(period = 'monthly') {
     const existing = document.getElementById('riff-recap-story-overlay');
     if (existing) existing.remove();
-    markRecapPeriodSeen(period);
-    const stats = typeof window.computeRecapStats === 'function'
-      ? window.computeRecapStats(period)
-      : { periodLabel: period === 'yearly' ? '2026 Yearly Recap' : 'Monthly Recap', minutes: 0, hours: 0, timeOfDay: [25, 25, 25, 25], topPreset: { name: 'Normal', count: 1, pct: 100 }, topArtists: [], topTracks: [] };
+
+    const archive = getRecapArchiveMap();
+    const spec = typeof window.resolveRecapPeriodSpec === 'function'
+      ? window.resolveRecapPeriodSpec(period)
+      : { periodId: String(period || 'monthly'), period };
+    const periodId = String(spec.periodId || period || '');
+    const archivedEntry = archive[periodId] || archive[String(period)] || null;
+
+    let stats = typeof window.computeRecapStats === 'function'
+      ? window.computeRecapStats(periodId || period)
+      : null;
+
+    if ((!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) && archivedEntry && archivedEntry.data) {
+      stats = archivedEntry.data;
+    }
+
+    if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) {
+      return false;
+    }
+
+    recapActivePeriod = periodId || period;
+    recapActiveStatsPayload = stats;
+    markRecapPeriodSeen(recapActivePeriod);
 
     const overlay = document.createElement('div');
     overlay.id = 'riff-recap-story-overlay';
     overlay.className = 'riff-recap-story-overlay';
 
-    let htmlDoc = '';
-    try {
-      const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort(), 6500);
-      const res = await fetch(`${RECAP_REMOTE_HTML_URL}?_t=${Date.now()}`, { signal: ctrl.signal });
-      clearTimeout(tId);
-      if (res && res.ok) {
-        const txt = await res.text();
-        if (txt && txt.includes('<html')) htmlDoc = txt;
+    let htmlDoc = (archivedEntry && typeof archivedEntry.html === 'string' && archivedEntry.html.includes('<html'))
+      ? archivedEntry.html
+      : '';
+
+    if (!htmlDoc) {
+      const templateHtml = await fetchOrGetCachedRecapHtmlTemplate();
+      if (templateHtml) {
+        const saved = persistRecapToArchive(stats, templateHtml);
+        htmlDoc = (saved && saved.html) ? saved.html : buildRenderedRecapHtmlSnapshot(templateHtml, stats);
+        renderAccountRecapsArchive();
       }
-    } catch (_) {}
+    } else {
+      persistRecapToArchive(stats, htmlDoc);
+      renderAccountRecapsArchive();
+    }
 
     if (!htmlDoc) {
       overlay.innerHTML = `
@@ -16660,7 +16903,7 @@ function bindCoverHoldZoom(wrapEl) {
       `;
       document.body.appendChild(overlay);
       overlay.querySelector('#btn-recap-error-close').addEventListener('click', () => closeRiffRecapStory());
-      return;
+      return false;
     }
 
     const iframe = document.createElement('iframe');
@@ -16682,6 +16925,7 @@ function bindCoverHoldZoom(wrapEl) {
       sendPayload();
       setTimeout(sendPayload, 250);
     });
+    return true;
   }
   window.openRiffRecapStory = openRiffRecapStory;
 
@@ -16696,7 +16940,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
     if (data.type === 'riff-recap-ready') {
       const iframe = document.getElementById('riff-recap-iframe');
-      const stats = typeof window.computeRecapStats === 'function' ? window.computeRecapStats(recapActivePeriod) : null;
+      const stats = recapActiveStatsPayload || (typeof window.computeRecapStats === 'function' ? window.computeRecapStats(recapActivePeriod) : null);
       if (iframe && iframe.contentWindow && stats) {
         iframe.contentWindow.postMessage({ type: 'riff-recap-data', payload: stats }, '*');
       }
@@ -16780,30 +17024,44 @@ function bindCoverHoldZoom(wrapEl) {
         if (clickCount >= 5) {
           clickCount = 0;
           firstClickTs = 0;
-          if (typeof closeSettingsModal === 'function') closeSettingsModal();
           const curMonth = new Date().getMonth();
-          showRecapInvite(curMonth === 11 ? 'yearly' : 'monthly');
+          const targetPeriod = curMonth === 11 ? 'yearly' : 'monthly';
+          if (typeof window.isRecapPeriodEligible === 'function' && !window.isRecapPeriodEligible(targetPeriod)) {
+            if (typeof showToast === 'function') {
+              showToast(typeof t === 'function' ? t('Listen to at least 15 tracks to unlock Recap') : 'Listen to at least 15 tracks to unlock Recap');
+            }
+            return;
+          }
+          if (typeof closeSettingsModal === 'function') closeSettingsModal();
+          showRecapInvite(targetPeriod);
         }
       });
     };
     ['about-version', 'about-banner-version'].forEach(id => bindVersionEl(document.getElementById(id)));
     document.querySelectorAll('.settings-version-tag, .riff-hero-banner-version').forEach(bindVersionEl);
 
-    setTimeout(() => {
+    setTimeout(async () => {
+      await backfillMissedRecapsToArchive();
+      renderAccountRecapsArchive();
       const now = new Date();
-      const hasData = (Array.isArray(state.history) && state.history.length >= 3) || Boolean(localStorage.getItem('riff_recap_log'));
-      if (!hasData) return;
       if (now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 10)) {
-        const yKey = getRecapSeenStorageKey('yearly');
-        if (!localStorage.getItem(yKey) && !localStorage.getItem(`riff_recap_seen_year_${now.getFullYear()}`)) {
-          showRecapInvite('yearly');
+        const yPeriod = now.getMonth() === 0 ? String(now.getFullYear() - 1) : String(now.getFullYear());
+        if (typeof window.isRecapPeriodEligible === 'function' && window.isRecapPeriodEligible(yPeriod)) {
+          const yKey = getRecapSeenStorageKey(yPeriod);
+          if (!localStorage.getItem(yKey) && !localStorage.getItem('riff_recap_seen_yearly_2026') && !localStorage.getItem(`riff_recap_seen_year_${yPeriod}`)) {
+            showRecapInvite(yPeriod);
+          }
         }
         return;
       }
       if (now.getDate() <= 5) {
-        const mKey = getRecapSeenStorageKey('monthly');
-        if (!localStorage.getItem(mKey) && !localStorage.getItem(`riff_recap_seen_month_${now.getFullYear()}_${now.getMonth()}`)) {
-          showRecapInvite('monthly');
+        const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const mPeriod = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+        if (typeof window.isRecapPeriodEligible === 'function' && window.isRecapPeriodEligible(mPeriod)) {
+          const mKey = getRecapSeenStorageKey(mPeriod);
+          if (!localStorage.getItem(mKey) && !localStorage.getItem(`riff_recap_seen_month_${now.getFullYear()}_${now.getMonth()}`)) {
+            showRecapInvite(mPeriod);
+          }
         }
       }
     }, 3500);
