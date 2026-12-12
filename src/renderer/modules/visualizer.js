@@ -1226,6 +1226,9 @@ window.scrubProgress = scrubProgress;
             scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
           }
           scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+          if (typeof window.syncPlaybarProgressModeRender === 'function') {
+            window.syncPlaybarProgressModeRender(scrubProgress);
+          }
 
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));

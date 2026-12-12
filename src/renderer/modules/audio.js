@@ -1974,6 +1974,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     scrubPrevKnobX = null;
     scrubProgress = 0;
     resetAudioBufferUI();
+    if (typeof window.syncPlaybarProgressModeRender === 'function') window.syncPlaybarProgressModeRender(0);
     if (!el.progressEl || !el.progressEl.isConnected) {
       el.progressEl = document.getElementById('scrubber-track');
     }
@@ -2588,6 +2589,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       } catch (_) {}
     }
     resetAudioBufferUI();
+    if (typeof window.syncPlaybarProgressModeRender === 'function') window.syncPlaybarProgressModeRender(0);
     try { localStorage.removeItem('riff_last_playback_state'); } catch (_) {}
     document.body.classList.remove('is-playing');
     if (el.coverContainer) el.coverContainer.classList.remove('spinning');
@@ -4247,6 +4249,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (el.timeDuration) el.timeDuration.textContent = d;
       if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = d;
       if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
+      if (typeof window.syncPlaybarProgressModeRender === 'function') window.syncPlaybarProgressModeRender();
     });
 
     el.nativeAudio.addEventListener('play', () => {
@@ -4396,6 +4399,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       updateAudioBufferUI();
       updateMediaPositionState();
       if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
+      if (typeof window.syncPlaybarProgressModeRender === 'function') window.syncPlaybarProgressModeRender();
     });
 
     el.nativeAudio.addEventListener('seeked', () => {
@@ -4403,6 +4407,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       lastAudioTimePerf = performance.now();
       updateAudioBufferUI();
       updateMediaPositionState();
+      if (typeof window.syncPlaybarProgressModeRender === 'function') window.syncPlaybarProgressModeRender();
       state.forceLyricsScroll = true;
       state.forceSnapLyrics = true;
       state.lastActiveLyricIdx = -1;
@@ -4484,6 +4489,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
       if (!state.isPlaying && typeof m3cDraw === 'function' && typeof m3cEnabled === 'function' && m3cEnabled()) {
         m3cDraw(performance.now());
+      }
+      if (typeof window.syncPlaybarProgressModeRender === 'function') {
+        window.syncPlaybarProgressModeRender();
       }
 
       if (isPauseFading || isDraggingScrubber) return;

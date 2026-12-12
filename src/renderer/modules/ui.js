@@ -9517,6 +9517,44 @@ function bindCoverHoldZoom(wrapEl) {
   if (window.electronAPI && window.electronAPI.onWelcomeResult) window.electronAPI.onWelcomeResult((d) => applyWelcomeResult(d));
 
   var isMiniScrubbing = false;
+  var isPlaybarModeScrubbing = false;
+
+  function applyPlaybarAccentVars(brightColor, darkColor, fillColor, fillMidColor) {
+    document.body.style.setProperty('--pb-outline-bright', brightColor);
+    document.body.style.setProperty('--pb-outline-dark', darkColor);
+    document.body.style.setProperty('--pb-fill-color', fillColor);
+    document.body.style.setProperty('--pb-fill-color-mid', fillMidColor);
+    const pb = document.getElementById('playbar');
+    if (pb) {
+      pb.style.setProperty('--pb-outline-bright', brightColor);
+      pb.style.setProperty('--pb-outline-dark', darkColor);
+      pb.style.setProperty('--pb-fill-color', fillColor);
+      pb.style.setProperty('--pb-fill-color-mid', fillMidColor);
+    }
+  }
+
+  function applyDefaultPlaybarAccentVars() {
+    const fallbackHex = (state && state.themeAccent) || localStorage.getItem('riff_theme_accent') || '#a8c7fa';
+    const rgb = typeof hexToRgb === 'function' ? hexToRgb(fallbackHex) : { r: 168, g: 199, b: 250 };
+    const maxCh = Math.max(rgb.r, rgb.g, rgb.b, 1);
+    const boost = maxCh < 205 ? (205 / maxCh) : 1;
+    const normR = Math.min(255, Math.round(rgb.r * boost));
+    const normG = Math.min(255, Math.round(rgb.g * boost));
+    const normB = Math.min(255, Math.round(rgb.b * boost));
+    const brightR = Math.min(255, Math.round(normR * 0.78 + 255 * 0.22));
+    const brightG = Math.min(255, Math.round(normG * 0.78 + 255 * 0.22));
+    const brightB = Math.min(255, Math.round(normB * 0.78 + 255 * 0.22));
+    const darkR = Math.max(28, Math.min(130, Math.round(normR * 0.36 + 20)));
+    const darkG = Math.max(28, Math.min(130, Math.round(normG * 0.36 + 20)));
+    const darkB = Math.max(28, Math.min(130, Math.round(normB * 0.36 + 20)));
+    applyPlaybarAccentVars(
+      `rgb(${brightR}, ${brightG}, ${brightB})`,
+      `rgb(${darkR}, ${darkG}, ${darkB})`,
+      `rgba(${brightR}, ${brightG}, ${brightB}, 0.24)`,
+      `rgba(${brightR}, ${brightG}, ${brightB}, 0.09)`
+    );
+  }
+
   function applyMiniAccentVars(bgColor, fillColor) {
     document.body.style.setProperty('--mini-bg-color', bgColor);
     document.body.style.setProperty('--mini-fill-color', fillColor);
@@ -9530,6 +9568,8 @@ function bindCoverHoldZoom(wrapEl) {
   function updateMiniPlayerAccent(thumbUrl) {
     if (!thumbUrl || typeof getCoverDominantColors !== 'function') {
       applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+      applyDefaultPlaybarAccentVars();
+      if (typeof syncPlaybarProgressModeRender === 'function') syncPlaybarProgressModeRender();
       return;
     }
     getCoverDominantColors(thumbUrl).then((colors) => {
@@ -9537,6 +9577,8 @@ function bindCoverHoldZoom(wrapEl) {
       const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
       if (!m || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') {
         applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+        applyDefaultPlaybarAccentVars();
+        if (typeof syncPlaybarProgressModeRender === 'function') syncPlaybarProgressModeRender();
         return;
       }
       const rawR = parseInt(m[1], 10);
@@ -9559,9 +9601,305 @@ function bindCoverHoldZoom(wrapEl) {
         `rgb(${bgR}, ${bgG}, ${bgB})`,
         `rgba(${fillR}, ${fillG}, ${fillB}, 0.28)`
       );
+      const maxCh = Math.max(rawR, rawG, rawB, 1);
+      const boost = maxCh < 205 ? (205 / maxCh) : 1;
+      const normR = Math.min(255, Math.round(rawR * boost));
+      const normG = Math.min(255, Math.round(rawG * boost));
+      const normB = Math.min(255, Math.round(rawB * boost));
+      const brightR = Math.min(255, Math.round(normR * 0.78 + 255 * 0.22));
+      const brightG = Math.min(255, Math.round(normG * 0.78 + 255 * 0.22));
+      const brightB = Math.min(255, Math.round(normB * 0.78 + 255 * 0.22));
+      const darkR = Math.max(28, Math.min(130, Math.round(normR * 0.36 + 20)));
+      const darkG = Math.max(28, Math.min(130, Math.round(normG * 0.36 + 20)));
+      const darkB = Math.max(28, Math.min(130, Math.round(normB * 0.36 + 20)));
+      applyPlaybarAccentVars(
+        `rgb(${brightR}, ${brightG}, ${brightB})`,
+        `rgb(${darkR}, ${darkG}, ${darkB})`,
+        `rgba(${fillR}, ${fillG}, ${fillB}, 0.28)`,
+        `rgba(${fillR}, ${fillG}, ${fillB}, 0.11)`
+      );
+      if (typeof syncPlaybarProgressModeRender === 'function') syncPlaybarProgressModeRender();
     }).catch(() => {
       applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+      applyDefaultPlaybarAccentVars();
+      if (typeof syncPlaybarProgressModeRender === 'function') syncPlaybarProgressModeRender();
     });
+  }
+
+  function getPlaybarProgressStyle() {
+    const val = localStorage.getItem('devsize_playbar_progress_style') || localStorage.getItem('riff_playbar_progress_style') || 'classic';
+    return ['classic', 'outline', 'fill'].includes(val) ? val : 'classic';
+  }
+  window.getPlaybarProgressStyle = getPlaybarProgressStyle;
+
+  function syncPlaybarProgressModeRender(overrideProgressRatio) {
+    const pb = document.getElementById('playbar');
+    if (!pb) return;
+    const mode = getPlaybarProgressStyle();
+    const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
+    const dur = (typeof getReliableTrackDuration === 'function' ? getReliableTrackDuration() : 0) ||
+      ((audio && Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((state && state.currentTrack && Number(state.currentTrack.duration)) || 0));
+    let cur = (audio && Number.isFinite(audio.currentTime)) ? audio.currentTime : 0;
+    if (isDraggingScrubber && state && state.scrubberDragTargetTime !== undefined) {
+      cur = state.scrubberDragTargetTime;
+    }
+    const ratio = Number.isFinite(overrideProgressRatio)
+      ? Math.max(0, Math.min(1, overrideProgressRatio))
+      : (dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0);
+    const pctStr = (ratio * 100).toFixed(3) + '%';
+    pb.style.setProperty('--pb-progress-pct', pctStr);
+
+    const momentTime = (state && state.currentTrack && typeof getTopMoment === 'function')
+      ? getTopMoment(state.currentTrack)
+      : null;
+    const hasMoment = Boolean(momentTime !== null && Number.isFinite(momentTime) && dur > 0);
+    const tmRatio = hasMoment ? Math.max(0.015, Math.min(0.985, momentTime / dur)) : null;
+    const tmPctStr = tmRatio !== null ? (tmRatio * 100).toFixed(3) + '%' : '0%';
+    pb.style.setProperty('--pb-tm-pct', tmPctStr);
+
+    const outlineTmEl = document.getElementById('playbar-outline-top-moment');
+    if (outlineTmEl) {
+      outlineTmEl.classList.toggle('visible', Boolean(hasMoment && mode === 'outline'));
+      if (hasMoment) {
+        outlineTmEl.style.left = tmPctStr;
+        outlineTmEl.title = `${typeof t === 'function' ? t('Top moment') : 'Top moment'} (${formatDuration(momentTime)})`;
+      }
+    }
+
+    const fillTmEl = document.getElementById('playbar-fill-top-moment');
+    if (fillTmEl) {
+      fillTmEl.classList.toggle('visible', Boolean(hasMoment && mode === 'fill'));
+      if (hasMoment) {
+        fillTmEl.style.left = tmPctStr;
+        fillTmEl.title = `${typeof t === 'function' ? t('Top moment') : 'Top moment'} (${formatDuration(momentTime)})`;
+      }
+    }
+
+    const ring = document.getElementById('playbar-outline-ring');
+    if (ring && mode === 'outline') {
+      if (tmRatio === null) {
+        ring.style.background = `linear-gradient(90deg, var(--pb-outline-bright, #a8c7fa) 0%, var(--pb-outline-bright, #a8c7fa) ${pctStr}, var(--pb-outline-dark, #324056) ${pctStr}, var(--pb-outline-dark, #324056) 100%)`;
+      } else {
+        const boxW = Math.max(240, (pb.clientWidth || 960) + 6);
+        const gapHalfRatio = 5.5 / boxW;
+        const rL = Math.max(0, tmRatio - gapHalfRatio);
+        const rR = Math.min(1, tmRatio + gapHalfRatio);
+        const tmLeftPct = (rL * 100).toFixed(3) + '%';
+        const tmRightPct = (rR * 100).toFixed(3) + '%';
+        if (ratio <= rL) {
+          ring.style.background = `linear-gradient(90deg, var(--pb-outline-bright, #a8c7fa) 0%, var(--pb-outline-bright, #a8c7fa) ${pctStr}, var(--pb-outline-dark, #324056) ${pctStr}, var(--pb-outline-dark, #324056) ${tmLeftPct}, transparent ${tmLeftPct}, transparent ${tmRightPct}, var(--pb-outline-dark, #324056) ${tmRightPct}, var(--pb-outline-dark, #324056) 100%)`;
+        } else if (ratio < rR) {
+          ring.style.background = `linear-gradient(90deg, var(--pb-outline-bright, #a8c7fa) 0%, var(--pb-outline-bright, #a8c7fa) ${tmLeftPct}, transparent ${tmLeftPct}, transparent ${tmRightPct}, var(--pb-outline-dark, #324056) ${tmRightPct}, var(--pb-outline-dark, #324056) 100%)`;
+        } else {
+          ring.style.background = `linear-gradient(90deg, var(--pb-outline-bright, #a8c7fa) 0%, var(--pb-outline-bright, #a8c7fa) ${tmLeftPct}, transparent ${tmLeftPct}, transparent ${tmRightPct}, var(--pb-outline-bright, #a8c7fa) ${tmRightPct}, var(--pb-outline-bright, #a8c7fa) ${pctStr}, var(--pb-outline-dark, #324056) ${pctStr}, var(--pb-outline-dark, #324056) 100%)`;
+        }
+      }
+    }
+  }
+  window.syncPlaybarProgressModeRender = syncPlaybarProgressModeRender;
+
+  function applyPlaybarProgressStyle(style) {
+    const normalized = ['classic', 'outline', 'fill'].includes(style) ? style : 'classic';
+    localStorage.setItem('devsize_playbar_progress_style', normalized);
+    localStorage.setItem('riff_playbar_progress_style', normalized);
+    document.body.setAttribute('data-playbar-progress', normalized);
+    document.body.classList.toggle('playbar-progress-classic', normalized === 'classic');
+    document.body.classList.toggle('playbar-progress-outline', normalized === 'outline');
+    document.body.classList.toggle('playbar-progress-fill', normalized === 'fill');
+
+    const selectEl = document.getElementById('playbar-progress-style-select');
+    if (selectEl) selectEl.value = normalized;
+    const menuEl = document.getElementById('playbar-progress-style-menu');
+    const labelEl = document.getElementById('playbar-progress-style-label');
+    if (menuEl) {
+      menuEl.querySelectorAll('.m3-dropdown-option').forEach(opt => {
+        const isSel = opt.dataset.value === normalized;
+        opt.classList.toggle('selected', isSel);
+        if (isSel && labelEl) labelEl.textContent = opt.textContent;
+      });
+    }
+
+    const pb = document.getElementById('playbar');
+    if (pb) {
+      const compRadius = parseFloat(getComputedStyle(pb).borderTopLeftRadius);
+      const radiusPx = (Number.isFinite(compRadius) && compRadius > 0) ? compRadius : 14;
+      pb.style.setProperty('--pb-radius', `${radiusPx}px`);
+    }
+
+    syncPlaybarProgressModeRender();
+    if (normalized === 'classic') {
+      if (typeof window.resizeCanvases === 'function') window.resizeCanvases();
+      hasDrawnPausedFrame = false;
+      if (typeof window.startVisualizers === 'function') window.startVisualizers();
+      if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
+    }
+  }
+  window.applyPlaybarProgressStyle = applyPlaybarProgressStyle;
+
+  function initPlaybarProgressStyleFeature() {
+    applyDefaultPlaybarAccentVars();
+    const selectEl = document.getElementById('playbar-progress-style-select');
+    if (selectEl && !selectEl._pbStyleBound) {
+      selectEl._pbStyleBound = true;
+      selectEl.addEventListener('change', (e) => applyPlaybarProgressStyle(e.target.value));
+      if (typeof setupSortDropdown === 'function') {
+        setupSortDropdown(
+          'playbar-progress-style-dropdown',
+          'playbar-progress-style-trigger',
+          'playbar-progress-style-menu',
+          'playbar-progress-style-label',
+          selectEl
+        );
+      }
+    }
+
+    if (typeof updateTopMomentPin === 'function' && !updateTopMomentPin._pbModeWrapped) {
+      const origUpdatePin = updateTopMomentPin;
+      const wrappedUpdatePin = function(...args) {
+        const res = origUpdatePin.apply(this, args);
+        syncPlaybarProgressModeRender();
+        return res;
+      };
+      wrappedUpdatePin._pbModeWrapped = true;
+      updateTopMomentPin = wrappedUpdatePin;
+      window.updateTopMomentPin = wrappedUpdatePin;
+    }
+
+    const pb = document.getElementById('playbar');
+    const outlineWrap = document.getElementById('playbar-outline-wrap');
+    const outlineTmEl = document.getElementById('playbar-outline-top-moment');
+    const fillTmEl = document.getElementById('playbar-fill-top-moment');
+
+    const handleTopMomentJump = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (!state.currentTrack) return;
+      const mt = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
+      const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
+      if (audio && mt !== null && Number.isFinite(mt)) {
+        audio.currentTime = mt;
+        if (typeof updateMediaPositionState === 'function') updateMediaPositionState();
+        syncPlaybarProgressModeRender();
+      }
+    };
+
+    const handleTopMomentContext = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (state.currentTrack && typeof removeTopMoment === 'function') {
+        removeTopMoment(state.currentTrack);
+        syncPlaybarProgressModeRender();
+        showToast(typeof t === 'function' ? t('Top moment removed') : 'Top moment removed');
+      }
+    };
+
+    [outlineTmEl, fillTmEl].forEach(tmNode => {
+      if (!tmNode || tmNode._pbTmBound) return;
+      tmNode._pbTmBound = true;
+      tmNode.addEventListener('pointerdown', (e) => {
+        if (e.button === 0) handleTopMomentJump(e);
+      });
+      tmNode.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+      });
+      tmNode.addEventListener('contextmenu', handleTopMomentContext);
+    });
+
+    if (outlineWrap && pb && !outlineWrap._pbHoverBound) {
+      outlineWrap._pbHoverBound = true;
+      outlineWrap.addEventListener('mouseenter', () => {
+        pb.classList.add('outline-hover');
+      });
+      outlineWrap.addEventListener('mouseleave', () => {
+        pb.classList.remove('outline-hover');
+      });
+    }
+
+    if (pb && !pb._pbModeSeekBound) {
+      pb._pbModeSeekBound = true;
+      const computeTargetTimeFromClientX = (clientX) => {
+        const rect = pb.getBoundingClientRect();
+        if (!rect || rect.width <= 0) return { ratio: 0, targetTime: 0 };
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
+        const dur = (typeof getReliableTrackDuration === 'function' ? getReliableTrackDuration() : 0) ||
+          ((audio && Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((state.currentTrack && Number(state.currentTrack.duration)) || 0));
+        const targetTime = ratio * dur;
+        return { ratio, targetTime, dur };
+      };
+
+      const isInteractivePlaybarChild = (target) => {
+        if (!target || !target.closest) return false;
+        if (target.closest('.pb-outline-hit')) return false;
+        return Boolean(target.closest('button, a, input, select, .control-btn, .btn-play-pause, .btn-icon-pill, .mini-action-btn, .volume-hover-popup, .volume-slider-wrapper, .volume-control-group, #playbar-artwork-wrapper, #playbar-title, #playbar-artist, .playbar-outline-top-moment, .playbar-fill-top-moment, #scrubber-track'));
+      };
+
+      pb.addEventListener('pointerdown', (e) => {
+        if (document.body.classList.contains('mini')) return;
+        const mode = getPlaybarProgressStyle();
+        if (mode !== 'outline' && mode !== 'fill') return;
+        if (e.button !== 0) return;
+        const hitOutlineEdge = Boolean(e.target && e.target.closest && e.target.closest('.pb-outline-hit'));
+        if (!hitOutlineEdge && mode === 'outline') return;
+        if (!hitOutlineEdge && isInteractivePlaybarChild(e.target)) return;
+
+        isPlaybarModeScrubbing = true;
+        isDraggingScrubber = true;
+        pb.classList.add('pb-mode-scrubbing', 'scrubber-dragging');
+        const { ratio, targetTime } = computeTargetTimeFromClientX(e.clientX);
+        state.scrubberDragTargetTime = targetTime;
+        scrubProgress = ratio;
+        if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+        syncPlaybarProgressModeRender(ratio);
+        hasDrawnPausedFrame = false;
+        if (typeof window.startVisualizers === 'function') window.startVisualizers();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isPlaybarModeScrubbing) return;
+        const { ratio, targetTime } = computeTargetTimeFromClientX(e.clientX);
+        state.scrubberDragTargetTime = targetTime;
+        scrubProgress = ratio;
+        if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+        syncPlaybarProgressModeRender(ratio);
+      });
+
+      const finishPlaybarModeScrub = (e) => {
+        if (!isPlaybarModeScrubbing) return;
+        isPlaybarModeScrubbing = false;
+        isDraggingScrubber = false;
+        pb.classList.remove('pb-mode-scrubbing', 'scrubber-dragging');
+        const { ratio, targetTime, dur } = computeTargetTimeFromClientX(e.clientX);
+        const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
+        if (audio && dur > 0 && Number.isFinite(targetTime)) {
+          audio.currentTime = targetTime;
+          if (typeof updateMediaPositionState === 'function') updateMediaPositionState();
+        }
+        state.scrubberDragTargetTime = undefined;
+        scrubProgress = ratio;
+        syncPlaybarProgressModeRender(ratio);
+      };
+
+      window.addEventListener('pointerup', finishPlaybarModeScrub);
+      window.addEventListener('pointercancel', finishPlaybarModeScrub);
+
+      pb.addEventListener('contextmenu', (e) => {
+        if (document.body.classList.contains('mini')) return;
+        const mode = getPlaybarProgressStyle();
+        if (mode !== 'outline' && mode !== 'fill') return;
+        const hitOutlineEdge = Boolean(e.target && e.target.closest && e.target.closest('.pb-outline-hit'));
+        if (!hitOutlineEdge && mode === 'outline') return;
+        if (!hitOutlineEdge && isInteractivePlaybarChild(e.target)) return;
+        if (!state.currentTrack) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const { targetTime } = computeTargetTimeFromClientX(e.clientX);
+        openTrackContextMenu(e, state.currentTrack, { timestamp: targetTime });
+      });
+    }
+
+    applyPlaybarProgressStyle(getPlaybarProgressStyle());
   }
 
   function syncMiniProgressFromAudio() {
@@ -9671,6 +10009,7 @@ function bindCoverHoldZoom(wrapEl) {
   }
   checkCompactLayout();
   initMiniCapsuleInteractions();
+  initPlaybarProgressStyleFeature();
 
   async function toggleMiniWindow() {
     if (window.electronAPI && window.electronAPI.toggleMiniWindow) {
