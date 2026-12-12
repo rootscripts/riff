@@ -1412,7 +1412,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
                 <select id="playbar-progress-style-select" style="display:none">
                   <option value="classic" selected>Classic slider</option>
-                  <option value="outline">Outside outline</option>
                   <option value="fill">Full playbar fill</option>
                 </select>
                 <div class="m3-dropdown" id="playbar-progress-style-dropdown" style="width: 190px; flex-shrink: 0;">
@@ -1422,7 +1421,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   </button>
                   <div class="m3-dropdown-menu" id="playbar-progress-style-menu">
                     <button class="m3-dropdown-option selected" data-value="classic" type="button" data-i18n>Classic slider</button>
-                    <button class="m3-dropdown-option" data-value="outline" type="button" data-i18n>Outside outline</button>
                     <button class="m3-dropdown-option" data-value="fill" type="button" data-i18n>Full playbar fill</button>
                   </div>
                 </div>
@@ -3583,20 +3581,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   </div>
 
   <footer class="playbar" id="playbar">
-    <div class="playbar-outline-wrap" id="playbar-outline-wrap" aria-hidden="true">
-      <div class="playbar-outline-ring" id="playbar-outline-ring"></div>
-      <div class="pb-outline-hit pb-outline-hit-top"></div>
-      <div class="pb-outline-hit pb-outline-hit-bottom"></div>
-      <div class="pb-outline-hit pb-outline-hit-left"></div>
-      <div class="pb-outline-hit pb-outline-hit-right"></div>
-      <div class="playbar-outline-top-moment" id="playbar-outline-top-moment" title="Top moment">
-        <span class="playbar-outline-tm-tick playbar-outline-tm-top"></span>
-        <span class="playbar-outline-tm-tick playbar-outline-tm-bottom"></span>
-      </div>
-    </div>
     <div class="playbar-fill-wrap" id="playbar-fill-wrap" aria-hidden="true">
       <div class="playbar-fill-bar" id="playbar-fill-bar"></div>
-      <div class="playbar-fill-top-moment" id="playbar-fill-top-moment" title="Top moment"></div>
+      <div class="playbar-fill-top-moment" id="playbar-fill-top-moment"></div>
     </div>
     <canvas id="bottom-visualizer" class="playbar-bg-visualizer"></canvas>
     <div class="playbar-left">
