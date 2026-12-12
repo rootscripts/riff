@@ -140,4 +140,4 @@ Contributing is not welcome and we will never open pull request tab, the app is 
 
 ## License
 
-Distributed under the [MIT License](./LICENSE).
+Distributed under the [AGPL 3.0 License](./LICENSE).
