@@ -77,7 +77,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getGlobalShortcuts: () => ipcRenderer.invoke('get-global-shortcuts'),
   setGlobalShortcuts: (v) => ipcRenderer.send('set-global-shortcuts', v),
   getAutoMiniOnMinimize: () => ipcRenderer.invoke('get-auto-mini-on-minimize'),
-  setAutoMiniOnMinimize: (v) => ipcRenderer.send('set-auto-mini-on-minimize', v),
+  setAutoMiniOnMinimize: (v) => {
+    const enabled = v !== false && v !== '0' && v !== 'false';
+    ipcRenderer.send('set-auto-mini-on-minimize', enabled);
+    return enabled;
+  },
   onMiniWindowState: (cb) => ipcRenderer.on('mini-window-state', (e, isMini) => cb(isMini)),
   onMediaCommand: (cb) => ipcRenderer.on('media-command', (e, cmd) => cb(cmd)),
   onMediaControl: (cb) => ipcRenderer.on('media-control', (e, action) => cb(action)),

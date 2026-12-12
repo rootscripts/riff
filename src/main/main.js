@@ -279,9 +279,22 @@ function runGUI() {
     event.returnValue = latestStorageSnapshot || readStorageDiskSync();
   });
 
+  function syncAutoMiniFromStorageObj(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.riff_auto_mini_minimize !== undefined && data.riff_auto_mini_minimize !== null) {
+      const raw = String(data.riff_auto_mini_minimize).trim().toLowerCase();
+      const next = raw !== '0' && raw !== 'false';
+      if (autoMiniOnMinimize !== next) {
+        autoMiniOnMinimize = next;
+        try { writeStartupConfig({ autoMiniOnMinimize }); } catch (_) {}
+      }
+    }
+  }
+
   ipcMain.on('storage-save-batch', (event, data) => {
     if (!data || typeof data !== 'object') return;
     latestStorageSnapshot = data;
+    syncAutoMiniFromStorageObj(data);
     storageDirty = true;
     if (storageFlushTimer) clearTimeout(storageFlushTimer);
     storageFlushTimer = setTimeout(() => {
@@ -295,6 +308,7 @@ function runGUI() {
     if (data && typeof data === 'object') {
       if (storageFlushTimer) { clearTimeout(storageFlushTimer); storageFlushTimer = null; }
       latestStorageSnapshot = data;
+      syncAutoMiniFromStorageObj(data);
       storageDirty = false;
       writeStorageDiskSync(latestStorageSnapshot);
     }
@@ -1765,11 +1779,33 @@ function runGUI() {
         syncGlobalShortcuts();
       });
 
+      try {
+        const initStorage = readStorageDiskSync();
+        if (initStorage && initStorage.riff_auto_mini_minimize !== undefined) {
+          syncAutoMiniFromStorageObj(initStorage);
+        }
+      } catch (_) {}
+
+      function applyAutoMiniOnMinimizeSetting(val) {
+        autoMiniOnMinimize = val !== false && val !== '0' && val !== 'false';
+        try { writeStartupConfig({ autoMiniOnMinimize }); } catch (_) {}
+        try {
+          const snap = (latestStorageSnapshot && typeof latestStorageSnapshot === 'object')
+            ? latestStorageSnapshot
+            : (readStorageDiskSync() || {});
+          snap.riff_auto_mini_minimize = autoMiniOnMinimize ? '1' : '0';
+          latestStorageSnapshot = snap;
+          storageDirty = true;
+        } catch (_) {}
+        return autoMiniOnMinimize;
+      }
+
       ipcMain.removeHandler('get-auto-mini-on-minimize');
       ipcMain.handle('get-auto-mini-on-minimize', () => autoMiniOnMinimize);
+      ipcMain.removeHandler('set-auto-mini-on-minimize');
+      ipcMain.handle('set-auto-mini-on-minimize', (e, val) => applyAutoMiniOnMinimizeSetting(val));
       ipcMain.on('set-auto-mini-on-minimize', (e, val) => {
-        autoMiniOnMinimize = val !== false;
-        writeStartupConfig({ autoMiniOnMinimize });
+        applyAutoMiniOnMinimizeSetting(val);
       });
 
       const MEDIA_KEYS = { MediaPlayPause: 'toggle', MediaNextTrack: 'next', MediaPreviousTrack: 'prev', MediaStop: 'stop' };

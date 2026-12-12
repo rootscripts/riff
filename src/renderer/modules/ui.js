@@ -9725,7 +9725,7 @@ function bindCoverHoldZoom(wrapEl) {
 
       const isInteractivePlaybarChild = (target) => {
         if (!target || !target.closest) return false;
-        return Boolean(target.closest('button, a, input, select, .control-btn, .btn-play-pause, .btn-icon-pill, .mini-action-btn, .volume-control, .volume-control-group, .volume-hover-popup, .volume-slider-wrapper, .playbar-right, #scrubber-track'));
+        return Boolean(target.closest('button, a, input, select, [role="slider"], .pill-range, .sl, .playbar-left, .artwork-wrapper, #playbar-artwork-wrapper, .playbar-cover, .playbar-art, .playbar-info, .track-meta, .playbar-title, #playbar-title, .track-title, .playbar-artist, #playbar-artist, .track-artist, .artist-link-part, [data-artist], .playbar-center, .playback-controls, .playbar-right, .control-btn, .btn-play-pause, .btn-icon-pill, .mini-action-btn, .volume-control, .volume-control-group, .volume-hover-popup, .volume-slider-wrapper, #scrubber-track, .scrubber-track-container, .scrubber-bar-wrapper'));
       };
 
       const applyFillSeekAtClientX = (clientX, commitAudio) => {
@@ -9984,8 +9984,9 @@ function bindCoverHoldZoom(wrapEl) {
   var btnAutoMiniMinimize = document.getElementById('btn-auto-mini-minimize');
   if (btnAutoMiniMinimize) {
     const savedAutoMini = localStorage.getItem('riff_auto_mini_minimize');
-    const initialAutoMini = savedAutoMini === null ? true : (savedAutoMini === '1' || savedAutoMini === 'true');
+    const initialAutoMini = savedAutoMini === null ? true : (savedAutoMini !== '0' && savedAutoMini !== 'false');
     btnAutoMiniMinimize.classList.toggle('active', initialAutoMini);
+    btnAutoMiniMinimize.setAttribute('aria-pressed', initialAutoMini ? 'true' : 'false');
     if (window.electronAPI && window.electronAPI.setAutoMiniOnMinimize) {
       window.electronAPI.setAutoMiniOnMinimize(initialAutoMini);
     }
@@ -9993,13 +9994,19 @@ function bindCoverHoldZoom(wrapEl) {
       window.electronAPI.getAutoMiniOnMinimize().then((val) => {
         const on = val !== false;
         btnAutoMiniMinimize.classList.toggle('active', on);
+        btnAutoMiniMinimize.setAttribute('aria-pressed', on ? 'true' : 'false');
         localStorage.setItem('riff_auto_mini_minimize', on ? '1' : '0');
+        if (window.electronAPI && window.electronAPI.setAutoMiniOnMinimize) {
+          window.electronAPI.setAutoMiniOnMinimize(on);
+        }
       }).catch(() => {});
     }
     btnAutoMiniMinimize.addEventListener('click', () => {
       const nextOn = !btnAutoMiniMinimize.classList.contains('active');
       btnAutoMiniMinimize.classList.toggle('active', nextOn);
+      btnAutoMiniMinimize.setAttribute('aria-pressed', nextOn ? 'true' : 'false');
       localStorage.setItem('riff_auto_mini_minimize', nextOn ? '1' : '0');
+      if (typeof window.flushSync === 'function') window.flushSync();
       if (window.electronAPI && window.electronAPI.setAutoMiniOnMinimize) {
         window.electronAPI.setAutoMiniOnMinimize(nextOn);
       }
@@ -16749,14 +16756,14 @@ function bindCoverHoldZoom(wrapEl) {
   function initBatch5TvkPlaybar() {
     
     const handlePlaybarOpenTvk = (e) => {
-      if (getPlaybarProgressStyle() === 'fill' || isPlaybarModeScrubbing || (window._suppressPlaybarTvkOpenUntil && performance.now() < window._suppressPlaybarTvkOpenUntil)) {
+      if (isPlaybarModeScrubbing || (window._suppressPlaybarTvkOpenUntil && performance.now() < window._suppressPlaybarTvkOpenUntil)) {
         if (e) {
           e.stopPropagation();
           e.preventDefault();
         }
         return;
       }
-      if (e && e.target && e.target.closest('button, a, input, select')) return;
+      if (e && e.target && e.target.closest('button, a, input, select, .artist-link-part, [data-artist], #playbar-artist, .playbar-artist, .track-artist')) return;
       if (typeof window.openTvKaraoke === 'function') {
         window.openTvKaraoke();
       }
@@ -16774,7 +16781,20 @@ function bindCoverHoldZoom(wrapEl) {
     const pbArtist = el.playbarArtist || document.getElementById('playbar-artist');
     if (pbArtist && !pbArtist._boundTvkOpen) {
       pbArtist._boundTvkOpen = true;
-      pbArtist.addEventListener('click', handlePlaybarOpenTvk);
+      pbArtist.addEventListener('click', (e) => {
+        if (isPlaybarModeScrubbing || (window._suppressPlaybarTvkOpenUntil && performance.now() < window._suppressPlaybarTvkOpenUntil)) {
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        if (e.target && e.target.closest('.artist-link-part, [data-artist]')) return;
+        const cur = state && state.currentTrack;
+        if (!cur || !cur.artist || cur.platform === 'local' || String(cur.id || '').startsWith('local_')) return;
+        e.stopPropagation();
+        if (typeof openArtistProfile === 'function') {
+          openArtistProfile(cur.artist, cur);
+        }
+      });
     }
 
     
