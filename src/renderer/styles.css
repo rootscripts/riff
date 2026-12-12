@@ -11020,7 +11020,7 @@ body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
   pointer-events: none !important;
   opacity: 0;
   will-change: opacity;
-  transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cover-bg-layer.on,
 .cover-bg-layer.active {

@@ -2137,7 +2137,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         .then(data => {
           if (data && data.cover) {
             track.thumbnail = data.cover;
-            if (!state.currentTrack || state.currentTrack === track || state.currentTrack.id === track.id) {
+            if (currentToken === state.loadToken && state.currentTrack && isSameTrack(state.currentTrack, track)) {
               updateNowPlayingUI(track);
             }
           }
@@ -2605,7 +2605,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof updatePlayPauseButton === 'function') updatePlayPauseButton(false, false);
     if (typeof window.updateNowPlayingUI === 'function') window.updateNowPlayingUI(null);
     else if (typeof updateNowPlayingUI === 'function') updateNowPlayingUI(null);
-    if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.playbackState = 'none';

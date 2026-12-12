@@ -1563,6 +1563,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
               if (typeof m3cSetImage === 'function') m3cSetImage(defThumb);
             }
             updateRightPanelBanner(defThumb);
+            if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
             updateThemeFromState();
             return;
           }
