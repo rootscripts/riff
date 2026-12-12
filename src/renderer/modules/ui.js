@@ -1536,6 +1536,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
             if (typeof m3cSetImage === 'function') m3cSetImage(defThumb);
             if (el.rightPanelCover) el.rightPanelCover.src = defThumb;
             updateRightPanelBanner(defThumb);
+            if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
             updateThemeFromState();
             return;
           }

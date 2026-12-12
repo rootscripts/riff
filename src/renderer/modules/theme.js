@@ -602,8 +602,13 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   var coverBgIdx = 0;
+  var coverBgGenToken = 0;
+  var coverBgSwapRaf = 0;
+  var coverBgHasActiveLayer = false;
   var activeCoverBgUrl = '';
   var activeCoverBgKey = '';
+  var committedCoverBgUrl = '';
+  var committedCoverBgKey = '';
   var activeCoverBgImage = null;
   var activeCoverBgImageUrl = '';
   var pendingCoverBgUrl = '';
@@ -732,7 +737,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     host.querySelectorAll('.cover-bg-vignette, .cover-bg-scrim, .cover-bg-blob').forEach(n => n.remove());
     let layers = host.querySelectorAll('.cover-bg-layer');
     if (layers.length < 2) {
-      host.innerHTML = '<div class="cover-bg-layer"></div><div class="cover-bg-layer"></div>';
+      host.innerHTML = '<div class="cover-bg-layer cover-bg-layer-a" id="cover-bg-layer-a" data-layer="a"></div><div class="cover-bg-layer cover-bg-layer-b" id="cover-bg-layer-b" data-layer="b"></div>';
       layers = host.querySelectorAll('.cover-bg-layer');
     } else {
       layers.forEach(l => {
@@ -746,11 +751,22 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const enabled = getAdv('cover_bg', false);
     const layers = sanitizeCoverBgHost();
     if (!enabled || !url) {
+      coverBgGenToken++;
+      if (coverBgSwapRaf) {
+        cancelAnimationFrame(coverBgSwapRaf);
+        coverBgSwapRaf = 0;
+      }
       activeCoverBgUrl = '';
       activeCoverBgKey = '';
+      committedCoverBgUrl = '';
+      committedCoverBgKey = '';
+      coverBgHasActiveLayer = false;
       pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
-      layers.forEach(l => l.classList.remove('on'));
+      layers.forEach(l => {
+        l.classList.remove('on', 'active');
+        l.style.opacity = '0';
+      });
       return;
     }
 
@@ -769,35 +785,69 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     pendingCoverBgUrl = '';
-    const isSameUrl = activeCoverBgUrl === url;
+    const isSameTrackBlurUpdate = Boolean(
+      coverBgHasActiveLayer &&
+      committedCoverBgUrl === url &&
+      (forceRegen || committedCoverBgKey !== cacheKey)
+    );
     activeCoverBgUrl = url;
     activeCoverBgKey = cacheKey;
+    const myToken = ++coverBgGenToken;
+    if (coverBgSwapRaf) {
+      cancelAnimationFrame(coverBgSwapRaf);
+      coverBgSwapRaf = 0;
+    }
     document.body.classList.add('cover-bg-on');
 
-    const commitLayerSwap = (texUrl, instant = false) => {
-      if (activeCoverBgKey !== cacheKey || layers.length < 2) return;
+    const commitLayerSwap = (texUrl, directActiveUpdate = false) => {
+      if (myToken !== coverBgGenToken || layers.length < 2) return;
       const finalUrl = texUrl || url;
-      if (instant) {
+      const bgCss = finalUrl ? `url(${JSON.stringify(finalUrl)})` : 'none';
+
+      if (directActiveUpdate && coverBgHasActiveLayer) {
         const curLayer = layers[coverBgIdx];
-        curLayer.style.backgroundImage = finalUrl ? `url(${JSON.stringify(finalUrl)})` : 'none';
-        curLayer.classList.add('on');
-        layers[1 - coverBgIdx].classList.remove('on');
+        const otherLayer = layers[1 - coverBgIdx];
+        curLayer.style.backgroundImage = bgCss;
+        curLayer.classList.add('on', 'active');
+        curLayer.style.opacity = '1';
+        otherLayer.classList.remove('on', 'active');
+        otherLayer.style.opacity = '0';
+        committedCoverBgUrl = url;
+        committedCoverBgKey = cacheKey;
         return;
       }
-      const nextIdx = 1 - coverBgIdx;
+
+      const nextIdx = coverBgHasActiveLayer ? (1 - coverBgIdx) : 0;
+      const prevIdx = 1 - nextIdx;
       const nextLayer = layers[nextIdx];
-      const prevLayer = layers[coverBgIdx];
+      const prevLayer = layers[prevIdx];
+
+      nextLayer.style.transition = 'none';
+      nextLayer.classList.remove('on', 'active');
+      nextLayer.style.opacity = '0';
       nextLayer.style.zIndex = '2';
       prevLayer.style.zIndex = '1';
-      nextLayer.style.backgroundImage = finalUrl ? `url(${JSON.stringify(finalUrl)})` : 'none';
+      nextLayer.style.backgroundImage = bgCss;
       void nextLayer.offsetWidth;
-      nextLayer.classList.add('on');
-      prevLayer.classList.remove('on');
+      nextLayer.style.transition = '';
+
       coverBgIdx = nextIdx;
+      coverBgHasActiveLayer = true;
+      committedCoverBgUrl = url;
+      committedCoverBgKey = cacheKey;
+
+      coverBgSwapRaf = requestAnimationFrame(() => {
+        coverBgSwapRaf = 0;
+        if (myToken !== coverBgGenToken) return;
+        nextLayer.classList.add('on', 'active');
+        nextLayer.style.opacity = '1';
+        prevLayer.classList.remove('on', 'active');
+        prevLayer.style.opacity = '0';
+      });
     };
 
     if (!forceRegen && coverBgTextureCache.has(cacheKey)) {
-      commitLayerSwap(coverBgTextureCache.get(cacheKey), isSameUrl);
+      commitLayerSwap(coverBgTextureCache.get(cacheKey), isSameTrackBlurUpdate);
       return;
     }
 
@@ -807,7 +857,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         coverBgTextureCache.set(cacheKey, dataUrl);
         boundMap(coverBgTextureCache, 30);
       }
-      commitLayerSwap(dataUrl || url, isSameUrl);
+      commitLayerSwap(dataUrl || url, isSameTrackBlurUpdate);
       return;
     }
 
@@ -815,25 +865,24 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
+      if (myToken !== coverBgGenToken) return;
       activeCoverBgImage = img;
       activeCoverBgImageUrl = url;
-      if (activeCoverBgKey !== cacheKey) return;
       const dataUrl = renderCoverBgOffscreenTexture(img, userBlurPx);
       if (dataUrl) {
         coverBgTextureCache.set(cacheKey, dataUrl);
         boundMap(coverBgTextureCache, 30);
       }
-      commitLayerSwap(dataUrl || url, isSameUrl);
+      commitLayerSwap(dataUrl || url, isSameTrackBlurUpdate);
     };
     img.onerror = () => {
+      if (myToken !== coverBgGenToken) return;
       if (img.crossOrigin) {
         img.crossOrigin = null;
         img.src = url;
         return;
       }
-      if (activeCoverBgKey === cacheKey) {
-        commitLayerSwap(url, isSameUrl);
-      }
+      commitLayerSwap(url, isSameTrackBlurUpdate);
     };
     img.src = url;
   }
@@ -856,25 +905,31 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const view = (typeof state !== 'undefined' && state.currentView) ? state.currentView : '';
     let coverUrl = '';
 
-    if (view === 'playlist-detail') {
-      const pl = state.currentPlaylist || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId));
-      if (pl) {
-        coverUrl = pl.cover || (pl.tracks && pl.tracks[0] && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(pl.tracks[0]) : (pl.tracks[0].thumbnail || pl.tracks[0].cover))) || '';
-      }
-    } else if (view === 'album') {
-      const album = state.currentAlbum;
-      if (album) {
-        coverUrl = album.cover || album.thumbnail || (album.gridCovers && album.gridCovers[0]) || '';
-      }
-    } else if (view === 'artist') {
-      const heroImg = el.artistHeroImg || document.getElementById('artist-hero-img');
-      const heroSrc = heroImg && heroImg.src ? heroImg.src : '';
-      const artistData = state.currentArtistData;
-      coverUrl = (artistData && (artistData.banner || artistData.avatar)) || heroSrc || '';
+    if (state.currentTrack) {
+      coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || '';
     }
 
-    if (!coverUrl && state.currentTrack) {
-      coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || '';
+    if (!coverUrl) {
+      if (view === 'playlist-detail') {
+        const pl = state.currentPlaylist || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId));
+        if (pl) {
+          coverUrl = pl.cover || (pl.tracks && pl.tracks[0] && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(pl.tracks[0]) : (pl.tracks[0].thumbnail || pl.tracks[0].cover))) || '';
+        }
+      } else if (view === 'album') {
+        const album = state.currentAlbum;
+        if (album) {
+          coverUrl = album.cover || album.thumbnail || (album.gridCovers && album.gridCovers[0]) || '';
+        }
+      } else if (view === 'artist') {
+        const heroImg = el.artistHeroImg || document.getElementById('artist-hero-img');
+        const heroSrc = heroImg && heroImg.src ? heroImg.src : '';
+        const artistData = state.currentArtistData;
+        coverUrl = (artistData && (artistData.banner || artistData.avatar)) || heroSrc || '';
+      }
+    }
+
+    if (!coverUrl && state.currentTrack && activeCoverBgUrl) {
+      return;
     }
 
     setCoverBg(coverUrl);

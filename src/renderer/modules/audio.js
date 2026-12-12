@@ -2279,7 +2279,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         track._sourceMeta = data.sourceMeta;
         if (!track.thumbnail && data.sourceMeta.thumbnail) {
           track.thumbnail = data.sourceMeta.thumbnail;
-          if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
+          if (state.currentTrack && isSameTrack(state.currentTrack, track) && typeof updateActiveCoverBg === 'function') {
+            updateActiveCoverBg();
+          }
         }
       }
       if (data && data.cachedId) {
