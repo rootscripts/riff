@@ -978,10 +978,33 @@ function runGUI() {
       });
       ipcMain.handle('get-gpu-compositing', () => { try { return String(app.getGPUFeatureStatus().gpu_compositing || ''); } catch (e) { return ''; } });
       ipcMain.handle('launcher-info', () => getLauncherInfo());
+      function applyNativeAppIconImage(img) {
+        if (!img || img.isEmpty()) return false;
+        if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setIcon === 'function') {
+          mainWindow.setIcon(img);
+        }
+        if (tray && typeof tray.setImage === 'function') {
+          tray.setImage(img.resize({ width: 22, height: 22 }));
+        }
+        if (process.platform === 'darwin' && app.dock) {
+          app.dock.setIcon(img);
+        }
+        return true;
+      }
       function syncAppIconFromStorage() {
         try {
           const snap = latestStorageSnapshot || readStorageDiskSync() || {};
           const rawIcon = String(snap.riff_app_icon || snap.riff_custom_icon || '').replace(/^"|"$/g, '').trim();
+          if (rawIcon.startsWith('data:image/')) {
+            const dataImg = nativeImage.createFromDataURL(rawIcon);
+            if (applyNativeAppIconImage(dataImg)) return;
+          }
+          if (rawIcon.startsWith('file://')) {
+            try {
+              const fileImg = nativeImage.createFromPath(url.fileURLToPath(rawIcon));
+              if (applyNativeAppIconImage(fileImg)) return;
+            } catch (_) {}
+          }
           const cleanName = rawIcon ? rawIcon.replace(/^.*assets\//, '') : '';
           const assetsDir = path.join(__dirname, '../../assets');
           const candidates = [];
@@ -994,18 +1017,7 @@ function runGUI() {
           for (const candidate of candidates) {
             if (fs.existsSync(candidate)) {
               const img = nativeImage.createFromPath(candidate);
-              if (img && !img.isEmpty()) {
-                if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setIcon === 'function') {
-                  mainWindow.setIcon(img);
-                }
-                if (tray && typeof tray.setImage === 'function') {
-                  tray.setImage(img.resize({ width: 22, height: 22 }));
-                }
-                if (process.platform === 'darwin' && app.dock) {
-                  app.dock.setIcon(img);
-                }
-                break;
-              }
+              if (applyNativeAppIconImage(img)) break;
             }
           }
         } catch (_) {}

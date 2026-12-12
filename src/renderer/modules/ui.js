@@ -8718,8 +8718,15 @@ function bindCoverHoldZoom(wrapEl) {
     };
     img.src = imgSrc;
   }
+  function isPresetAppIcon(val) {
+    if (!val || typeof val !== 'string') return false;
+    if (val.startsWith('data:') || val.startsWith('file:') || val.startsWith('http')) return false;
+    const clean = val.trim().replace(/^.*assets\//, '');
+    return RIFF_APP_ICONS.some(item => item.id === val || item.id.replace(/^.*assets\//, '') === clean);
+  }
   function normalizeAppIconId(val) {
     if (!val || typeof val !== 'string') return '02-editor.svg';
+    if (val.startsWith('data:') || val.startsWith('file:') || val.startsWith('http')) return val;
     const clean = val.trim().replace(/^.*assets\//, '');
     const match = RIFF_APP_ICONS.find(item => item.id === val || item.id.replace(/^.*assets\//, '') === clean);
     return match ? match.id : val;
@@ -8729,15 +8736,19 @@ function bindCoverHoldZoom(wrapEl) {
     const chosen = normalizeAppIconId(raw);
     localStorage.setItem('riff_app_icon', chosen);
     localStorage.setItem('riff_custom_icon', chosen);
+    if (typeof window.flushSync === 'function') {
+      try { window.flushSync(); } catch (_) {}
+    }
     const resolved = resolveAppIconSrc(chosen);
     const homeImg = document.getElementById('nav-home-app-icon');
     if (homeImg) homeImg.src = resolved;
     const settingHomeImg = document.getElementById('setting-home-app-icon');
     if (settingHomeImg) settingHomeImg.src = resolved;
-    const matchedObj = RIFF_APP_ICONS.find(item => item.id === chosen || item.id.replace(/^.*assets\//, '') === chosen.replace(/^.*assets\//, ''));
-    const valNameEl = document.getElementById('val-app-icon-name');
-    if (valNameEl && matchedObj) {
-      valNameEl.textContent = matchedObj.label || matchedObj.name || 'Default';
+    const isCustom = !isPresetAppIcon(chosen);
+    const customBtn = document.getElementById('btn-custom-app-icon');
+    if (customBtn) {
+      customBtn.classList.toggle('active', isCustom);
+      customBtn.setAttribute('aria-pressed', isCustom ? 'true' : 'false');
     }
     let linkIcon = document.querySelector('link[rel="icon"]');
     if (!linkIcon) {
@@ -8758,10 +8769,10 @@ function bindCoverHoldZoom(wrapEl) {
     }
     const grid = document.getElementById('app-icon-picker-grid');
     if (grid) {
-      const chosenClean = chosen.replace(/^.*assets\//, '');
+      const chosenClean = isCustom ? '' : chosen.replace(/^.*assets\//, '');
       grid.querySelectorAll('.app-icon-option').forEach(btn => {
         const btnClean = (btn.dataset.icon || '').replace(/^.*assets\//, '');
-        const isAct = btn.dataset.icon === chosen || btnClean === chosenClean;
+        const isAct = !isCustom && (btn.dataset.icon === chosen || btnClean === chosenClean);
         btn.classList.toggle('active', isAct);
         btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
       });
@@ -8769,6 +8780,76 @@ function bindCoverHoldZoom(wrapEl) {
     updateHomeBannerColorsFromIcon(resolved);
   }
   window.applyHomeAppIcon = applyHomeAppIcon;
+
+  function bindCustomAppIconButton() {
+    const pickerRow = document.getElementById('setting-app-icon-picker');
+    if (!pickerRow) return;
+    const oldLabel = pickerRow.querySelector('#val-app-icon-name');
+    if (oldLabel) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'app-icon-custom-btn';
+      btn.id = 'btn-custom-app-icon';
+      btn.innerHTML = `
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z"/><path fill="currentColor" fill-rule="evenodd" d="M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z" clip-rule="evenodd"/></svg>
+        <span data-i18n>Custom</span>
+      `;
+      oldLabel.replaceWith(btn);
+    }
+    let fileInput = document.getElementById('input-custom-app-icon');
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.id = 'input-custom-app-icon';
+      fileInput.accept = 'image/png,image/jpeg,image/webp,image/svg+xml,image/gif,.png,.jpg,.jpeg,.webp,.svg,.gif';
+      fileInput.style.display = 'none';
+      pickerRow.appendChild(fileInput);
+    }
+    const customBtn = document.getElementById('btn-custom-app-icon');
+    if (customBtn && !customBtn._customIconBound) {
+      customBtn._customIconBound = true;
+      customBtn.addEventListener('click', () => {
+        if (fileInput) fileInput.click();
+      });
+    }
+    if (fileInput && !fileInput._customIconBound) {
+      fileInput._customIconBound = true;
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+          if (!rawDataUrl) return;
+          if (/^data:image\/(svg\+xml|gif)/i.test(rawDataUrl)) {
+            applyHomeAppIcon(rawDataUrl);
+            return;
+          }
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 256;
+              const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
+              const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+              const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              applyHomeAppIcon(canvas.toDataURL('image/png'));
+            } catch (_) {
+              applyHomeAppIcon(rawDataUrl);
+            }
+          };
+          img.onerror = () => applyHomeAppIcon(rawDataUrl);
+          img.src = rawDataUrl;
+        };
+        reader.readAsDataURL(file);
+        fileInput.value = '';
+      });
+    }
+  }
 
   function initAppIconPicker() {
     let grid = document.getElementById('app-icon-picker-grid');
@@ -8785,7 +8866,11 @@ function bindCoverHoldZoom(wrapEl) {
               <span class="setting-name" data-i18n>App icon</span>
               <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose a custom Riff icon for the sidebar, home banner, and desktop shortcut</span>
             </div>
-            <span class="setting-value" id="val-app-icon-name">Editor</span>
+            <button type="button" class="app-icon-custom-btn" id="btn-custom-app-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z"/><path fill="currentColor" fill-rule="evenodd" d="M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z" clip-rule="evenodd"/></svg>
+              <span data-i18n>Custom</span>
+            </button>
+            <input type="file" id="input-custom-app-icon" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,.png,.jpg,.jpeg,.webp,.svg,.gif" style="display:none">
           </div>
           <div class="app-icon-picker-grid" id="app-icon-picker-grid"></div>
         `;
@@ -8793,6 +8878,7 @@ function bindCoverHoldZoom(wrapEl) {
         grid = item.querySelector('#app-icon-picker-grid');
       }
     }
+    bindCustomAppIconButton();
     if (grid && grid.children.length !== RIFF_APP_ICONS.length) {
       grid.innerHTML = '';
       RIFF_APP_ICONS.forEach(item => {
