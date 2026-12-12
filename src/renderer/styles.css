@@ -11060,8 +11060,8 @@ body.cover-bg-on .main-content {
   background: transparent !important;
 }
 body.cover-bg-on :is(.sidebar, .playbar, .top-nav) {
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 body.perf #cover-bg { display: none; }
 body.perf #playlist-hero-fx,
@@ -14033,10 +14033,16 @@ body:is(.has-custom-bg, .has-video-bg) .bg-mesh-layer {
   display: none !important;
 }
 
-body:is(.has-custom-bg, .has-video-bg, .cover-bg-on) .sidebar {
+body:is(.has-custom-bg, .has-video-bg) .sidebar {
   background: var(--panel-bg) !important;
   backdrop-filter: blur(24px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+}
+
+body.cover-bg-on .sidebar {
+  background: var(--panel-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 body:not(.classic-sidebar):not(.mini):not(.cover-bg-on):not(.has-video-bg):not(.has-custom-bg) {

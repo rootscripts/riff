@@ -604,6 +604,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
   var activeCoverBgKey = '';
+  var activeCoverBgImage = null;
+  var activeCoverBgImageUrl = '';
   var pendingCoverBgUrl = '';
   var coverBgTextureCache = new Map();
   var coverBgScratchCanvas = null;
@@ -619,23 +621,26 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     );
   }
 
-  function getCoverBgCanvasBlurPx() {
+  function getCoverBgUserBlurPx() {
     const raw = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '75', 10);
-    const val = Number.isFinite(raw) ? Math.min(120, Math.max(20, raw)) : 75;
-    if (val === 75) return 14;
-    return Math.max(5, Math.min(22, Math.round((val / 75) * 14)));
+    return Number.isFinite(raw) ? Math.min(120, Math.max(10, raw)) : 75;
   }
 
-  function renderCoverBgOffscreenTexture(img, blurPx = 14) {
+  function getCoverBgCanvasBlurPx(userBlurPx) {
+    const u = Number.isFinite(userBlurPx) ? Math.min(120, Math.max(10, userBlurPx)) : getCoverBgUserBlurPx();
+    return Math.max(2, Math.round(u * 0.22));
+  }
+
+  function renderCoverBgOffscreenTexture(img, userBlurPx = 75) {
     try {
-      const size = 96;
-      if (!coverBgScratchCanvas) {
+      const size = 192;
+      if (!coverBgScratchCanvas || coverBgScratchCanvas.width !== size) {
         coverBgScratchCanvas = document.createElement('canvas');
         coverBgScratchCanvas.width = size;
         coverBgScratchCanvas.height = size;
         coverBgScratchCtx = coverBgScratchCanvas.getContext('2d', { alpha: false });
       }
-      if (!coverBgOutCanvas) {
+      if (!coverBgOutCanvas || coverBgOutCanvas.width !== size) {
         coverBgOutCanvas = document.createElement('canvas');
         coverBgOutCanvas.width = size;
         coverBgOutCanvas.height = size;
@@ -647,69 +652,75 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
       const iw = img.naturalWidth || img.width || size;
       const ih = img.naturalHeight || img.height || size;
+      const canvasBlur = getCoverBgCanvasBlurPx(userBlurPx);
 
       sctx.save();
       sctx.fillStyle = '#121212';
       sctx.fillRect(0, 0, size, size);
 
+      const scale = Math.max(size / iw, size / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (size - dw) * 0.5;
+      const dy = (size - dh) * 0.5;
+      sctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+
+      const accentBlend = Math.min(0.28, Math.max(0.08, (canvasBlur - 2) * 0.015));
+      sctx.globalAlpha = accentBlend;
       sctx.save();
-      sctx.translate(28, 30);
-      sctx.rotate(-0.42);
-      sctx.drawImage(img, 0, 0, iw * 0.78, ih * 0.78, -44, -44, 88, 88);
+      sctx.translate(48, 52);
+      sctx.rotate(-0.28);
+      sctx.drawImage(img, 0, 0, iw * 0.85, ih * 0.85, -80, -80, 160, 160);
       sctx.restore();
 
       sctx.save();
-      sctx.translate(68, 32);
-      sctx.rotate(0.55);
-      sctx.drawImage(img, iw * 0.22, 0, iw * 0.78, ih * 0.78, -44, -44, 88, 88);
+      sctx.translate(144, 56);
+      sctx.rotate(0.32);
+      sctx.drawImage(img, iw * 0.15, 0, iw * 0.85, ih * 0.85, -80, -80, 160, 160);
       sctx.restore();
-
-      sctx.save();
-      sctx.translate(48, 68);
-      sctx.rotate(2.15);
-      sctx.drawImage(img, iw * 0.12, ih * 0.22, iw * 0.76, ih * 0.76, -48, -44, 96, 88);
-      sctx.restore();
+      sctx.globalAlpha = 1;
 
       const sampleData = sctx.getImageData(0, 0, size, size).data;
       let lumSum = 0;
       let sampleCount = 0;
-      for (let i = 0; i < sampleData.length; i += 16) {
+      for (let i = 0; i < sampleData.length; i += 32) {
         lumSum += (0.2126 * sampleData[i] + 0.7152 * sampleData[i + 1] + 0.0722 * sampleData[i + 2]) / 255;
         sampleCount++;
       }
       const meanLum = sampleCount > 0 ? (lumSum / sampleCount) : 0.35;
 
-      const pocket1 = sctx.createRadialGradient(18, 54, 2, 18, 54, 42);
-      pocket1.addColorStop(0, 'rgba(10, 10, 10, 0.58)');
+      const pocket1 = sctx.createRadialGradient(32, 108, 4, 32, 108, 84);
+      pocket1.addColorStop(0, 'rgba(10, 10, 10, 0.36)');
       pocket1.addColorStop(1, 'rgba(10, 10, 10, 0)');
       sctx.fillStyle = pocket1;
       sctx.fillRect(0, 0, size, size);
 
-      const pocket2 = sctx.createRadialGradient(78, 60, 2, 78, 60, 44);
-      pocket2.addColorStop(0, 'rgba(10, 10, 10, 0.54)');
+      const pocket2 = sctx.createRadialGradient(160, 118, 4, 160, 118, 88);
+      pocket2.addColorStop(0, 'rgba(10, 10, 10, 0.34)');
       pocket2.addColorStop(1, 'rgba(10, 10, 10, 0)');
       sctx.fillStyle = pocket2;
       sctx.fillRect(0, 0, size, size);
 
       const vignette = sctx.createLinearGradient(0, 0, 0, size);
-      const topDim = meanLum > 0.58 ? 0.38 : 0.14;
-      const midDim = meanLum > 0.58 ? 0.52 : 0.28;
+      const topDim = meanLum > 0.60 ? 0.32 : 0.10;
+      const midDim = meanLum > 0.60 ? 0.44 : 0.22;
       vignette.addColorStop(0, `rgba(10, 10, 10, ${topDim})`);
-      vignette.addColorStop(0.55, `rgba(10, 10, 10, ${midDim})`);
-      vignette.addColorStop(1, 'rgba(12, 12, 12, 0.84)');
+      vignette.addColorStop(0.58, `rgba(10, 10, 10, ${midDim})`);
+      vignette.addColorStop(1, 'rgba(12, 12, 12, 0.78)');
       sctx.fillStyle = vignette;
       sctx.fillRect(0, 0, size, size);
       sctx.restore();
 
+      const bleed = Math.max(8, canvasBlur * 2);
       octx.save();
       octx.fillStyle = '#121212';
       octx.fillRect(0, 0, size, size);
-      octx.filter = blurPx === 14 ? 'blur(14px)' : `blur(${blurPx}px)`;
-      octx.drawImage(coverBgScratchCanvas, -16, -16, size + 32, size + 32);
+      octx.filter = `blur(${canvasBlur}px)`;
+      octx.drawImage(coverBgScratchCanvas, -bleed, -bleed, size + bleed * 2, size + bleed * 2);
       octx.filter = 'none';
       octx.restore();
 
-      return coverBgOutCanvas.toDataURL('image/jpeg', 0.9);
+      return coverBgOutCanvas.toDataURL('image/jpeg', 0.92);
     } catch (_) {
       return '';
     }
@@ -743,8 +754,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       return;
     }
 
-    const blurPx = getCoverBgCanvasBlurPx();
-    const cacheKey = `${url}|${blurPx}`;
+    const userBlurPx = getCoverBgUserBlurPx();
+    const canvasBlurPx = getCoverBgCanvasBlurPx(userBlurPx);
+    const cacheKey = `${url}|${canvasBlurPx}`;
 
     if (!forceRegen && activeCoverBgKey === cacheKey && document.body.classList.contains('cover-bg-on')) {
       pendingCoverBgUrl = '';
@@ -757,16 +769,24 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     pendingCoverBgUrl = '';
+    const isSameUrl = activeCoverBgUrl === url;
     activeCoverBgUrl = url;
     activeCoverBgKey = cacheKey;
     document.body.classList.add('cover-bg-on');
 
-    const commitLayerSwap = (texUrl) => {
+    const commitLayerSwap = (texUrl, instant = false) => {
       if (activeCoverBgKey !== cacheKey || layers.length < 2) return;
+      const finalUrl = texUrl || url;
+      if (instant) {
+        const curLayer = layers[coverBgIdx];
+        curLayer.style.backgroundImage = finalUrl ? `url(${JSON.stringify(finalUrl)})` : 'none';
+        curLayer.classList.add('on');
+        layers[1 - coverBgIdx].classList.remove('on');
+        return;
+      }
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
-      const finalUrl = texUrl || url;
       nextLayer.style.backgroundImage = finalUrl ? `url(${JSON.stringify(finalUrl)})` : 'none';
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
@@ -774,7 +794,17 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     };
 
     if (!forceRegen && coverBgTextureCache.has(cacheKey)) {
-      commitLayerSwap(coverBgTextureCache.get(cacheKey));
+      commitLayerSwap(coverBgTextureCache.get(cacheKey), isSameUrl);
+      return;
+    }
+
+    if (activeCoverBgImage && activeCoverBgImageUrl === url && activeCoverBgImage.complete && activeCoverBgImage.naturalWidth > 0) {
+      const dataUrl = renderCoverBgOffscreenTexture(activeCoverBgImage, userBlurPx);
+      if (dataUrl) {
+        coverBgTextureCache.set(cacheKey, dataUrl);
+        boundMap(coverBgTextureCache, 30);
+      }
+      commitLayerSwap(dataUrl || url, isSameUrl);
       return;
     }
 
@@ -782,13 +812,15 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
+      activeCoverBgImage = img;
+      activeCoverBgImageUrl = url;
       if (activeCoverBgKey !== cacheKey) return;
-      const dataUrl = renderCoverBgOffscreenTexture(img, blurPx);
+      const dataUrl = renderCoverBgOffscreenTexture(img, userBlurPx);
       if (dataUrl) {
         coverBgTextureCache.set(cacheKey, dataUrl);
         boundMap(coverBgTextureCache, 30);
       }
-      commitLayerSwap(dataUrl || url);
+      commitLayerSwap(dataUrl || url, isSameUrl);
     };
     img.onerror = () => {
       if (img.crossOrigin) {
@@ -797,7 +829,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         return;
       }
       if (activeCoverBgKey === cacheKey) {
-        commitLayerSwap(url);
+        commitLayerSwap(url, isSameUrl);
       }
     };
     img.src = url;
@@ -1864,19 +1896,22 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '75', 10);
   if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 75;
-  savedCoverBgBlur = Math.min(120, Math.max(20, savedCoverBgBlur));
+  savedCoverBgBlur = Math.min(120, Math.max(10, savedCoverBgBlur));
   document.documentElement.style.setProperty('--cover-bg-blur', `${savedCoverBgBlur}px`);
 
   var sliderCoverBgBlur = document.getElementById('slider-cover-bg-blur');
   var valCoverBgBlur = document.getElementById('val-cover-bg-blur');
   if (sliderCoverBgBlur) {
+    sliderCoverBgBlur.min = '10';
+    sliderCoverBgBlur.max = '120';
+    sliderCoverBgBlur.step = '1';
     sliderCoverBgBlur.value = String(savedCoverBgBlur);
     if (valCoverBgBlur) valCoverBgBlur.textContent = `${savedCoverBgBlur}px`;
 
     const onCoverBlur = (e) => {
       let v = parseInt(e.target.value, 10);
       if (!Number.isFinite(v)) v = 75;
-      v = Math.min(120, Math.max(20, v));
+      v = Math.min(120, Math.max(10, v));
       if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
       localStorage.setItem('riff_cover_bg_blur', String(v));
       document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);

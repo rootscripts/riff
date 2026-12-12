@@ -2603,6 +2603,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof updatePlayPauseButton === 'function') updatePlayPauseButton(false, false);
     if (typeof window.updateNowPlayingUI === 'function') window.updateNowPlayingUI(null);
     else if (typeof updateNowPlayingUI === 'function') updateNowPlayingUI(null);
+    if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.playbackState = 'none';
