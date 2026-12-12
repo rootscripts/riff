@@ -604,7 +604,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
   var pendingCoverBgUrl = '';
-  var coverBgBakedCache = new Map();
+  var coverBgLumCache = new Map();
   var coverBgOffscreenCanvas = null;
   var coverBgOffscreenCtx = null;
 
@@ -616,283 +616,83 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     );
   }
 
-  function createCoverSeedRng(seedStr) {
-    let h = 2166136261 >>> 0;
-    const str = String(seedStr || 'riff-cover-seed');
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    let a = (h || 1) >>> 0;
-    return function() {
-      a = (a + 0x6D2B79F5) >>> 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function computeCoverBgContrastProfile(ctx, w, h, seedStr) {
-    const rng = createCoverSeedRng(seedStr);
-    const data = ctx.getImageData(0, 0, w, h).data;
-    const total = (w * h) || 1;
-    let sumLum = 0;
-    let sumLumSq = 0;
-    let brightCount = 0;
-    let darkCount = 0;
-    let sumR = 0, sumG = 0, sumB = 0;
-    let sumSat = 0;
-    let satWeightSum = 0;
-    let hueCos = 0, hueSin = 0;
-    let brightR = 0, brightG = 0, brightB = 0, brightW = 0;
-
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      const rN = r / 255;
-      const gN = g / 255;
-      const bN = b / 255;
-      const lum = 0.2126 * rN + 0.7152 * gN + 0.0722 * bN;
-      sumLum += lum;
-      sumLumSq += lum * lum;
-      if (lum > 0.62) brightCount++;
-      if (lum < 0.26) darkCount++;
-      sumR += r;
-      sumG += g;
-      sumB += b;
-
-      const max = Math.max(rN, gN, bN);
-      const min = Math.min(rN, gN, bN);
-      const d = max - min;
-      const l = (max + min) / 2;
-      const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-      sumSat += s;
-
-      if (s > 0.12 && l > 0.08 && l < 0.94) {
-        let hDeg = 0;
-        if (max === rN) hDeg = ((gN - bN) / d + (gN < bN ? 6 : 0)) * 60;
-        else if (max === gN) hDeg = ((bN - rN) / d + 2) * 60;
-        else hDeg = ((rN - gN) / d + 4) * 60;
-        const rad = (hDeg * Math.PI) / 180;
-        const wSat = s * (0.4 + l * 0.6);
-        hueCos += Math.cos(rad) * wSat;
-        hueSin += Math.sin(rad) * wSat;
-        satWeightSum += wSat;
-      }
-
-      const bw = 0.25 + lum * 0.85 + s * 0.6;
-      brightR += r * bw;
-      brightG += g * bw;
-      brightB += b * bw;
-      brightW += bw;
-    }
-
-    const meanLum = sumLum / total;
-    const lumVar = Math.max(0, (sumLumSq / total) - (meanLum * meanLum));
-    const lumStd = Math.sqrt(lumVar);
-    const brightRatio = brightCount / total;
-    const darkRatio = darkCount / total;
-    const meanSat = sumSat / total;
-    const hueConsistency = satWeightSum > 0.01
-      ? Math.hypot(hueCos, hueSin) / satWeightSum
-      : 1;
-
-    let domHue = 0;
-    if (satWeightSum > 0.01) {
-      domHue = (Math.atan2(hueSin, hueCos) * 180) / Math.PI;
-      if (domHue < 0) domHue += 360;
-    } else {
-      const avgHsl = rgbToHsl(Math.round(sumR / total), Math.round(sumG / total), Math.round(sumB / total));
-      domHue = avgHsl.h;
-    }
-
-    const isMostlyWhiteOrBright = meanLum > 0.56 || brightRatio > 0.48;
-    const isSingleHueOrFlat = lumStd < 0.20 || (meanSat > 0.22 && hueConsistency > 0.72) || darkRatio < 0.28 || brightRatio < 0.22;
-    const needsContrast = isMostlyWhiteOrBright || isSingleHueOrFlat;
-
-    let brightHex = '#e8e8e8';
-    let darkHex = '#0c0c0c';
-
-    if (meanSat < 0.16 && isMostlyWhiteOrBright) {
-      const brL = Math.round(84 + rng() * 10);
-      const dkL = Math.round(5 + rng() * 5);
-      brightHex = hslToHex(0, 0, brL);
-      darkHex = hslToHex(0, 0, dkL);
-    } else if (meanSat >= 0.16) {
-      const isBlueFamily = domHue >= 185 && domHue <= 255;
-      const brSat = Math.min(92, Math.max(52, Math.round(meanSat * 115)));
-      const brLit = isMostlyWhiteOrBright ? Math.round(62 + rng() * 14) : Math.round(54 + rng() * 14);
-      const dkHue = isBlueFamily
-        ? (domHue + (rng() * 14 - 7) + 360) % 360
-        : (domHue + (rng() * 24 - 12) + 360) % 360;
-      const dkSat = isBlueFamily ? Math.round(54 + rng() * 20) : Math.min(68, Math.max(28, Math.round(meanSat * 80)));
-      const dkLit = isBlueFamily ? Math.round(7 + rng() * 5) : Math.round(6 + rng() * 5);
-      brightHex = hslToHex(Math.round(domHue), brSat, brLit);
-      darkHex = hslToHex(Math.round(dkHue), dkSat, dkLit);
-    } else {
-      const bR = brightW > 0 ? Math.round(brightR / brightW) : 210;
-      const bG = brightW > 0 ? Math.round(brightG / brightW) : 210;
-      const bB = brightW > 0 ? Math.round(brightB / brightW) : 210;
-      const bHsl = rgbToHsl(bR, bG, bB);
-      brightHex = hslToHex(bHsl.h, Math.min(40, bHsl.s), Math.max(58, Math.min(86, bHsl.l)));
-      darkHex = hslToHex(0, 0, Math.round(6 + rng() * 5));
-    }
-
-    const contrastStrength = needsContrast
-      ? Math.min(0.92, Math.max(0.58, (isMostlyWhiteOrBright ? 0.78 : 0.62) + (0.20 - Math.min(0.20, lumStd)) * 1.1))
-      : 0.42;
-
-    const angle = Math.round(rng() * 360);
-    const flipSide = rng() > 0.5;
-    const blobs = [];
-    const quadrants = [
-      [18, 22],
-      [82, 24],
-      [22, 78],
-      [78, 76]
-    ];
-    if (flipSide) quadrants.reverse();
-
-    for (let i = 0; i < 4; i++) {
-      const q = quadrants[i];
-      const jitterX = Math.round((rng() - 0.5) * 26);
-      const jitterY = Math.round((rng() - 0.5) * 26);
-      const x = Math.max(6, Math.min(94, q[0] + jitterX));
-      const y = Math.max(6, Math.min(94, q[1] + jitterY));
-      const scale = (1.02 + rng() * 0.42).toFixed(2);
-      const rot = Math.round((rng() - 0.5) * 50);
-      const isDarkBlob = (i % 2 === 1);
-      blobs.push({ x, y, scale, rot, isDarkBlob });
-    }
-
-    return {
-      needsContrast,
-      contrastStrength,
-      brightHex,
-      darkHex,
-      angle,
-      flipSide,
-      blobs,
-      meanLum,
-      lumStd,
-      meanSat
-    };
-  }
-  window.computeCoverBgContrastProfile = computeCoverBgContrastProfile;
-
-  function bakeCoverBgTexture(img, seedStr, cb) {
-    if (!coverBgOffscreenCanvas) {
-      coverBgOffscreenCanvas = document.createElement('canvas');
-      coverBgOffscreenCanvas.width = 64;
-      coverBgOffscreenCanvas.height = 64;
-      coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
-    }
-    const ctx = coverBgOffscreenCtx;
-    if (!ctx) {
-      if (typeof cb === 'function') cb('', null);
-      return '';
-    }
-    const W = 64;
-    const H = 64;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'medium';
-    ctx.filter = 'none';
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(img, 0, 0, W, H);
-
-    let profile = null;
+  function measureCoverBgLuminance(img) {
     try {
-      profile = computeCoverBgContrastProfile(ctx, W, H, seedStr);
-      if (profile) {
-        const str = profile.contrastStrength;
-        const rad = (profile.angle * Math.PI) / 180;
-        const cx = W / 2;
-        const cy = H / 2;
-        const dx = Math.cos(rad) * W * 0.65;
-        const dy = Math.sin(rad) * H * 0.65;
-        const darkRgb = hexToRgb(profile.darkHex);
-        const brightRgb = hexToRgb(profile.brightHex);
-
-        const splitGrad = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
-        if (profile.flipSide) {
-          splitGrad.addColorStop(0, `rgba(${darkRgb.r}, ${darkRgb.g}, ${darkRgb.b}, ${(str * 0.88).toFixed(3)})`);
-          splitGrad.addColorStop(0.48, `rgba(${darkRgb.r}, ${darkRgb.g}, ${darkRgb.b}, ${(str * 0.36).toFixed(3)})`);
-          splitGrad.addColorStop(0.54, `rgba(${brightRgb.r}, ${brightRgb.g}, ${brightRgb.b}, ${(str * 0.34).toFixed(3)})`);
-          splitGrad.addColorStop(1, `rgba(${brightRgb.r}, ${brightRgb.g}, ${brightRgb.b}, ${(str * 0.78).toFixed(3)})`);
-        } else {
-          splitGrad.addColorStop(0, `rgba(${brightRgb.r}, ${brightRgb.g}, ${brightRgb.b}, ${(str * 0.78).toFixed(3)})`);
-          splitGrad.addColorStop(0.46, `rgba(${brightRgb.r}, ${brightRgb.g}, ${brightRgb.b}, ${(str * 0.34).toFixed(3)})`);
-          splitGrad.addColorStop(0.52, `rgba(${darkRgb.r}, ${darkRgb.g}, ${darkRgb.b}, ${(str * 0.36).toFixed(3)})`);
-          splitGrad.addColorStop(1, `rgba(${darkRgb.r}, ${darkRgb.g}, ${darkRgb.b}, ${(str * 0.88).toFixed(3)})`);
-        }
-        ctx.fillStyle = splitGrad;
-        ctx.fillRect(0, 0, W, H);
-
-        for (let i = 0; i < profile.blobs.length; i++) {
-          const b = profile.blobs[i];
-          const bx = (b.x / 100) * W;
-          const by = (b.y / 100) * H;
-          const br = W * (0.44 + (i % 2) * 0.12);
-          const col = b.isDarkBlob ? darkRgb : brightRgb;
-          const alpha = b.isDarkBlob ? Math.min(0.94, str * 0.96) : Math.min(0.86, str * 0.82);
-          const rg = ctx.createRadialGradient(bx, by, 1, bx, by, br);
-          rg.addColorStop(0, `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha.toFixed(3)})`);
-          rg.addColorStop(0.55, `rgba(${col.r}, ${col.g}, ${col.b}, ${(alpha * 0.52).toFixed(3)})`);
-          rg.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
-          ctx.fillStyle = rg;
-          ctx.fillRect(0, 0, W, H);
-        }
+      if (!coverBgOffscreenCanvas) {
+        coverBgOffscreenCanvas = document.createElement('canvas');
+        coverBgOffscreenCanvas.width = 24;
+        coverBgOffscreenCanvas.height = 24;
+        coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
       }
-    } catch (_) {}
-
-    if (typeof cb === 'function' && typeof coverBgOffscreenCanvas.toBlob === 'function') {
-      coverBgOffscreenCanvas.toBlob((blob) => {
-        if (!blob) {
-          cb('', profile);
-          return;
-        }
-        cb(URL.createObjectURL(blob), profile);
-      }, 'image/jpeg', 0.86);
-      return '';
+      const ctx = coverBgOffscreenCtx;
+      if (!ctx) return { meanLum: 0.35, lumStd: 0.22 };
+      ctx.drawImage(img, 0, 0, 24, 24);
+      const data = ctx.getImageData(0, 0, 24, 24).data;
+      const total = 24 * 24;
+      let sum = 0;
+      let sumSq = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+        sum += lum;
+        sumSq += lum * lum;
+      }
+      const meanLum = sum / total;
+      const lumStd = Math.sqrt(Math.max(0, (sumSq / total) - (meanLum * meanLum)));
+      return { meanLum, lumStd };
+    } catch (_) {
+      return { meanLum: 0.35, lumStd: 0.22 };
     }
-    return '';
   }
 
-  function applyCoverBgLayerProfile(layerEl, cssUrl, profile) {
+  function ensureCoverBgDomStructure(layerEl) {
     if (!layerEl) return;
-    if (!layerEl.querySelector('.cover-bg-blob')) {
-      layerEl.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
+    if (!layerEl.querySelector('.cover-bg-blob.b4') || !layerEl.querySelector('.cover-bg-scrim')) {
+      layerEl.innerHTML =
+        '<div class="cover-bg-blob b1"><img class="cover-bg-img" alt="" draggable="false"></div>' +
+        '<div class="cover-bg-blob b2"><img class="cover-bg-img" alt="" draggable="false"></div>' +
+        '<div class="cover-bg-blob b3"><img class="cover-bg-img" alt="" draggable="false"></div>' +
+        '<div class="cover-bg-blob b4"><img class="cover-bg-img" alt="" draggable="false"></div>' +
+        '<div class="cover-bg-scrim"></div>';
     }
-    layerEl.style.backgroundImage = cssUrl;
+    const host = document.getElementById('cover-bg');
+    if (host && !host.querySelector('.cover-bg-vignette')) {
+      const vig = document.createElement('div');
+      vig.className = 'cover-bg-vignette';
+      host.appendChild(vig);
+    }
+  }
+
+  function applyCoverBgLayerArtwork(layerEl, url, lumStats) {
+    if (!layerEl) return;
+    ensureCoverBgDomStructure(layerEl);
+    const cssUrl = url ? `url(${JSON.stringify(url)})` : 'none';
+    layerEl.style.backgroundImage = 'none';
     layerEl.style.removeProperty('filter');
 
-    if (profile && Array.isArray(profile.blobs) && profile.blobs.length >= 4) {
-      layerEl.style.setProperty('--cbg-bright-color', profile.brightHex);
-      layerEl.style.setProperty('--cbg-dark-color', profile.darkHex);
-      layerEl.style.setProperty('--cbg-angle', `${profile.angle}deg`);
-      for (let i = 0; i < 4; i++) {
-        const b = profile.blobs[i];
-        const idx = i + 1;
-        layerEl.style.setProperty(`--b${idx}-x`, `${b.x}%`);
-        layerEl.style.setProperty(`--b${idx}-y`, `${b.y}%`);
-        layerEl.style.setProperty(`--b${idx}-s`, String(b.scale));
-        layerEl.style.setProperty(`--b${idx}-r`, `${b.rot}deg`);
-      }
-    }
+    const meanLum = (lumStats && Number.isFinite(lumStats.meanLum)) ? lumStats.meanLum : 0.35;
+    const lumStd = (lumStats && Number.isFinite(lumStats.lumStd)) ? lumStats.lumStd : 0.22;
+    const brightDampen = meanLum > 0.62 ? Math.max(0.68, 1 - (meanLum - 0.62) * 0.72) : 1;
+    const flatBoost = lumStd < 0.16 ? Math.min(0.84, 0.62 + (0.16 - lumStd) * 1.3) : 0.58;
+    const scrimAlpha = Math.max(flatBoost, meanLum > 0.58 ? 0.74 : 0.58);
 
-    layerEl.querySelectorAll('.cover-bg-blob').forEach((blobEl, idx) => {
-      const bInfo = profile && profile.blobs && profile.blobs[idx];
-      if (bInfo && bInfo.isDarkBlob) {
-        blobEl.classList.add('is-shadow-blob');
-        blobEl.classList.remove('is-accent-blob');
-        blobEl.style.backgroundImage = `radial-gradient(circle at 50% 50%, ${profile.darkHex} 0%, color-mix(in srgb, ${profile.darkHex} 72%, transparent) 48%, transparent 78%)`;
-      } else if (bInfo) {
-        blobEl.classList.add('is-accent-blob');
-        blobEl.classList.remove('is-shadow-blob');
-        blobEl.style.backgroundImage = `radial-gradient(circle at 50% 50%, ${profile.brightHex} 0%, color-mix(in srgb, ${profile.brightHex} 64%, transparent) 46%, transparent 78%), ${cssUrl}`;
+    layerEl.style.setProperty('--cbg-layer-bright-scale', brightDampen.toFixed(3));
+    layerEl.style.setProperty('--cbg-scrim-alpha', scrimAlpha.toFixed(3));
+
+    layerEl.querySelectorAll('.cover-bg-blob').forEach((blobEl) => {
+      blobEl.classList.remove('is-shadow-blob', 'is-accent-blob');
+      blobEl.style.backgroundImage = cssUrl;
+      let imgEl = blobEl.querySelector('img.cover-bg-img');
+      if (!imgEl) {
+        imgEl = document.createElement('img');
+        imgEl.className = 'cover-bg-img';
+        imgEl.alt = '';
+        imgEl.draggable = false;
+        blobEl.appendChild(imgEl);
+      }
+      if (url) {
+        imgEl.src = url;
       } else {
-        blobEl.style.backgroundImage = cssUrl;
+        imgEl.removeAttribute('src');
       }
     });
   }
@@ -908,12 +708,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       return;
     }
 
-    const curTrack = (typeof state !== 'undefined' && state && state.currentTrack) ? state.currentTrack : null;
-    const trackSeed = curTrack
-      ? `${url}::${curTrack.id || ''}::${curTrack.title || ''}::${curTrack.artist || ''}`
-      : url;
-
-    if (activeCoverBgUrl === trackSeed && document.body.classList.contains('cover-bg-on')) {
+    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) {
       pendingCoverBgUrl = '';
       return;
     }
@@ -924,25 +719,22 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     pendingCoverBgUrl = '';
-    activeCoverBgUrl = trackSeed;
+    activeCoverBgUrl = url;
     document.body.classList.add('cover-bg-on');
 
-    const applyBakedEntry = (entry) => {
-      if (activeCoverBgUrl !== trackSeed || layers.length < 2) return;
-      const texUrl = (entry && typeof entry === 'object') ? (entry.texUrl || url) : (entry || url);
-      const profile = (entry && typeof entry === 'object') ? entry.profile : null;
-      const cssUrl = `url(${JSON.stringify(texUrl)})`;
+    const commitLayerSwap = (lumStats) => {
+      if (activeCoverBgUrl !== url || layers.length < 2) return;
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
-      applyCoverBgLayerProfile(nextLayer, cssUrl, profile);
+      applyCoverBgLayerArtwork(nextLayer, url, lumStats);
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
       coverBgIdx = nextIdx;
     };
 
-    if (coverBgBakedCache.has(trackSeed)) {
-      applyBakedEntry(coverBgBakedCache.get(trackSeed));
+    if (coverBgLumCache.has(url)) {
+      commitLayerSwap(coverBgLumCache.get(url));
       return;
     }
 
@@ -950,33 +742,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
-      if (activeCoverBgUrl !== trackSeed) return;
-      try {
-        bakeCoverBgTexture(img, trackSeed, (downscaledUrl, profile) => {
-          const finalUrl = downscaledUrl || url;
-          const cacheEntry = { texUrl: finalUrl, profile };
-          if (downscaledUrl) {
-            coverBgBakedCache.set(trackSeed, cacheEntry);
-            if (coverBgBakedCache.size > 32) {
-              const oldestKey = coverBgBakedCache.keys().next().value;
-              const oldestVal = coverBgBakedCache.get(oldestKey);
-              coverBgBakedCache.delete(oldestKey);
-              const oldBlobUrl = (oldestVal && typeof oldestVal === 'object') ? oldestVal.texUrl : oldestVal;
-              if (typeof oldBlobUrl === 'string' && oldBlobUrl.startsWith('blob:') && oldBlobUrl !== finalUrl) {
-                try { URL.revokeObjectURL(oldBlobUrl); } catch (_) {}
-              }
-            }
-          }
-          if (activeCoverBgUrl === trackSeed) {
-            applyBakedEntry(cacheEntry);
-          }
-        });
-      } catch (_) {
-        applyBakedEntry({ texUrl: url, profile: null });
-      }
+      if (activeCoverBgUrl !== url) return;
+      const lumStats = measureCoverBgLuminance(img);
+      coverBgLumCache.set(url, lumStats);
+      boundMap(coverBgLumCache, 40);
+      commitLayerSwap(lumStats);
     };
     img.onerror = () => {
-      if (img.crossOrigin) { img.crossOrigin = null; img.src = url; }
+      if (img.crossOrigin) {
+        img.crossOrigin = null;
+        img.src = url;
+        return;
+      }
+      if (activeCoverBgUrl === url) {
+        commitLayerSwap({ meanLum: 0.35, lumStd: 0.22 });
+      }
     };
     img.src = url;
   }
@@ -2025,7 +1805,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var sliderCoverBgBrightness = document.getElementById('slider-cover-bg-brightness');
   var valCoverBgBrightness = document.getElementById('val-cover-bg-brightness');
   if (sliderCoverBgBrightness) {
-    const savedBrightness = parseInt(localStorage.getItem('riff_cover_bg_brightness') ?? '45', 10);
+    const savedBrightness = parseInt(localStorage.getItem('riff_cover_bg_brightness') ?? '58', 10);
     sliderCoverBgBrightness.value = savedBrightness;
     if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${savedBrightness}%`;
     document.documentElement.style.setProperty('--cover-bg-brightness', (savedBrightness / 100).toString());
@@ -2040,8 +1820,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     sliderCoverBgBrightness.addEventListener('change', onCoverBrightness);
   }
 
-  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '56', 10);
-  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 56;
+  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '75', 10);
+  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 75;
   savedCoverBgBlur = Math.min(120, Math.max(20, savedCoverBgBlur));
   document.documentElement.style.setProperty('--cover-bg-blur', `${savedCoverBgBlur}px`);
 
@@ -2053,7 +1833,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     const onCoverBlur = (e) => {
       let v = parseInt(e.target.value, 10);
-      if (!Number.isFinite(v)) v = 56;
+      if (!Number.isFinite(v)) v = 75;
       v = Math.min(120, Math.max(20, v));
       if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
       localStorage.setItem('riff_cover_bg_blur', String(v));

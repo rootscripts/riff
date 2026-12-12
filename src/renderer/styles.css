@@ -27,7 +27,8 @@
   --app-font-weight-medium: 500;
   --app-font-weight-semibold: 600;
   --app-font-weight-bold: 700;
-  --cover-bg-blur: 56px;
+  --cover-bg-blur: 75px;
+  --cover-bg-brightness: 0.58;
   --banner-blur: 3px;
   --banner-opacity: 1;
   --banner-fade-base: 100%;
@@ -4640,16 +4641,17 @@ body.perf .playbar .time-label { transition: none !important; }
 }
 .effect-switch-btn,
 .m3-switch {
-  width: 38px !important;
-  height: 20px !important;
-  min-width: 38px !important;
-  min-height: 20px !important;
-  max-height: 20px !important;
-  border-radius: 6px !important;
+  width: 42px !important;
+  height: 24px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  border-radius: 12px !important;
   box-sizing: border-box !important;
   position: relative !important;
   cursor: pointer !important;
-  padding: 0 !important;
+  padding: 3px !important;
   flex-shrink: 0 !important;
   background: var(--md-sys-color-surface-container-highest) !important;
   background-image: none !important;
@@ -4666,17 +4668,17 @@ body.perf .playbar .time-label { transition: none !important; }
 .effect-switch-btn .thumb,
 .m3-switch .thumb {
   position: absolute !important;
-  width: 14px !important;
-  height: 14px !important;
-  min-width: 14px !important;
-  min-height: 14px !important;
-  border-radius: 4px !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  border-radius: 9px !important;
   background: var(--md-sys-color-outline) !important;
   border: none !important;
   box-shadow: none !important;
   left: 3px !important;
   top: 3px !important;
-  transform: translate3d(0, 0, 0) !important;
+  transform: translateX(0) !important;
   pointer-events: none !important;
   box-sizing: border-box !important;
   transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease !important;
@@ -4691,15 +4693,15 @@ body.perf .playbar .time-label { transition: none !important; }
 .effect-switch-btn.active .thumb,
 .m3-switch.active .thumb,
 .m3-switch:checked .thumb {
-  width: 14px !important;
-  height: 14px !important;
-  border-radius: 4px !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 9px !important;
   background: var(--md-sys-color-on-primary) !important;
   border: none !important;
   box-shadow: none !important;
   left: 3px !important;
   top: 3px !important;
-  transform: translate3d(18px, 0, 0) !important;
+  transform: translateX(18px) !important;
 }
 .effect-switch-btn svg,
 .effect-switch-btn .thumb svg,
@@ -5488,12 +5490,14 @@ body.perf .playbar .time-label { transition: none !important; }
 .m3-switch-input {
   appearance: none;
   -webkit-appearance: none;
-  width: 38px !important;
-  height: 20px !important;
-  min-width: 38px !important;
-  min-height: 20px !important;
-  max-height: 20px !important;
-  border-radius: 6px !important;
+  width: 42px !important;
+  height: 24px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  border-radius: 12px !important;
+  padding: 3px !important;
   box-sizing: border-box !important;
   background: var(--md-sys-color-surface-container-highest) !important;
   border: none !important;
@@ -5510,13 +5514,13 @@ body.perf .playbar .time-label { transition: none !important; }
 .m3-switch-input::before {
   content: '';
   position: absolute !important;
-  width: 14px !important;
-  height: 14px !important;
-  border-radius: 4px !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 9px !important;
   background: var(--md-sys-color-outline) !important;
   left: 3px !important;
   top: 3px !important;
-  transform: translate3d(0, 0, 0) !important;
+  transform: translateX(0) !important;
   border: none !important;
   box-shadow: none !important;
   filter: none !important;
@@ -5534,7 +5538,7 @@ body.perf .playbar .time-label { transition: none !important; }
   background: var(--md-sys-color-on-primary) !important;
   left: 3px !important;
   top: 3px !important;
-  transform: translate3d(18px, 0, 0) !important;
+  transform: translateX(18px) !important;
   box-shadow: none !important;
   filter: none !important;
 }
@@ -10984,101 +10988,120 @@ body.perf .home-out, body.perf .home-in {
 
 #cover-bg {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
   width: 100% !important;
-  height: 52vh !important;
+  height: 100% !important;
   transform: translateZ(0) !important;
   contain: strict !important;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
   display: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%);
+  background: var(--page-solid, var(--md-sys-color-background-solid, #121214));
 }
 body.cover-bg-on { background: var(--page-solid, var(--md-sys-color-background-solid, #121214)) !important; }
 body.cover-bg-on #cover-bg { display: block; }
 body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
 .cover-bg-layer {
-  --cbg-bright-color: #e6e6e6;
-  --cbg-dark-color: #0c0c0c;
-  --cbg-angle: 135deg;
-  --b1-x: 20%;
-  --b1-y: 24%;
-  --b1-s: 1.15;
-  --b1-r: 0deg;
-  --b2-x: 78%;
-  --b2-y: 26%;
-  --b2-s: 1.22;
-  --b2-r: 0deg;
-  --b3-x: 24%;
-  --b3-y: 76%;
-  --b3-s: 1.18;
-  --b3-r: 0deg;
-  --b4-x: 76%;
-  --b4-y: 74%;
-  --b4-s: 1.25;
-  --b4-r: 0deg;
   position: absolute;
-  inset: -24%;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  filter: blur(var(--cover-bg-blur, 72px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.35) !important;
+  inset: -12%;
+  background: none !important;
+  filter: blur(var(--cover-bg-blur, 75px)) saturate(1.35) brightness(calc(var(--cover-bg-brightness, 0.58) * var(--cbg-layer-bright-scale, 1))) !important;
   transform: translateZ(0) !important;
   backface-visibility: hidden !important;
   pointer-events: none !important;
   opacity: 0;
-  transition: opacity 700ms ease;
+  transition: opacity 750ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity;
 }
-.cover-bg-layer.on { opacity: var(--cover-bg-brightness, 0.55); }
+.cover-bg-layer.on { opacity: 1 !important; }
 
 .cover-bg-layer .cover-bg-blob {
   position: absolute;
-  width: 62%;
-  height: 62%;
-  border-radius: 50%;
+  width: 58%;
+  height: 58%;
+  border-radius: 38%;
+  overflow: hidden;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   pointer-events: none;
-  transform: translate(-50%, -50%);
-  transition: left 700ms ease, top 700ms ease, transform 700ms ease, opacity 700ms ease;
+  backface-visibility: hidden;
+  -webkit-mask-image: radial-gradient(closest-side, #000 38%, rgba(0, 0, 0, 0.72) 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 38%, rgba(0, 0, 0, 0.72) 72%, transparent 100%);
+}
+
+.cover-bg-layer .cover-bg-blob .cover-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .cover-bg-layer .cover-bg-blob.b1 {
-  left: var(--b1-x, 20%);
-  top: var(--b1-y, 24%);
-  transform: translate(-50%, -50%) scale(var(--b1-s, 1.15)) rotate(var(--b1-r, 0deg));
+  top: -8%;
+  left: -10%;
+  right: auto;
+  bottom: auto;
+  transform: translate3d(0%, 0%, 0) scale(2.15) rotate(-32deg);
+  opacity: 0.92;
+  mix-blend-mode: normal;
 }
 
 .cover-bg-layer .cover-bg-blob.b2 {
-  left: var(--b2-x, 78%);
-  top: var(--b2-y, 26%);
-  transform: translate(-50%, -50%) scale(var(--b2-s, 1.22)) rotate(var(--b2-r, 0deg));
+  top: -6%;
+  right: -10%;
+  left: auto;
+  bottom: auto;
+  transform: translate3d(0%, 0%, 0) scale(2.45) rotate(48deg);
+  opacity: 0.84;
+  mix-blend-mode: normal;
+  filter: brightness(0.86) contrast(1.12);
 }
 
 .cover-bg-layer .cover-bg-blob.b3 {
-  left: var(--b3-x, 24%);
-  top: var(--b3-y, 76%);
-  transform: translate(-50%, -50%) scale(var(--b3-s, 1.18)) rotate(var(--b3-r, 0deg));
+  bottom: -10%;
+  left: 4%;
+  top: auto;
+  right: auto;
+  transform: translate3d(0%, 0%, 0) scale(2.6) rotate(135deg);
+  opacity: 0.80;
+  mix-blend-mode: normal;
+  filter: brightness(0.74) contrast(1.16);
 }
 
 .cover-bg-layer .cover-bg-blob.b4 {
-  left: var(--b4-x, 76%);
-  top: var(--b4-y, 74%);
-  transform: translate(-50%, -50%) scale(var(--b4-s, 1.25)) rotate(var(--b4-r, 0deg));
+  bottom: -8%;
+  right: 2%;
+  top: auto;
+  left: auto;
+  transform: translate3d(0%, 0%, 0) scale(1.95) rotate(-145deg);
+  opacity: 0.76;
+  mix-blend-mode: soft-light;
 }
 
-.cover-bg-layer .cover-bg-blob.is-shadow-blob {
-  opacity: 0.92;
+.cover-bg-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: var(--cbg-scrim-alpha, 0.58);
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 44%, rgba(10, 10, 10, 0.78) 0%, rgba(10, 10, 10, 0.26) 58%, transparent 100%),
+    radial-gradient(ellipse 40% 46% at 14% 56%, rgba(8, 8, 8, 0.70) 0%, transparent 72%),
+    radial-gradient(ellipse 44% 40% at 86% 64%, rgba(8, 8, 8, 0.74) 0%, transparent 74%);
 }
 
-.cover-bg-layer .cover-bg-blob.is-accent-blob {
-  opacity: 0.88;
+.cover-bg-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    radial-gradient(circle at 50% 38%, transparent 22%, rgba(10, 10, 10, 0.44) 70%, rgba(10, 10, 10, 0.82) 100%),
+    linear-gradient(180deg, rgba(10, 10, 10, 0.16) 0%, rgba(10, 10, 10, 0.36) 50%, rgba(12, 12, 12, 0.78) 84%, var(--page-solid, #121214) 100%);
 }
 
 body:not(.mini).playbar-progress-fill .playbar,
@@ -11567,8 +11590,15 @@ body[data-theme="light"] .playbar .time-label {
 body.cover-bg-on.theme-light .cover-bg-layer.on,
 body.cover-bg-on.light .cover-bg-layer.on,
 body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
-  opacity: calc(var(--cover-bg-brightness, 0.55) * 0.4) !important;
-  filter: blur(var(--cover-bg-blur, 72px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.15) !important;
+  opacity: 0.42 !important;
+  filter: blur(var(--cover-bg-blur, 75px)) saturate(1.2) brightness(calc(var(--cover-bg-brightness, 0.58) * 1.15)) !important;
+}
+body.cover-bg-on.theme-light .cover-bg-vignette,
+body.cover-bg-on.light .cover-bg-vignette,
+body.cover-bg-on[data-theme="light"] .cover-bg-vignette {
+  background:
+    radial-gradient(circle at 50% 38%, transparent 25%, rgba(245, 245, 247, 0.48) 72%, rgba(245, 245, 247, 0.84) 100%),
+    linear-gradient(180deg, rgba(250, 250, 252, 0.14) 0%, rgba(250, 250, 252, 0.38) 52%, rgba(250, 250, 252, 0.82) 86%, var(--page-solid, #FAFAFC) 100%) !important;
 }
 
 .presets-chips-container {
@@ -20496,12 +20526,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       
       #cover-bg {
         position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: auto !important;
+        inset: 0 !important;
         width: 100% !important;
-        height: 52vh !important;
+        height: 100% !important;
         transform: translateZ(0) !important;
         z-index: 0 !important;
         pointer-events: none !important;
@@ -20510,99 +20537,141 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         isolation: isolate !important;
         will-change: opacity !important;
         backface-visibility: hidden !important;
-        background: transparent !important;
-        -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%) !important;
-        mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 42%, rgba(0, 0, 0, 0.22) 76%, transparent 100%) !important;
+        background: var(--page-solid, var(--md-sys-color-background-solid, #121214)) !important;
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
       }
-      @keyframes coverMeshSpin1 {
-        0% { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1.28); }
-        50% { transform: translate3d(4%, 3%, 0) rotate(180deg) scale(1.42); }
-        100% { transform: translate3d(-4%, -3%, 0) rotate(360deg) scale(1.28); }
+      @keyframes coverArtDrift1 {
+        0% { transform: translate3d(0%, 0%, 0) scale(2.15) rotate(-32deg); }
+        50% { transform: translate3d(6%, 5%, 0) scale(2.38) rotate(-14deg); }
+        100% { transform: translate3d(-4%, 8%, 0) scale(2.22) rotate(-44deg); }
       }
-      @keyframes coverMeshSpin2 {
-        0% { transform: translate3d(5%, -4%, 0) rotate(360deg) scale(1.38); }
-        50% { transform: translate3d(-5%, 4%, 0) rotate(180deg) scale(1.52); }
-        100% { transform: translate3d(5%, -4%, 0) rotate(0deg) scale(1.38); }
+      @keyframes coverArtDrift2 {
+        0% { transform: translate3d(0%, 0%, 0) scale(2.45) rotate(48deg); }
+        50% { transform: translate3d(-7%, 6%, 0) scale(2.6) rotate(66deg); }
+        100% { transform: translate3d(4%, -5%, 0) scale(2.28) rotate(32deg); }
       }
-      @keyframes coverMeshSpin3 {
-        0% { transform: translate3d(-3%, 5%, 0) rotate(90deg) scale(1.32); }
-        50% { transform: translate3d(4%, -5%, 0) rotate(270deg) scale(1.55); }
-        100% { transform: translate3d(-3%, 5%, 0) rotate(450deg) scale(1.32); }
+      @keyframes coverArtDrift3 {
+        0% { transform: translate3d(0%, 0%, 0) scale(2.6) rotate(135deg); }
+        50% { transform: translate3d(7%, -6%, 0) scale(2.3) rotate(154deg); }
+        100% { transform: translate3d(-5%, -3%, 0) scale(2.52) rotate(118deg); }
       }
-      @keyframes coverMeshSpin4 {
-        0% { transform: translate3d(3%, 4%, 0) rotate(270deg) scale(1.45); }
-        50% { transform: translate3d(-4%, -3%, 0) rotate(90deg) scale(1.25); }
-        100% { transform: translate3d(3%, 4%, 0) rotate(-90deg) scale(1.45); }
+      @keyframes coverArtDrift4 {
+        0% { transform: translate3d(0%, 0%, 0) scale(1.95) rotate(-145deg); }
+        50% { transform: translate3d(-6%, -7%, 0) scale(2.2) rotate(-126deg); }
+        100% { transform: translate3d(5%, 4%, 0) scale(2.05) rotate(-162deg); }
       }
       .cover-bg-layer {
         position: absolute !important;
-        inset: -24% !important;
+        inset: -12% !important;
         width: auto !important;
         height: auto !important;
-        background-size: cover !important;
-        background-position: center !important;
-        background-repeat: no-repeat !important;
-        filter: blur(var(--cover-bg-blur, 72px)) brightness(var(--cover-bg-brightness, 0.55)) saturate(1.35) !important;
+        background: none !important;
+        filter: blur(var(--cover-bg-blur, 75px)) saturate(1.35) brightness(calc(var(--cover-bg-brightness, 0.58) * var(--cbg-layer-bright-scale, 1))) !important;
         transform: translateZ(0) !important;
         contain: strict !important;
         will-change: opacity !important;
         backface-visibility: hidden !important;
         pointer-events: none !important;
-      }
-      .cover-bg-layer:not(.on) .cover-bg-blob,
-      body:not(.cover-bg-on) .cover-bg-blob,
-      body.doc-hidden .cover-bg-blob,
-      body.unfocused .cover-bg-blob,
-      body.hidden-window .cover-bg-blob {
-        animation-play-state: paused !important;
-        will-change: auto !important;
+        transition: opacity 750ms cubic-bezier(0.22, 1, 0.36, 1) !important;
       }
       .cover-bg-blob {
         position: absolute !important;
-        inset: -15% !important;
-        top: -15% !important;
-        left: -15% !important;
-        right: auto !important;
-        bottom: auto !important;
-        width: 130% !important;
-        height: 130% !important;
+        width: 58% !important;
+        height: 58% !important;
         background-size: cover !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
-        object-fit: cover !important;
-        border-radius: 0 !important;
-        filter: none !important;
-        -webkit-mask-image: none !important;
-        mask-image: none !important;
-        opacity: 0.65 !important;
+        border-radius: 38% !important;
+        overflow: hidden !important;
+        -webkit-mask-image: radial-gradient(closest-side, #000 38%, rgba(0, 0, 0, 0.72) 72%, transparent 100%) !important;
+        mask-image: radial-gradient(closest-side, #000 38%, rgba(0, 0, 0, 0.72) 72%, transparent 100%) !important;
         will-change: transform;
         backface-visibility: hidden !important;
         contain: layout paint !important;
+        pointer-events: none !important;
+      }
+      .cover-bg-blob .cover-bg-img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        display: block !important;
+        border-radius: inherit !important;
+        pointer-events: none !important;
       }
       .cover-bg-blob.b1 {
-        opacity: 0.88 !important;
+        top: -8% !important;
+        left: -10% !important;
+        right: auto !important;
+        bottom: auto !important;
+        opacity: 0.92 !important;
         mix-blend-mode: normal !important;
-        animation: coverMeshSpin1 calc(var(--cover-bg-speed, 24s) * 1.15) linear infinite !important;
+        transform: translate3d(0%, 0%, 0) scale(2.15) rotate(-32deg);
+        animation: coverArtDrift1 calc(var(--cover-bg-speed, 24s) * 1.15) ease-in-out infinite alternate !important;
       }
       .cover-bg-blob.b2 {
-        opacity: 0.65 !important;
-        mix-blend-mode: screen !important;
-        animation: coverMeshSpin2 calc(var(--cover-bg-speed, 24s) * 1.35) linear infinite !important;
+        top: -6% !important;
+        right: -10% !important;
+        left: auto !important;
+        bottom: auto !important;
+        opacity: 0.84 !important;
+        mix-blend-mode: normal !important;
+        filter: brightness(0.86) contrast(1.12) !important;
+        transform: translate3d(0%, 0%, 0) scale(2.45) rotate(48deg);
+        animation: coverArtDrift2 calc(var(--cover-bg-speed, 24s) * 1.35) ease-in-out infinite alternate !important;
       }
       .cover-bg-blob.b3 {
-        opacity: 0.65 !important;
+        bottom: -10% !important;
+        left: 4% !important;
+        top: auto !important;
+        right: auto !important;
+        opacity: 0.80 !important;
         mix-blend-mode: normal !important;
-        animation: coverMeshSpin3 calc(var(--cover-bg-speed, 24s) * 1.55) linear infinite !important;
+        filter: brightness(0.74) contrast(1.16) !important;
+        transform: translate3d(0%, 0%, 0) scale(2.6) rotate(135deg);
+        animation: coverArtDrift3 calc(var(--cover-bg-speed, 24s) * 1.55) ease-in-out infinite alternate !important;
       }
       .cover-bg-blob.b4 {
-        opacity: 0.62 !important;
-        mix-blend-mode: screen !important;
-        animation: coverMeshSpin4 calc(var(--cover-bg-speed, 24s) * 1.75) linear infinite !important;
+        bottom: -8% !important;
+        right: 2% !important;
+        top: auto !important;
+        left: auto !important;
+        opacity: 0.76 !important;
+        mix-blend-mode: soft-light !important;
+        transform: translate3d(0%, 0%, 0) scale(1.95) rotate(-145deg);
+        animation: coverArtDrift4 calc(var(--cover-bg-speed, 24s) * 1.75) ease-in-out infinite alternate !important;
       }
+      .cover-bg-scrim {
+        position: absolute !important;
+        inset: 0 !important;
+        pointer-events: none !important;
+        z-index: 2 !important;
+        opacity: var(--cbg-scrim-alpha, 0.58);
+        background:
+          radial-gradient(ellipse 46% 42% at 50% 44%, rgba(10, 10, 10, 0.78) 0%, rgba(10, 10, 10, 0.26) 58%, transparent 100%),
+          radial-gradient(ellipse 40% 46% at 14% 56%, rgba(8, 8, 8, 0.70) 0%, transparent 72%),
+          radial-gradient(ellipse 44% 40% at 86% 64%, rgba(8, 8, 8, 0.74) 0%, transparent 74%) !important;
+      }
+      .cover-bg-vignette {
+        position: absolute !important;
+        inset: 0 !important;
+        pointer-events: none !important;
+        z-index: 3 !important;
+        background:
+          radial-gradient(circle at 50% 38%, transparent 22%, rgba(10, 10, 10, 0.44) 70%, rgba(10, 10, 10, 0.82) 100%),
+          linear-gradient(180deg, rgba(10, 10, 10, 0.16) 0%, rgba(10, 10, 10, 0.36) 50%, rgba(12, 12, 12, 0.78) 84%, var(--page-solid, #121214) 100%) !important;
+      }
+      .cover-bg-layer:not(.on) .cover-bg-blob,
+      body:not(.cover-bg-on) .cover-bg-blob,
+      body:not(.is-playing) .cover-bg-blob,
       body:not(.cover-bg-drift) .cover-bg-blob,
+      body.doc-hidden .cover-bg-blob,
+      body.unfocused .cover-bg-blob,
+      body.hidden-window .cover-bg-blob,
       body.perf .cover-bg-blob,
       body.app-paused .cover-bg-blob {
         animation-play-state: paused !important;
+        will-change: auto !important;
       }
       body.ui-translucent .main-content,
       body.ui-translucent .content-view.active,
