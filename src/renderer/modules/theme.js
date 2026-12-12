@@ -603,10 +603,13 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
+  var activeCoverBgKey = '';
   var pendingCoverBgUrl = '';
-  var coverBgLumCache = new Map();
-  var coverBgOffscreenCanvas = null;
-  var coverBgOffscreenCtx = null;
+  var coverBgTextureCache = new Map();
+  var coverBgScratchCanvas = null;
+  var coverBgScratchCtx = null;
+  var coverBgOutCanvas = null;
+  var coverBgOutCtx = null;
 
   function isCoverBgWindowHidden() {
     return Boolean(
@@ -616,99 +619,134 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     );
   }
 
-  function measureCoverBgLuminance(img) {
+  function getCoverBgCanvasBlurPx() {
+    const raw = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '75', 10);
+    const val = Number.isFinite(raw) ? Math.min(120, Math.max(20, raw)) : 75;
+    if (val === 75) return 14;
+    return Math.max(5, Math.min(22, Math.round((val / 75) * 14)));
+  }
+
+  function renderCoverBgOffscreenTexture(img, blurPx = 14) {
     try {
-      if (!coverBgOffscreenCanvas) {
-        coverBgOffscreenCanvas = document.createElement('canvas');
-        coverBgOffscreenCanvas.width = 24;
-        coverBgOffscreenCanvas.height = 24;
-        coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
+      const size = 96;
+      if (!coverBgScratchCanvas) {
+        coverBgScratchCanvas = document.createElement('canvas');
+        coverBgScratchCanvas.width = size;
+        coverBgScratchCanvas.height = size;
+        coverBgScratchCtx = coverBgScratchCanvas.getContext('2d', { alpha: false });
       }
-      const ctx = coverBgOffscreenCtx;
-      if (!ctx) return { meanLum: 0.35, lumStd: 0.22 };
-      ctx.drawImage(img, 0, 0, 24, 24);
-      const data = ctx.getImageData(0, 0, 24, 24).data;
-      const total = 24 * 24;
-      let sum = 0;
-      let sumSq = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        const lum = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
-        sum += lum;
-        sumSq += lum * lum;
+      if (!coverBgOutCanvas) {
+        coverBgOutCanvas = document.createElement('canvas');
+        coverBgOutCanvas.width = size;
+        coverBgOutCanvas.height = size;
+        coverBgOutCtx = coverBgOutCanvas.getContext('2d', { alpha: false });
       }
-      const meanLum = sum / total;
-      const lumStd = Math.sqrt(Math.max(0, (sumSq / total) - (meanLum * meanLum)));
-      return { meanLum, lumStd };
+      const sctx = coverBgScratchCtx;
+      const octx = coverBgOutCtx;
+      if (!sctx || !octx) return '';
+
+      const iw = img.naturalWidth || img.width || size;
+      const ih = img.naturalHeight || img.height || size;
+
+      sctx.save();
+      sctx.fillStyle = '#121212';
+      sctx.fillRect(0, 0, size, size);
+
+      sctx.save();
+      sctx.translate(28, 30);
+      sctx.rotate(-0.42);
+      sctx.drawImage(img, 0, 0, iw * 0.78, ih * 0.78, -44, -44, 88, 88);
+      sctx.restore();
+
+      sctx.save();
+      sctx.translate(68, 32);
+      sctx.rotate(0.55);
+      sctx.drawImage(img, iw * 0.22, 0, iw * 0.78, ih * 0.78, -44, -44, 88, 88);
+      sctx.restore();
+
+      sctx.save();
+      sctx.translate(48, 68);
+      sctx.rotate(2.15);
+      sctx.drawImage(img, iw * 0.12, ih * 0.22, iw * 0.76, ih * 0.76, -48, -44, 96, 88);
+      sctx.restore();
+
+      const sampleData = sctx.getImageData(0, 0, size, size).data;
+      let lumSum = 0;
+      let sampleCount = 0;
+      for (let i = 0; i < sampleData.length; i += 16) {
+        lumSum += (0.2126 * sampleData[i] + 0.7152 * sampleData[i + 1] + 0.0722 * sampleData[i + 2]) / 255;
+        sampleCount++;
+      }
+      const meanLum = sampleCount > 0 ? (lumSum / sampleCount) : 0.35;
+
+      const pocket1 = sctx.createRadialGradient(18, 54, 2, 18, 54, 42);
+      pocket1.addColorStop(0, 'rgba(10, 10, 10, 0.58)');
+      pocket1.addColorStop(1, 'rgba(10, 10, 10, 0)');
+      sctx.fillStyle = pocket1;
+      sctx.fillRect(0, 0, size, size);
+
+      const pocket2 = sctx.createRadialGradient(78, 60, 2, 78, 60, 44);
+      pocket2.addColorStop(0, 'rgba(10, 10, 10, 0.54)');
+      pocket2.addColorStop(1, 'rgba(10, 10, 10, 0)');
+      sctx.fillStyle = pocket2;
+      sctx.fillRect(0, 0, size, size);
+
+      const vignette = sctx.createLinearGradient(0, 0, 0, size);
+      const topDim = meanLum > 0.58 ? 0.38 : 0.14;
+      const midDim = meanLum > 0.58 ? 0.52 : 0.28;
+      vignette.addColorStop(0, `rgba(10, 10, 10, ${topDim})`);
+      vignette.addColorStop(0.55, `rgba(10, 10, 10, ${midDim})`);
+      vignette.addColorStop(1, 'rgba(12, 12, 12, 0.84)');
+      sctx.fillStyle = vignette;
+      sctx.fillRect(0, 0, size, size);
+      sctx.restore();
+
+      octx.save();
+      octx.fillStyle = '#121212';
+      octx.fillRect(0, 0, size, size);
+      octx.filter = blurPx === 14 ? 'blur(14px)' : `blur(${blurPx}px)`;
+      octx.drawImage(coverBgScratchCanvas, -16, -16, size + 32, size + 32);
+      octx.filter = 'none';
+      octx.restore();
+
+      return coverBgOutCanvas.toDataURL('image/jpeg', 0.9);
     } catch (_) {
-      return { meanLum: 0.35, lumStd: 0.22 };
+      return '';
     }
   }
 
-  function ensureCoverBgDomStructure(layerEl) {
-    if (!layerEl) return;
-    if (!layerEl.querySelector('.cover-bg-blob.b4') || !layerEl.querySelector('.cover-bg-scrim')) {
-      layerEl.innerHTML =
-        '<div class="cover-bg-blob b1"><img class="cover-bg-img" alt="" draggable="false"></div>' +
-        '<div class="cover-bg-blob b2"><img class="cover-bg-img" alt="" draggable="false"></div>' +
-        '<div class="cover-bg-blob b3"><img class="cover-bg-img" alt="" draggable="false"></div>' +
-        '<div class="cover-bg-blob b4"><img class="cover-bg-img" alt="" draggable="false"></div>' +
-        '<div class="cover-bg-scrim"></div>';
-    }
+  function sanitizeCoverBgHost() {
     const host = document.getElementById('cover-bg');
-    if (host && !host.querySelector('.cover-bg-vignette')) {
-      const vig = document.createElement('div');
-      vig.className = 'cover-bg-vignette';
-      host.appendChild(vig);
+    if (!host) return [];
+    host.querySelectorAll('.cover-bg-vignette, .cover-bg-scrim, .cover-bg-blob').forEach(n => n.remove());
+    let layers = host.querySelectorAll('.cover-bg-layer');
+    if (layers.length < 2) {
+      host.innerHTML = '<div class="cover-bg-layer"></div><div class="cover-bg-layer"></div>';
+      layers = host.querySelectorAll('.cover-bg-layer');
+    } else {
+      layers.forEach(l => {
+        if (l.childElementCount > 0) l.innerHTML = '';
+      });
     }
+    return layers;
   }
 
-  function applyCoverBgLayerArtwork(layerEl, url, lumStats) {
-    if (!layerEl) return;
-    ensureCoverBgDomStructure(layerEl);
-    const cssUrl = url ? `url(${JSON.stringify(url)})` : 'none';
-    layerEl.style.backgroundImage = 'none';
-    layerEl.style.removeProperty('filter');
-
-    const meanLum = (lumStats && Number.isFinite(lumStats.meanLum)) ? lumStats.meanLum : 0.35;
-    const lumStd = (lumStats && Number.isFinite(lumStats.lumStd)) ? lumStats.lumStd : 0.22;
-    const brightDampen = meanLum > 0.62 ? Math.max(0.68, 1 - (meanLum - 0.62) * 0.72) : 1;
-    const flatBoost = lumStd < 0.16 ? Math.min(0.84, 0.62 + (0.16 - lumStd) * 1.3) : 0.58;
-    const scrimAlpha = Math.max(flatBoost, meanLum > 0.58 ? 0.74 : 0.58);
-
-    layerEl.style.setProperty('--cbg-layer-bright-scale', brightDampen.toFixed(3));
-    layerEl.style.setProperty('--cbg-scrim-alpha', scrimAlpha.toFixed(3));
-
-    layerEl.querySelectorAll('.cover-bg-blob').forEach((blobEl) => {
-      blobEl.classList.remove('is-shadow-blob', 'is-accent-blob');
-      blobEl.style.backgroundImage = cssUrl;
-      let imgEl = blobEl.querySelector('img.cover-bg-img');
-      if (!imgEl) {
-        imgEl = document.createElement('img');
-        imgEl.className = 'cover-bg-img';
-        imgEl.alt = '';
-        imgEl.draggable = false;
-        blobEl.appendChild(imgEl);
-      }
-      if (url) {
-        imgEl.src = url;
-      } else {
-        imgEl.removeAttribute('src');
-      }
-    });
-  }
-
-  function setCoverBg(url) {
+  function setCoverBg(url, forceRegen = false) {
     const enabled = getAdv('cover_bg', false);
-    const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
+    const layers = sanitizeCoverBgHost();
     if (!enabled || !url) {
       activeCoverBgUrl = '';
+      activeCoverBgKey = '';
       pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
       layers.forEach(l => l.classList.remove('on'));
       return;
     }
 
-    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) {
+    const blurPx = getCoverBgCanvasBlurPx();
+    const cacheKey = `${url}|${blurPx}`;
+
+    if (!forceRegen && activeCoverBgKey === cacheKey && document.body.classList.contains('cover-bg-on')) {
       pendingCoverBgUrl = '';
       return;
     }
@@ -720,21 +758,23 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     pendingCoverBgUrl = '';
     activeCoverBgUrl = url;
+    activeCoverBgKey = cacheKey;
     document.body.classList.add('cover-bg-on');
 
-    const commitLayerSwap = (lumStats) => {
-      if (activeCoverBgUrl !== url || layers.length < 2) return;
+    const commitLayerSwap = (texUrl) => {
+      if (activeCoverBgKey !== cacheKey || layers.length < 2) return;
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
-      applyCoverBgLayerArtwork(nextLayer, url, lumStats);
+      const finalUrl = texUrl || url;
+      nextLayer.style.backgroundImage = finalUrl ? `url(${JSON.stringify(finalUrl)})` : 'none';
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
       coverBgIdx = nextIdx;
     };
 
-    if (coverBgLumCache.has(url)) {
-      commitLayerSwap(coverBgLumCache.get(url));
+    if (!forceRegen && coverBgTextureCache.has(cacheKey)) {
+      commitLayerSwap(coverBgTextureCache.get(cacheKey));
       return;
     }
 
@@ -742,11 +782,13 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
-      if (activeCoverBgUrl !== url) return;
-      const lumStats = measureCoverBgLuminance(img);
-      coverBgLumCache.set(url, lumStats);
-      boundMap(coverBgLumCache, 40);
-      commitLayerSwap(lumStats);
+      if (activeCoverBgKey !== cacheKey) return;
+      const dataUrl = renderCoverBgOffscreenTexture(img, blurPx);
+      if (dataUrl) {
+        coverBgTextureCache.set(cacheKey, dataUrl);
+        boundMap(coverBgTextureCache, 30);
+      }
+      commitLayerSwap(dataUrl || url);
     };
     img.onerror = () => {
       if (img.crossOrigin) {
@@ -754,8 +796,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         img.src = url;
         return;
       }
-      if (activeCoverBgUrl === url) {
-        commitLayerSwap({ meanLum: 0.35, lumStd: 0.22 });
+      if (activeCoverBgKey === cacheKey) {
+        commitLayerSwap(url);
       }
     };
     img.src = url;
@@ -1838,80 +1880,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
       localStorage.setItem('riff_cover_bg_blur', String(v));
       document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);
+      if (activeCoverBgUrl && getAdv('cover_bg', false)) {
+        setCoverBg(activeCoverBgUrl, true);
+      }
     };
     sliderCoverBgBlur.addEventListener('input', onCoverBlur);
     sliderCoverBgBlur.addEventListener('change', onCoverBlur);
   }
 
-  var savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
-  document.body.classList.toggle('cover-bg-drift', savedCoverDrift);
-  var savedCoverBgSpeed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
-  document.documentElement.style.setProperty('--cover-bg-speed', `${savedCoverBgSpeed}s`);
+  document.body.classList.remove('cover-bg-drift');
 
   function ensureCoverBgSettingsDOM() {
-    if (document.getElementById('setting-cover-bg-drift')) return;
-    const refInput = document.getElementById('slider-cover-bg-blur') || document.getElementById('slider-cover-bg-brightness');
-    const refItem = refInput ? refInput.closest('.setting-item') : null;
-    if (!refItem || !refItem.parentNode) return;
-
-    const isDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
-    const speed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
-
-    const driftItem = document.createElement('div');
-    driftItem.className = 'setting-item';
-    driftItem.id = 'setting-cover-bg-drift';
-    driftItem.innerHTML = `
-      <div class="setting-item-top" style="align-items: center;">
-        <span class="setting-name" data-i18n>Animate blurred background</span>
-        <button type="button" class="effect-switch-btn ${isDrift ? 'active' : ''}" id="btn-cover-bg-drift">
-          <span class="thumb"></span>
-        </button>
-      </div>
-      <div class="setting-hint" data-i18n>Subtle floating drift motion for blurred cover art</div>
-    `;
-
-    const speedItem = document.createElement('div');
-    speedItem.className = 'setting-item';
-    speedItem.id = 'setting-cover-bg-speed';
-    speedItem.innerHTML = `
-      <div class="setting-item-top">
-        <span class="setting-name" data-i18n>Animation speed</span>
-        <span class="setting-value" id="val-cover-bg-speed">${speed}s</span>
-      </div>
-      <input type="range" class="pill-range" id="slider-cover-bg-speed" min="12" max="48" step="2" value="${speed}">
-      <div class="setting-hints"><span>12s (fast)</span><span>24s</span><span>48s (slow)</span></div>
-    `;
-
-    refItem.parentNode.insertBefore(driftItem, refItem.nextSibling);
-    refItem.parentNode.insertBefore(speedItem, driftItem.nextSibling);
-    if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(speedItem);
-    if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
-
-    const btnDrift = driftItem.querySelector('#btn-cover-bg-drift');
-    if (btnDrift) {
-      btnDrift.onclick = () => {
-        const next = !btnDrift.classList.contains('active');
-        btnDrift.classList.toggle('active', next);
-        localStorage.setItem('riff_cover_bg_drift', String(next));
-        document.body.classList.toggle('cover-bg-drift', next);
-        if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
-      };
-    }
-
-    const slSpeed = speedItem.querySelector('#slider-cover-bg-speed');
-    const vlSpeed = speedItem.querySelector('#val-cover-bg-speed');
-    if (slSpeed) {
-      slSpeed.oninput = (e) => {
-        const v = parseInt(e.target.value, 10);
-        if (vlSpeed) vlSpeed.textContent = `${v}s`;
-        document.documentElement.style.setProperty('--cover-bg-speed', `${v}s`);
-      };
-      slSpeed.onchange = (e) => {
-        const v = parseInt(e.target.value, 10);
-        localStorage.setItem('riff_cover_bg_speed', String(v));
-        document.documentElement.style.setProperty('--cover-bg-speed', `${v}s`);
-      };
-    }
+    const oldDrift = document.getElementById('setting-cover-bg-drift');
+    if (oldDrift) oldDrift.remove();
+    const oldSpeed = document.getElementById('setting-cover-bg-speed');
+    if (oldSpeed) oldSpeed.remove();
   }
   window.ensureCoverBgSettingsDOM = ensureCoverBgSettingsDOM;
   ensureCoverBgSettingsDOM();

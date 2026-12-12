@@ -2277,6 +2277,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (currentToken !== state.loadToken) return;
       if (data && data.sourceMeta) {
         track._sourceMeta = data.sourceMeta;
+        if (!track.thumbnail && data.sourceMeta.thumbnail) {
+          track.thumbnail = data.sourceMeta.thumbnail;
+          if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
+        }
       }
       if (data && data.cachedId) {
         track._cachedId = data.cachedId;

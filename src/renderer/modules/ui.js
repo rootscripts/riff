@@ -594,7 +594,6 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     'slider-mesh-brightness': { step: 5, unit: '%' },
     'slider-cover-bg-brightness': { step: 5, unit: '%' },
     'slider-cover-bg-blur': { step: 4, unit: 'px' },
-    'slider-cover-bg-speed': { step: 4, unit: 's' },
     'slider-bg-blur': { step: 2, unit: 'px' },
     'slider-bg-opacity': { step: 5, unit: '%' },
     'slider-banner-blur': { step: 1, unit: 'px' },
