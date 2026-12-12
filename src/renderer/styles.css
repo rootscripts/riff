@@ -982,29 +982,36 @@ body.is-window-resizing .platform-switch-container {
   display: none !important;
 }
 .app-icon-option-box {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 54px;
+  height: 54px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  outline: 2.5px solid transparent;
-  outline-offset: 3px;
-  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), outline-color 160ms ease;
+  background: transparent;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms ease;
 }
 .app-icon-option-box img {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: 11px;
   object-fit: cover;
   display: block;
+}
+.app-icon-option:hover .app-icon-option-box {
+  background: var(--md-sys-color-surface-container-high);
 }
 .app-icon-option:active .app-icon-option-box,
 .app-icon-option.pressed .app-icon-option-box {
   transform: scale(0.91);
 }
 .app-icon-option.active .app-icon-option-box {
-  outline-color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 26%, var(--md-sys-color-surface-container-highest));
 }
 .app-icon-option-label {
   font-size: calc(11px * var(--font-scale, 1));
@@ -5640,27 +5647,30 @@ body.perf .playbar .time-label { transition: none !important; }
   pointer-events: none !important;
 }
 
+.download-modal-card .bottom-download-progress,
 .bottom-download-progress {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: 4px;
-  height: 4px;
-  z-index: 10005;
+  position: relative;
+  width: 100%;
+  height: 0;
+  margin-top: 0;
   pointer-events: none;
   opacity: 0;
-  transform: translate3d(0, 8px, 0);
-  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
+  transform: translate3d(0, 4px, 0);
+  transition: height 200ms cubic-bezier(0.2, 0, 0, 1), margin-top 200ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+.download-modal-card .bottom-download-progress.visible,
 .bottom-download-progress.visible {
+  height: 6px;
+  margin-top: 14px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
 
 .bottom-download-progress-track {
   width: 100%;
-  height: 100%;
+  height: 6px;
   background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   overflow: hidden;
@@ -13796,6 +13806,13 @@ body.perf .ota-btn-ignore {
   flex-direction: column;
   gap: 6px;
 }
+#sp-home {
+  display: flex;
+  flex-direction: column;
+}
+.sp-section.home-sec-user-hidden {
+  display: none !important;
+}
 .customizer-drag-row {
   display: flex;
   align-items: center;
@@ -13804,11 +13821,14 @@ body.perf .ota-btn-ignore {
   border-radius: 10px;
   background: var(--md-sys-color-surface-container);
   border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   cursor: grab;
   user-select: none;
+  touch-action: none;
   font-size: 13px;
   color: var(--md-sys-color-on-surface);
-  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+  transition: transform 150ms ease, background-color 150ms ease, opacity 150ms ease;
 }
 .customizer-drag-row:hover {
   background: var(--md-sys-color-surface-container-high);
@@ -13816,13 +13836,21 @@ body.perf .ota-btn-ignore {
 .customizer-drag-row:active {
   cursor: grabbing;
 }
-.customizer-drag-row.dragging {
-  opacity: 0.4;
-  border-color: var(--md-sys-color-primary);
+.customizer-drag-row.dragging,
+.customizer-drag-row.is-active {
+  opacity: 0.92;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 22%, var(--md-sys-color-surface-container-highest));
+  transform: scale(0.99);
 }
-.customizer-drag-row.drag-over {
-  border-color: var(--md-sys-color-primary);
-  background: var(--md-sys-color-surface-container-highest);
+.customizer-drag-row.drag-over,
+.customizer-drag-row.just-moved {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, var(--md-sys-color-surface-container-highest));
+}
+.customizer-drag-row.is-hidden-sec {
+  opacity: 0.52;
+}
+.customizer-drag-row .btn-toggle-sec-vis.is-off {
+  opacity: 0.45;
 }
 .customizer-drag-row .drag-handle {
   color: var(--md-sys-color-outline);

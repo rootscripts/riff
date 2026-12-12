@@ -974,6 +974,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     refreshCachedThemeColors();
     updateLikedCoverTint(hexColor, mode, intensity, brightness);
     updateLocalCoverTint(hexColor, mode, intensity, brightness);
+    if (typeof window.initAppIconPicker === 'function') {
+      window.initAppIconPicker();
+    }
   }
 
   var _likedBaseImg = null;

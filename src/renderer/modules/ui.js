@@ -58,6 +58,8 @@ var _dlBarHideTimer = null;
 var _dlBarResetTimer = null;
 var _dlBarTrickleTimer = null;
 var _dlBarCurrentPct = 0;
+var _dlModalInFlight = false;
+var _dlModalUserClosed = false;
 
 function stopBottomDownloadTrickle() {
   if (_dlBarTrickleTimer) {
@@ -66,8 +68,62 @@ function stopBottomDownloadTrickle() {
   }
 }
 
+function resetBottomDownloadProgress() {
+  stopBottomDownloadTrickle();
+  if (_dlBarHideTimer) {
+    clearTimeout(_dlBarHideTimer);
+    _dlBarHideTimer = null;
+  }
+  if (_dlBarResetTimer) {
+    clearTimeout(_dlBarResetTimer);
+    _dlBarResetTimer = null;
+  }
+  _dlBarCurrentPct = 0;
+  const bar = document.getElementById('bottom-download-progress');
+  const fill = document.getElementById('bottom-download-progress-fill');
+  if (bar) bar.classList.remove('visible', 'is-error');
+  if (fill) fill.style.transform = 'scaleX(0)';
+}
+window.resetBottomDownloadProgress = resetBottomDownloadProgress;
+
+function ensureDownloadModalProgressBindings() {
+  const modal = document.getElementById('download-modal');
+  if (!modal || modal._dlProgressBound) return;
+  modal._dlProgressBound = true;
+  const btnConfirm = document.getElementById('btn-confirm-download');
+  const btnCancel = document.getElementById('btn-cancel-download');
+  const btnClose = document.getElementById('btn-close-download-modal');
+  if (btnConfirm) {
+    btnConfirm.addEventListener('click', () => {
+      _dlModalUserClosed = false;
+      _dlModalInFlight = true;
+      _dlBarCurrentPct = 0;
+      updateBottomDownloadProgress({ percent: 4, done: false, error: null });
+    }, true);
+  }
+  const onUserClose = () => {
+    _dlModalUserClosed = true;
+    _dlModalInFlight = false;
+    resetBottomDownloadProgress();
+  };
+  if (btnCancel) btnCancel.addEventListener('click', onUserClose, true);
+  if (btnClose) btnClose.addEventListener('click', onUserClose, true);
+  const obs = new MutationObserver(() => {
+    const isHidden = modal.classList.contains('hidden');
+    if (isHidden) {
+      if (_dlModalInFlight && !_dlModalUserClosed) {
+        modal.classList.remove('hidden');
+        return;
+      }
+      resetBottomDownloadProgress();
+    }
+  });
+  obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
+}
+
 function updateBottomDownloadProgress(payload) {
   if (!payload || typeof payload !== 'object') return;
+  ensureDownloadModalProgressBindings();
   const bar = document.getElementById('bottom-download-progress');
   const fill = document.getElementById('bottom-download-progress-fill');
   if (!bar || !fill) return;
@@ -93,6 +149,7 @@ function updateBottomDownloadProgress(payload) {
 
   if (hasError) {
     stopBottomDownloadTrickle();
+    _dlModalInFlight = false;
     _dlBarCurrentPct = 100;
     bar.classList.add('visible', 'is-error');
     fill.style.transform = 'scaleX(1)';
@@ -101,8 +158,8 @@ function updateBottomDownloadProgress(payload) {
       _dlBarResetTimer = setTimeout(() => {
         _dlBarCurrentPct = 0;
         fill.style.transform = 'scaleX(0)';
-      }, 240);
-    }, 1100);
+      }, 220);
+    }, 900);
     return;
   }
 
@@ -113,21 +170,23 @@ function updateBottomDownloadProgress(payload) {
     bar.classList.add('visible');
     fill.style.transform = 'scaleX(1)';
     _dlBarHideTimer = setTimeout(() => {
+      _dlModalInFlight = false;
       bar.classList.remove('visible');
       _dlBarResetTimer = setTimeout(() => {
         _dlBarCurrentPct = 0;
         fill.style.transform = 'scaleX(0)';
-      }, 240);
-    }, 750);
+      }, 220);
+    }, 450);
     return;
   }
 
+  _dlModalInFlight = true;
   if (pct < _dlBarCurrentPct && pct <= 5) {
     _dlBarCurrentPct = pct;
   } else {
     _dlBarCurrentPct = Math.max(_dlBarCurrentPct, pct);
   }
-  const scale = Math.max(0.03, Math.min(0.98, _dlBarCurrentPct / 100));
+  const scale = Math.max(0.04, Math.min(0.98, _dlBarCurrentPct / 100));
   bar.classList.remove('is-error');
   bar.classList.add('visible');
   fill.style.transform = `scaleX(${scale.toFixed(4)})`;
@@ -138,9 +197,9 @@ function updateBottomDownloadProgress(payload) {
         stopBottomDownloadTrickle();
         return;
       }
-      _dlBarCurrentPct = Math.min(92, _dlBarCurrentPct + Math.max(0.4, (92 - _dlBarCurrentPct) * 0.06));
+      _dlBarCurrentPct = Math.min(92, _dlBarCurrentPct + Math.max(0.45, (92 - _dlBarCurrentPct) * 0.07));
       fill.style.transform = `scaleX(${(_dlBarCurrentPct / 100).toFixed(4)})`;
-    }, 220);
+    }, 200);
   }
 }
 window.updateBottomDownloadProgress = updateBottomDownloadProgress;
@@ -210,16 +269,22 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
     const fetchProm = origFetch(input, init);
     if (!isDownloadReq) return fetchProm;
-    return fetchProm.then((res) => {
+    return fetchProm.then(async (res) => {
       if (!res.ok) {
+        _dlModalInFlight = false;
         updateBottomDownloadProgress({ percent: 0, done: false, error: 'HTTP ' + res.status });
-      } else if (isRawStage) {
-        updateBottomDownloadProgress({ percent: 50, done: false, error: null });
-      } else {
-        updateBottomDownloadProgress({ percent: 100, done: true, error: null });
+        return res;
       }
+      if (isRawStage) {
+        updateBottomDownloadProgress({ percent: 50, done: false, error: null });
+        return res;
+      }
+      updateBottomDownloadProgress({ percent: 100, done: true, error: null });
+      await new Promise((r) => setTimeout(r, 380));
+      _dlModalInFlight = false;
       return res;
     }).catch((err) => {
+      _dlModalInFlight = false;
       updateBottomDownloadProgress({ percent: 0, done: false, error: (err && err.message) || 'Download failed' });
       throw err;
     });
@@ -8653,14 +8718,27 @@ function bindCoverHoldZoom(wrapEl) {
     };
     img.src = imgSrc;
   }
+  function normalizeAppIconId(val) {
+    if (!val || typeof val !== 'string') return '02-editor.svg';
+    const clean = val.trim().replace(/^.*assets\//, '');
+    const match = RIFF_APP_ICONS.find(item => item.id === val || item.id.replace(/^.*assets\//, '') === clean);
+    return match ? match.id : val;
+  }
   function applyHomeAppIcon(val) {
-    const chosen = val || localStorage.getItem('riff_app_icon') || '02-editor.svg';
+    const raw = val || localStorage.getItem('riff_app_icon') || localStorage.getItem('riff_custom_icon') || '02-editor.svg';
+    const chosen = normalizeAppIconId(raw);
     localStorage.setItem('riff_app_icon', chosen);
+    localStorage.setItem('riff_custom_icon', chosen);
     const resolved = resolveAppIconSrc(chosen);
     const homeImg = document.getElementById('nav-home-app-icon');
     if (homeImg) homeImg.src = resolved;
     const settingHomeImg = document.getElementById('setting-home-app-icon');
     if (settingHomeImg) settingHomeImg.src = resolved;
+    const matchedObj = RIFF_APP_ICONS.find(item => item.id === chosen || item.id.replace(/^.*assets\//, '') === chosen.replace(/^.*assets\//, ''));
+    const valNameEl = document.getElementById('val-app-icon-name');
+    if (valNameEl && matchedObj) {
+      valNameEl.textContent = matchedObj.label || matchedObj.name || 'Default';
+    }
     let linkIcon = document.querySelector('link[rel="icon"]');
     if (!linkIcon) {
       linkIcon = document.createElement('link');
@@ -8680,16 +8758,66 @@ function bindCoverHoldZoom(wrapEl) {
     }
     const grid = document.getElementById('app-icon-picker-grid');
     if (grid) {
+      const chosenClean = chosen.replace(/^.*assets\//, '');
       grid.querySelectorAll('.app-icon-option').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.icon === chosen);
+        const btnClean = (btn.dataset.icon || '').replace(/^.*assets\//, '');
+        const isAct = btn.dataset.icon === chosen || btnClean === chosenClean;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
       });
     }
     updateHomeBannerColorsFromIcon(resolved);
   }
+  window.applyHomeAppIcon = applyHomeAppIcon;
+
   function initAppIconPicker() {
-    const saved = localStorage.getItem('riff_app_icon') || '02-editor.svg';
+    let grid = document.getElementById('app-icon-picker-grid');
+    if (!grid) {
+      const themeGroup = document.querySelector('#view-settings .settings-section[data-cat="theme"] .m3-group');
+      if (themeGroup) {
+        const item = document.createElement('div');
+        item.className = 'setting-item';
+        item.id = 'setting-app-icon-picker';
+        item.style.cssText = 'flex-direction: column; align-items: stretch; gap: 10px;';
+        item.innerHTML = `
+          <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="setting-name" data-i18n>App icon</span>
+              <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose a custom Riff icon for the sidebar, home banner, and desktop shortcut</span>
+            </div>
+            <span class="setting-value" id="val-app-icon-name">Editor</span>
+          </div>
+          <div class="app-icon-picker-grid" id="app-icon-picker-grid"></div>
+        `;
+        themeGroup.appendChild(item);
+        grid = item.querySelector('#app-icon-picker-grid');
+      }
+    }
+    if (grid && grid.children.length !== RIFF_APP_ICONS.length) {
+      grid.innerHTML = '';
+      RIFF_APP_ICONS.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'app-icon-option';
+        btn.dataset.icon = item.id;
+        btn.title = item.label || item.name || '';
+        const src = resolveAppIconSrc(item.id);
+        btn.innerHTML = `
+          <div class="app-icon-option-box">
+            <img src="${src}" alt="${escapeHtml(item.label || item.name || '')}" loading="lazy" draggable="false" />
+          </div>
+          <span class="app-icon-option-label">${escapeHtml(item.label || item.name || '')}</span>
+        `;
+        btn.addEventListener('click', () => {
+          applyHomeAppIcon(item.id);
+        });
+        grid.appendChild(btn);
+      });
+    }
+    const saved = localStorage.getItem('riff_app_icon') || localStorage.getItem('riff_custom_icon') || '02-editor.svg';
     applyHomeAppIcon(saved);
   }
+  window.initAppIconPicker = initAppIconPicker;
   initAppIconPicker();
 
 
@@ -8739,6 +8867,7 @@ function bindCoverHoldZoom(wrapEl) {
     viewSettings._activeCat = cat;
 
     if (typeof ensureMonoBrightnessSliderDOM === 'function') ensureMonoBrightnessSliderDOM();
+    if (typeof initAppIconPicker === 'function') initAppIconPicker();
     if (typeof ensureDisableAnimationsDOM === 'function') ensureDisableAnimationsDOM();
     if (typeof ensureTrackRowHeightSliderDOM === 'function') ensureTrackRowHeightSliderDOM();
     if (typeof ensureTopMomentIconSettingsDOM === 'function') ensureTopMomentIconSettingsDOM();
@@ -12675,14 +12804,55 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
-  var DEFAULT_HOME_ORDER = ['sp-quick-sec', 'sp-made-sec', 'sp-trend-sec', 'sp-artists-sec'];
+  var DEFAULT_HOME_ORDER = [
+    'sp-quick-sec',
+    'sp-chart-sec',
+    'sp-community-sec',
+    'sp-made-sec',
+    'sp-similar-artists-sec',
+    'sp-trend-sec',
+    'sp-artists-sec'
+  ];
 
   var HOME_SECTION_DEFS = {
-    'sp-made-sec': { name: 'Picked for you', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
-    'sp-quick-sec': { name: 'Jump back in', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>' },
+    'sp-quick-sec': { name: 'Jump back in', advKey: 'jump_back', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>' },
+    'sp-chart-sec': { name: 'Top chart', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M10.0909 11.9629L19.3636 8.63087V14.1707C18.8126 13.8538 18.1574 13.67 17.4545 13.67C15.4964 13.67 13.9091 15.096 13.9091 16.855C13.9091 18.614 15.4964 20.04 17.4545 20.04C19.4126 20.04 21 18.614 21 16.855L21 7.49236C21 6.37238 21 5.4331 20.9123 4.68472C20.8999 4.57895 20.8852 4.4738 20.869 4.37569C20.7845 3.86441 20.6352 3.38745 20.347 2.98917C19.6621 2.36679 18.0233 1.93852 17.1298 2.14305C16.2657 2.34086 15.1944 2.74368 13.8808 3.23763L11.5963 4.09656C10.0494 4.72734 8.95707 5.57828 8.50501 6.81203C8.4545 7.22978 8.45452 7.7378 8.45455 8.33743V16.1307C7.90347 15.8138 7.24835 15.63 6.54545 15.63C4.58735 15.63 3 17.056 3 18.815C3 20.574 4.58735 22 6.54545 22C8.50355 22 10.0909 20.574 10.0909 18.815L10.0909 11.9629Z"/></svg>' },
+    'sp-community-sec': { name: 'Community picks', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.50989 2.00001H15.49C17.1643 2.12352 18.0711 2.78958 18.4556 3.68678H5.54428C5.92879 2.78958 6.83555 2.12352 8.50989 2.00001Z"/><path fill="currentColor" d="M6.31052 4.72312C4.91989 4.72312 3.77963 5.56287 3.37629 6.74693C5.68865 6.35531 7.05399 6.35538 8.64002 6.35547H15.5321C17.1181 6.35538 18.4835 6.35531 20.7958 6.74693C20.3925 5.56287 19.2522 4.72312 17.8616 4.72312H6.31052Z"/><path fill="currentColor" fill-rule="evenodd" d="M15.3276 7.54204H8.67239C5.29758 7.54204 3.61017 7.54204 2.66232 8.52887C1.71447 9.5157 1.93748 11.0403 2.38351 14.0896L2.80648 16.9811C3.15626 19.3724 3.33115 20.568 4.22834 21.284C5.12553 22 6.4488 22 9.09534 22H14.9046C17.5512 22 18.8745 22 19.7717 21.284C20.6689 20.568 20.8437 19.3724 21.1935 16.9811L21.6165 14.0896C22.0625 11.0404 22.2855 9.51569 21.3377 8.52887C20.3898 7.54204 18.7024 7.54204 15.3276 7.54204Z" clip-rule="evenodd"/></svg>' },
+    'sp-made-sec': { name: 'Picked for you', advKey: 'my_wave', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
+    'sp-similar-artists-sec': { name: 'Similar artists', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M9 12C11.2091 12 13 10.2091 13 8C13 5.79086 11.2091 4 9 4C6.79086 4 5 5.79086 5 8C5 10.2091 6.79086 12 9 12Z"/><path fill="currentColor" d="M16.5 11.5C18.1569 11.5 19.5 10.1569 19.5 8.5C19.5 6.84315 18.1569 5.5 16.5 5.5C14.8431 5.5 13.5 6.84315 13.5 8.5C13.5 10.1569 14.8431 11.5 16.5 11.5Z"/><path fill="currentColor" d="M9 14C5.13401 14 2 15.7909 2 18C2 20.2091 5.13401 21 9 21C12.866 21 16 20.2091 16 18C16 15.7909 12.866 14 9 14Z"/><path fill="currentColor" d="M17.1636 13.6881C19.9154 14.0518 22 15.4694 22 17.5C22 19.0484 20.2145 19.9039 17.5565 20.2647C17.8442 19.6317 18 18.8672 18 18C18 16.2156 17.6512 14.773 17.1636 13.6881Z"/></svg>' },
     'sp-trend-sec': { name: 'Trending now', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.8324 21.8013C15.9583 21.1747 20 18.926 20 13.1112C20 7.8196 16.1267 4.29593 13.3415 2.67685C12.7235 2.31757 12 2.79006 12 3.50492V5.3334C12 6.77526 11.3938 9.40711 9.70932 10.5018C8.84932 11.0607 7.92052 10.2242 7.816 9.20388L7.73017 8.36604C7.6304 7.39203 6.63841 6.80075 5.85996 7.3946C4.46147 8.46144 3 10.3296 3 13.1112C3 20.2223 8.28889 22.0001 10.9333 22.0001C11.0871 22.0001 11.2488 21.9955 11.4171 21.9858C10.1113 21.8742 8 21.064 8 18.4442C8 16.3949 9.49507 15.0085 10.631 14.3346C10.9365 14.1533 11.2941 14.3887 11.2941 14.7439V15.3331C11.2941 15.784 11.4685 16.4889 11.8836 16.9714C12.3534 17.5174 13.0429 16.9454 13.0985 16.2273C13.1161 16.0008 13.3439 15.8564 13.5401 15.9711C14.1814 16.3459 15 17.1465 15 18.4442C15 20.4922 13.871 21.4343 12.8324 21.8013Z"/></svg>' },
-    'sp-artists-sec': { name: 'Favorite artists', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15 9C15 10.6569 13.6569 12 12 12C10.3431 12 9 10.6569 9 9C9 7.34315 10.3431 6 12 6C13.6569 6 15 7.34315 15 9ZM12 20.5C13.784 20.5 15.4397 19.9504 16.8069 19.0112C17.4108 18.5964 17.6688 17.8062 17.3178 17.1632C16.59 15.8303 15.0902 15 11.9999 15C8.90969 15 7.40997 15.8302 6.68214 17.1632C6.33105 17.8062 6.5891 18.5963 7.19296 19.0111C8.56018 19.9503 10.2159 20.5 12 20.5Z" clip-rule="evenodd"/></svg>' }
+    'sp-artists-sec': { name: 'Favorite artists', advKey: 'fav_artists', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15 9C15 10.6569 13.6569 12 12 12C10.3431 12 9 10.6569 9 9C9 7.34315 10.3431 6 12 6C13.6569 6 15 7.34315 15 9ZM12 20.5C13.784 20.5 15.4397 19.9504 16.8069 19.0112C17.4108 18.5964 17.6688 17.8062 17.3178 17.1632C16.59 15.8303 15.0902 15 11.9999 15C8.90969 15 7.40997 15.8302 6.68214 17.1632C6.33105 17.8062 6.5891 18.5963 7.19296 19.0111C8.56018 19.9503 10.2159 20.5 12 20.5Z" clip-rule="evenodd"/></svg>' }
   };
+
+  function getHomeHiddenSections() {
+    const set = new Set();
+    try {
+      const raw = localStorage.getItem('riff_home_hidden_sections');
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) arr.forEach(id => set.add(String(id)));
+      }
+    } catch (_) {}
+    if (typeof getAdv === 'function') {
+      if (!getAdv('jump_back', true)) set.add('sp-quick-sec');
+      if (!getAdv('my_wave', true)) set.add('sp-made-sec');
+      if (!getAdv('fav_artists', true)) set.add('sp-artists-sec');
+    }
+    return set;
+  }
+
+  function setHomeSectionHidden(secId, hidden) {
+    const set = getHomeHiddenSections();
+    if (hidden) set.add(secId);
+    else set.delete(secId);
+    localStorage.setItem('riff_home_hidden_sections', JSON.stringify(Array.from(set)));
+    const def = HOME_SECTION_DEFS[secId];
+    if (def && def.advKey && typeof setAdv === 'function') {
+      setAdv(def.advKey, !hidden);
+      document.querySelectorAll(`.effect-switch-btn[data-adv="${def.advKey}"]`).forEach(b => b.classList.toggle('active', !hidden));
+    }
+    applyHomeSectionsOrder();
+  }
 
   function getHomeSectionsOrder() {
     try {
@@ -12701,62 +12871,127 @@ function bindCoverHoldZoom(wrapEl) {
     return [...DEFAULT_HOME_ORDER];
   }
 
+  var _applyingHomeOrderGuard = false;
+
   function applyHomeSectionsOrder(order) {
+    if (_applyingHomeOrderGuard) return;
     const currentOrder = order || getHomeSectionsOrder();
     const container = document.getElementById('sp-home');
     if (!container) return;
-    currentOrder.forEach(secId => {
-      const secEl = document.getElementById(secId);
-      if (secEl && secEl.parentNode === container) {
-        container.appendChild(secEl);
+    _applyingHomeOrderGuard = true;
+    try {
+      const hiddenSet = getHomeHiddenSections();
+      const promo = document.getElementById('spotify-promo');
+      if (promo) promo.style.order = '-1';
+      const desiredSections = [];
+      currentOrder.forEach((secId, index) => {
+        const secEl = document.getElementById(secId);
+        if (secEl && secEl.parentNode === container) {
+          secEl.style.order = String(index + 1);
+          secEl.classList.toggle('home-sec-user-hidden', hiddenSet.has(secId));
+          desiredSections.push(secEl);
+        }
+      });
+      const allSections = Array.from(container.querySelectorAll(':scope > .sp-section'));
+      allSections.forEach((secEl, idx) => {
+        if (!desiredSections.includes(secEl)) {
+          secEl.style.order = String(currentOrder.length + idx + 1);
+          desiredSections.push(secEl);
+        }
+      });
+      let needsDomMove = allSections.length !== desiredSections.length;
+      if (!needsDomMove) {
+        for (let i = 0; i < desiredSections.length; i++) {
+          if (allSections[i] !== desiredSections[i]) {
+            needsDomMove = true;
+            break;
+          }
+        }
+      }
+      if (needsDomMove) {
+        desiredSections.forEach(secEl => {
+          container.appendChild(secEl);
+        });
+      }
+    } finally {
+      _applyingHomeOrderGuard = false;
+    }
+  }
+  window.applyHomeSectionsOrder = applyHomeSectionsOrder;
+
+  function ensureSpHomeOrderObserver() {
+    const container = document.getElementById('sp-home');
+    if (!container || container._homeOrderObsBound) return;
+    container._homeOrderObsBound = true;
+    const obs = new MutationObserver(() => {
+      if (!_applyingHomeOrderGuard) {
+        applyHomeSectionsOrder();
       }
     });
-    const quickSec = document.getElementById('sp-quick-sec');
-    const chartSec = document.getElementById('sp-chart-sec');
-    const commSec = document.getElementById('sp-community-sec');
-    const madeSec = document.getElementById('sp-made-sec');
-    const newSec = document.getElementById('sp-something-new-sec');
-    const simSec = document.getElementById('sp-similar-artists-sec');
-    const firstSec = container.querySelector('.sp-section');
-    if (quickSec && quickSec.parentNode === container && firstSec && firstSec !== quickSec) {
-      container.insertBefore(quickSec, firstSec);
-    }
-    if (chartSec && quickSec && quickSec.parentNode === container) {
-      container.insertBefore(chartSec, quickSec.nextSibling);
-    }
-    if (commSec && chartSec && chartSec.parentNode === container) {
-      container.insertBefore(commSec, chartSec.nextSibling);
-    } else if (commSec && quickSec && quickSec.parentNode === container) {
-      container.insertBefore(commSec, quickSec.nextSibling);
-    }
-    if (newSec && madeSec && madeSec.parentNode === container) {
-      container.insertBefore(newSec, madeSec.nextSibling);
-    }
-    if (simSec && newSec && newSec.parentNode === container) {
-      container.insertBefore(simSec, newSec.nextSibling);
-    } else if (simSec && madeSec && madeSec.parentNode === container) {
-      container.insertBefore(simSec, madeSec.nextSibling);
-    }
+    obs.observe(container, { childList: true });
   }
 
   function makeCustomizerList(container, getOrderFn, saveKey, defsMap, applyFn) {
     if (!container) return () => {};
-    const render = () => {
+    const isHomeList = saveKey === 'riff_home_order';
+
+    if (!container._dropBound) {
+      container._dropBound = true;
+      container.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        const dragging = container.querySelector('.customizer-drag-row.dragging');
+        if (!dragging) return;
+        const rows = Array.from(container.querySelectorAll('.customizer-drag-row:not(.dragging)'));
+        let nextRow = null;
+        for (const r of rows) {
+          const box = r.getBoundingClientRect();
+          if (e.clientY < box.top + box.height / 2) {
+            nextRow = r;
+            break;
+          }
+        }
+        if (nextRow) {
+          if (dragging.nextElementSibling !== nextRow) container.insertBefore(dragging, nextRow);
+        } else if (container.lastElementChild !== dragging) {
+          container.appendChild(dragging);
+        }
+      });
+      container.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const dragging = container.querySelector('.customizer-drag-row.dragging');
+        const movedId = dragging ? dragging.getAttribute('data-id') : '';
+        if (dragging) dragging.classList.remove('dragging', 'is-active');
+        saveAndApply(movedId);
+      });
+    }
+
+    const render = (highlightId = '') => {
       const currentOrder = getOrderFn();
+      const hiddenSet = isHomeList ? getHomeHiddenSections() : new Set();
       container.innerHTML = '';
       currentOrder.forEach((id, index) => {
         const def = defsMap[id] || { name: id, icon: '' };
+        const isSecHidden = isHomeList && hiddenSet.has(id);
         const row = document.createElement('div');
-        row.className = 'customizer-drag-row';
+        row.className = 'customizer-drag-row' + (isSecHidden ? ' is-hidden-sec' : '') + (highlightId === id ? ' just-moved' : '');
         row.setAttribute('draggable', 'true');
         row.setAttribute('data-id', id);
+        const visBtnHtml = isHomeList ? `
+          <button type="button" class="btn-icon-pill btn-toggle-sec-vis${isSecHidden ? ' is-off' : ''}" style="width:24px;height:24px;padding:0;min-width:24px;" title="${isSecHidden ? 'Show section' : 'Hide section'}">
+            ${isSecHidden
+              ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+              : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'}
+          </button>
+        ` : '';
         row.innerHTML = `
           <span class="drag-handle" title="Drag to reorder">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg>
           </span>
           <span class="customizer-icon">${def.icon}</span>
           <span style="flex:1; font-weight:500;">${escapeHtml(def.name)}</span>
-          <div style="display:flex; gap:4px;">
+          <div style="display:flex; gap:4px; align-items:center;">
+            ${visBtnHtml}
             <button type="button" class="btn-icon-pill btn-move-up" style="width:24px;height:24px;padding:0;min-width:24px;" title="Move up" ${index === 0 ? 'disabled' : ''}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
             </button>
@@ -12766,6 +13001,20 @@ function bindCoverHoldZoom(wrapEl) {
           </div>
         `;
 
+        if (highlightId === id) {
+          setTimeout(() => row.classList.remove('just-moved'), 420);
+        }
+
+        const btnVis = row.querySelector('.btn-toggle-sec-vis');
+        if (btnVis) {
+          btnVis.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nextHidden = !getHomeHiddenSections().has(id);
+            setHomeSectionHidden(id, nextHidden);
+            render(id);
+          });
+        }
+
         const btnUp = row.querySelector('.btn-move-up');
         if (btnUp) {
           btnUp.addEventListener('click', (e) => {
@@ -12773,7 +13022,7 @@ function bindCoverHoldZoom(wrapEl) {
             const prev = row.previousElementSibling;
             if (prev) {
               container.insertBefore(row, prev);
-              saveAndApply();
+              saveAndApply(id);
             }
           });
         }
@@ -12785,47 +13034,86 @@ function bindCoverHoldZoom(wrapEl) {
             const next = row.nextElementSibling;
             if (next) {
               container.insertBefore(next, row);
-              saveAndApply();
+              saveAndApply(id);
             }
           });
         }
 
+        let ptrActive = false;
+        let ptrMoved = false;
+        let startY = 0;
+        row.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || e.target.closest('button')) return;
+          ptrActive = true;
+          ptrMoved = false;
+          startY = e.clientY;
+        });
+        row.addEventListener('pointermove', (e) => {
+          if (!ptrActive) return;
+          if (!ptrMoved && Math.abs(e.clientY - startY) > 4) {
+            ptrMoved = true;
+            row.setAttribute('draggable', 'false');
+            row.classList.add('dragging', 'is-active');
+            try { row.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          if (!ptrMoved) return;
+          e.preventDefault();
+          const siblings = Array.from(container.querySelectorAll('.customizer-drag-row')).filter(r => r !== row);
+          let insertBeforeTarget = null;
+          for (const sib of siblings) {
+            const box = sib.getBoundingClientRect();
+            if (e.clientY < box.top + box.height / 2) {
+              insertBeforeTarget = sib;
+              break;
+            }
+          }
+          if (insertBeforeTarget) {
+            if (row.nextElementSibling !== insertBeforeTarget) {
+              container.insertBefore(row, insertBeforeTarget);
+            }
+          } else if (container.lastElementChild !== row) {
+            container.appendChild(row);
+          }
+        });
+        const finishPtrDrag = (e) => {
+          if (!ptrActive) return;
+          ptrActive = false;
+          if (ptrMoved) {
+            ptrMoved = false;
+            try { row.releasePointerCapture(e.pointerId); } catch (_) {}
+            row.classList.remove('dragging', 'is-active');
+            row.setAttribute('draggable', 'true');
+            saveAndApply(id);
+          }
+        };
+        row.addEventListener('pointerup', finishPtrDrag);
+        row.addEventListener('pointercancel', finishPtrDrag);
+
         row.addEventListener('dragstart', (e) => {
-          row.classList.add('dragging');
+          if (e.target && e.target.closest && e.target.closest('button')) {
+            e.preventDefault();
+            return;
+          }
+          row.classList.add('dragging', 'is-active');
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', id);
         });
 
         row.addEventListener('dragend', () => {
-          row.classList.remove('dragging');
+          row.classList.remove('dragging', 'is-active');
           container.querySelectorAll('.customizer-drag-row').forEach(r => r.classList.remove('drag-over'));
-          saveAndApply();
-        });
-
-        row.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          const dragging = container.querySelector('.customizer-drag-row.dragging');
-          if (dragging && dragging !== row) {
-            const rect = row.getBoundingClientRect();
-            const midY = rect.top + rect.height / 2;
-            if (e.clientY < midY) {
-              container.insertBefore(dragging, row);
-            } else {
-              container.insertBefore(dragging, row.nextElementSibling);
-            }
-          }
+          saveAndApply(id);
         });
 
         container.appendChild(row);
       });
     };
 
-    function saveAndApply() {
-      const newOrder = Array.from(container.children).map(c => c.getAttribute('data-id')).filter(Boolean);
+    function saveAndApply(highlightId = '') {
+      const newOrder = Array.from(container.querySelectorAll('.customizer-drag-row')).map(c => c.getAttribute('data-id')).filter(Boolean);
       localStorage.setItem(saveKey, JSON.stringify(newOrder));
       applyFn(newOrder);
-      render();
+      render(highlightId);
     }
 
     render();
@@ -12833,6 +13121,7 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function initSidebarOrderCustomizer() {
+    ensureSpHomeOrderObserver();
     const sidebarContainer = document.getElementById('settings-sidebar-replica');
     const homeContainer = document.getElementById('settings-home-order-list');
     const resetBtn = document.getElementById('btn-reset-sidebar-order');
@@ -12861,6 +13150,15 @@ function bindCoverHoldZoom(wrapEl) {
       resetBtn.addEventListener('click', () => {
         localStorage.removeItem('riff_sidebar_order');
         localStorage.removeItem('riff_home_order');
+        localStorage.removeItem('riff_home_hidden_sections');
+        if (typeof setAdv === 'function') {
+          setAdv('jump_back', true);
+          setAdv('my_wave', true);
+          setAdv('fav_artists', true);
+          ['jump_back', 'my_wave', 'fav_artists'].forEach(k => {
+            document.querySelectorAll(`.effect-switch-btn[data-adv="${k}"]`).forEach(b => b.classList.add('active'));
+          });
+        }
         applySidebarOrder(DEFAULT_SIDEBAR_ORDER);
         applyHomeSectionsOrder(DEFAULT_HOME_ORDER);
         if (renderSidebar) renderSidebar();

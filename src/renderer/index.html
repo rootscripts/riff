@@ -2172,6 +2172,17 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn active" id="btn-highlight-buttons"><span class="thumb"></span></button>
               </div>
             </div>
+
+            <div class="setting-item" id="setting-app-icon-picker" style="flex-direction: column; align-items: stretch; gap: 10px;">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>App icon</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose a custom Riff icon for the sidebar, home banner, and desktop shortcut</span>
+                </div>
+                <span class="setting-value" id="val-app-icon-name">Editor</span>
+              </div>
+              <div class="app-icon-picker-grid" id="app-icon-picker-grid"></div>
+            </div>
                 </div>
               </div>
 
@@ -4780,6 +4791,12 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
           </div>
         </div>
       </div>
+
+      <div class="bottom-download-progress" id="bottom-download-progress" aria-hidden="true">
+        <div class="bottom-download-progress-track">
+          <div class="bottom-download-progress-fill" id="bottom-download-progress-fill"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -5229,11 +5246,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   </div>
 
   <div class="toast-container" id="toast-container"></div>
-  <div class="bottom-download-progress" id="bottom-download-progress" aria-hidden="true">
-    <div class="bottom-download-progress-track">
-      <div class="bottom-download-progress-fill" id="bottom-download-progress-fill"></div>
-    </div>
-  </div>
   <div class="lossless-warn-badge hidden" id="lossless-warn-badge"></div>
 
   <div id="css-editor" class="css-editor hidden">
