@@ -2871,6 +2871,16 @@
               };
               const blob = new Blob([rawData], { type: mimeTypes[ext] || 'audio/mpeg' });
               const objectUrl = URL.createObjectURL(blob);
+              if (!window.__riffArchiveBlobUrls) {
+                window.__riffArchiveBlobUrls = new Set();
+                window.addEventListener('beforeunload', () => {
+                  for (const u of window.__riffArchiveBlobUrls) {
+                    try { URL.revokeObjectURL(u); } catch (_) {}
+                  }
+                  window.__riffArchiveBlobUrls.clear();
+                });
+              }
+              window.__riffArchiveBlobUrls.add(objectUrl);
               const baseName = fileName.replace(/^.*[\\\/]/, '').replace(/\.[^/.]+$/, '');
               let title = baseName;
               let artist = 'Unknown Artist';

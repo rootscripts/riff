@@ -678,7 +678,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   function resetLevelWatcher() { levelAvgDb = -120; if (audioEngine && audioEngine.setNormalizeGainDb) audioEngine.setNormalizeGainDb(0); }
   function syncLevelWatcher() {
     const audio = el && el.nativeAudio;
-    const shouldRun = Boolean(state && state.isPlaying && audio && !audio.paused && !document.hidden && normalizeEnabled());
+    const shouldRun = Boolean(state && state.isPlaying && state.isWindowVisible !== false && audio && !audio.paused && !document.hidden && normalizeEnabled());
     if (!shouldRun) {
       if (levelWatcherTimer) {
         clearInterval(levelWatcherTimer);
@@ -692,7 +692,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (levelWatcherTimer) return;
     levelWatcherTimer = setInterval(() => {
       const curAudio = el && el.nativeAudio;
-      if (!audioEngine || !audioEngine.getLevelDb || !curAudio || curAudio.paused || !state.isPlaying || document.hidden || !normalizeEnabled()) {
+      if (!audioEngine || !audioEngine.getLevelDb || !curAudio || curAudio.paused || !state.isPlaying || state.isWindowVisible === false || document.hidden || !normalizeEnabled()) {
         syncLevelWatcher();
         return;
       }
@@ -4424,7 +4424,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       sendDiscordRpcUpdate(state.currentTrack, true);
     });
 
+    var cachedCrossfadeSec = parseInt(localStorage.getItem('riff_crossfade') || '0', 10) || 0;
+    window.__setCachedCrossfadeSec = (v) => { cachedCrossfadeSec = parseInt(v, 10) || 0; };
+
+    el.nativeAudio.addEventListener('pause', () => {
+      saveLastPlaybackState();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) saveLastPlaybackState();
+    });
+
     var lastTimeupdateSec = -1;
+    var lastCurFormatted = '';
+    var lastDurFormatted = '';
+    var lastMediaPosUpdateMs = 0;
     var lastPlaybackStateSaveTime = 0;
     el.nativeAudio.addEventListener('timeupdate', () => {
       updateAudioBufferUI();
@@ -4432,7 +4445,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       lastKnownAudioTime = el.nativeAudio.currentTime || 0;
       lastAudioTimePerf = performance.now();
       const nowMs = Date.now();
-      if (nowMs - lastPlaybackStateSaveTime >= 5000) {
+      if (nowMs - lastPlaybackStateSaveTime >= 15000) {
         lastPlaybackStateSaveTime = nowMs;
         saveLastPlaybackState();
       }
@@ -4444,7 +4457,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         prefetchUpcomingQueueStreams();
       }
       try { onLastFmTimeUpdate(); } catch (_) {}
-      updateMediaPositionState();
+      if (nowMs - lastMediaPosUpdateMs >= 2000) {
+        lastMediaPosUpdateMs = nowMs;
+        updateMediaPositionState();
+      }
       try {
         const activeTrim = state.currentTrack ? getTrackTrim(state.currentTrack) : null;
         if (!state.isLoadingTrack && state.isPlaying && activeTrim && Number.isFinite(activeTrim.end) && activeTrim.end > (activeTrim.start || 0) + 1.5 && el.nativeAudio && !isDraggingScrubber) {
@@ -4466,7 +4482,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const cur = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
       const dur = getReliableTrackDuration();
 
-      const X = parseInt(localStorage.getItem('riff_crossfade') || '0', 10);
+      const X = cachedCrossfadeSec;
       if (!state.isLoadingTrack && state.isPlaying && X > 0 && !crossfadeTriggered && !state.isRepeat && dur > Math.max(X * 2, 20) && cur >= dur - X && (!audioEngine || !audioEngine.isLiveStream(el.nativeAudio))) {
         crossfadeTriggered = true;
         crossfadeFadeInPending = true;
@@ -4496,7 +4512,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (!state.isPlaying && typeof m3cDraw === 'function' && typeof m3cEnabled === 'function' && m3cEnabled()) {
         m3cDraw(performance.now());
       }
-      if (typeof window.syncPlaybarProgressModeRender === 'function') {
+      if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
         window.syncPlaybarProgressModeRender();
       }
 
@@ -4508,13 +4524,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         updateSyncedLyricsHighlight(cur);
       }
       const curFormatted = formatDuration(cur);
+      if (curFormatted !== lastCurFormatted) {
+        lastCurFormatted = curFormatted;
+        if (el.timeCurrent && el.timeCurrent.textContent !== curFormatted) el.timeCurrent.textContent = curFormatted;
+        if (el.tvkTimeCurrent && el.tvkTimeCurrent.textContent !== curFormatted) el.tvkTimeCurrent.textContent = curFormatted;
+      }
       const durFormatted = formatDuration(dur);
-      if (el.timeCurrent) el.timeCurrent.textContent = curFormatted;
-      if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = curFormatted;
-      if (el.timeDuration) el.timeDuration.textContent = durFormatted;
-      if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = durFormatted;
+      if (durFormatted !== lastDurFormatted) {
+        lastDurFormatted = durFormatted;
+        if (el.timeDuration && el.timeDuration.textContent !== durFormatted) el.timeDuration.textContent = durFormatted;
+        if (el.tvkTimeDuration && el.tvkTimeDuration.textContent !== durFormatted) el.tvkTimeDuration.textContent = durFormatted;
+      }
       if (el.tvkSeekSlider && !isDraggingTvkSeek && dur > 0) {
-        el.tvkSeekSlider.value = Math.round((cur / dur) * 1000);
+        const sliderVal = Math.round((cur / dur) * 1000);
+        if (Number(el.tvkSeekSlider.value) !== sliderVal) el.tvkSeekSlider.value = sliderVal;
       }
     });
   }
@@ -5051,6 +5074,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     sliderCrossfade.addEventListener('input', (e) => {
       const v = parseInt(e.target.value, 10);
       if (valCrossfade) valCrossfade.textContent = v > 0 ? `${v}s` : 'Off';
+      if (typeof window.__setCachedCrossfadeSec === 'function') window.__setCachedCrossfadeSec(v);
       localStorage.setItem('riff_crossfade', String(v));
     });
   }

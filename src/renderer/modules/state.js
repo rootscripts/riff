@@ -71,7 +71,7 @@ function attachRiffStorageDaemon() {
       if (window.electronAPI && typeof window.electronAPI.storageSaveBatch === 'function') {
         window.electronAPI.storageSaveBatch(diskMap);
       }
-    }, 200);
+    }, 800);
   }
 
   function flushSync() {

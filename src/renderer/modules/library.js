@@ -17,6 +17,8 @@ window.renderPlaylistDetailView = renderPlaylistDetailView;
 
 var HomeCache = {
   store: {},
+  _writeTimer: 0,
+  _dirty: false,
   async init() {
     try {
       if (window.electronAPI && window.electronAPI.readCacheFile) {
@@ -31,15 +33,31 @@ var HomeCache = {
     if (Date.now() - item.ts > maxAgeMs) return null;
     return item.data;
   },
-  set(key, data) {
-    this.store[key] = { ts: Date.now(), data };
+  flush() {
+    if (this._writeTimer) {
+      clearTimeout(this._writeTimer);
+      this._writeTimer = 0;
+    }
+    if (!this._dirty) return;
+    this._dirty = false;
     try {
       if (window.electronAPI && window.electronAPI.writeCacheFile) {
         window.electronAPI.writeCacheFile(this.store);
       }
     } catch (_) {}
+  },
+  set(key, data) {
+    this.store[key] = { ts: Date.now(), data };
+    this._dirty = true;
+    if (this._writeTimer) clearTimeout(this._writeTimer);
+    this._writeTimer = setTimeout(() => {
+      this._writeTimer = 0;
+      this.flush();
+    }, 800);
   }
 };
+window.addEventListener('beforeunload', () => HomeCache.flush());
+window.addEventListener('pagehide', () => HomeCache.flush());
 window.HomeCache = HomeCache;
 
 
@@ -127,7 +145,6 @@ window.HomeCache = HomeCache;
   } else {
     refreshCachedTrackIds();
   }
-  if (typeof checkToolsStatus === 'function') checkToolsStatus(true);
 })();
 
   const rpcEnabled = (() => {
@@ -1157,15 +1174,17 @@ window.HomeCache = HomeCache;
         return row;
       };
 
+      const frag = document.createDocumentFragment();
       if (queryItems.length > 0 && richItems.length > 0) {
-        queryItems.forEach(e => panel.appendChild(makeRow(e)));
+        queryItems.forEach(e => frag.appendChild(makeRow(e)));
         const div = document.createElement('div');
         div.className = 'sh-divider';
-        panel.appendChild(div);
-        richItems.forEach(e => panel.appendChild(makeRow(e)));
+        frag.appendChild(div);
+        richItems.forEach(e => frag.appendChild(makeRow(e)));
       } else {
-        items.forEach(e => panel.appendChild(makeRow(e)));
+        items.forEach(e => frag.appendChild(makeRow(e)));
       }
+      panel.appendChild(frag);
 
       show();
     };
@@ -2084,6 +2103,7 @@ window.HomeCache = HomeCache;
     if (sec) sec.classList.remove('hidden');
 
     const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
+    const frag = document.createDocumentFragment();
     recs.forEach((track, idx) => {
       const row = createTrackRow(track, idx, currentCanonicalId, 'favorites-rec', recs, listEl);
       const actions = row.querySelector('.track-row-actions');
@@ -2116,8 +2136,9 @@ window.HomeCache = HomeCache;
         });
         actions.appendChild(addBtn);
       }
-      listEl.appendChild(row);
+      frag.appendChild(row);
     });
+    listEl.appendChild(frag);
   }
 
   async function loadFavoritesRecommendations(forceRefresh = false) {
@@ -2863,6 +2884,7 @@ window.HomeCache = HomeCache;
         img.src = firstThumb;
         img.alt = '';
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.style.objectFit = 'cover';
         img.onerror = () => {
           container.classList.remove('cover-single');
@@ -2889,6 +2911,7 @@ window.HomeCache = HomeCache;
       img.src = cleanCoverUrl;
       img.alt = '';
       img.loading = 'lazy';
+      img.decoding = 'async';
       img.style.objectFit = 'cover';
       img.style.objectPosition = 'center';
       img.onerror = () => {
@@ -3841,6 +3864,7 @@ window.HomeCache = HomeCache;
     const byId = new Map((state.playlists || []).map(p => [String(p.id), p]));
     const folderedIds = new Set();
 
+    const listFrag = document.createDocumentFragment();
     folders.forEach(folder => {
       const folderPlaylists = folder.playlistIds.map(id => byId.get(id)).filter(Boolean);
       folderPlaylists.forEach(pl => folderedIds.add(String(pl.id)));
@@ -3876,12 +3900,14 @@ window.HomeCache = HomeCache;
         emptyHint.textContent = typeof t === 'function' ? t('Drop playlists here') : 'Drop playlists here';
         children.appendChild(emptyHint);
       } else {
-        folderPlaylists.forEach(pl => children.appendChild(makeDrawerPlaylistEl(pl, folder.id)));
+        const childrenFrag = document.createDocumentFragment();
+        folderPlaylists.forEach(pl => childrenFrag.appendChild(makeDrawerPlaylistEl(pl, folder.id)));
+        children.appendChild(childrenFrag);
       }
       collapseWrap.appendChild(children);
       group.append(header, collapseWrap);
       bindFolderHtml5Drop(group, folder.id);
-      el.playlistsList.appendChild(group);
+      listFrag.appendChild(group);
     });
 
     const sortedPlaylists = [...(state.playlists || [])]
@@ -3892,8 +3918,9 @@ window.HomeCache = HomeCache;
         return bPinned - aPinned;
       });
     sortedPlaylists.forEach(pl => {
-      el.playlistsList.appendChild(makeDrawerPlaylistEl(pl));
+      listFrag.appendChild(makeDrawerPlaylistEl(pl));
     });
+    el.playlistsList.appendChild(listFrag);
     if (prevListScrollTop > 0) el.playlistsList.scrollTop = prevListScrollTop;
     if (typeof window.refreshOverflowFades === 'function') window.refreshOverflowFades(el.playlistsList);
     if (pendingRenameFolderId) {
@@ -4735,6 +4762,21 @@ window.HomeCache = HomeCache;
   }, 5 * 60 * 1000);
 
   var playlistRecsCache = playlistRecsCache || new Map();
+  if (!playlistRecsCache._bounded) {
+    playlistRecsCache._bounded = true;
+    const origPlRecSet = playlistRecsCache.set.bind(playlistRecsCache);
+    playlistRecsCache.set = (k, v) => {
+      const res = origPlRecSet(k, v);
+      if (playlistRecsCache.size > 25) {
+        if (typeof boundMap === 'function') boundMap(playlistRecsCache, 25);
+        else {
+          const oldest = playlistRecsCache.keys().next().value;
+          if (oldest !== undefined) playlistRecsCache.delete(oldest);
+        }
+      }
+      return res;
+    };
+  }
 
   function updatePlaylistTracksUpper(pl) {
     if (!pl) return;
@@ -4771,6 +4813,7 @@ window.HomeCache = HomeCache;
     if (sec) sec.classList.remove('hidden');
 
     const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
+    const frag = document.createDocumentFragment();
     recs.forEach((track, idx) => {
       const row = createTrackRow(track, idx, currentCanonicalId, 'playlist-rec', recs, listEl);
       const actions = row.querySelector('.track-row-actions');
@@ -4799,8 +4842,9 @@ window.HomeCache = HomeCache;
         });
         actions.appendChild(addBtn);
       }
-      listEl.appendChild(row);
+      frag.appendChild(row);
     });
+    listEl.appendChild(frag);
   }
 
   async function loadPlaylistRecommendations(pl, forceRefresh = false) {
@@ -5721,6 +5765,7 @@ window.HomeCache = HomeCache;
     if (state.playlists.length === 0) {
       el.playlistPickList.innerHTML = '<div class="empty-hint" style="padding: 24px 0; text-align: center; color: var(--md-sys-color-outline);">No playlists yet. Create one first.</div>';
     } else {
+      const pickFrag = document.createDocumentFragment();
       state.playlists.forEach((pl, idx) => {
         const item = document.createElement('button');
         item.type = 'button';
@@ -5786,8 +5831,9 @@ window.HomeCache = HomeCache;
           }
         });
 
-        el.playlistPickList.appendChild(item);
+        pickFrag.appendChild(item);
       });
+      el.playlistPickList.appendChild(pickFrag);
     }
     if (el.addToPlaylistModal) openModal(el.addToPlaylistModal);
   }
@@ -7094,6 +7140,20 @@ window.HomeCache = HomeCache;
   applyVisualEffects();
 
   var analysisCache = new Map();
+  {
+    const origAnalysisSet = analysisCache.set.bind(analysisCache);
+    analysisCache.set = (k, v) => {
+      const res = origAnalysisSet(k, v);
+      if (analysisCache.size > 40) {
+        if (typeof boundMap === 'function') boundMap(analysisCache, 40);
+        else {
+          const oldest = analysisCache.keys().next().value;
+          if (oldest !== undefined) analysisCache.delete(oldest);
+        }
+      }
+      return res;
+    };
+  }
   myWaveCurrentTracks = (Array.isArray(myWaveCurrentTracks) && myWaveCurrentTracks.length > 0) ? myWaveCurrentTracks : [];
   var jumpBackCurrentTracks = [];
   var homeMode = localStorage.getItem('riff_home_pane') === 'recent' ? 'recent' : 'wave';
@@ -8101,6 +8161,21 @@ window.HomeCache = HomeCache;
     }
 
     const supermixLumCache = window._supermixLumCache || (window._supermixLumCache = new Map());
+    if (!supermixLumCache._bounded) {
+      supermixLumCache._bounded = true;
+      const origLumSet = supermixLumCache.set.bind(supermixLumCache);
+      supermixLumCache.set = (k, v) => {
+        const res = origLumSet(k, v);
+        if (supermixLumCache.size > 60) {
+          if (typeof boundMap === 'function') boundMap(supermixLumCache, 60);
+          else {
+            const oldest = supermixLumCache.keys().next().value;
+            if (oldest !== undefined) supermixLumCache.delete(oldest);
+          }
+        }
+        return res;
+      };
+    }
 
     const sampleSupermixImageLuminance = (url) => {
       if (!url || typeof url !== 'string') return Promise.resolve(null);
@@ -8206,6 +8281,7 @@ window.HomeCache = HomeCache;
     if (row._lastHomeSig === sig && row.children.length > 0) return;
     row._lastHomeSig = sig;
     row.innerHTML = '';
+    const rowFrag = document.createDocumentFragment();
 
     if (hasWave) {
       const myWaveCard = spCard({
@@ -8215,7 +8291,7 @@ window.HomeCache = HomeCache;
         onClick: playMyWave
       });
       decorateSupermixCard(myWaveCard, myWaveCurrentTracks);
-      row.appendChild(myWaveCard);
+      rowFrag.appendChild(myWaveCard);
     }
 
     mixes.forEach((mix, i) => {
@@ -8282,7 +8358,7 @@ window.HomeCache = HomeCache;
           }
         }
       });
-      row.appendChild(card);
+      rowFrag.appendChild(card);
     });
 
     if (state.mixesBusy) {
@@ -8298,9 +8374,10 @@ window.HomeCache = HomeCache;
         titleEl.textContent = `Daily Mix ${n}`;
         phCard.appendChild(coverWrap);
         phCard.appendChild(titleEl);
-        row.appendChild(phCard);
+        rowFrag.appendChild(phCard);
       }
     }
+    row.appendChild(rowFrag);
 
     bindHorizontalWheel(row);
     requestAnimationFrame(() => updateRowFade(row));
@@ -8976,15 +9053,17 @@ window.HomeCache = HomeCache;
     function syncThemedCoverAssets(force = false) {
       const cs = getComputedStyle(document.documentElement);
       const primary = cs.getPropertyValue('--md-sys-color-primary').trim() || (state && state.themeAccent) || '#5247d1';
-      const intensity = (typeof state !== 'undefined' && state && typeof state.themeIntensity === 'number')
+      const rawStoredInt = localStorage.getItem('riff_theme_intensity');
+      const intensity = (typeof state !== 'undefined' && state && typeof state.themeIntensity === 'number' && !Number.isNaN(state.themeIntensity))
         ? state.themeIntensity
-        : parseInt(localStorage.getItem('riff_theme_intensity') || '85', 10);
-      const sig = `${primary}|${intensity}`;
+        : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
+      const isZeroBody = document.body && document.body.classList.contains('intensity-zero');
+      const sig = `${primary}|${intensity}|${isZeroBody ? 1 : 0}`;
       if (!force && sig === lastTintSig) return;
       lastTintSig = sig;
       const rgb = parseCssColorRgb(primary);
       const [targetH, targetS] = toHsl(rgb.r, rgb.g, rgb.b);
-      const isGray = intensity < 5 || targetS < 0.05;
+      const isGray = intensity < 8 || targetS < 0.05 || isZeroBody;
       tintCover(['../../assets/local.png', '/assets/local.png'], '--local-cover-img', '--local-hero-accent', targetH, targetS, isGray);
     }
 
@@ -9303,9 +9382,7 @@ window.HomeCache = HomeCache;
         if (!forceAnim) localRow.classList.add('no-sb-anim');
         const localCnt = (state.localTracks && state.localTracks.length) || 0;
         localRow.innerHTML = `
-          <div class="sb-lib-cover local-grad">
-            <img src="../../assets/local.png" alt="Local Files" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/local.png';}else{this.style.display='none';}" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block;" />
-          </div>
+          <div class="sb-lib-cover local-grad"></div>
           <div class="sb-lib-info">
             <span class="sb-lib-title">${escapeHtml(t('My files'))}</span>
             <span class="sb-lib-sub">${localCnt} ${localCnt === 1 ? 'file' : 'files'}</span>
@@ -9550,6 +9627,7 @@ window.HomeCache = HomeCache;
         img.src = plCover;
         img.alt = pl.name || '';
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.onerror = () => {
           if (trackCover && img.src !== trackCover && !img.dataset.triedTrack) {
             img.dataset.triedTrack = '1';

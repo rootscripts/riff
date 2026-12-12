@@ -1239,6 +1239,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     refreshCachedThemeColors();
     updateLikedCoverTint(hexColor, mode, intensity, brightness);
     updateLocalCoverTint(hexColor, mode, intensity, brightness);
+    if (typeof window.syncThemedCoverAssets === 'function') {
+      window.syncThemedCoverAssets(true);
+    }
     if (typeof window.initAppIconPicker === 'function') {
       window.initAppIconPicker();
     }
@@ -1373,7 +1376,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   function updateLocalCoverTint(hexColor, mode, intensity, brightness) {
     const styleKey = state.paletteStyle || 'classic';
     const monoBr = typeof state.monoBrightness === 'number' ? state.monoBrightness : 100;
-    const key = `${hexColor}_${mode}_${intensity}_${brightness}_${styleKey}_${monoBr}`;
+    const rawStoredInt = localStorage.getItem('riff_theme_intensity');
+    const effInt = (typeof intensity === 'number' && !Number.isNaN(intensity))
+      ? intensity
+      : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
+    const key = `${hexColor}_${mode}_${effInt}_${brightness}_${styleKey}_${monoBr}`;
     if (key === _lastLocalTintKey) return;
 
     const runTransform = () => {
@@ -1382,8 +1389,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const rgb = hexToRgb(hexColor || '#5247d1');
       const targetHsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
       const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-      const intensityFactor = Math.max(0, Math.min(1, (typeof intensity === 'number' ? intensity : 85) / 100));
-      const isMono = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
+      const intensityFactor = Math.max(0, Math.min(1, effInt / 100));
+      const isMono = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05) || document.body.classList.contains('intensity-zero');
       const brFactor = (typeof brightness === 'number' ? brightness : 20) / 100;
       const monoFactor = monoBr / 100;
 
@@ -1393,7 +1400,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const outImg = ctx.createImageData(w, h);
       const src = _localBaseData;
       const dst = outImg.data;
-      const baseRefHue = 35;
+      const baseRefHue = 252;
       const hueSpread = style.secHueShift ? 0.55 : 0.35;
       const satBoost = (style.priSatScale || 1.0) * intensityFactor * (0.65 + (targetHsl.s / 100) * 0.65);
 
@@ -1431,9 +1438,16 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         }
 
         const [tr, tg, tb] = hslToRgbTuple(newH, newS, newL);
-        dst[i]     = Math.round(tr * (1 - iconPreserve) + src[i] * iconPreserve);
-        dst[i + 1] = Math.round(tg * (1 - iconPreserve) + src[i + 1] * iconPreserve);
-        dst[i + 2] = Math.round(tb * (1 - iconPreserve) + src[i + 2] * iconPreserve);
+        if (isMono) {
+          const iconGray = Math.round((src[i] + src[i + 1] + src[i + 2]) / 3);
+          dst[i]     = Math.round(tr * (1 - iconPreserve) + iconGray * iconPreserve);
+          dst[i + 1] = Math.round(tg * (1 - iconPreserve) + iconGray * iconPreserve);
+          dst[i + 2] = Math.round(tb * (1 - iconPreserve) + iconGray * iconPreserve);
+        } else {
+          dst[i]     = Math.round(tr * (1 - iconPreserve) + src[i] * iconPreserve);
+          dst[i + 1] = Math.round(tg * (1 - iconPreserve) + src[i + 1] * iconPreserve);
+          dst[i + 2] = Math.round(tb * (1 - iconPreserve) + src[i + 2] * iconPreserve);
+        }
         dst[i + 3] = a;
       }
 
@@ -2983,7 +2997,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     var refreshLocalCoverTint = () => {
       const accent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || state.themeAccent || '#5247d1';
       const mode = document.body.classList.contains('theme-light') ? 'light' : 'dark';
-      const intensity = state.themeIntensity ?? 85;
+      const rawStoredInt = localStorage.getItem('riff_theme_intensity');
+      const intensity = (typeof state.themeIntensity === 'number' && !Number.isNaN(state.themeIntensity))
+        ? state.themeIntensity
+        : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
       const brightness = state.themeBrightness ?? 20;
       const monoBr = state.monoBrightness ?? 100;
       const styleKey = state.paletteStyle || 'classic';
@@ -2997,7 +3014,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         const thsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
         const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
         const intF = Math.max(0, Math.min(1, intensity / 100));
-        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05);
+        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05) || document.body.classList.contains('intensity-zero');
         const brF = brightness / 100;
         const monoF = monoBr / 100;
         const ctx = localCanvas.getContext('2d');
@@ -3026,15 +3043,22 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
             ns = 0;
             nl = Math.max(0.05, Math.min(0.96, l * (mode === 'light' ? (0.45 + monoF * 0.45) : (0.35 + monoF * 0.55))));
           } else {
-            const dh = ((h - 35 + 540) % 360) - 180;
+            const dh = ((h - 252 + 540) % 360) - 180;
             nh = (thsl.h + dh * (style.secHueShift ? 0.55 : 0.35) + (style.secHueShift || 0) * l * 0.25 + 360) % 360;
             ns = Math.max(0, Math.min(1, s * (style.priSatScale || 1) * intF * 1.2));
             nl = Math.max(0.04, Math.min(0.95, l + (brF - 0.3) * 0.14 * (1 - Math.abs(2 * l - 1))));
           }
           const [tr, tg, tb] = hslToRgbArr(nh, ns, nl);
-          dst[i]     = Math.round(tr * (1 - iconKeep) + localBasePixels[i] * iconKeep);
-          dst[i + 1] = Math.round(tg * (1 - iconKeep) + localBasePixels[i + 1] * iconKeep);
-          dst[i + 2] = Math.round(tb * (1 - iconKeep) + localBasePixels[i + 2] * iconKeep);
+          if (isMono) {
+            const iconGray = Math.round((localBasePixels[i] + localBasePixels[i + 1] + localBasePixels[i + 2]) / 3);
+            dst[i]     = Math.round(tr * (1 - iconKeep) + iconGray * iconKeep);
+            dst[i + 1] = Math.round(tg * (1 - iconKeep) + iconGray * iconKeep);
+            dst[i + 2] = Math.round(tb * (1 - iconKeep) + iconGray * iconKeep);
+          } else {
+            dst[i]     = Math.round(tr * (1 - iconKeep) + localBasePixels[i] * iconKeep);
+            dst[i + 1] = Math.round(tg * (1 - iconKeep) + localBasePixels[i + 1] * iconKeep);
+            dst[i + 2] = Math.round(tb * (1 - iconKeep) + localBasePixels[i + 2] * iconKeep);
+          }
           dst[i + 3] = a;
         }
         ctx.putImageData(out, 0, 0);

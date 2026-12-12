@@ -5365,6 +5365,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         'modules/ui.js',
         'app.js'
       ];
+      const braccatoPromise = import('../../node_modules/@braccato/core/dist/element.js').catch(() => {});
       const loadScript = (src) => new Promise((resolve) => {
         const s = document.createElement('script');
         s.src = src;
@@ -5374,12 +5375,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         document.body.appendChild(s);
       });
       const loadFiredBeforeScripts = document.readyState === 'complete';
-      try {
-        await import('../../node_modules/@braccato/core/dist/element.js');
-      } catch (_) {}
-      for (const src of scripts) {
-        await loadScript(src);
-      }
+      await Promise.all([...scripts.map(loadScript), braccatoPromise]);
       document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
       if (loadFiredBeforeScripts) {
         window.dispatchEvent(new Event('load'));

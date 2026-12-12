@@ -1,5 +1,11 @@
 const http = require('http');
 const https = require('https');
+const keepAliveHttpAgent = new http.Agent({
+  keepAlive: true,
+  keepAliveMsecs: 30000,
+  maxSockets: 32,
+  maxFreeSockets: 6
+});
 const keepAliveHttpsAgent = new https.Agent({
   keepAlive: true,
   keepAliveMsecs: 30000,
@@ -7,6 +13,22 @@ const keepAliveHttpsAgent = new https.Agent({
   maxFreeSockets: 10,
   family: 4
 });
+const activeChildProcesses = new Set();
+function trackChildProcess(proc) {
+  if (!proc) return proc;
+  activeChildProcesses.add(proc);
+  const cleanup = () => { activeChildProcesses.delete(proc); };
+  proc.once('close', cleanup);
+  proc.once('error', cleanup);
+  return proc;
+}
+function killAllChildProcesses() {
+  for (const proc of activeChildProcesses) {
+    try { proc.kill('SIGKILL'); } catch (_) {}
+  }
+  activeChildProcesses.clear();
+}
+process.once('exit', killAllChildProcesses);
 const url = require('url');
 const fs = require('fs');
 const path = require('path');
@@ -908,9 +930,24 @@ const downloadInFlight = new Map();
   };
 });
 
+[
+  [vibeCache, 20],
+  [ytArtistCache, 100]
+].forEach(([m, limit]) => {
+  const origSet = m.set.bind(m);
+  m.set = function(k, v) {
+    const res = origSet(k, v);
+    boundMap(m, limit);
+    return res;
+  };
+});
+
 const cacheMaintenanceTimer = setInterval(() => {
   boundMap(searchCache, 20);
   boundMap(lyricsCache, 30);
+  boundMap(vibeCache, 20);
+  boundMap(ytArtistCache, 100);
+  boundMap(thumbHostFails, 100);
   if (global.gc) { try { global.gc(); } catch (_) {} }
 }, 300000);
 cacheMaintenanceTimer.unref();
@@ -2807,16 +2844,17 @@ function directYoutubeSearch(query, isMusic = false, limit = 40) {
   });
 }
 
+const _cachedYtDlpPathEnv = (() => {
+  const home = os.homedir();
+  const extra = ['/usr/bin', '/usr/local/bin', path.join(home, '.local/bin'), path.join(home, '.deno/bin'), '/opt/homebrew/bin'];
+  const cur = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const d of extra) if (!cur.includes(d)) cur.push(d);
+  return cur.join(path.delimiter);
+})();
+
 function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
   return new Promise((resolve, reject) => {
-    const cleanEnv = Object.assign({}, process.env);
-    {
-      const home = os.homedir();
-      const extra = ['/usr/bin', '/usr/local/bin', path.join(home, '.local/bin'), path.join(home, '.deno/bin'), '/opt/homebrew/bin'];
-      const cur = (cleanEnv.PATH || '').split(path.delimiter).filter(Boolean);
-      for (const d of extra) if (!cur.includes(d)) cur.push(d);
-      cleanEnv.PATH = cur.join(path.delimiter);
-    }
+    const cleanEnv = Object.assign({}, process.env, { PATH: _cachedYtDlpPathEnv });
     let finalArgs = Array.isArray(args) ? [...args] : [];
     const prependFlags = [];
     let cookieJarPath = null;
@@ -2861,7 +2899,7 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
       return reject(cmdErr);
     }
     const YTDLP_PATH = cmd.bin;
-    const proc = spawn(YTDLP_PATH, cmd.args, { windowsHide: true, env: cleanEnv });
+    const proc = trackChildProcess(spawn(YTDLP_PATH, cmd.args, { windowsHide: true, env: cleanEnv }));
     if (opts && typeof opts.onChild === 'function') {
       try { opts.onChild(proc); } catch (_) {}
     }
@@ -2870,11 +2908,42 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     const outDecoder = new StringDecoder('utf8');
     const errDecoder = new StringDecoder('utf8');
     let timer = null;
+    let settled = false;
+
+    const cleanupProc = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      cleanupCookieJar();
+      if (opts && opts.signal && onAbort) {
+        try { opts.signal.removeEventListener('abort', onAbort); } catch (_) {}
+      }
+    };
+
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      try { proc.kill('SIGKILL'); } catch (_) {}
+      try { proc.stdout && proc.stdout.destroy(); } catch (_) {}
+      try { proc.stderr && proc.stderr.destroy(); } catch (_) {}
+      cleanupProc();
+      reject(new Error('yt-dlp aborted'));
+    };
+
+    if (opts && opts.signal) {
+      if (opts.signal.aborted) {
+        onAbort();
+        return;
+      }
+      opts.signal.addEventListener('abort', onAbort, { once: true });
+    }
 
     if (timeoutMs > 0) {
       timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
         try { proc.kill('SIGKILL'); } catch (e) {}
-        cleanupCookieJar();
+        try { proc.stdout && proc.stdout.destroy(); } catch (_) {}
+        try { proc.stderr && proc.stderr.destroy(); } catch (_) {}
+        cleanupProc();
         reject(new Error(`yt-dlp timed out after ${timeoutMs}ms`));
       }, timeoutMs);
     }
@@ -2883,8 +2952,9 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     proc.stderr.on('data', (d) => { stderr += errDecoder.write(d); });
 
     proc.on('close', (code) => {
-      cleanupCookieJar();
-      if (timer) clearTimeout(timer);
+      cleanupProc();
+      if (settled) return;
+      settled = true;
       if (code === 0) {
         resolve(stdout);
       } else {
@@ -2899,8 +2969,9 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
     });
 
     proc.on('error', (err) => {
-      cleanupCookieJar();
-      if (timer) clearTimeout(timer);
+      cleanupProc();
+      if (settled) return;
+      settled = true;
       const firstArgs = (args || []).slice(0, 3).join(' ');
       const errSnippet = String(err && err.message ? err.message : err).slice(0, 300);
       try { logger.log('error', `yt-dlp spawn error: ${firstArgs} - ${errSnippet}`); } catch (_) {}
@@ -2917,6 +2988,14 @@ function executeYtDlp(args, timeoutMs = 15000, opts = {}) {
 }
 
 const thumbHostFails = new Map();
+{
+  const origSet = thumbHostFails.set.bind(thumbHostFails);
+  thumbHostFails.set = function(k, v) {
+    const res = origSet(k, v);
+    boundMap(thumbHostFails, 100);
+    return res;
+  };
+}
 
 async function lookupCoverArt(artist, title) {
   const key = crypto.createHash('sha1').update(`${artist}\u0000${title}`.toLowerCase()).digest('hex').slice(0, 16);
@@ -3157,7 +3236,7 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
       const ffmpegBin = resolveBinary('ffmpeg');
       if (!ffmpegBin) throw new Error('ffmpeg unavailable for HLS cache');
       await new Promise((resolve, reject) => {
-        const proc = spawn(ffmpegBin, ['-y', '-i', rawStreamUrl, '-vn', '-c:a', 'aac', '-b:a', '192k', tempPath], { windowsHide: true });
+        const proc = trackChildProcess(spawn(ffmpegBin, ['-y', '-i', rawStreamUrl, '-vn', '-c:a', 'aac', '-b:a', '192k', tempPath], { windowsHide: true }));
         const timer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch (_) {} reject(new Error('ffmpeg hls timeout')); }, 120000);
         proc.on('close', code => {
           clearTimeout(timer);
@@ -3257,7 +3336,7 @@ async function downloadTrackToDisk(trackUrl, trackId, platform, meta = {}) {
   try { cmd = ytDlpCommand(args); } catch (e) { downloadingSet.delete(cleanId); try { logger.error('Download command error: ' + (meta.title || trackId), e); } catch (_) {} return; }
 
   bgYtDlp(() => new Promise((done) => {
-    const proc = spawn(cmd.bin, cmd.args, { windowsHide: true });
+    const proc = trackChildProcess(spawn(cmd.bin, cmd.args, { windowsHide: true }));
     let downloadTimer = null;
     if (DOWNLOAD_TIMEOUT_MS > 0) {
       downloadTimer = setTimeout(() => {
@@ -8217,14 +8296,16 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       forward['user-agent'] = req.headers['user-agent'] || GV_UA.WEB;
     }
 
+    let activeProxyRes = null;
     const isIpv6Proxy = /ip=[^&]*(?:%3A|:)/i.test(targetUrl);
     const proxyReq = client.request(targetUrl, {
       method: req.method,
       family: isIpv6Proxy ? 6 : 4,
-      agent: (parsed.protocol === 'https:' && !isIpv6Proxy) ? keepAliveHttpsAgent : undefined,
+      agent: !isIpv6Proxy ? (parsed.protocol === 'https:' ? keepAliveHttpsAgent : keepAliveHttpAgent) : undefined,
       headers: forward
     }, (proxyRes) => {
-      if (res.writableEnded) {
+      activeProxyRes = proxyRes;
+      if (res.writableEnded || res.destroyed) {
         proxyRes.destroy();
         return;
       }
@@ -8284,10 +8365,14 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
       }
     });
 
-    req.on('error', () => { try { proxyReq.destroy(); } catch (e) {} });
+    req.on('error', () => {
+      try { proxyReq.destroy(); } catch (e) {}
+      try { if (activeProxyRes && !activeProxyRes.destroyed) activeProxyRes.destroy(); } catch (e) {}
+    });
     res.on('close', () => {
       if (!res.writableFinished) {
         try { proxyReq.destroy(); } catch (e) {}
+        try { if (activeProxyRes && !activeProxyRes.destroyed) activeProxyRes.destroy(); } catch (e) {}
       }
     });
     if (req.method === 'GET' || req.method === 'HEAD' || req.readableEnded) {
@@ -8645,7 +8730,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
 
       try {
         await new Promise((resolve, reject) => {
-          ffmpegProc = spawn(ffmpegBin, ffmpegArgs, { windowsHide: true });
+          ffmpegProc = trackChildProcess(spawn(ffmpegBin, ffmpegArgs, { windowsHide: true }));
           ffmpegProc.on('close', code => {
             if (code === 0) resolve();
             else reject(new Error(`ffmpeg exited with code ${code}`));
@@ -8749,7 +8834,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
               embedArgs.push('-metadata', 'title=' + (title || cleanTitle), '-metadata', 'artist=' + (artist || cleanArtist), embedTmp);
             }
             await new Promise((resolve, reject) => {
-              const proc = spawn(ffmpegBin, embedArgs, { windowsHide: true });
+              const proc = trackChildProcess(spawn(ffmpegBin, embedArgs, { windowsHide: true }));
               proc.on('close', code => (code === 0 ? resolve() : reject(new Error('ffmpeg failed ' + code))));
               proc.on('error', reject);
             });
@@ -9060,7 +9145,7 @@ async function handleEncode(req, res, parsedUrl) {
 
   try {
     await new Promise((resolve, reject) => {
-      ffmpegProc = spawn(ffmpegBin, ffmpegArgs, { windowsHide: true });
+      ffmpegProc = trackChildProcess(spawn(ffmpegBin, ffmpegArgs, { windowsHide: true }));
       ffmpegProc.on('close', code => {
         if (code === 0) resolve();
         else reject(new Error(`ffmpeg exited with code ${code}`));
@@ -14406,6 +14491,7 @@ const LONG_LIVED_ROUTES = new Set([
   '/api/tiktok-import', '/api/vk-import', '/api/ytm-liked-songs'
 ]);
 setInterval(() => {
+  if (activeRequests.size === 0) return;
   try {
     const now = Date.now();
     const stuck = [];
@@ -14447,6 +14533,8 @@ const server = http.createServer((req, res) => {
     } catch (_) {}
   });
 });
+server.keepAliveTimeout = 60000;
+server.headersTimeout = 65000;
 async function requestHandler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', '*');
@@ -16364,8 +16452,14 @@ async function requestHandler(req, res) {
 }
 
 function startServer(port = PORT) {
-  getYtVisitorData().catch(() => {});
-  refreshSoundCloudClientId(false).catch(() => {});
+  const scheduleWarmups = () => {
+    const t = setTimeout(() => {
+      getYtVisitorData().catch(() => {});
+      refreshSoundCloudClientId(false).catch(() => {});
+      scheduleSilentYtDlpUpdate(2500);
+    }, 1500);
+    if (t && typeof t.unref === 'function') t.unref();
+  };
   if (server.listening) {
     const address = server.address();
     return Promise.resolve(address && typeof address === 'object' ? address.port : port);
@@ -16376,7 +16470,7 @@ function startServer(port = PORT) {
       ACTIVE_PORT = p;
       try { logger.log('info', `server.js build fix9 listening on ${p} (ACTIVE_PORT)`); } catch (_) {}
       console.log(`devsize internal server running on http://127.0.0.1:${p}`);
-      scheduleSilentYtDlpUpdate(4000);
+      scheduleWarmups();
       resolve(p);
     }).on('error', (err) => {
       if (err.code === 'EADDRINUSE') {
@@ -16385,7 +16479,7 @@ function startServer(port = PORT) {
           ACTIVE_PORT = p;
           try { logger.log('warn', `server.js build fix9: port ${PORT} busy, fallback to ${p}`); } catch (_) {}
           console.log(`devsize internal server running on fallback port http://127.0.0.1:${p}`);
-          scheduleSilentYtDlpUpdate(4000);
+          scheduleWarmups();
           resolve(p);
         });
       } else {
@@ -16396,8 +16490,12 @@ function startServer(port = PORT) {
 }
 
 function stopServer() {
+  killAllChildProcesses();
+  try { keepAliveHttpAgent.destroy(); } catch (_) {}
+  try { keepAliveHttpsAgent.destroy(); } catch (_) {}
   if (!server.listening) return Promise.resolve();
   return new Promise((resolve, reject) => {
+    try { if (typeof server.closeAllConnections === 'function') server.closeAllConnections(); } catch (_) {}
     server.close((error) => {
       if (error) reject(error);
       else resolve();
@@ -16405,7 +16503,7 @@ function stopServer() {
   });
 }
 
-module.exports = { startServer, stopServer, PORT, getServerToken, resolveYtDlpBinary, scheduleSilentYtDlpUpdate, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchWordLevelLyrics, fetchLyricsPlusWords, fetchAmllTtmlWords, fetchMusixmatchRichsyncWords, fetchQQMusicWords, fetchKugouWords, parseTtmlLyrics, normalizeLyricsProvider, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
+module.exports = { startServer, stopServer, killAllChildProcesses, PORT, getServerToken, resolveYtDlpBinary, scheduleSilentYtDlpUpdate, fetchLyricsDirect, fetchLrcLib, fetchGeniusLyrics, fetchGeniusCandidates, fetchNetEaseWords, fetchWordLevelLyrics, fetchLyricsPlusWords, fetchAmllTtmlWords, fetchMusixmatchRichsyncWords, fetchQQMusicWords, fetchKugouWords, parseTtmlLyrics, normalizeLyricsProvider, fetchKugouLyrics, fetchMusixmatchLyrics, fetchNeteaseLyrics, fetchSoundCloudSearch, ytmusicSearch, parseYrc, cleanSearchResults };
 
 if (require.main === module) {
   startServer();

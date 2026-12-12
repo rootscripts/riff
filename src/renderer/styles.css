@@ -1915,6 +1915,7 @@ body.perf .track-playing-indicator {
   z-index: 1;
   cursor: pointer;
   transform: none !important;
+  contain: layout style;
   transition: background-color 80ms ease !important;
 }
 body.classic-track-rows .track-row {
@@ -6241,7 +6242,12 @@ html body #view-settings .settings-section.dropdown-parent-open,
 
 .m3-dropdown-option:hover {
   border-radius: 12px !important;
-  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent) !important;
+  background: var(--bg-hover, color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
   color: var(--md-sys-color-on-surface) !important;
 }
 
@@ -8674,15 +8680,18 @@ body.mini .playbar::before {
   top: 0 !important;
   bottom: 0 !important;
   left: 0 !important;
-  width: var(--mini-progress, 0%) !important;
+  width: 100% !important;
   height: 100% !important;
+  transform-origin: left center !important;
+  transform: scaleX(var(--mini-progress-scale, 0)) !important;
+  will-change: transform;
   background: var(--mini-fill-color, rgba(255, 255, 255, 0.14)) !important;
   pointer-events: none !important;
   z-index: 0 !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  transition: width 0.1s linear !important;
+  transition: transform 0.1s linear !important;
 }
 
 body.mini .playbar.is-scrubbing::before {
@@ -13438,19 +13447,48 @@ body.perf .riff-ctx-scroll-chevron {
 .riff-ctx-item {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   width: 100%;
-  padding: 10px 14px;
-  border: none;
-  outline: none;
-  border-radius: 10px;
+  padding: 9px 12px;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 8px;
   background: transparent;
-  color: var(--md-sys-color-on-surface, #f2eff5);
+  background-image: none !important;
+  color: var(--md-sys-color-on-surface, #f2f2f2);
   font-size: calc(14px * var(--font-scale, 1));
   font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
+}
+.riff-ctx-item.has-right-icon {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+}
+.riff-ctx-item .riff-ctx-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.riff-ctx-item .riff-ctx-check-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--md-sys-color-primary, currentColor);
+}
+.riff-ctx-item .riff-ctx-check-right svg {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  color: var(--md-sys-color-primary, currentColor) !important;
 }
 .riff-ctx-item svg {
   width: 18px !important;
@@ -13459,11 +13497,16 @@ body.perf .riff-ctx-scroll-chevron {
   min-height: 18px !important;
   flex-shrink: 0 !important;
   display: inline-block !important;
-  color: var(--md-sys-color-on-surface-variant, #cac4d0);
+  color: var(--md-sys-color-on-surface-variant, #c4c6d0);
   transition: color 120ms ease;
 }
 .riff-ctx-item:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  background: var(--bg-hover, color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
   color: var(--md-sys-color-on-surface);
 }
 .riff-ctx-item:hover svg,
@@ -15476,8 +15519,12 @@ body.perf .sb-home-banner-Action {
   color: var(--md-sys-color-on-primary) !important;
 }
 .sb-lib-cover.local-grad {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 22%, var(--md-sys-color-surface-container-highest));
-  color: var(--md-sys-color-primary);
+  background: var(--local-cover-img, url("../../assets/local.png")) center / cover no-repeat !important;
+  color: var(--md-sys-color-on-primary) !important;
+}
+.sb-lib-cover.local-grad svg,
+.sb-lib-cover.local-grad img {
+  display: none !important;
 }
 .sb-lib-info {
   display: flex;
@@ -21393,9 +21440,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .sb-lib-tabs-icons {
         display: inline-flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 4px !important;
-        flex: 1 1 auto !important;
+        justify-content: flex-start !important;
+        gap: 2px !important;
+        flex: 0 0 auto !important;
+        width: fit-content !important;
       }
       .sb-lib-icon-tab {
         width: 28px !important;
@@ -21544,6 +21592,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         position: relative !important;
         display: inline-flex !important;
         align-items: center !important;
+        justify-content: flex-start !important;
+        flex: 0 0 auto !important;
+        width: fit-content !important;
         background: rgba(255, 255, 255, 0.05) !important;
         border-radius: 999px !important;
         padding: 2px !important;
@@ -21555,12 +21606,13 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         left: 0 !important;
         height: 28px !important;
         width: 28px;
+        transform: translate3d(2px, 0, 0);
         border-radius: 999px !important;
         background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.16)) !important;
         transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 150ms ease !important;
         pointer-events: none !important;
         z-index: 0 !important;
-        opacity: 0;
+        opacity: 1;
       }
       .sb-lib-icon-tab {
         position: relative !important;
@@ -23282,135 +23334,6 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-
-
-    if (runDeferredStartup._ran) return;
-    runDeferredStartup._ran = true;
-    if (typeof loadPlugins === 'function') loadPlugins();
-    if (typeof fetchPersonalVibe === 'function') fetchPersonalVibe();
-    if (typeof loadCustomThemes === 'function') loadCustomThemes();
-    if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
-  };
-
-  if (window.__riffSplashDone) {
-    setTimeout(runDeferredStartup, 50);
-  } else {
-    window.addEventListener('riff-splash-done', () => setTimeout(runDeferredStartup, 40), { once: true });
-    setTimeout(runDeferredStartup, 1000);
-  }
-
-  requestAnimationFrame(() => {
-    document.body.classList.remove('app-skeleton-boot');
-    dismissBootSkeleton();
-    window.__riffSplashDone = true;
-    window.dispatchEvent(new CustomEvent('riff-splash-done'));
-  });
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  if (typeof deduplicateSidebarNavIcons === 'function') deduplicateSidebarNavIcons();
-  const btnCollapseRightPanel = document.getElementById('btn-collapse-right-panel');
-  const rightPanel = document.getElementById('right-panel');
-  if (btnCollapseRightPanel && rightPanel) {
-    btnCollapseRightPanel.addEventListener('click', () => {
-      rightPanel.classList.toggle('is-collapsed');
-    });
-  }
-});
-
-
-
-
-
-
-
-
-
-
-
-
-    if (runDeferredStartup._ran) return;
-    runDeferredStartup._ran = true;
-    if (typeof loadPlugins === 'function') loadPlugins();
-    if (typeof fetchPersonalVibe === 'function') fetchPersonalVibe();
-    if (typeof loadCustomThemes === 'function') loadCustomThemes();
-    if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
-  };
-
-  if (window.__riffSplashDone) {
-    setTimeout(runDeferredStartup, 50);
-  } else {
-    window.addEventListener('riff-splash-done', () => setTimeout(runDeferredStartup, 40), { once: true });
-    setTimeout(runDeferredStartup, 1000);
-  }
-
-  requestAnimationFrame(() => {
-    document.body.classList.remove('app-skeleton-boot');
-    dismissBootSkeleton();
-    window.__riffSplashDone = true;
-    window.dispatchEvent(new CustomEvent('riff-splash-done'));
-  });
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  if (typeof deduplicateSidebarNavIcons === 'function') deduplicateSidebarNavIcons();
-  const btnCollapseRightPanel = document.getElementById('btn-collapse-right-panel');
-  const rightPanel = document.getElementById('right-panel');
-  if (btnCollapseRightPanel && rightPanel) {
-    btnCollapseRightPanel.addEventListener('click', () => {
-      rightPanel.classList.toggle('is-collapsed');
-    });
-  }
-});
-
-
-
-
-
-
-
-
-
-
-
-
-    if (runDeferredStartup._ran) return;
-    runDeferredStartup._ran = true;
-    if (typeof loadPlugins === 'function') loadPlugins();
-    if (typeof fetchPersonalVibe === 'function') fetchPersonalVibe();
-    if (typeof loadCustomThemes === 'function') loadCustomThemes();
-    if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
-  };
-
-  if (window.__riffSplashDone) {
-    setTimeout(runDeferredStartup, 50);
-  } else {
-    window.addEventListener('riff-splash-done', () => setTimeout(runDeferredStartup, 40), { once: true });
-    setTimeout(runDeferredStartup, 1000);
-  }
-
-  requestAnimationFrame(() => {
-    document.body.classList.remove('app-skeleton-boot');
-    dismissBootSkeleton();
-    window.__riffSplashDone = true;
-    window.dispatchEvent(new CustomEvent('riff-splash-done'));
-  });
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  if (typeof deduplicateSidebarNavIcons === 'function') deduplicateSidebarNavIcons();
-  const btnCollapseRightPanel = document.getElementById('btn-collapse-right-panel');
-  const rightPanel = document.getElementById('right-panel');
-  if (btnCollapseRightPanel && rightPanel) {
-    btnCollapseRightPanel.addEventListener('click', () => {
-      rightPanel.classList.toggle('is-collapsed');
-    });
-  }
-});
-
-
-
-
 #volume-muted-icon {
   display: none !important;
 }
@@ -23539,7 +23462,9 @@ html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-bar {
   bottom: 0 !important;
   left: 0 !important;
   height: 100% !important;
-  width: var(--pb-progress-pct, 0%) !important;
+  width: 100% !important;
+  transform: translate3d(var(--pb-progress-tx, -100%), 0, 0) !important;
+  will-change: transform;
   background: linear-gradient(
     90deg,
     var(--pb-fill-color, rgba(255, 255, 255, 0.16)) 0%,
@@ -28637,6 +28562,9 @@ html body.sidebar-expanded #sidebar .sb-lib-tabs-icons {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
+  justify-content: flex-start !important;
+  flex: 0 0 auto !important;
+  width: fit-content !important;
   gap: 2px !important;
   padding: 2px !important;
   border-radius: 8px !important;
@@ -28654,7 +28582,9 @@ html body.sidebar-expanded #sidebar .sb-lib-tabs-indicator {
   top: 2px !important;
   bottom: 2px !important;
   left: 0 !important;
+  width: 28px;
   height: auto !important;
+  transform: translate3d(2px, 0, 0);
   border-radius: 6px !important;
   background: rgba(255, 255, 255, 0.14) !important;
   border: none !important;
@@ -32314,5 +32244,26 @@ html.show-scrollbars body.show-scrollbars :is(.my-wave-tracks-row, .artist-album
   padding: 0 12px !important;
 }
 
+.sp-card,
+.hd-card,
+.aimp-local-card,
+.search-album-card,
+.fav-artist-card,
+.hd-artist-card {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
 
+.sb-lib-item:not(.is-dragging) {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
+}
 
+.playlist-card,
+.unified-library-card {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}

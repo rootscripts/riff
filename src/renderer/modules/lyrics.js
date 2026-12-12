@@ -2694,6 +2694,18 @@ window.updateLyricsBadge = updateLyricsBadge;
       'Last synced': 'Синхронизировано',
       'Track row height': 'Высота карточки трека',
       'Top moment pin icon': 'Иконка топ момента',
+      'Your Library': 'Ваши треки',
+      'Your library': 'Ваши треки',
+      'Expand Your Library': 'Развернуть ваши треки',
+      'Collapse Your Library': 'Свернуть ваши треки',
+      'Recents': 'Недавние',
+      'Recently Added': 'Недавно добавленные',
+      'Alphabetical': 'По алфавиту',
+      'Custom': 'Свой порядок',
+      'Open album': 'Открыть альбом',
+      'Open Album': 'Открыть альбом',
+      'open_album': 'Открыть альбом',
+      'Start Radio': 'Радио по треку',
       'Liked songs': 'Любимые',
       'Liked Songs': 'Любимые',
       'Favorites': 'Избранное',
@@ -3103,18 +3115,131 @@ window.updateLyricsBadge = updateLyricsBadge;
       'Rename playlist': 'Перейменувати плейлист',
       'Visualizer style': 'Стиль візуалізатора',
       'Choose between standard equalizer bars, connected liquid wave, or Swift': 'Оберіть між стандартними стовпчиками еквалайзера, суцільною рідкою хвилею або Swift',
+      'Your Library': 'Ваша бібліотека',
+      'Your library': 'Ваша бібліотека',
+      'Recents': 'Нещодавні',
+      'Recently Added': 'Нещодавно додані',
+      'Alphabetical': 'За алфавітом',
+      'Custom': 'Власний порядок',
+      'Open album': 'Відкрити альбом',
+      'Open Album': 'Відкрити альбом',
+      'open_album': 'Відкрити альбом',
+      'Start Radio': 'Радіо за треком',
       'Bars (Default)': 'Стовпчики (за замовчуванням)',
       'Wave': 'Хвиля',
       'Swift': 'Swift',
       'No-lyrics visualizer': 'Візуалізатор без тексту'
+    },
+    es: {
+      'Open album': 'Abrir álbum',
+      'Open Album': 'Abrir álbum',
+      'open_album': 'Abrir álbum'
+    },
+    de: {
+      'Open album': 'Album öffnen',
+      'Open Album': 'Album öffnen',
+      'open_album': 'Album öffnen'
+    },
+    fr: {
+      'Open album': 'Ouvrir l’album',
+      'Open Album': 'Ouvrir l’album',
+      'open_album': 'Ouvrir l’album'
+    },
+    pt: {
+      'Open album': 'Abrir álbum',
+      'Open Album': 'Abrir álbum',
+      'open_album': 'Abrir álbum'
+    },
+    it: {
+      'Open album': 'Apri album',
+      'Open Album': 'Apri album',
+      'open_album': 'Apri album'
+    },
+    pl: {
+      'Open album': 'Otwórz album',
+      'Open Album': 'Otwórz album',
+      'open_album': 'Otwórz album'
+    },
+    tr: {
+      'Open album': 'Albümü aç',
+      'Open Album': 'Albümü aç',
+      'open_album': 'Albümü aç'
+    },
+    ja: {
+      'Open album': 'アルバムを開く',
+      'Open Album': 'アルバムを開く',
+      'open_album': 'アルバムを開く'
+    },
+    ko: {
+      'Open album': '앨범 열기',
+      'Open Album': '앨범 열기',
+      'open_album': '앨범 열기'
+    },
+    'zh-CN': {
+      'Open album': '打开专辑',
+      'Open Album': '打开专辑',
+      'open_album': '打开专辑'
+    },
+    'zh-TW': {
+      'Open album': '開啟專輯',
+      'Open Album': '開啟專輯',
+      'open_album': '開啟專輯'
+    },
+    ar: {
+      'Open album': 'فتح الألبوم',
+      'Open Album': 'فتح الألبوم',
+      'open_album': 'فتح الألبوم'
+    },
+    hi: {
+      'Open album': 'एल्बम खोलें',
+      'Open Album': 'एल्बम खोलें',
+      'open_album': 'एल्बम खोलें'
+    },
+    id: {
+      'Open album': 'Buka album',
+      'Open Album': 'Buka album',
+      'open_album': 'Buka album'
+    },
+    nl: {
+      'Open album': 'Album openen',
+      'Open Album': 'Album openen',
+      'open_album': 'Album openen'
+    },
+    sv: {
+      'Open album': 'Öppna album',
+      'Open Album': 'Öppna album',
+      'open_album': 'Öppna album'
+    },
+    vi: {
+      'Open album': 'Mở album',
+      'Open Album': 'Mở album',
+      'open_album': 'Mở album'
+    },
+    kk: {
+      'Open album': 'Альбомды ашу',
+      'Open Album': 'Альбомды ашу',
+      'open_album': 'Альбомды ашу'
+    },
+    be: {
+      'Open album': 'Адкрыць альбом',
+      'Open Album': 'Адкрыць альбом',
+      'open_album': 'Адкрыць альбом'
+    },
+    uz: {
+      'Open album': 'Albomni ochish',
+      'Open Album': 'Albomni ochish',
+      'open_album': 'Albomni ochish'
     }
   };
 
-  var REVERSE_TO_EN = {};
-  for (const l of ['ru', 'uk']) {
+  var REVERSE_TO_EN = {
+    'Ваша библиотека': 'Your Library',
+    'Ваши треки': 'Your Library'
+  };
+  for (const l of Object.keys(BUILTIN_UI_DICT)) {
     if (BUILTIN_UI_DICT && BUILTIN_UI_DICT[l]) {
       for (const [enK, trV] of Object.entries(BUILTIN_UI_DICT[l])) {
-        REVERSE_TO_EN[trV] = enK;
+        if (enK !== 'open_album') REVERSE_TO_EN[trV] = enK;
       }
     }
   }
@@ -6384,6 +6509,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!el.syncModeLyrics) return;
     const prevTop = el.syncModeLyrics.scrollTop;
     el.syncModeLyrics.innerHTML = '';
+    const frag = document.createDocumentFragment();
     syncState.lines.forEach((line, idx) => {
       const div = document.createElement('div');
       div.className = 'sync-line';
@@ -6406,8 +6532,9 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
 
       div.addEventListener('click', () => handleSyncLineClick(idx));
-      el.syncModeLyrics.appendChild(div);
+      frag.appendChild(div);
     });
+    el.syncModeLyrics.appendChild(frag);
 
     el.syncModeLyrics.scrollTop = prevTop;
     updateSyncProgress();

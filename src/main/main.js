@@ -153,7 +153,7 @@ if (process.argv.includes('lyrics') || process.argv.includes('--lyrics')) {
 }
 
 function runGUI() {
-  const { startServer, PORT, getServerToken } = require('../server/server');
+  const { startServer, stopServer, PORT, getServerToken } = require('../server/server');
   const discordRPC = require('./discord');
 
   let mainWindow = null;
@@ -221,7 +221,7 @@ function runGUI() {
     if (!data || typeof data !== 'object') return;
     const file = getActiveStorageFile();
     const tmpFile = file + '.tmp';
-    const serialized = JSON.stringify(data, null, 2);
+    const serialized = JSON.stringify(data);
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(tmpFile, serialized, 'utf8');
@@ -237,6 +237,32 @@ function runGUI() {
         fs.writeFileSync(FALLBACK_STORAGE_FILE, serialized, 'utf8');
       } catch (_) {}
     }
+  }
+
+  let storageWriteChain = Promise.resolve();
+  function writeStorageDiskAsync(data) {
+    if (!data || typeof data !== 'object') return Promise.resolve();
+    const file = getActiveStorageFile();
+    const tmpFile = file + '.tmp';
+    const serialized = JSON.stringify(data);
+    storageWriteChain = storageWriteChain.then(async () => {
+      try {
+        await fs.promises.mkdir(path.dirname(file), { recursive: true });
+        await fs.promises.writeFile(tmpFile, serialized, 'utf8');
+        try {
+          await fs.promises.rename(tmpFile, file);
+        } catch (_) {
+          await fs.promises.writeFile(file, serialized, 'utf8');
+          try { await fs.promises.unlink(tmpFile); } catch (_) {}
+        }
+      } catch (_) {
+        try {
+          await fs.promises.mkdir(path.dirname(FALLBACK_STORAGE_FILE), { recursive: true });
+          await fs.promises.writeFile(FALLBACK_STORAGE_FILE, serialized, 'utf8');
+        } catch (_) {}
+      }
+    }).catch(() => {});
+    return storageWriteChain;
   }
 
   let storageFlushTimer = null;
@@ -299,9 +325,10 @@ function runGUI() {
     if (storageFlushTimer) clearTimeout(storageFlushTimer);
     storageFlushTimer = setTimeout(() => {
       storageFlushTimer = null;
+      if (!storageDirty || !latestStorageSnapshot) return;
       storageDirty = false;
-      writeStorageDiskSync(latestStorageSnapshot);
-    }, 250);
+      writeStorageDiskAsync(latestStorageSnapshot);
+    }, 1000);
   });
 
   ipcMain.on('storage-save-sync', (event, data) => {
@@ -315,10 +342,6 @@ function runGUI() {
     event.returnValue = true;
   });
 
-  app.on('before-quit', () => {
-    flushPendingStorageSync();
-  });
-
   ipcMain.handle('cache-read', async () => {
     try {
       if (fs.existsSync(CACHE_FILE)) {
@@ -328,8 +351,18 @@ function runGUI() {
     return null;
   });
 
-  ipcMain.on('cache-write', (event, data) => {
-    if (!data || typeof data !== 'object') return;
+  let cacheFlushTimer = null;
+  let pendingCacheSnapshot = null;
+  let cacheWriteChain = Promise.resolve();
+
+  function flushPendingCacheSync() {
+    if (cacheFlushTimer) {
+      clearTimeout(cacheFlushTimer);
+      cacheFlushTimer = null;
+    }
+    if (!pendingCacheSnapshot) return;
+    const data = pendingCacheSnapshot;
+    pendingCacheSnapshot = null;
     const tmp = CACHE_FILE + '.tmp';
     try {
       fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
@@ -337,21 +370,34 @@ function runGUI() {
     } catch (_) {
       try { fs.unlinkSync(tmp); } catch (_) {}
     }
+  }
+
+  ipcMain.on('cache-write', (event, data) => {
+    if (!data || typeof data !== 'object') return;
+    pendingCacheSnapshot = data;
+    if (cacheFlushTimer) clearTimeout(cacheFlushTimer);
+    cacheFlushTimer = setTimeout(() => {
+      cacheFlushTimer = null;
+      const snap = pendingCacheSnapshot;
+      pendingCacheSnapshot = null;
+      if (!snap) return;
+      const tmp = CACHE_FILE + '.tmp';
+      const payload = JSON.stringify(snap);
+      cacheWriteChain = cacheWriteChain.then(async () => {
+        try {
+          await fs.promises.writeFile(tmp, payload, 'utf8');
+          await fs.promises.rename(tmp, CACHE_FILE);
+        } catch (_) {
+          try { await fs.promises.unlink(tmp); } catch (_) {}
+        }
+      }).catch(() => {});
+    }, 500);
   });
 
   let lastNormalBounds = null;
   let lastIsMaximized = false;
   let windowStateSaveTimer = null;
   let windowStateReady = false;
-
-  app.on('before-quit', () => {
-    persistWindowState();
-    if (storageFlushTimer) {
-      clearTimeout(storageFlushTimer);
-      storageFlushTimer = null;
-      if (latestStorageSnapshot) writeStorageDiskSync(latestStorageSnapshot);
-    }
-  });
 
   function readWindowState() {
     try {
@@ -699,14 +745,12 @@ function runGUI() {
         return;
       }
       safeSend(mainWindow, 'window-visibility', false);
-      if (global.gc) global.gc();
     });
 
     mainWindow.on('blur', () => {
       if (isMiniWindow && isWindowPinned) {
         applyWindowAlwaysOnTop(mainWindow, true);
       }
-      if (global.gc) global.gc();
     });
 
     mainWindow.on('restore', () => {
@@ -884,6 +928,10 @@ function runGUI() {
         chunk('IEND', Buffer.alloc(0))
       ]);
       const img = nativeImage.createFromBuffer(png);
+      if (thumbarIconCache.size >= 16) {
+        const oldestKey = thumbarIconCache.keys().next().value;
+        if (oldestKey !== undefined) thumbarIconCache.delete(oldestKey);
+      }
       thumbarIconCache.set(type, img);
       return img;
     }
@@ -3079,12 +3127,15 @@ function runGUI() {
 
       app.on('before-quit', () => {
         isQuitting = true;
+        persistWindowState();
+        flushPendingStorageSync();
+        flushPendingCacheSync();
         discordRPC.destroyRPC();
         try { require('./lan-sync').stop(); } catch (_) {}
+        try { stopServer(); } catch (_) {}
       });
 
       app.whenReady().then(() => {
-        if (!fs.existsSync(YT_LOGOUT_FLAG)) exportYoutubeCookiesToDisk().catch(() => {});
         global.riffSessionFetch = (urlStr, opts) => session.defaultSession.fetch(urlStr, opts);
         try {
           session.defaultSession.on('will-download', (_event, item) => {
@@ -3116,14 +3167,6 @@ function runGUI() {
             });
           });
         } catch (_) {}
-        if (process.platform === 'darwin' && app.dock) {
-          try {
-            const dockIcon = nativeImage.createFromPath(path.join(__dirname, '../../assets', 'icon.png'));
-            if (!dockIcon.isEmpty()) app.dock.setIcon(dockIcon);
-          } catch (_) {}
-        }
-        setupTray();
-        try { require('./launcher').refreshLauncherOnStartup?.(); } catch (_) {}
         try {
           session.defaultSession.webRequest.onBeforeSendHeaders(
             { urls: ['*://*.googlevideo.com/*'] },
@@ -3181,9 +3224,30 @@ function runGUI() {
             }
           );
         } catch (_) {}
-        createWindow();
-        syncGlobalShortcuts();
-        if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
+        let deferredStartupRan = false;
+        const runMainDeferredStartup = () => {
+          if (deferredStartupRan) return;
+          deferredStartupRan = true;
+          if (!fs.existsSync(YT_LOGOUT_FLAG)) exportYoutubeCookiesToDisk().catch(() => {});
+          if (process.platform === 'darwin' && app.dock) {
+            try {
+              const dockIcon = nativeImage.createFromPath(path.join(__dirname, '../../assets', 'icon.png'));
+              if (!dockIcon.isEmpty()) app.dock.setIcon(dockIcon);
+            } catch (_) {}
+          }
+          setupTray();
+          try { require('./launcher').refreshLauncherOnStartup?.(); } catch (_) {}
+          syncGlobalShortcuts();
+          if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
+        };
+        createWindow().then(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.once('ready-to-show', () => setTimeout(runMainDeferredStartup, 50));
+          }
+          setTimeout(runMainDeferredStartup, 1200);
+        }).catch(() => {
+          setTimeout(runMainDeferredStartup, 500);
+        });
         app.on('activate', () => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             if (mainWindow.isMinimized()) mainWindow.restore();
@@ -3197,6 +3261,7 @@ function runGUI() {
 
       app.on('window-all-closed', () => {
         flushPendingStorageSync();
+        flushPendingCacheSync();
         discordRPC.destroyRPC();
         if (process.platform !== 'darwin') app.quit();
       });

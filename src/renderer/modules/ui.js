@@ -2956,9 +2956,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       }
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'riff-ctx-item' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '');
+      btn.className = 'riff-ctx-item' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '') + (it.rightIcon !== undefined ? ' has-right-icon' : '');
       const lbl = typeof t === 'function' ? t(it.label) : it.label;
-      btn.innerHTML = `${it.icon || ''}<span>${lbl}</span>`;
+      btn.innerHTML = `${it.icon || ''}<span class="riff-ctx-label">${lbl}</span>${it.rightIcon ? `<span class="riff-ctx-check-right">${it.rightIcon}</span>` : ''}`;
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         closeTrackContextMenu();
@@ -3170,7 +3170,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (!albumInfo || typeof albumOpener !== 'function') return [];
         return [{
           id: 'open-album',
-          label: 'Open Album',
+          label: typeof t === 'function' ? t('Open album') : 'Open album',
           icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>',
           action: () => {
             openAlbumForTrack(track);
@@ -3807,6 +3807,15 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   var globalPlayCountCache = window.globalPlayCountCache || new Map();
+  if (!globalPlayCountCache._bounded) {
+    globalPlayCountCache._bounded = true;
+    const _origGpSet = globalPlayCountCache.set.bind(globalPlayCountCache);
+    globalPlayCountCache.set = function(k, v) {
+      const res = _origGpSet(k, v);
+      if (typeof boundMap === 'function') boundMap(globalPlayCountCache, 200);
+      return res;
+    };
+  }
   window.globalPlayCountCache = globalPlayCountCache;
   var _pendingPlayCountRequests = new Set();
   function requestTrackPlayCount(track, cb) {
@@ -3959,7 +3968,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" src="${escapeHtml(rowThumb)}" alt="" decoding="async" onerror="this.style.display='none'">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" src="${escapeHtml(rowThumb)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -4316,18 +4325,25 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       return isCompact ? 46 : 58;
     };
 
-    const getListOffsetTop = () => {
+    const getListOffsetTop = (forceRecalc = false) => {
+      if (!forceRecalc && typeof container._cachedListOffsetTop === 'number') {
+        return container._cachedListOffsetTop;
+      }
       let top = 0;
       let cur = container;
       while (cur && cur !== scrollParent) {
         top += cur.offsetTop || 0;
         cur = cur.offsetParent;
       }
-      if (cur === scrollParent) return top;
-      const pRect = scrollParent.getBoundingClientRect();
-      const cRect = container.getBoundingClientRect();
-      const rectScale = (scrollParent.offsetHeight > 0 && pRect.height > 0) ? (pRect.height / scrollParent.offsetHeight) : 1;
-      return (scrollParent.scrollTop || 0) + ((cRect.top - pRect.top) / (rectScale || 1));
+      let resolvedTop = top;
+      if (cur !== scrollParent) {
+        const pRect = scrollParent.getBoundingClientRect();
+        const cRect = container.getBoundingClientRect();
+        const rectScale = (scrollParent.offsetHeight > 0 && pRect.height > 0) ? (pRect.height / scrollParent.offsetHeight) : 1;
+        resolvedTop = (scrollParent.scrollTop || 0) + ((cRect.top - pRect.top) / (rectScale || 1));
+      }
+      container._cachedListOffsetTop = resolvedTop;
+      return resolvedTop;
     };
 
     const buildRow = (list, idx, currentCanonicalId, suppressAnim, startIndex) => {
@@ -4352,7 +4368,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const total = list.length;
       const stride = getRowStride();
       const viewportH = scrollParent.clientHeight || window.innerHeight || 800;
-      const listOffsetTop = isVisible ? getListOffsetTop() : 0;
+      const listOffsetTop = isVisible ? getListOffsetTop(force || isRemeasure || !isScrollUpdate) : 0;
       const relTop = isVisible ? Math.max(0, (scrollParent.scrollTop || 0) - listOffsetTop) : 0;
       const overscan = 18;
       const margin = 6;
@@ -4431,7 +4447,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         container.appendChild(frag);
       }
 
-      if (isVisible) {
+      if (isVisible && (!container._rowStride || force)) {
         const rows = container.querySelectorAll(':scope > .track-row');
         if (rows.length >= 2) {
           const measured = rows[1].offsetTop - rows[0].offsetTop;
@@ -4471,6 +4487,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
         if (forceResize) {
           container._rowStride = 0;
+          container._cachedListOffsetTop = undefined;
           container._lastStartIndex = -1;
           container._lastEndIndex = -1;
         }
@@ -4493,54 +4510,77 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   function updateTrackPlayingIndicators(noAnim = false) {
-    document.querySelectorAll('.tracks-list').forEach(list => {
+    const lists = document.querySelectorAll('.tracks-list');
+    const ops = [];
+    for (let i = 0; i < lists.length; i++) {
+      const list = lists[i];
       const activeRow = list.querySelector(':scope > .track-row.playing');
-      let ind = list.querySelector(':scope > .track-playing-indicator');
+      const ind = list.querySelector(':scope > .track-playing-indicator');
       if (!activeRow) {
-        if (ind) {
-          ind.style.opacity = '0';
-          ind._visible = false;
-        }
-        return;
+        if (ind) ops.push({ hide: true, ind });
+        continue;
       }
       const x = activeRow.offsetLeft || 0;
       const y = activeRow.offsetTop || 0;
       const w = activeRow.offsetWidth || list.clientWidth;
       const h = activeRow.offsetHeight || 64;
-      if (w === 0 || h === 0) return;
-
+      if (w === 0 || h === 0) continue;
+      ops.push({ hide: false, list, ind, x, y, w, h });
+    }
+    const toEnableAnim = [];
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i];
+      if (op.hide) {
+        op.ind.style.opacity = '0';
+        op.ind._visible = false;
+        continue;
+      }
+      let ind = op.ind;
       if (!ind) {
         ind = document.createElement('div');
         ind.className = 'track-playing-indicator no-anim';
-        list.prepend(ind);
-        ind.style.width = `${w}px`;
-        ind.style.height = `${h}px`;
-        ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        void ind.offsetWidth;
-        ind.classList.remove('no-anim');
+        op.list.prepend(ind);
+        ind.style.width = `${op.w}px`;
+        ind.style.height = `${op.h}px`;
+        ind.style.transform = `translate3d(${op.x}px, ${op.y}px, 0)`;
         ind.style.opacity = '1';
         ind._visible = true;
+        toEnableAnim.push(ind);
       } else if (noAnim || !ind._visible) {
         ind.classList.add('no-anim');
-        ind.style.width = `${w}px`;
-        ind.style.height = `${h}px`;
-        ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        void ind.offsetWidth;
-        ind.classList.remove('no-anim');
+        ind.style.width = `${op.w}px`;
+        ind.style.height = `${op.h}px`;
+        ind.style.transform = `translate3d(${op.x}px, ${op.y}px, 0)`;
         ind.style.opacity = '1';
         ind._visible = true;
+        toEnableAnim.push(ind);
       } else {
-        ind.style.width = `${w}px`;
-        ind.style.height = `${h}px`;
-        ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        ind.style.width = `${op.w}px`;
+        ind.style.height = `${op.h}px`;
+        ind.style.transform = `translate3d(${op.x}px, ${op.y}px, 0)`;
         ind.style.opacity = '1';
       }
-    });
+    }
+    if (toEnableAnim.length > 0) {
+      requestAnimationFrame(() => {
+        for (let i = 0; i < toEnableAnim.length; i++) {
+          toEnableAnim[i].classList.remove('no-anim');
+        }
+      });
+    }
   }
   window.updateTrackPlayingIndicators = updateTrackPlayingIndicators;
-  window.addEventListener('resize', () => updateTrackPlayingIndicators(true));
+  var _trackIndResizeRaf = 0;
+  var scheduleTrackPlayingIndicatorsNoAnim = () => {
+    if (_trackIndResizeRaf) return;
+    _trackIndResizeRaf = requestAnimationFrame(() => {
+      _trackIndResizeRaf = 0;
+      updateTrackPlayingIndicators(true);
+    });
+  };
+  window.addEventListener('resize', scheduleTrackPlayingIndicatorsNoAnim);
   if (el.mainContent && typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => updateTrackPlayingIndicators(true)).observe(el.mainContent);
+    new ResizeObserver(scheduleTrackPlayingIndicatorsNoAnim).observe(el.mainContent);
   }
 
   function highlightPlayingRow() {
@@ -4568,6 +4608,20 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   var artistBioCache = new Map();
+  {
+    const origBioSet = artistBioCache.set.bind(artistBioCache);
+    artistBioCache.set = (k, v) => {
+      const res = origBioSet(k, v);
+      if (artistBioCache.size > 30) {
+        if (typeof boundMap === 'function') boundMap(artistBioCache, 30);
+        else {
+          const oldest = artistBioCache.keys().next().value;
+          if (oldest !== undefined) artistBioCache.delete(oldest);
+        }
+      }
+      return res;
+    };
+  }
 
 
   function restoreDiscoverHomeState(forceHome = false) {
@@ -5080,25 +5134,34 @@ function solveCubicBezier(p1x, p1y, p2x, p2y, x) {
 }
 
 function getNavItemOffsetInSidebar(btn, nav) {
-  if (!btn || !nav) return { top: 0, height: 48 };
+  if (!btn || !nav || document.body.classList.contains('sidebar-expanded')) return null;
   const cached = navItemCoordsCache.get(btn);
   if (cached) return cached;
 
+  const navRect = nav.getBoundingClientRect();
+  const navScale = (nav.offsetHeight > 0 && navRect.height > 0) ? (navRect.height / nav.offsetHeight) : 1;
   const allItems = typeof getCachedSidebarNavItems === 'function' ? getCachedSidebarNavItems() : nav.querySelectorAll('.nav-item');
   for (let i = 0; i < allItems.length; i++) {
     const item = allItems[i];
     if (!item || navItemCoordsCache.has(item)) continue;
+    if (item.offsetWidth <= 0 || item.offsetHeight <= 0) continue;
     const ind = item.querySelector('.nav-indicator') || item;
+    if (ind.offsetWidth <= 0 || ind.offsetHeight <= 0) continue;
+    const indRect = ind.getBoundingClientRect();
     let y = 0;
-    let cur = ind;
-    while (cur && cur !== nav && cur !== document.body) {
-      y += cur.offsetTop || 0;
-      cur = cur.offsetParent;
+    if (navRect.height > 0 && indRect.height > 0) {
+      y = (indRect.top - navRect.top) / (navScale || 1);
+    } else {
+      let cur = ind;
+      while (cur && cur !== nav && cur !== document.body) {
+        y += cur.offsetTop || 0;
+        cur = cur.offsetParent;
+      }
     }
     const h = ind.offsetHeight || item.offsetHeight || 48;
     navItemCoordsCache.set(item, { top: y, height: h });
   }
-  return navItemCoordsCache.get(btn) || { top: 0, height: 48 };
+  return navItemCoordsCache.get(btn) || null;
 }
 
 function moveNavIndicator(targetBtn, animate = true) {
@@ -5112,8 +5175,10 @@ function moveNavIndicator(targetBtn, animate = true) {
   }
 
   const isReduced = !animate || document.body.classList.contains('perf') || document.documentElement.classList.contains('force-reduced-motion');
-  const shouldHide = !targetBtn || targetBtn.id === 'nav-discover' || targetBtn.classList.contains('nav-collapsed') || targetBtn.hidden || targetBtn.style.display === 'none' || !targetBtn.isConnected;
-  const box = shouldHide ? null : getNavItemOffsetInSidebar(targetBtn, nav);
+  const isExpanded = document.body.classList.contains('sidebar-expanded');
+  const baseHide = isExpanded || !targetBtn || targetBtn.id === 'nav-discover' || targetBtn.classList.contains('nav-collapsed') || targetBtn.hidden || targetBtn.style.display === 'none' || !targetBtn.isConnected;
+  const box = baseHide ? null : getNavItemOffsetInSidebar(targetBtn, nav);
+  const shouldHide = baseHide || !box;
 
   const allNavItems = typeof getCachedSidebarNavItems === 'function' ? getCachedSidebarNavItems() : nav.querySelectorAll('.nav-item');
   for (let i = 0; i < allNavItems.length; i++) {
@@ -5206,11 +5271,13 @@ function updateNavIndicator(animate) {
   if (_navIndUpdateRaf) cancelAnimationFrame(_navIndUpdateRaf);
   _navIndUpdateRaf = requestAnimationFrame(() => {
     _navIndUpdateRaf = 0;
+    invalidateNavCoordsCache();
     const sNav = getCachedSidebarNav() || document.querySelector('.sidebar-nav');
     const active = sNav ? sNav.querySelector('.nav-item.active') : null;
     moveNavIndicator(active, animate);
   });
 }
+window.updateNavIndicator = updateNavIndicator;
 
   window.addEventListener('resize', () => {
     invalidateNavCoordsCache();
@@ -7200,22 +7267,28 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   if (el.sliderIntensity) {
-    el.sliderIntensity.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      if (el.valIntensity) el.valIntensity.textContent = val + '%';
-    });
-    el.sliderIntensity.addEventListener('change', (e) => {
-      const val = parseInt(e.target.value, 10);
+    const applyIntensityValue = (val, persist) => {
       state.themeIntensity = val;
-      document.body.classList.toggle('intensity-zero', state.themeIntensity < 5);
+      document.body.classList.toggle('intensity-zero', state.themeIntensity < 8);
       if (el.valIntensity) el.valIntensity.textContent = val + '%';
-      localStorage.setItem('riff_theme_intensity', val.toString());
-      if (state.themeMode === 'auto') {
-        const targetMode = currentEffectiveMode || 'dark';
-        state.themeMode = targetMode;
-        localStorage.setItem('riff_theme_mode', targetMode);
+      if (persist) {
+        localStorage.setItem('riff_theme_intensity', val.toString());
+        if (state.themeMode === 'auto') {
+          const targetMode = currentEffectiveMode || 'dark';
+          state.themeMode = targetMode;
+          localStorage.setItem('riff_theme_mode', targetMode);
+        }
       }
       updateThemeFromState();
+      if (typeof window.syncThemedCoverAssets === 'function') {
+        window.syncThemedCoverAssets(true);
+      }
+    };
+    el.sliderIntensity.addEventListener('input', (e) => {
+      applyIntensityValue(parseInt(e.target.value, 10), false);
+    });
+    el.sliderIntensity.addEventListener('change', (e) => {
+      applyIntensityValue(parseInt(e.target.value, 10), true);
     });
   }
 
@@ -7633,9 +7706,8 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
 
-    initAboutSupportLottie();
+    if (isAboutTabActive()) initAboutSupportLottie();
   }
-  ensureAboutSupportDOM();
 
   function trimIdleUiCaches() {
     if (!state || !state.isPlaying) {
@@ -7647,6 +7719,15 @@ function bindCoverHoldZoom(wrapEl) {
       }
       if (globalPlayCountCache && globalPlayCountCache.size > 30) {
         boundMap(globalPlayCountCache, 30);
+      }
+      if (typeof lyricsSessionCache !== 'undefined' && lyricsSessionCache && lyricsSessionCache.size > 10) {
+        boundMap(lyricsSessionCache, 10);
+      }
+      if (typeof wordsSessionCache !== 'undefined' && wordsSessionCache && wordsSessionCache.size > 10) {
+        boundMap(wordsSessionCache, 10);
+      }
+      if (typeof coverAnalysisCache !== 'undefined' && coverAnalysisCache && coverAnalysisCache.size > 10) {
+        boundMap(coverAnalysisCache, 10);
       }
       if (navItemCoordsCache) {
         navItemCoordsCache.clear();
@@ -7669,7 +7750,10 @@ function bindCoverHoldZoom(wrapEl) {
 
 
   function syncAllThemeToggleIndicators() {
-    document.querySelectorAll('.theme-mode-toggle, .theme-mode-selector').forEach(group => {
+    const groups = document.querySelectorAll('.theme-mode-toggle, .theme-mode-selector');
+    const items = [];
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i];
       let ind = group.querySelector('.theme-toggle-indicator');
       if (!ind) {
         ind = document.createElement('div');
@@ -7678,18 +7762,33 @@ function bindCoverHoldZoom(wrapEl) {
       }
       group.classList.add('has-indicator');
       const activeBtn = group.querySelector('.theme-mode-btn.active');
+      items.push({ group, ind, activeBtn });
+    }
+    const measurements = new Array(items.length);
+    for (let i = 0; i < items.length; i++) {
+      const { group, activeBtn } = items[i];
       if (!activeBtn) {
+        measurements[i] = null;
+        continue;
+      }
+      measurements[i] = {
+        gRect: group.getBoundingClientRect(),
+        bRect: activeBtn.getBoundingClientRect()
+      };
+    }
+    for (let i = 0; i < items.length; i++) {
+      const { ind } = items[i];
+      const m = measurements[i];
+      if (!m) {
         ind.style.opacity = '0';
-        return;
+        continue;
       }
-      const gRect = group.getBoundingClientRect();
-      const bRect = activeBtn.getBoundingClientRect();
-      if (bRect.width > 0) {
+      if (m.bRect.width > 0) {
         ind.style.opacity = '1';
-        ind.style.transform = `translateX(${bRect.left - gRect.left}px)`;
-        ind.style.width = `${bRect.width}px`;
+        ind.style.transform = `translateX(${m.bRect.left - m.gRect.left}px)`;
+        ind.style.width = `${m.bRect.width}px`;
       }
-    });
+    }
   }
   window.syncAllThemeToggleIndicators = syncAllThemeToggleIndicators;
   document.addEventListener('click', (e) => {
@@ -9308,18 +9407,24 @@ function bindCoverHoldZoom(wrapEl) {
       s.src = '../../vendor/monaco/vs/loader.js';
       s.onload = () => {
         const monacoBaseUrl = new URL('../../vendor/monaco/', window.location.href).href;
-        let monacoWorkerBlobUrl = '';
+        window.__monacoWorkerBlobUrl = '';
         window.MonacoEnvironment = {
           getWorkerUrl: function () {
-            if (!monacoWorkerBlobUrl) {
+            if (!window.__monacoWorkerBlobUrl) {
               const blob = new Blob([
                 `self.MonacoEnvironment = { baseUrl: '${monacoBaseUrl}' }; importScripts('${monacoBaseUrl}vs/base/worker/workerMain.js');`
               ], { type: 'text/javascript' });
-              monacoWorkerBlobUrl = URL.createObjectURL(blob);
+              window.__monacoWorkerBlobUrl = URL.createObjectURL(blob);
             }
-            return monacoWorkerBlobUrl;
+            return window.__monacoWorkerBlobUrl;
           }
         };
+        window.addEventListener('beforeunload', () => {
+          if (window.__monacoWorkerBlobUrl) {
+            try { URL.revokeObjectURL(window.__monacoWorkerBlobUrl); } catch (_) {}
+            window.__monacoWorkerBlobUrl = '';
+          }
+        }, { once: true });
         window.require.config({ paths: { vs: '../../vendor/monaco/vs' } });
         window.require(['vs/editor/editor.main'], () => resolve(window.monaco), reject);
       };
@@ -9614,10 +9719,18 @@ function bindCoverHoldZoom(wrapEl) {
   }
   window.getPlaybarProgressStyle = getPlaybarProgressStyle;
 
+  var _cachedPbEl = null;
+  var _cachedFillTmEl = null;
+  var _lastPbTxStr = '';
+  var _lastTmCacheKey = '';
+  var _lastMiniScaleStr = '';
+
   function syncPlaybarProgressModeRender(overrideProgressRatio) {
-    const pb = document.getElementById('playbar');
-    if (!pb) return;
     const mode = getPlaybarProgressStyle();
+    if (mode !== 'fill') return;
+    if (!_cachedPbEl || !_cachedPbEl.isConnected) _cachedPbEl = document.getElementById('playbar');
+    const pb = _cachedPbEl;
+    if (!pb) return;
     const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
     const dur = (typeof getReliableTrackDuration === 'function' ? getReliableTrackDuration() : 0) ||
       ((audio && Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((state && state.currentTrack && Number(state.currentTrack.duration)) || 0));
@@ -9630,22 +9743,29 @@ function bindCoverHoldZoom(wrapEl) {
       : (Number.isFinite(overrideProgressRatio)
           ? Math.max(0, Math.min(1, overrideProgressRatio))
           : (dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0));
-    const pctStr = (ratio * 100).toFixed(3) + '%';
-    pb.style.setProperty('--pb-progress-pct', pctStr);
+    const txStr = ((ratio - 1) * 100).toFixed(3) + '%';
+    if (txStr !== _lastPbTxStr) {
+      _lastPbTxStr = txStr;
+      pb.style.setProperty('--pb-progress-tx', txStr);
+    }
 
-    const momentTime = (state && state.currentTrack && typeof getTopMoment === 'function')
-      ? getTopMoment(state.currentTrack)
-      : null;
-    const hasMoment = Boolean(momentTime !== null && Number.isFinite(momentTime) && dur > 0);
-    const tmRatio = hasMoment ? Math.max(0.01, Math.min(0.99, momentTime / dur)) : null;
-    const tmPctStr = tmRatio !== null ? (tmRatio * 100).toFixed(3) + '%' : '0%';
-    pb.style.setProperty('--pb-tm-pct', tmPctStr);
-
-    const fillTmEl = document.getElementById('playbar-fill-top-moment');
-    if (fillTmEl) {
-      fillTmEl.classList.toggle('visible', Boolean(hasMoment && mode === 'fill'));
-      if (hasMoment) {
-        fillTmEl.style.left = tmPctStr;
+    const trackKey = state && state.currentTrack ? ((state.currentTrack.id || state.currentTrack.title || '') + '|' + dur) : '';
+    if (trackKey !== _lastTmCacheKey) {
+      _lastTmCacheKey = trackKey;
+      const momentTime = (state && state.currentTrack && typeof getTopMoment === 'function')
+        ? getTopMoment(state.currentTrack)
+        : null;
+      const hasMoment = Boolean(momentTime !== null && Number.isFinite(momentTime) && dur > 0);
+      const tmRatio = hasMoment ? Math.max(0.01, Math.min(0.99, momentTime / dur)) : null;
+      const tmPctStr = tmRatio !== null ? (tmRatio * 100).toFixed(3) + '%' : '0%';
+      pb.style.setProperty('--pb-tm-pct', tmPctStr);
+      if (!_cachedFillTmEl || !_cachedFillTmEl.isConnected) _cachedFillTmEl = document.getElementById('playbar-fill-top-moment');
+      const fillTmEl = _cachedFillTmEl;
+      if (fillTmEl) {
+        fillTmEl.classList.toggle('visible', Boolean(hasMoment));
+        if (hasMoment) {
+          fillTmEl.style.left = tmPctStr;
+        }
       }
     }
   }
@@ -9658,6 +9778,8 @@ function bindCoverHoldZoom(wrapEl) {
     document.body.setAttribute('data-playbar-progress', normalized);
     document.body.classList.toggle('playbar-progress-classic', normalized === 'classic');
     document.body.classList.toggle('playbar-progress-fill', normalized === 'fill');
+    _lastPbTxStr = '';
+    _lastTmCacheKey = '';
 
     const selectEl = document.getElementById('playbar-progress-style-select');
     if (selectEl) selectEl.value = normalized;
@@ -9702,6 +9824,7 @@ function bindCoverHoldZoom(wrapEl) {
       const origUpdatePin = updateTopMomentPin;
       const wrappedUpdatePin = function(...args) {
         const res = origUpdatePin.apply(this, args);
+        _lastTmCacheKey = '';
         syncPlaybarProgressModeRender();
         return res;
       };
@@ -9734,8 +9857,9 @@ function bindCoverHoldZoom(wrapEl) {
         playbarScrubRatio = ratio;
         state.scrubberDragTargetTime = targetTime;
         scrubProgress = ratio;
-        if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
-        if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = formatDuration(targetTime);
+        const formatted = formatDuration(targetTime);
+        if (el.timeCurrent && el.timeCurrent.textContent !== formatted) el.timeCurrent.textContent = formatted;
+        if (el.tvkTimeCurrent && el.tvkTimeCurrent.textContent !== formatted) el.tvkTimeCurrent.textContent = formatted;
         syncPlaybarProgressModeRender(ratio);
         const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
         if (commitAudio && audio && dur > 0 && Number.isFinite(targetTime)) {
@@ -9804,15 +9928,21 @@ function bindCoverHoldZoom(wrapEl) {
 
   function syncMiniProgressFromAudio() {
     if (isMiniScrubbing) return;
-    const pb = document.getElementById('playbar');
+    if (!document.body.classList.contains('mini')) return;
+    if (!_cachedPbEl || !_cachedPbEl.isConnected) _cachedPbEl = document.getElementById('playbar');
+    const pb = _cachedPbEl;
     if (!pb) return;
     const audio = el.nativeAudio || document.getElementById('native-audio');
     const dur = (audio && Number.isFinite(audio.duration) && audio.duration > 0)
       ? audio.duration
       : (state.currentTrack && Number(state.currentTrack.duration)) || 0;
     const cur = (audio && Number.isFinite(audio.currentTime)) ? audio.currentTime : 0;
-    const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
-    pb.style.setProperty('--mini-progress', pct.toFixed(2) + '%');
+    const ratio = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
+    const scaleStr = ratio.toFixed(4);
+    if (scaleStr !== _lastMiniScaleStr) {
+      _lastMiniScaleStr = scaleStr;
+      pb.style.setProperty('--mini-progress-scale', scaleStr);
+    }
     if (typeof window.updateAudioBufferUI === 'function') {
       window.updateAudioBufferUI();
     }
@@ -9832,8 +9962,11 @@ function bindCoverHoldZoom(wrapEl) {
       audio.addEventListener('loadedmetadata', syncMiniProgressFromAudio);
       audio.addEventListener('durationchange', syncMiniProgressFromAudio);
       audio.addEventListener('emptied', () => {
+        _lastMiniScaleStr = '0';
+        _lastPbTxStr = '';
+        _lastTmCacheKey = '';
         if (pb) {
-          pb.style.setProperty('--mini-progress', '0%');
+          pb.style.setProperty('--mini-progress-scale', '0');
           pb.style.setProperty('--buffered-pct', '0%');
         }
         if (typeof window.resetAudioBufferUI === 'function') {
@@ -9847,7 +9980,9 @@ function bindCoverHoldZoom(wrapEl) {
         const rect = pb.getBoundingClientRect();
         if (!rect || rect.width <= 0) return;
         const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        pb.style.setProperty('--mini-progress', (ratio * 100).toFixed(2) + '%');
+        const scaleStr = ratio.toFixed(4);
+        _lastMiniScaleStr = scaleStr;
+        pb.style.setProperty('--mini-progress-scale', scaleStr);
         const a = el.nativeAudio || document.getElementById('native-audio');
         const dur = (a && Number.isFinite(a.duration) && a.duration > 0)
           ? a.duration
@@ -9891,6 +10026,8 @@ function bindCoverHoldZoom(wrapEl) {
       syncMiniProgressFromAudio();
       const thumb = state.currentTrack && typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '';
       updateMiniPlayerAccent(thumb);
+    } else if (typeof m3cStart === 'function') {
+      m3cStart();
     }
   }
   window.addEventListener('resize', checkCompactLayout);
@@ -9904,6 +10041,8 @@ function bindCoverHoldZoom(wrapEl) {
         syncMiniProgressFromAudio();
         const thumb = state.currentTrack && typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '';
         updateMiniPlayerAccent(thumb);
+      } else if (typeof m3cStart === 'function') {
+        m3cStart();
       }
     });
   }
@@ -10709,9 +10848,14 @@ function bindCoverHoldZoom(wrapEl) {
   }
   window.observeTitlesUnder = observeTitlesUnder;
 
+  var _overflowFadeResizeTimer = 0;
   window.addEventListener('resize', () => {
     updateRightPanelTitleMarquee();
-    refreshOverflowFades(document);
+    if (_overflowFadeResizeTimer) clearTimeout(_overflowFadeResizeTimer);
+    _overflowFadeResizeTimer = setTimeout(() => {
+      _overflowFadeResizeTimer = 0;
+      refreshOverflowFades(document);
+    }, 120);
   });
 
   var ambientIdx = 0;
@@ -14082,6 +14226,7 @@ function bindCoverHoldZoom(wrapEl) {
 
     const EXPAND_THRESHOLD = 180;
     const applySidebarWidth = (w, save = false) => {
+      invalidateNavCoordsCache();
       if (w >= EXPAND_THRESHOLD) {
         if (typeof closeCompactSidebarPopovers === 'function') closeCompactSidebarPopovers();
         const clamped = Math.max(256, Math.min(390, Math.round(w)));
@@ -14089,7 +14234,7 @@ function bindCoverHoldZoom(wrapEl) {
         document.body.classList.add('sidebar-expanded');
         renderSidebarLibraryFeed();
         if (typeof window.syncSidebarLibTabs === 'function') {
-          requestAnimationFrame(window.syncSidebarLibTabs);
+          requestAnimationFrame(() => window.syncSidebarLibTabs(false));
         }
         if (save) localStorage.setItem('riff_sidebar_width', String(clamped));
       } else {
@@ -14099,12 +14244,13 @@ function bindCoverHoldZoom(wrapEl) {
         if (sheet) sheet.classList.remove('open');
         if (save) localStorage.setItem('riff_sidebar_width', '84');
         requestAnimationFrame(() => {
+          invalidateNavCoordsCache();
           updateNavIndicator(false);
           if (typeof resizeCanvases === 'function') resizeCanvases();
         });
       }
       if (typeof window.syncSidebarLibTabs === 'function') {
-        requestAnimationFrame(window.syncSidebarLibTabs);
+        requestAnimationFrame(() => window.syncSidebarLibTabs(false));
       }
       if (typeof resizeCanvases === 'function') requestAnimationFrame(resizeCanvases);
     };
@@ -14185,7 +14331,9 @@ function bindCoverHoldZoom(wrapEl) {
       iconTabIndicator.setAttribute('aria-hidden', 'true');
       iconTabsWrap.prepend(iconTabIndicator);
     }
-    const syncActiveIconTabs = () => {
+    let iconTabSyncRaf = 0;
+    let iconTabRetryCount = 0;
+    const measureAndApplyIconTabIndicator = (animate = true) => {
       let activeBtn = null;
       iconTabBtns.forEach((b) => {
         const isAct = b.dataset.libFilter === currentSidebarLibFilter;
@@ -14194,39 +14342,71 @@ function bindCoverHoldZoom(wrapEl) {
       });
       const legacyBtns = tabsWrap ? Array.from(tabsWrap.querySelectorAll('.sb-horiz-tab')) : [];
       legacyBtns.forEach(b => b.classList.toggle('active', b.dataset.libFilter === currentSidebarLibFilter));
-      if (iconTabIndicator && activeBtn) {
-        const x = activeBtn.offsetLeft;
-        const w = activeBtn.offsetWidth;
-        if (w > 0) {
-          if (iconTabIndicator.dataset.ready !== '1') {
-            iconTabIndicator.classList.add('no-anim');
-            iconTabIndicator.style.width = `${w}px`;
-            iconTabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
-            iconTabIndicator.dataset.ready = '1';
-            requestAnimationFrame(() => {
-              if (iconTabIndicator) iconTabIndicator.classList.remove('no-anim');
-            });
-          } else {
-            iconTabIndicator.style.width = `${w}px`;
-            iconTabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
-          }
-        } else if (document.body.classList.contains('sidebar-expanded') && !document.body.classList.contains('mini') && iconTabIndicator.dataset.retry !== '1') {
-          iconTabIndicator.dataset.retry = '1';
-          requestAnimationFrame(syncActiveIconTabs);
+      if (!iconTabIndicator || !iconTabsWrap || !activeBtn) return;
+
+      const trackRect = iconTabsWrap.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const trackOffsetW = iconTabsWrap.offsetWidth;
+      const btnOffsetW = activeBtn.offsetWidth;
+
+      if (trackOffsetW > 0 && btnOffsetW > 0 && trackRect.width > 0 && btnRect.width > 0) {
+        iconTabRetryCount = 0;
+        const scale = trackRect.width / trackOffsetW;
+        const x = Math.round(((btnRect.left - trackRect.left) / (scale || 1)) * 100) / 100;
+        const w = btnOffsetW;
+        const shouldSnap = !animate || iconTabIndicator.dataset.ready !== '1';
+        if (shouldSnap) {
+          iconTabIndicator.classList.add('no-anim');
+          iconTabIndicator.style.width = `${w}px`;
+          iconTabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
+          iconTabIndicator.dataset.ready = '1';
+          requestAnimationFrame(() => {
+            if (iconTabIndicator) iconTabIndicator.classList.remove('no-anim');
+          });
+        } else {
+          iconTabIndicator.style.width = `${w}px`;
+          iconTabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
         }
+      } else if (document.body.classList.contains('sidebar-expanded') && !document.body.classList.contains('mini') && iconTabRetryCount < 20) {
+        iconTabRetryCount++;
+        if (iconTabSyncRaf) cancelAnimationFrame(iconTabSyncRaf);
+        iconTabSyncRaf = requestAnimationFrame(() => {
+          iconTabSyncRaf = 0;
+          measureAndApplyIconTabIndicator(false);
+        });
       }
     };
+
+    const syncActiveIconTabs = (animate = true) => {
+      measureAndApplyIconTabIndicator(animate);
+      if (iconTabSyncRaf) cancelAnimationFrame(iconTabSyncRaf);
+      iconTabSyncRaf = requestAnimationFrame(() => {
+        iconTabSyncRaf = 0;
+        measureAndApplyIconTabIndicator(animate);
+      });
+    };
+
     iconTabBtns.forEach((tabBtn) => {
       tabBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         currentSidebarLibFilter = tabBtn.dataset.libFilter || 'playlists';
-        syncActiveIconTabs();
+        syncActiveIconTabs(true);
         const f = document.getElementById('sidebar-library-feed');
         if (f) f._lastSig = '';
         renderSidebarLibraryFeed(true);
       });
     });
-    syncActiveIconTabs();
+
+    if (typeof ResizeObserver === 'function' && iconTabsWrap && !iconTabsWrap._roBound) {
+      iconTabsWrap._roBound = true;
+      const ro = new ResizeObserver(() => {
+        measureAndApplyIconTabIndicator(false);
+      });
+      ro.observe(iconTabsWrap);
+      if (sidebar) ro.observe(sidebar);
+    }
+
+    syncActiveIconTabs(false);
     window.syncSidebarLibTabs = syncActiveIconTabs;
 
     window.applySidebarWidth = applySidebarWidth;
@@ -14408,11 +14588,13 @@ function bindCoverHoldZoom(wrapEl) {
       const mode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
       if (sortLabel) sortLabel.textContent = typeof t === 'function' ? t(mode) : mode;
       updateSidebarSortWidth();
+      if (typeof window.syncSidebarLibTabs === 'function') {
+        requestAnimationFrame(() => window.syncSidebarLibTabs(false));
+      }
     };
     updateSortLabel();
 
-    const checkSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>';
-    const emptySpacer = '<span style="display:inline-block;width:15px;margin-right:8px;flex-shrink:0;"></span>';
+    const checkSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
     const setSortMode = (mode) => {
       localStorage.setItem('riff_sb_lib_sort', mode);
@@ -14430,25 +14612,25 @@ function bindCoverHoldZoom(wrapEl) {
           {
             label: 'Recents',
             active: curMode === 'Recents',
-            icon: curMode === 'Recents' ? checkSvg : emptySpacer,
+            rightIcon: curMode === 'Recents' ? checkSvg : '',
             action: () => setSortMode('Recents')
           },
           {
             label: 'Recently Added',
             active: curMode === 'Recently Added',
-            icon: curMode === 'Recently Added' ? checkSvg : emptySpacer,
+            rightIcon: curMode === 'Recently Added' ? checkSvg : '',
             action: () => setSortMode('Recently Added')
           },
           {
             label: 'Alphabetical',
             active: curMode === 'Alphabetical',
-            icon: curMode === 'Alphabetical' ? checkSvg : emptySpacer,
+            rightIcon: curMode === 'Alphabetical' ? checkSvg : '',
             action: () => setSortMode('Alphabetical')
           },
           {
             label: 'Custom',
             active: curMode === 'Custom',
-            icon: curMode === 'Custom' ? checkSvg : emptySpacer,
+            rightIcon: curMode === 'Custom' ? checkSvg : '',
             action: () => setSortMode('Custom')
           }
         ];
@@ -14651,35 +14833,44 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
   if (typeof dismissBootSkeleton === 'function') dismissBootSkeleton();
-  renderBlockedItemsSettings();
   initSearchFilterChips();
   initSearchHistory();
   initQuickSearch();
   initQueuePanel();
-  if (typeof initLanSync === 'function') initLanSync();
-  initSpotifyPromo();
   initMouseNavInterceptor();
-  initDesktopShortcutSetting();
-  initDefaultSettingsStudio();
   initLikeAlbumTracksSetting();
   resizeCanvases();
-  updateOfflineStorageUI();
-  updateMusicFolderUI();
-  updateDownloadFolderUI();
   if (!state.currentTrack) setLyricsEmpty(true);
   updateLyricsTranslationUI();
   applyCustomStyles();
-  initProxyManager();
-  initSongQualitySetting();
   var initCat = localStorage.getItem('riff_settings_cat');
   if (initCat && initCat !== 'overview') {
     try { localStorage.setItem('riff_settings_cat', initCat); } catch (_) {}
   }
   refreshStacks();
   requestAnimationFrame(() => requestAnimationFrame(refreshStacks));
-  initTvk();
   if (typeof m3cInit === 'function') m3cInit();
   requestAnimationFrame(() => requestAnimationFrame(() => updateNavIndicator(false)));
+  const runDeferredUiHydration = () => {
+    renderBlockedItemsSettings();
+    if (typeof initLanSync === 'function') initLanSync();
+    initSpotifyPromo();
+    initDesktopShortcutSetting();
+    initDefaultSettingsStudio();
+    updateOfflineStorageUI();
+    updateMusicFolderUI();
+    updateDownloadFolderUI();
+    initProxyManager();
+    initSongQualitySetting();
+    initTvk();
+  };
+  requestAnimationFrame(() => {
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(runDeferredUiHydration, { timeout: 300 });
+    } else {
+      setTimeout(runDeferredUiHydration, 0);
+    }
+  });
 
   var heroBanner = document.querySelector('.riff-hero-banner');
   if (heroBanner) {
@@ -14781,11 +14972,19 @@ function bindCoverHoldZoom(wrapEl) {
 
       const measurements = tasks.map(t => {
         if (t.forceHide) return { ...t, visible: false, x: 0, y: 0, w: 0, h: 0 };
-        if (!t.container || t.container.offsetParent === null) return { ...t, skip: true };
+        if (!t.container || t.container.offsetParent === null || t.container.offsetWidth <= 0 || t.container.offsetHeight <= 0) return { ...t, skip: true };
         const w = t.activeBtn ? t.activeBtn.offsetWidth : 0;
         const h = t.activeBtn ? t.activeBtn.offsetHeight : 0;
-        const x = t.activeBtn ? t.activeBtn.offsetLeft : 0;
-        const y = t.activeBtn ? t.activeBtn.offsetTop : 0;
+        let x = 0;
+        let y = 0;
+        if (t.activeBtn && w > 0 && h > 0) {
+          const cRect = t.container.getBoundingClientRect();
+          const bRect = t.activeBtn.getBoundingClientRect();
+          const scaleX = (t.container.offsetWidth > 0 && cRect.width > 0) ? (cRect.width / t.container.offsetWidth) : 1;
+          const scaleY = (t.container.offsetHeight > 0 && cRect.height > 0) ? (cRect.height / t.container.offsetHeight) : 1;
+          x = (cRect.width > 0 && bRect.width > 0) ? ((bRect.left - cRect.left) / (scaleX || 1)) : t.activeBtn.offsetLeft;
+          y = (cRect.height > 0 && bRect.height > 0) ? ((bRect.top - cRect.top) / (scaleY || 1)) : t.activeBtn.offsetTop;
+        }
         return { ...t, skip: false, visible: Boolean(t.activeBtn && w > 0 && h > 0), x, y, w, h };
       });
 
@@ -15879,6 +16078,7 @@ function bindCoverHoldZoom(wrapEl) {
               gImg.src = u;
               gImg.alt = '';
               gImg.loading = 'lazy';
+              gImg.decoding = 'async';
               grid.appendChild(gImg);
             });
             coverWrap.insertBefore(grid, coverWrap.firstChild);
@@ -15894,6 +16094,7 @@ function bindCoverHoldZoom(wrapEl) {
           img.className = 'hd-card-img';
           img.alt = pl.title || '';
           img.loading = 'lazy';
+          img.decoding = 'async';
           img.src = coverSrc;
           img.addEventListener('error', () => {
             img.remove();
@@ -15914,6 +16115,7 @@ function bindCoverHoldZoom(wrapEl) {
           av.className = 'hd-card-avatar';
           av.alt = pl.author || '';
           av.loading = 'lazy';
+          av.decoding = 'async';
           av.src = avatarSrc;
           av.addEventListener('error', () => av.remove());
           coverWrap.appendChild(av);
@@ -16037,6 +16239,7 @@ function bindCoverHoldZoom(wrapEl) {
           img.className = 'hd-artist-avatar';
           img.alt = artistObj.name;
           img.loading = 'lazy';
+          img.decoding = 'async';
           img.src = avatarSrc;
           img.addEventListener('error', () => {
             img.remove();
@@ -16131,6 +16334,7 @@ function bindCoverHoldZoom(wrapEl) {
           img.className = 'hd-card-img';
           img.alt = tr.title || '';
           img.loading = 'lazy';
+          img.decoding = 'async';
           img.src = coverSrc;
           img.addEventListener('error', () => {
             img.remove();
@@ -17834,7 +18038,7 @@ function bindCoverHoldZoom(wrapEl) {
     ['about-version', 'about-banner-version'].forEach(id => bindVersionEl(document.getElementById(id)));
     document.querySelectorAll('.settings-version-tag, .riff-hero-banner-version').forEach(bindVersionEl);
 
-    setTimeout(async () => {
+    const runRecapAutoBackfill = async () => {
       await backfillMissedRecapsToArchive();
       renderAccountRecapsArchive();
       const now = new Date();
@@ -17857,6 +18061,13 @@ function bindCoverHoldZoom(wrapEl) {
             showRecapInvite(mPeriod);
           }
         }
+      }
+    };
+    setTimeout(() => {
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(() => { runRecapAutoBackfill(); }, { timeout: 2000 });
+      } else {
+        setTimeout(runRecapAutoBackfill, 0);
       }
     }, 3500);
   }
@@ -18904,9 +19115,15 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
-  initCompactRailTooltips();
-  mktInit();
-  initBatch5TvkPlaybar();
+  const scheduleUiBottomIdle = (fn) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 350 });
+    else setTimeout(fn, 0);
+  };
+  requestAnimationFrame(() => scheduleUiBottomIdle(() => {
+    initCompactRailTooltips();
+    mktInit();
+    initBatch5TvkPlaybar();
+  }));
 
   emitPluginEvent('ready');
 

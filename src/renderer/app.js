@@ -31,7 +31,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   dismissBootSkeleton();
   window.__riffSplashDone = true;
   window.dispatchEvent(new CustomEvent('riff-splash-done'));
-  runDeferredStartup();
+  const scheduleIdle = typeof window.requestIdleCallback === 'function'
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 250 })
+    : (fn) => setTimeout(fn, 0);
+  requestAnimationFrame(() => scheduleIdle(runDeferredStartup));
 });
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -411,19 +411,22 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   function t(str) {
     if (!str || typeof str !== 'string') return str;
     if (str === 'Plays') return '▶';
+    const normalized = str === 'open_album' ? 'Open album' : str;
     const lang = localStorage.getItem('riff_ui_lang') || 'en';
-    if (!lang || lang === 'en') return str;
+    if (!lang || lang === 'en') return normalized;
     const dictSrc = (typeof window !== 'undefined' && window.BUILTIN_UI_DICT && typeof window.BUILTIN_UI_DICT === 'object')
       ? window.BUILTIN_UI_DICT
       : ((typeof BUILTIN_UI_DICT !== 'undefined' && BUILTIN_UI_DICT && typeof BUILTIN_UI_DICT === 'object') ? BUILTIN_UI_DICT : null);
-    if (dictSrc && dictSrc[lang] && dictSrc[lang][str]) {
-      return dictSrc[lang][str];
+    if (dictSrc && dictSrc[lang]) {
+      if (dictSrc[lang][str]) return dictSrc[lang][str];
+      if (dictSrc[lang][normalized]) return dictSrc[lang][normalized];
     }
     const sessionDict = i18nSessionMap.get(lang);
-    if (sessionDict && sessionDict.has(str)) {
-      return sessionDict.get(str);
+    if (sessionDict) {
+      if (sessionDict.has(str)) return sessionDict.get(str);
+      if (sessionDict.has(normalized)) return sessionDict.get(normalized);
     }
-    return str;
+    return normalized;
   }
   window.t = t;
 
@@ -1034,10 +1037,18 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
     try {
       const stored = JSON.parse(localStorage.getItem('riff_i18n_' + lang) || '{}');
+      let storedDirty = false;
       for (const [k, v] of Object.entries(stored)) {
+        if (staticDict[k] && staticDict[k] !== v) {
+          stored[k] = staticDict[k];
+          storedDirty = true;
+        }
         if (v && typeof v === 'string' && (lang === 'en' || v !== k) && !/https?:\/\/|linux\.do/i.test(v) && !dict.has(k)) {
           dict.set(k, v);
         }
+      }
+      if (storedDirty) {
+        try { localStorage.setItem('riff_i18n_' + lang, JSON.stringify(stored)); } catch (_) {}
       }
     } catch (_) {}
 
@@ -1074,6 +1085,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         elNode.textContent = '▶';
         elNode.title = 'Plays';
         elNode.setAttribute('data-i18n-fixed', '');
+      });
+      requestAnimationFrame(() => {
+        if (typeof window.invalidateNavCoordsCache === 'function') window.invalidateNavCoordsCache();
+        if (typeof window.updateNavIndicator === 'function') window.updateNavIndicator(false);
+        if (typeof window.syncSidebarLibTabs === 'function') window.syncSidebarLibTabs();
+        if (typeof window.syncSettingsNavIndicator === 'function') window.syncSettingsNavIndicator();
       });
     };
 
@@ -1122,6 +1139,20 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   applyI18n(localStorage.getItem('riff_ui_lang') || 'en');
 
   var lyricsTranslationCache = new Map();
+  {
+    const origTransSet = lyricsTranslationCache.set.bind(lyricsTranslationCache);
+    lyricsTranslationCache.set = (k, v) => {
+      const res = origTransSet(k, v);
+      if (lyricsTranslationCache.size > 30) {
+        if (typeof boundMap === 'function') boundMap(lyricsTranslationCache, 30);
+        else {
+          const oldest = lyricsTranslationCache.keys().next().value;
+          if (oldest !== undefined) lyricsTranslationCache.delete(oldest);
+        }
+      }
+      return res;
+    };
+  }
 
 
   function isLyricsExplicit(lyrics) {

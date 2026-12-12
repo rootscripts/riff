@@ -650,13 +650,14 @@ window.scrubProgress = scrubProgress;
       }
 
       const isPerf = document.body.classList.contains('perf');
-      const isVisualizerVisible = Boolean(miniCanvas && miniCanvas.offsetParent !== null && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled);
+      const isMiniMode = document.body.classList.contains('mini');
+      const isVisualizerVisible = Boolean(!isPerf && !cachedBarVizBehind && !state.isTvKaraokeOpen && cachedBarWaveEnabled && miniCanvas && miniCanvas.offsetParent !== null);
       const isTvkNoLyrics = Boolean(el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode')));
-      const isTvkVisualizerVisible = Boolean(state.isTvKaraokeOpen && tvkCanvas && tvkCanvas.offsetParent !== null && !document.hidden && !isTvkNoLyrics);
-      const isBehindVizVisible = Boolean(barBgCanvas && barBgCanvas.offsetParent !== null && (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden);
+      const isTvkVisualizerVisible = Boolean(!isPerf && state.isTvKaraokeOpen && !isTvkNoLyrics && tvkCanvas && tvkCanvas.offsetParent !== null);
+      const isBehindVizVisible = Boolean(!isPerf && !isMiniMode && (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && barBgCanvas && barBgCanvas.offsetParent !== null);
       const isTvkOpenVisible = Boolean((state.isTvKaraokeOpen || document.body.classList.contains('tv-open')) && el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden'));
       const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
-      const isNpVizVisible = Boolean(npCanvas && npCanvas.offsetParent !== null && cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden);
+      const isNpVizVisible = Boolean(!isPerf && cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && npCanvas && npCanvas.offsetParent !== null);
       const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
       const hasAnyViz = !isPerf && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse);
       const hasActiveLyrics = Boolean((isTvkOpenVisible || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0);
@@ -1226,7 +1227,7 @@ window.scrubProgress = scrubProgress;
             scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
           }
           scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
-          if (typeof window.syncPlaybarProgressModeRender === 'function') {
+          if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
             window.syncPlaybarProgressModeRender(scrubProgress);
           }
 
@@ -1566,7 +1567,6 @@ window.scrubProgress = scrubProgress;
         }
       }
     }
-    animationFrameId = requestAnimationFrame(renderLoop);
   }
 
   function handleVisibilityChange(visible) {
@@ -1659,7 +1659,11 @@ window.scrubProgress = scrubProgress;
     setTimeout(triggerRendererMemoryTrim, 800);
   });
   window.addEventListener('focus', () => setUnfocused(false));
-  setInterval(triggerRendererMemoryTrim, 30 * 1000);
+  setInterval(() => {
+    if (!state.isPlaying || document.hidden || !state.isWindowVisible) {
+      triggerRendererMemoryTrim();
+    }
+  }, 30 * 1000);
 
 
   function updateScrubberPositionFromEvent(e) {
@@ -1926,10 +1930,11 @@ window.scrubProgress = scrubProgress;
     }
   }
 
+  var cachedM3BarOn = localStorage.getItem('riff_m3_cover') !== '0';
+  var cachedM3HeroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
+
   function m3cEnabled() {
-    const barOn = localStorage.getItem('riff_m3_cover') !== '0';
-    const heroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
-    return (barOn || heroOn) && !document.body.classList.contains('perf');
+    return (cachedM3BarOn || cachedM3HeroOn) && !document.body.classList.contains('perf');
   }
   function m3cInit() {
     m3c.canvas = document.getElementById('m3c-canvas');
@@ -2072,7 +2077,7 @@ window.scrubProgress = scrubProgress;
   }
   function m3cLoop(now) {
     m3c.raf = 0;
-    if (!m3cEnabled() || document.hidden || !m3c.canvas || m3c.canvas.offsetParent === null) return;
+    if (!m3cEnabled() || document.hidden || !state.isWindowVisible || !m3c.canvas || document.body.classList.contains('hidden-window') || (document.body.classList.contains('mini') && !cachedM3HeroOn)) return;
 
     const isPerf = document.body.classList.contains('perf') || !document.hasFocus();
     const minM3cInterval = isPerf ? 50 : 32;
@@ -2123,6 +2128,8 @@ window.scrubProgress = scrubProgress;
     m3c.raf = requestAnimationFrame(m3cLoop);
   }
   function applyM3Cover() {
+    cachedM3BarOn = localStorage.getItem('riff_m3_cover') !== '0';
+    cachedM3HeroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
     const on = m3cEnabled();
     document.body.classList.toggle('m3-cover-on', on);
     ensureM3cCoverAnimation();
@@ -2362,6 +2369,7 @@ window.scrubProgress = scrubProgress;
     toggleM3Cover.addEventListener('click', () => {
       const next = !toggleM3Cover.classList.contains('active');
       toggleM3Cover.classList.toggle('active', next);
+      cachedM3BarOn = next;
       localStorage.setItem('riff_m3_cover', next ? '1' : '0');
       applyM3Cover();
     });
@@ -2377,6 +2385,7 @@ window.scrubProgress = scrubProgress;
       e.stopPropagation();
       const next = !toggleM3Hero.classList.contains('active');
       toggleM3Hero.classList.toggle('active', next);
+      cachedM3HeroOn = next;
       document.body.classList.toggle('m3-hero-covers-on', next);
       localStorage.setItem('riff_m3_hero_covers', next ? '1' : '0');
       if (typeof m3cStart === 'function') m3cStart();

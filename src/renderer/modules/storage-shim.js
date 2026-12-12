@@ -9,8 +9,9 @@
   let initPromise = null;
   let db = null;
   const mem = new Map();
-  let pendingOps = [];
-  let flushScheduled = false;
+  let pendingOps = new Map();
+  let clearPending = false;
+  let flushTimer = null;
   let activeFlushPromise = Promise.resolve();
 
   function isEmptyDefault(val) {
@@ -100,34 +101,42 @@
 
   function enqueueOp(op) {
     if (op.type === 'clear') {
-      pendingOps = [op];
+      clearPending = true;
+      pendingOps.clear();
     } else {
-      pendingOps.push(op);
+      pendingOps.set(op.key, op);
     }
-    if (!flushScheduled) {
-      flushScheduled = true;
-      queueMicrotask(drainQueue);
+    if (!flushTimer) {
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
+        drainQueue();
+      }, 120);
     }
   }
 
   function drainQueue() {
-    flushScheduled = false;
-    if (!db || pendingOps.length === 0) return activeFlushPromise;
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    if (!db || (!clearPending && pendingOps.size === 0)) return activeFlushPromise;
+    const doClear = clearPending;
+    clearPending = false;
     const batch = pendingOps;
-    pendingOps = [];
+    pendingOps = new Map();
     activeFlushPromise = activeFlushPromise.then(() => new Promise((resolve) => {
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
-        for (let i = 0; i < batch.length; i++) {
-          const op = batch[i];
+        if (doClear) {
+          store.clear();
+          store.put('1', MIGRATION_KEY);
+        }
+        for (const op of batch.values()) {
           if (op.type === 'set') {
             store.put(op.value, op.key);
           } else if (op.type === 'remove') {
             store.delete(op.key);
-          } else if (op.type === 'clear') {
-            store.clear();
-            store.put('1', MIGRATION_KEY);
           }
         }
         tx.oncomplete = () => resolve();
@@ -141,8 +150,8 @@
   }
 
   function flushIdbStorage() {
-    if (pendingOps.length > 0) {
-      return drainQueue().then(() => (pendingOps.length > 0 ? flushIdbStorage() : undefined));
+    if (clearPending || pendingOps.size > 0) {
+      return drainQueue().then(() => ((clearPending || pendingOps.size > 0) ? flushIdbStorage() : undefined));
     }
     return activeFlushPromise;
   }
@@ -308,6 +317,7 @@
         window.flushAsync = () => { flushIdbStorage(); };
         window.flushSync = () => { flushIdbStorage(); };
 
+        window.addEventListener('beforeunload', () => { flushIdbStorage(); });
         window.addEventListener('pagehide', () => { flushIdbStorage(); });
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') flushIdbStorage();

@@ -349,7 +349,7 @@
           </div>
           <div class="search-artist-card" role="button" tabindex="0">
             <div class="search-artist-avatar-wrap">
-              ${avatarUrl ? `<img class="search-artist-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(artist.name)}" />` : '<div style="width:100%;height:100%;background:var(--md-sys-color-surface-container);"></div>'}
+              ${avatarUrl ? `<img class="search-artist-avatar" loading="lazy" decoding="async" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(artist.name)}" />` : '<div style="width:100%;height:100%;background:var(--md-sys-color-surface-container);"></div>'}
             </div>
             <div class="search-artist-info">
               <span class="search-artist-name">${escapeHtml(artist.name)}${artist.isVerified ? VERIFIED_CHECK_SVG : ''}</span>
@@ -371,6 +371,20 @@
   }
 
   var albumResolved = new Map();
+  {
+    const origAlbumSet = albumResolved.set.bind(albumResolved);
+    albumResolved.set = (k, v) => {
+      const res = origAlbumSet(k, v);
+      if (albumResolved.size > 40) {
+        if (typeof boundMap === 'function') boundMap(albumResolved, 40);
+        else {
+          const oldest = albumResolved.keys().next().value;
+          if (oldest !== undefined) albumResolved.delete(oldest);
+        }
+      }
+      return res;
+    };
+  }
 
   function normalizeMatchText(str) {
     if (!str) return '';
@@ -769,12 +783,12 @@
       if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
         coverEl.innerHTML = `
           <div class="sp-grid-cover" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;gap:2px;padding:2px;background:var(--md-sys-color-surface-container);">
-            ${album.gridCovers.slice(0, 4).map(c => `<img src="${escapeHtml(c)}" style="border-radius:4px;" />`).join('')}
+            ${album.gridCovers.slice(0, 4).map(c => `<img loading="lazy" decoding="async" src="${escapeHtml(c)}" style="border-radius:4px;" />`).join('')}
           </div>
         `;
       } else {
         coverEl.innerHTML = resolvedAlbumCover
-          ? `<img src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`
+          ? `<img decoding="async" src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`
           : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;background:var(--md-sys-color-surface-container);"></div>';
       }
       if (typeof bindCoverHoldZoom === 'function') bindCoverHoldZoom(coverEl);
@@ -989,7 +1003,7 @@
 
         if (data.cover && !resolvedAlbumCover && coverEl && !(album.gridCovers && album.gridCovers.length >= 4)) {
           album.cover = data.cover;
-          coverEl.innerHTML = `<img src="${escapeHtml(data.cover)}" alt="${escapeHtml(album.title || '')}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`;
+          coverEl.innerHTML = `<img decoding="async" src="${escapeHtml(data.cover)}" alt="${escapeHtml(album.title || '')}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`;
         }
 
         if (window.HomeCache) {
@@ -1450,7 +1464,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const circleHtml = `
       <div class="fav-artist-circle">
-        <img class="fav-artist-img" src="${escapeHtml(avatar)}" alt="${escapeHtml(artistObj.name)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'152\\' height=\\'152\\' fill=\\'%23333\\'><circle cx=\\'76\\' cy=\\'76\\' r=\\'76\\' fill=\\'%232a2a2a\\'/></svg>'">
+        <img class="fav-artist-img" loading="lazy" decoding="async" src="${escapeHtml(avatar)}" alt="${escapeHtml(artistObj.name)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'152\\' height=\\'152\\' fill=\\'%23333\\'><circle cx=\\'76\\' cy=\\'76\\' r=\\'76\\' fill=\\'%232a2a2a\\'/></svg>'">
         <div class="fav-artist-plays"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>${escapeHtml(playText)}</span></div>
         <div class="fav-artist-hover">
           <button type="button" class="fav-artist-action-btn primary btn-play-fav" title="Play ${escapeHtml(artistObj.name)}">
@@ -2248,6 +2262,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         img.className = 'hd-artist-avatar';
         img.alt = artistObj.name;
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.src = artistObj.avatar;
         img.addEventListener('error', () => {
           img.remove();
@@ -2751,6 +2766,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         } else if (wrap && newThumb) {
           const newImg = document.createElement('img');
           newImg.className = 'track-row-thumb';
+          newImg.loading = 'lazy';
+          newImg.decoding = 'async';
           newImg.src = newThumb;
           newImg.alt = '';
           newImg.onerror = () => { newImg.style.display = 'none'; };
