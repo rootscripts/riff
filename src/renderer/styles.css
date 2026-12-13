@@ -11617,20 +11617,21 @@ body.cover-bg-on[data-theme="light"] #cover-bg {
   pointer-events: none;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  flex: 0 0 auto;
 }
 .tvk-progress-row #tvk-time-current {
-  position: static;
-  transform: none;
-  min-width: 34px;
+  position: absolute;
+  right: calc(100% + 14px);
+  top: 50%;
+  transform: translateY(-50%);
   text-align: right;
   white-space: nowrap;
   contain: layout style;
 }
 .tvk-progress-row #tvk-time-duration {
-  position: static;
-  transform: none;
-  min-width: 34px;
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  transform: translateY(-50%);
   text-align: left;
   white-space: nowrap;
   contain: layout style;
@@ -23449,100 +23450,25 @@ html body:not(.mini):not([data-playbar-progress="fill"]):not(.playbar-progress-f
   pointer-events: auto !important;
 }
 
-html body:not(.mini) #playbar #scrubber-track .squiggly-canvas,
-html body:not(.mini) #playbar #scrubber-track #squiggly-canvas {
-  display: none !important;
-}
-
-html body #playbar #scrubber-track .classic-scrubber-rail {
-  position: absolute !important;
-  left: 5.5px !important;
-  right: 5.5px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  height: 4px !important;
-  border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.16) !important;
-  overflow: hidden !important;
-  pointer-events: none !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  z-index: 1 !important;
-}
-
-html body #playbar #scrubber-track .classic-scrubber-buffered {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  background: rgba(255, 255, 255, 0.24) !important;
-  transform: scaleX(var(--buf-ratio, 0)) !important;
-  transform-origin: left center !important;
-  pointer-events: none !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-html body #playbar #scrubber-track .classic-scrubber-fill {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  background: var(--accent, var(--md-sys-color-primary, #ffffff)) !important;
-  transform: scaleX(var(--prog-ratio, 0)) !important;
-  transform-origin: left center !important;
-  pointer-events: none !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-html body #playbar #scrubber-track .classic-scrubber-thumb {
-  position: absolute !important;
-  top: 50% !important;
-  left: calc(5.5px + (100% - 11px) * var(--prog-ratio, 0)) !important;
-  width: 12px !important;
-  height: 12px !important;
-  border-radius: 50% !important;
-  background: #ffffff !important;
-  transform: translate(-50%, -50%) !important;
+html body:not(.mini):not([data-playbar-progress="fill"]):not(.playbar-progress-fill) #playbar #scrubber-track .squiggly-canvas,
+html body:not(.mini):not([data-playbar-progress="fill"]):not(.playbar-progress-fill) #playbar #scrubber-track #squiggly-canvas {
+  display: block !important;
   opacity: 1 !important;
-  pointer-events: none !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  z-index: 3 !important;
-  transition: transform 120ms ease !important;
-}
-
-html body #playbar #scrubber-track:hover .classic-scrubber-thumb,
-html body #playbar #scrubber-track.dragging .classic-scrubber-thumb {
-  transform: translate(-50%, -50%) scale(1.15) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #playbar #scrubber-track .classic-scrubber-rail {
-  background: rgba(0, 0, 0, 0.14) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #playbar #scrubber-track .classic-scrubber-buffered {
-  background: rgba(0, 0, 0, 0.22) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #playbar #scrubber-track .classic-scrubber-thumb {
-  background: var(--accent, var(--md-sys-color-primary, #1c1b1f)) !important;
+  visibility: visible !important;
 }
 
 html body #tv-karaoke #tvk-progress-row,
 html body #tv-karaoke .tvk-progress-row,
 html body.playbar-progress-fill #tv-karaoke #tvk-progress-row,
-html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row {
+html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row,
+html body.tv-idle #tv-karaoke #tvk-progress-row,
+html body #tv-karaoke.tv-idle #tvk-progress-row {
   position: relative !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
+  justify-content: center !important;
   width: 100% !important;
-  max-width: 100% !important;
+  max-width: clamp(220px, 28vw, 400px) !important;
   height: 36px !important;
   margin-top: 6px !important;
   opacity: 1 !important;
@@ -23552,93 +23478,51 @@ html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row {
 }
 
 html body #tv-karaoke #tvk-progress-row #tvk-squiggly-canvas,
-html body #tv-karaoke #tvk-progress-row .tvk-squiggly-canvas {
-  display: none !important;
+html body #tv-karaoke #tvk-progress-row .tvk-squiggly-canvas,
+html body.playbar-progress-fill #tv-karaoke #tvk-progress-row #tvk-squiggly-canvas,
+html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row #tvk-squiggly-canvas {
+  display: block !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
 }
 
 html body #tv-karaoke #tvk-progress-row #tvk-time-current,
 html body #tv-karaoke #tvk-progress-row #tvk-time-duration {
-  position: static !important;
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
-  transform: none !important;
-  flex: 0 0 auto !important;
-  min-width: 34px !important;
+  position: absolute !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
   display: block !important;
   opacity: 1 !important;
   visibility: visible !important;
+  white-space: nowrap !important;
   color: rgba(255, 255, 255, 0.72) !important;
 }
 
 html body #tv-karaoke #tvk-progress-row #tvk-time-current {
+  right: calc(100% + 14px) !important;
+  left: auto !important;
   text-align: right !important;
 }
 
 html body #tv-karaoke #tvk-progress-row #tvk-time-duration {
+  left: calc(100% + 14px) !important;
+  right: auto !important;
   text-align: left !important;
 }
 
 html body #tv-karaoke #tvk-progress-row .sl,
-html body.playbar-progress-fill #tv-karaoke #tvk-progress-row .sl,
-html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row .sl {
-  display: flex !important;
-  align-items: center !important;
-  position: relative !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  width: 100% !important;
-  height: 24px !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-html body #tv-karaoke #tvk-progress-row .sl .sl-inactive {
-  top: 10px !important;
-  height: 4px !important;
-  border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.16) !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-html body #tv-karaoke #tvk-progress-row .sl .sl-active {
-  top: 10px !important;
-  height: 4px !important;
-  border-radius: 999px !important;
-  background: #ffffff !important;
-  left: 0 !important;
-  width: max(0px, calc(100% * var(--v, 0))) !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 html body #tv-karaoke #tvk-progress-row #tvk-seek-slider,
+html body.playbar-progress-fill #tv-karaoke #tvk-progress-row .sl,
 html body.playbar-progress-fill #tv-karaoke #tvk-progress-row #tvk-seek-slider,
+html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row .sl,
 html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row #tvk-seek-slider {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  -webkit-appearance: none !important;
-  appearance: none !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  width: 100% !important;
-  height: 24px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  cursor: pointer !important;
+  display: none !important;
 }
 
 html body #tv-karaoke #tvk-progress-row > #tvk-seek-slider::-webkit-slider-runnable-track {
