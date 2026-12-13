@@ -9771,6 +9771,56 @@ function bindCoverHoldZoom(wrapEl) {
   }
   window.syncPlaybarProgressModeRender = syncPlaybarProgressModeRender;
 
+  var _cachedClassicTrackEl = null;
+  var _cachedClassicTvkSlider = null;
+  var _lastClassicProgRatio = '';
+  var _lastClassicBufRatio = '';
+
+  function syncClassicSeekSliders(overrideRatio) {
+    const audio = (el && el.nativeAudio) || document.getElementById('native-audio');
+    const dur = (typeof getReliableTrackDuration === 'function' ? getReliableTrackDuration() : 0) ||
+      ((audio && Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((state && state.currentTrack && Number(state.currentTrack.duration)) || 0));
+    let cur = (audio && Number.isFinite(audio.currentTime)) ? audio.currentTime : 0;
+    if ((isDraggingScrubber || isPlaybarModeScrubbing) && state && state.scrubberDragTargetTime !== undefined) {
+      cur = state.scrubberDragTargetTime;
+    }
+    const ratio = Number.isFinite(overrideRatio)
+      ? Math.max(0, Math.min(1, overrideRatio))
+      : (dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0);
+    const ratioStr = ratio.toFixed(4);
+    const pctStr = `${(ratio * 100).toFixed(2)}%`;
+
+    if (!_cachedClassicTrackEl || !_cachedClassicTrackEl.isConnected) {
+      _cachedClassicTrackEl = document.getElementById('scrubber-track');
+    }
+    if (_cachedClassicTrackEl) {
+      if (ratioStr !== _lastClassicProgRatio) {
+        _lastClassicProgRatio = ratioStr;
+        _cachedClassicTrackEl.style.setProperty('--prog-ratio', ratioStr);
+      }
+      const buf = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
+      const bufStr = buf.toFixed(4);
+      if (bufStr !== _lastClassicBufRatio) {
+        _lastClassicBufRatio = bufStr;
+        _cachedClassicTrackEl.style.setProperty('--buf-ratio', bufStr);
+      }
+    }
+
+    if (!_cachedClassicTvkSlider || !_cachedClassicTvkSlider.isConnected) {
+      _cachedClassicTvkSlider = document.getElementById('tvk-seek-slider');
+    }
+    if (_cachedClassicTvkSlider && (typeof isDraggingTvkSeek === 'undefined' || !isDraggingTvkSeek)) {
+      const nextVal = Math.round(ratio * 1000);
+      if (Number(_cachedClassicTvkSlider.value) !== nextVal) {
+        _cachedClassicTvkSlider.value = String(nextVal);
+      }
+      _cachedClassicTvkSlider.style.setProperty('--prog', pctStr);
+      const tvkSl = _cachedClassicTvkSlider.closest('.sl');
+      if (tvkSl) tvkSl.style.setProperty('--v', ratioStr);
+    }
+  }
+  window.syncClassicSeekSliders = syncClassicSeekSliders;
+
   function applyPlaybarProgressStyle(style) {
     const normalized = (style === 'fill' || style === 'outline') ? 'fill' : 'classic';
     localStorage.setItem('devsize_playbar_progress_style', normalized);
@@ -9780,6 +9830,8 @@ function bindCoverHoldZoom(wrapEl) {
     document.body.classList.toggle('playbar-progress-fill', normalized === 'fill');
     _lastPbTxStr = '';
     _lastTmCacheKey = '';
+    _lastClassicProgRatio = '';
+    _lastClassicBufRatio = '';
 
     const selectEl = document.getElementById('playbar-progress-style-select');
     if (selectEl) selectEl.value = normalized;
@@ -9794,6 +9846,7 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     syncPlaybarProgressModeRender();
+    syncClassicSeekSliders();
     if (normalized === 'classic') {
       if (typeof window.resizeCanvases === 'function') window.resizeCanvases();
       hasDrawnPausedFrame = false;
@@ -9920,6 +9973,14 @@ function bindCoverHoldZoom(wrapEl) {
         e.stopPropagation();
         const { targetTime } = computeTargetTimeFromClientX(e.clientX);
         openTrackContextMenu(e, state.currentTrack, { timestamp: targetTime });
+      });
+    }
+
+    const audioEl = (el && el.nativeAudio) || document.getElementById('native-audio');
+    if (audioEl && !audioEl._classicSlidersBound) {
+      audioEl._classicSlidersBound = true;
+      ['timeupdate', 'progress', 'playing', 'pause', 'seeking', 'seeked', 'loadedmetadata', 'durationchange', 'emptied', 'loadstart'].forEach(ev => {
+        audioEl.addEventListener(ev, () => syncClassicSeekSliders(), { passive: true });
       });
     }
 

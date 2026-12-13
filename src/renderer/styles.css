@@ -11602,39 +11602,35 @@ body.cover-bg-on[data-theme="light"] #cover-bg {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: clamp(220px, 28vw, 400px);
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
   height: 36px;
   margin-top: 6px;
   z-index: 5;
   cursor: pointer;
 }
-.tvk-progress-row .sl,
-.tvk-progress-row #tvk-seek-slider {
-  display: none !important;
-}
 .tvk-progress-row .time-label {
   display: block !important;
   font-size: 12px !important;
-  color: rgba(255, 255, 255, 0.6) !important;
+  color: rgba(255, 255, 255, 0.68) !important;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  flex: 0 0 auto;
 }
 .tvk-progress-row #tvk-time-current {
-  position: absolute;
-  right: calc(100% + 14px);
-  top: 50%;
-  transform: translateY(-50%);
+  position: static;
+  transform: none;
+  min-width: 34px;
   text-align: right;
   white-space: nowrap;
   contain: layout style;
 }
 .tvk-progress-row #tvk-time-duration {
-  position: absolute;
-  left: calc(100% + 14px);
-  top: 50%;
-  transform: translateY(-50%);
+  position: static;
+  transform: none;
+  min-width: 34px;
   text-align: left;
   white-space: nowrap;
   contain: layout style;
@@ -20722,12 +20718,6 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border: none !important;
         box-shadow: none !important;
       }
-      .tvk-progress-row .sl,
-      .tvk-progress-row #tvk-seek-slider {
-        display: none !important;
-      }
-
-      
       #bar-viz-pos-group {
         display: inline-flex !important;
         flex-shrink: 0 !important;
@@ -23438,8 +23428,280 @@ body.mini .playbar-tvk-chevron {
   display: none !important;
 }
 
-html body:not(.mini)[data-playbar-progress="fill"] #playbar .scrubber-bar-wrapper {
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .scrubber-bar-wrapper,
+html body:not(.mini).playbar-progress-fill #playbar .scrubber-bar-wrapper {
   display: none !important;
+}
+
+html body:not(.mini):not([data-playbar-progress="fill"]):not(.playbar-progress-fill) #playbar .scrubber-bar-wrapper {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+html body:not(.mini):not([data-playbar-progress="fill"]):not(.playbar-progress-fill) #playbar #scrubber-track {
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+html body:not(.mini) #playbar #scrubber-track .squiggly-canvas,
+html body:not(.mini) #playbar #scrubber-track #squiggly-canvas {
+  display: none !important;
+}
+
+html body #playbar #scrubber-track .classic-scrubber-rail {
+  position: absolute !important;
+  left: 5.5px !important;
+  right: 5.5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  z-index: 1 !important;
+}
+
+html body #playbar #scrubber-track .classic-scrubber-buffered {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: rgba(255, 255, 255, 0.24) !important;
+  transform: scaleX(var(--buf-ratio, 0)) !important;
+  transform-origin: left center !important;
+  pointer-events: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #playbar #scrubber-track .classic-scrubber-fill {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: var(--accent, var(--md-sys-color-primary, #ffffff)) !important;
+  transform: scaleX(var(--prog-ratio, 0)) !important;
+  transform-origin: left center !important;
+  pointer-events: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #playbar #scrubber-track .classic-scrubber-thumb {
+  position: absolute !important;
+  top: 50% !important;
+  left: calc(5.5px + (100% - 11px) * var(--prog-ratio, 0)) !important;
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  transform: translate(-50%, -50%) !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  z-index: 3 !important;
+  transition: transform 120ms ease !important;
+}
+
+html body #playbar #scrubber-track:hover .classic-scrubber-thumb,
+html body #playbar #scrubber-track.dragging .classic-scrubber-thumb {
+  transform: translate(-50%, -50%) scale(1.15) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #playbar #scrubber-track .classic-scrubber-rail {
+  background: rgba(0, 0, 0, 0.14) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #playbar #scrubber-track .classic-scrubber-buffered {
+  background: rgba(0, 0, 0, 0.22) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #playbar #scrubber-track .classic-scrubber-thumb {
+  background: var(--accent, var(--md-sys-color-primary, #1c1b1f)) !important;
+}
+
+html body #tv-karaoke #tvk-progress-row,
+html body #tv-karaoke .tvk-progress-row,
+html body.playbar-progress-fill #tv-karaoke #tvk-progress-row,
+html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 36px !important;
+  margin-top: 6px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  box-sizing: border-box !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-squiggly-canvas,
+html body #tv-karaoke #tvk-progress-row .tvk-squiggly-canvas {
+  display: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-time-current,
+html body #tv-karaoke #tvk-progress-row #tvk-time-duration {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+  min-width: 34px !important;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-time-current {
+  text-align: right !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-time-duration {
+  text-align: left !important;
+}
+
+html body #tv-karaoke #tvk-progress-row .sl,
+html body.playbar-progress-fill #tv-karaoke #tvk-progress-row .sl,
+html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row .sl {
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 24px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body #tv-karaoke #tvk-progress-row .sl .sl-inactive {
+  top: 10px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row .sl .sl-active {
+  top: 10px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  left: 0 !important;
+  width: max(0px, calc(100% * var(--v, 0))) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-seek-slider,
+html body.playbar-progress-fill #tv-karaoke #tvk-progress-row #tvk-seek-slider,
+html body[data-playbar-progress="fill"] #tv-karaoke #tvk-progress-row #tvk-seek-slider {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+html body #tv-karaoke #tvk-progress-row > #tvk-seek-slider::-webkit-slider-runnable-track {
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(to right, #ffffff 0%, #ffffff var(--prog, 0%), rgba(255, 255, 255, 0.16) var(--prog, 0%), rgba(255, 255, 255, 0.16) 100%) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row .sl #tvk-seek-slider::-webkit-slider-runnable-track {
+  height: 4px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-seek-slider::-webkit-slider-thumb,
+html body #tv-karaoke #tvk-progress-row #tvk-seek-slider:hover::-webkit-slider-thumb,
+html body #tv-karaoke #tvk-progress-row #tvk-seek-slider:active::-webkit-slider-thumb,
+html body #tv-karaoke #tvk-progress-row .sl #tvk-seek-slider::-webkit-slider-thumb,
+html body #tv-karaoke #tvk-progress-row .sl #tvk-seek-slider:hover::-webkit-slider-thumb,
+html body #tv-karaoke #tvk-progress-row .sl #tvk-seek-slider:active::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 12px !important;
+  height: 12px !important;
+  margin-top: -4px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  opacity: 1 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+html body #tv-karaoke #tvk-progress-row > #tvk-seek-slider::-moz-range-track {
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(to right, #ffffff 0%, #ffffff var(--prog, 0%), rgba(255, 255, 255, 0.16) var(--prog, 0%), rgba(255, 255, 255, 0.16) 100%) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row .sl #tvk-seek-slider::-moz-range-track {
+  height: 4px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke #tvk-progress-row #tvk-seek-slider::-moz-range-thumb,
+html body #tv-karaoke #tvk-progress-row .sl #tvk-seek-slider::-moz-range-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  opacity: 1 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
 }
 
 html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-center {

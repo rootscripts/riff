@@ -5347,7 +5347,14 @@ window.updateLyricsBadge = updateLyricsBadge;
         tickTvkBraccato(cur, true);
         if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = formatDuration(cur);
         if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = formatDuration(dur);
-        if (el.tvkSeekSlider && dur > 0) el.tvkSeekSlider.value = Math.round((cur / dur) * 1000);
+        if (el.tvkSeekSlider) {
+          const frac = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
+          el.tvkSeekSlider.value = Math.round(frac * 1000);
+          el.tvkSeekSlider.style.setProperty('--prog', `${(frac * 100).toFixed(2)}%`);
+          const tvkSl = el.tvkSeekSlider.closest('.sl');
+          if (tvkSl) tvkSl.style.setProperty('--v', frac.toFixed(4));
+        }
+        if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders();
       }
     };
     requestAnimationFrame(syncTvLyrics);
@@ -5549,14 +5556,23 @@ window.updateLyricsBadge = updateLyricsBadge;
       const dur = getReliableTrackDuration();
       const frac = Math.max(0, Math.min(1, Number(tvkSeekSlider.value) / 1000));
       const targetTime = frac * dur;
+      tvkSeekSlider.style.setProperty('--prog', `${(frac * 100).toFixed(2)}%`);
+      const tvkSl = tvkSeekSlider.closest('.sl');
+      if (tvkSl) tvkSl.style.setProperty('--v', frac.toFixed(4));
+      scrubProgress = frac;
       if (tvkTimeCur) tvkTimeCur.textContent = formatDuration(targetTime);
       if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+      if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(frac);
+      if (typeof window.syncPlaybarProgressModeRender === 'function') window.syncPlaybarProgressModeRender(frac);
       if (el.nativeAudio && Number.isFinite(targetTime) && dur > 0) {
         el.nativeAudio.currentTime = targetTime;
         updateMediaPositionState();
       }
     };
-    tvkSeekSlider.addEventListener('pointerdown', () => { isDraggingTvkSeek = true; });
+    tvkSeekSlider.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      isDraggingTvkSeek = true;
+    });
     tvkSeekSlider.addEventListener('input', onTvkSeekInput);
     const stopTvkSeek = () => { isDraggingTvkSeek = false; };
     tvkSeekSlider.addEventListener('pointerup', stopTvkSeek);

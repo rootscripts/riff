@@ -1230,6 +1230,9 @@ window.scrubProgress = scrubProgress;
           if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
             window.syncPlaybarProgressModeRender(scrubProgress);
           }
+          if (typeof window.syncClassicSeekSliders === 'function') {
+            window.syncClassicSeekSliders(scrubProgress);
+          }
 
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
@@ -1682,6 +1685,7 @@ window.scrubProgress = scrubProgress;
     state.scrubberDragTargetTime = targetTime;
     scrubProgress = pos;
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+    if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(pos);
     return targetTime;
   }
 
