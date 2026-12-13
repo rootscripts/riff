@@ -14,7 +14,7 @@
   let isScanning = false;
   let isMerging = false;
   let lanStatus = 'idle';
-  let localInfo = { ip: '127.0.0.1', port: 48321, name: 'Desktop' };
+  let localInfo = { ip: '127.0.0.1', ips: [], port: 48321, name: 'Desktop' };
   let devices = [];
   let activeDevice = null;
 
@@ -445,9 +445,20 @@
     const btnManualConnect = popup.querySelector('#btn-lan-ip-connect');
 
     const updateLocalIpLabels = () => {
-      const label = `${localInfo.ip || '127.0.0.1'}:${localInfo.port || 48321}`;
-      if (popupIpEl) popupIpEl.textContent = label;
-      if (accIpEl) accIpEl.textContent = label;
+      const port = localInfo.port || 48321;
+      const ips = Array.isArray(localInfo.ips) && localInfo.ips.length > 0
+        ? localInfo.ips
+        : [localInfo.ip || '127.0.0.1'];
+      const fullList = ips.map((ip) => `${ip}:${port}`);
+      const label = fullList.join(' · ');
+      if (popupIpEl) {
+        popupIpEl.textContent = label;
+        popupIpEl.title = fullList.join(' / ');
+      }
+      if (accIpEl) {
+        accIpEl.textContent = label;
+        accIpEl.title = fullList.join(' / ');
+      }
     };
 
     const positionPopup = () => {
@@ -604,6 +615,7 @@
         const res = await api.scanDevices();
         if (res && res.localIp) {
           localInfo.ip = res.localIp;
+          localInfo.ips = Array.isArray(res.localIps) && res.localIps.length > 0 ? res.localIps : [res.localIp];
           localInfo.port = res.port || 48321;
           updateLocalIpLabels();
         }

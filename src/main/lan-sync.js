@@ -30,25 +30,48 @@ let latestPlaybackState = {
   updatedAt: 0
 };
 
+function isVirtualInterfaceName(name) {
+  const lower = String(name || '').toLowerCase().trim();
+  if (!lower) return false;
+  if (/^(lo|docker|br-|veth|virbr|vmnet|vbox|wsl|tun|tap|utun|wg|tailscale|zerotier|zt|cni|flannel|podman|lxc|lxd|awg|amnezia)/.test(lower)) {
+    return true;
+  }
+  return /(docker|veth|virbr|vmnet|vbox|virtualbox|vmware|wsl|hyper-v|vethernet|tailscale|zerotier|wireguard|openvpn|tap-windows|wintun|hamachi|radmin|loopback|bridge|br-\w+)/.test(lower);
+}
+
 function getLocalNetworkEntries() {
   const ifaces = os.networkInterfaces();
   const entries = [];
+  const seen = new Set();
   for (const name of Object.keys(ifaces)) {
+    if (isVirtualInterfaceName(name)) continue;
     const list = ifaces[name] || [];
     for (const info of list) {
-      if (!info || info.internal || info.family !== 'IPv4') continue;
-      if (!info.address || info.address.startsWith('169.254.')) continue;
-      entries.push({ address: info.address, netmask: info.netmask || '255.255.255.0' });
+      if (!info || info.internal) continue;
+      if (info.family !== 'IPv4' && info.family !== 4) continue;
+      const addr = String(info.address || '').trim();
+      if (!addr || addr.startsWith('127.') || addr.startsWith('169.254.') || addr === '0.0.0.0') continue;
+      if (seen.has(addr)) continue;
+      seen.add(addr);
+      entries.push({ name, address: addr, netmask: info.netmask || '255.255.255.0' });
     }
   }
   entries.sort((a, b) => {
-    const score = (ip) => {
+    const scoreIp = (ip) => {
       if (ip.startsWith('192.168.')) return 0;
       if (ip.startsWith('10.')) return 1;
       if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) return 2;
       return 3;
     };
-    return score(a.address) - score(b.address);
+    const scoreIface = (ifaceName) => {
+      const n = String(ifaceName || '').toLowerCase();
+      if (/^(wi-fi|wifi|wlan|wlp|wlx|en0$)/.test(n) || n.includes('wi-fi') || n.includes('wireless')) return 0;
+      if (/^(eth|enp|eno|en\d|ethernet)/.test(n) || n.includes('ethernet')) return 1;
+      return 2;
+    };
+    const ipDiff = scoreIp(a.address) - scoreIp(b.address);
+    if (ipDiff !== 0) return ipDiff;
+    return scoreIface(a.name) - scoreIface(b.name);
   });
   return entries;
 }
@@ -203,6 +226,10 @@ function httpJsonRequest(ip, port, reqPath, method = 'GET', bodyObj = null, time
 }
 
 function setCorsHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Allow-Private-Network', 'true');
   res.setHeader('Cache-Control', 'no-store');
 }
 
@@ -347,6 +374,7 @@ async function handleHttpRequest(req, res) {
       platform: 'desktop',
       version: app.getVersion(),
       ip: getPrimaryIp(),
+      ips: getLocalIPv4s(),
       port: HTTP_PORT,
       nowPlaying: curTrack ? {
         id: curTrack.id || '',
@@ -613,6 +641,7 @@ function register(windowGetter) {
     return {
       ok: true,
       localIp: getPrimaryIp(),
+      localIps: getLocalIPv4s(),
       port: HTTP_PORT,
       devices: getDeviceList()
     };
