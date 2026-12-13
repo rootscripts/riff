@@ -13941,14 +13941,86 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
 
+    const isSensitiveDefaultExportKey = (key) => {
+      const k = String(key || '').trim();
+      if (!k || k === 'undefined' || k === 'null') return true;
+      if (typeof isExcludedPersonalKey === 'function' && isExcludedPersonalKey(k)) return true;
+      if (typeof EXCLUDED_PERSONAL_KEYS !== 'undefined' && EXCLUDED_PERSONAL_KEYS && EXCLUDED_PERSONAL_KEYS.has(k)) return true;
+      const low = k.toLowerCase();
+      const blockedExact = new Set([
+        'recaparchive',
+        'riff_recap_archive',
+        'devsize_recap_archive',
+        'devsize_recap_html_template',
+        'riff_recap_log',
+        'listens_v1',
+        'devsize_listens_v1',
+        'muriel_listens_v1',
+        'devsize_track_stats',
+        'riff_track_stats',
+        'history',
+        'devsize_history',
+        'riff_history',
+        'muriel_history',
+        'playlists',
+        'devsize_playlists',
+        'riff_playlists',
+        'riff_playlist_folders',
+        'devsize_playlist_folders',
+        'liked',
+        'devsize_liked',
+        'riff_liked',
+        'favorites',
+        'devsize_favorites',
+        'riff_favorites',
+        'profile',
+        'riff_profile',
+        'devsize_profile',
+        'riff_user_nickname',
+        'riff_user_avatar',
+        'riff_owner_profile_backup',
+        'riff_last_playback_state',
+        'devsize_queue_state',
+        'lastfm',
+        'cookies',
+        'tokens'
+      ]);
+      if (blockedExact.has(low)) return true;
+      if (
+        low.includes('recap') ||
+        low.includes('listens_v1') ||
+        low.includes('track_stats') ||
+        low.includes('history') ||
+        low.includes('favorites') ||
+        low.includes('profile') ||
+        low.includes('lastfm') ||
+        low.includes('cookie') ||
+        low.includes('token') ||
+        low.includes('oauth') ||
+        low.includes('session_key') ||
+        low === 'liked' ||
+        low.startsWith('riff_liked_') ||
+        low.startsWith('devsize_liked_') ||
+        low.endsWith('_liked') ||
+        low === 'playlists' ||
+        low.endsWith('_playlists') ||
+        low.includes('playlist_folders') ||
+        low.includes('pinned_playlists') ||
+        low.startsWith('riff_custom_lyrics_') ||
+        low.startsWith('riff_user_')
+      ) {
+        return true;
+      }
+      return false;
+    };
+
     if (btnSave) {
       btnSave.addEventListener('click', async () => {
         try {
           const defs = {};
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (!k || k === 'undefined' || k === 'null') continue;
-            if (typeof isExcludedPersonalKey === 'function' ? isExcludedPersonalKey(k) : (typeof EXCLUDED_PERSONAL_KEYS !== 'undefined' && EXCLUDED_PERSONAL_KEYS.has(k))) continue;
+            if (isSensitiveDefaultExportKey(k)) continue;
             if (k.startsWith('riff_i18n_') || k.startsWith('riff_audio_analysis_') || k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_wave_') || k.startsWith('riff_community_playlists_cache_')) continue;
             const val = localStorage.getItem(k);
             if (typeof val === 'string' && (val.includes('/home/') || val.includes('/Users/') || val.includes('C:\\Users\\') || val.includes('D:\\Users\\'))) continue;
@@ -13992,7 +14064,7 @@ function bindCoverHoldZoom(wrapEl) {
 
           const defs = getDefaultsJsonSync() || {};
           for (const [k, v] of Object.entries(defs)) {
-            if (k !== 'riff_owner_profile_backup' && !(typeof isExcludedPersonalKey === 'function' && isExcludedPersonalKey(k))) {
+            if (k !== 'riff_owner_profile_backup' && !isSensitiveDefaultExportKey(k)) {
               localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
             }
           }
@@ -17514,7 +17586,80 @@ function bindCoverHoldZoom(wrapEl) {
   var recapActiveStatsPayload = null;
   var _recapTemplateFetchPromise = null;
 
+  function hasRecapListeningHistory() {
+    if (typeof window.hasUserListeningHistory === 'function') {
+      return Boolean(window.hasUserListeningHistory());
+    }
+    const hasListens = (raw) => {
+      if (!raw) return false;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.length > 0;
+        if (parsed && typeof parsed === 'object') {
+          return Object.keys(parsed).some((k) => {
+            const v = parsed[k];
+            if (typeof v === 'number') return v > 0;
+            if (v && typeof v === 'object') return Number(v.plays || v.count || v.totalMs || 0) > 0 || Object.keys(v).length > 0;
+            return Boolean(v);
+          });
+        }
+      } catch (_) {}
+      return false;
+    };
+    const hasArr = (raw) => {
+      if (!raw) return false;
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0;
+      } catch (_) {
+        return false;
+      }
+    };
+    try {
+      if (hasListens(localStorage.getItem('devsize_listens_v1'))) return true;
+      if (hasListens(localStorage.getItem('listens_v1'))) return true;
+      if (hasArr(localStorage.getItem('devsize_history'))) return true;
+      if (hasArr(localStorage.getItem('history'))) return true;
+      if (typeof window.getTrackStatsMap === 'function') {
+        const statsMap = window.getTrackStatsMap();
+        if (statsMap && typeof statsMap === 'object') {
+          for (const k of Object.keys(statsMap)) {
+            const entry = statsMap[k];
+            if (entry && (Number(entry.plays) > 0 || Number(entry.totalMs) > 0)) return true;
+          }
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function clearLeftoverRecapArchiveIfFreshUser() {
+    if (hasRecapListeningHistory()) return false;
+    const leftoverKeys = ['recapArchive', 'riff_recap_archive', 'devsize_recap_archive', 'riff_recap_log', RECAP_ARCHIVE_KEY];
+    let cleared = false;
+    try {
+      leftoverKeys.forEach((k) => {
+        if (localStorage.getItem(k) !== null) {
+          localStorage.removeItem(k);
+          cleared = true;
+        }
+        if (window.__RIFF_STORAGE_MAP__ && Object.prototype.hasOwnProperty.call(window.__RIFF_STORAGE_MAP__, k)) {
+          delete window.__RIFF_STORAGE_MAP__[k];
+          cleared = true;
+        }
+      });
+      if (cleared && window.electronAPI && window.electronAPI.storageSaveBatch && window.__RIFF_STORAGE_MAP__) {
+        window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
+      }
+    } catch (_) {}
+    return cleared;
+  }
+
   function getRecapArchiveMap() {
+    if (!hasRecapListeningHistory()) {
+      clearLeftoverRecapArchiveIfFreshUser();
+      return {};
+    }
     try {
       const raw = localStorage.getItem(RECAP_ARCHIVE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
@@ -18038,7 +18183,10 @@ function bindCoverHoldZoom(wrapEl) {
     ['about-version', 'about-banner-version'].forEach(id => bindVersionEl(document.getElementById(id)));
     document.querySelectorAll('.settings-version-tag, .riff-hero-banner-version').forEach(bindVersionEl);
 
+    clearLeftoverRecapArchiveIfFreshUser();
+
     const runRecapAutoBackfill = async () => {
+      clearLeftoverRecapArchiveIfFreshUser();
       await backfillMissedRecapsToArchive();
       renderAccountRecapsArchive();
       const now = new Date();

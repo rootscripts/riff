@@ -962,8 +962,60 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
   window.getActivePresetLabel = getActivePresetLabel;
 
+  function hasUserListeningHistory() {
+    const hasListens = (raw) => {
+      if (!raw) return false;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.length > 0;
+        if (parsed && typeof parsed === 'object') {
+          return Object.keys(parsed).some((k) => {
+            const v = parsed[k];
+            if (typeof v === 'number') return v > 0;
+            if (v && typeof v === 'object') return Number(v.plays || v.count || v.totalMs || 0) > 0 || Object.keys(v).length > 0;
+            return Boolean(v);
+          });
+        }
+      } catch (_) {}
+      return false;
+    };
+    const hasArr = (raw) => {
+      if (!raw) return false;
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0;
+      } catch (_) {
+        return false;
+      }
+    };
+    try {
+      if (hasListens(localStorage.getItem('devsize_listens_v1'))) return true;
+      if (hasListens(localStorage.getItem('listens_v1'))) return true;
+      if (hasArr(localStorage.getItem('devsize_history'))) return true;
+      if (hasArr(localStorage.getItem('history'))) return true;
+      const statsMap = getTrackStatsMap();
+      if (statsMap && typeof statsMap === 'object') {
+        for (const k of Object.keys(statsMap)) {
+          const entry = statsMap[k];
+          if (entry && (Number(entry.plays) > 0 || Number(entry.totalMs) > 0)) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+  window.hasUserListeningHistory = hasUserListeningHistory;
+
   function getRecapLogEntries() {
     try {
+      if (!hasUserListeningHistory()) {
+        ['recapArchive', 'riff_recap_archive', 'devsize_recap_archive', RECAP_LOG_KEY].forEach((k) => {
+          try { localStorage.removeItem(k); } catch (_) {}
+          if (window.__RIFF_STORAGE_MAP__ && Object.prototype.hasOwnProperty.call(window.__RIFF_STORAGE_MAP__, k)) {
+            delete window.__RIFF_STORAGE_MAP__[k];
+          }
+        });
+        return [];
+      }
       const raw = localStorage.getItem(RECAP_LOG_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];

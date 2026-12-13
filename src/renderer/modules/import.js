@@ -1024,9 +1024,31 @@
         const pl = state.playlists.find(p => p.id === targetVal);
         if (pl) {
           if (!pl.cover && data.cover) pl.cover = data.cover;
-          const existingIds = new Set(pl.tracks.map(t => t.id));
-          const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-          pl.tracks.push(...newTracks.map(stampAddedAt));
+          const normImportText = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+          const normImportUrl = (v) => String(v || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+          const trackDedupKeys = (t) => {
+            const ks = [];
+            if (!t || typeof t !== 'object') return ks;
+            const cid = typeof getTrackCanonicalId === 'function' ? String(getTrackCanonicalId(t) || '').trim().toLowerCase() : '';
+            if (cid) ks.push('cid:' + cid);
+            if (t.id !== undefined && t.id !== null && String(t.id).trim()) ks.push('id:' + String(t.id).trim().toLowerCase());
+            const u = normImportUrl(t.originalUrl || t.webpage_url || t.sourceUrl || t.url || '');
+            if (u) ks.push('url:' + u);
+            const nt = normImportText(t.title);
+            const na = normImportText(t.artist);
+            if (nt) ks.push('ta:' + na + '::' + nt);
+            return ks;
+          };
+          const existingKeys = new Set();
+          (pl.tracks || []).forEach(t => trackDedupKeys(t).forEach(k => existingKeys.add(k)));
+          const newTracks = [];
+          foundTracks.forEach(t => {
+            const ks = trackDedupKeys(t);
+            if (ks.length === 0 || ks.some(k => existingKeys.has(k))) return;
+            ks.forEach(k => existingKeys.add(k));
+            newTracks.push(stampAddedAt(t));
+          });
+          pl.tracks.push(...newTracks);
           localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
           renderPlaylistsList();
           if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetVal) {
@@ -1511,9 +1533,31 @@
         const pl = state.playlists.find(p => p.id === targetVal);
         if (pl) {
           if (!pl.cover && data.cover) pl.cover = data.cover;
-          const existingIds = new Set(pl.tracks.map(t => t.id));
-          const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-          pl.tracks.push(...newTracks.map(stampAddedAt));
+          const normImportText = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+          const normImportUrl = (v) => String(v || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+          const trackDedupKeys = (t) => {
+            const ks = [];
+            if (!t || typeof t !== 'object') return ks;
+            const cid = typeof getTrackCanonicalId === 'function' ? String(getTrackCanonicalId(t) || '').trim().toLowerCase() : '';
+            if (cid) ks.push('cid:' + cid);
+            if (t.id !== undefined && t.id !== null && String(t.id).trim()) ks.push('id:' + String(t.id).trim().toLowerCase());
+            const u = normImportUrl(t.originalUrl || t.webpage_url || t.sourceUrl || t.url || '');
+            if (u) ks.push('url:' + u);
+            const nt = normImportText(t.title);
+            const na = normImportText(t.artist);
+            if (nt) ks.push('ta:' + na + '::' + nt);
+            return ks;
+          };
+          const existingKeys = new Set();
+          (pl.tracks || []).forEach(t => trackDedupKeys(t).forEach(k => existingKeys.add(k)));
+          const newTracks = [];
+          foundTracks.forEach(t => {
+            const ks = trackDedupKeys(t);
+            if (ks.length === 0 || ks.some(k => existingKeys.has(k))) return;
+            ks.forEach(k => existingKeys.add(k));
+            newTracks.push(stampAddedAt(t));
+          });
+          pl.tracks.push(...newTracks);
           localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
           renderPlaylistsList();
           hydrateMissingPlaylistCovers(pl);

@@ -3366,14 +3366,35 @@ window.HomeCache = HomeCache;
     showToast(typeof t === 'function' ? t('Folder deleted') : 'Folder deleted', 'info');
   }
 
+  function clearFolderDragIndicators() {
+    document.querySelectorAll('.pl-drag-ghost').forEach(n => n.remove());
+    document.querySelectorAll('.pl-folder-drop-target').forEach(n => n.classList.remove('pl-folder-drop-target'));
+    document.querySelectorAll('.pl-root-drop-active').forEach(n => n.classList.remove('pl-root-drop-active'));
+    document.querySelectorAll('.pl-dragging-item').forEach(n => n.classList.remove('pl-dragging-item'));
+    document.querySelectorAll('.riff-tooltip.visible, #riff-tooltip.visible, .sb-tooltip.visible, .custom-tooltip.visible').forEach(n => {
+      n.classList.remove('visible');
+      n.style.opacity = '0';
+      n.style.pointerEvents = 'none';
+    });
+  }
+
   function movePlaylistToFolder(playlistId, targetFolderId) {
-    if (!playlistId) return false;
+    if (!playlistId) {
+      clearFolderDragIndicators();
+      return false;
+    }
     const sid = String(playlistId);
     const folders = getPlaylistFolders();
     const prevFolder = folders.find(f => f.playlistIds.includes(sid)) || null;
     const targetId = targetFolderId ? String(targetFolderId) : '';
-    if (!targetId && !prevFolder) return false;
-    if (targetId && prevFolder && prevFolder.id === targetId) return false;
+    if (!targetId && !prevFolder) {
+      clearFolderDragIndicators();
+      return false;
+    }
+    if (targetId && prevFolder && prevFolder.id === targetId) {
+      clearFolderDragIndicators();
+      return false;
+    }
     folders.forEach(f => {
       f.playlistIds = f.playlistIds.filter(id => id !== sid);
     });
@@ -3639,7 +3660,7 @@ window.HomeCache = HomeCache;
     });
     groupEl.addEventListener('drop', (e) => {
       e.preventDefault();
-      groupEl.classList.remove('pl-folder-drop-target');
+      clearFolderDragIndicators();
       const pid = (e.dataTransfer && (e.dataTransfer.getData('application/x-riff-playlist') || e.dataTransfer.getData('text/plain'))) || '';
       if (pid && (state.playlists || []).some(p => String(p.id) === String(pid))) {
         movePlaylistToFolder(pid, folderId);
@@ -3658,13 +3679,15 @@ window.HomeCache = HomeCache;
       document.querySelectorAll('.pl-root-drop-active').forEach(n => n.classList.remove('pl-root-drop-active'));
     };
 
-    const cleanupGhost = () => {
-      if (dragCtx && dragCtx.ghost && dragCtx.ghost.parentNode) {
-        dragCtx.ghost.remove();
+    const cleanupGhost = (ctxRef) => {
+      const target = ctxRef || dragCtx;
+      if (target && target.ghost && target.ghost.parentNode) {
+        target.ghost.remove();
       }
-      if (dragCtx && dragCtx.sourceEl) {
-        dragCtx.sourceEl.classList.remove('pl-dragging-item');
+      if (target && target.sourceEl) {
+        target.sourceEl.classList.remove('pl-dragging-item');
       }
+      clearFolderDragIndicators();
     };
 
     window.addEventListener('click', (e) => {
@@ -3741,11 +3764,14 @@ window.HomeCache = HomeCache;
     }, true);
 
     const endDrag = () => {
-      if (!dragCtx) return;
+      if (!dragCtx) {
+        clearFolderDragIndicators();
+        return;
+      }
       const ctx = dragCtx;
       dragCtx = null;
       clearHighlights();
-      cleanupGhost();
+      cleanupGhost(ctx);
       if (!ctx.active) return;
       if (ctx.hoveredFolderId && ctx.hoveredFolderId !== ctx.sourceFolderId) {
         window.__riffFolderDropHandledAt = Date.now();
@@ -3764,12 +3790,15 @@ window.HomeCache = HomeCache;
         movePlaylistToFolder(ctx.playlistId, null);
         setTimeout(() => { suppressNextClick = false; }, 100);
       } else {
+        clearFolderDragIndicators();
         setTimeout(() => { suppressNextClick = false; }, 60);
       }
     };
 
     window.addEventListener('pointerup', endDrag, true);
     window.addEventListener('pointercancel', endDrag, true);
+    window.addEventListener('blur', endDrag, true);
+    window.addEventListener('dragend', () => clearFolderDragIndicators(), true);
   })();
 
   installPlaylistFolderContextMenuHook();
@@ -4716,22 +4745,44 @@ window.HomeCache = HomeCache;
         return true;
       });
 
-      const existingMap = new Map();
-      for (const tr of (pl.tracks || [])) {
-        const key = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || `${(tr.artist || '').trim().toLowerCase()} - ${(tr.title || '').trim().toLowerCase()}`;
-        if (key) existingMap.set(key, tr);
+      const normalizeSyncText = (val) => String(val || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const normalizeSyncUrl = (val) => String(val || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+      const getTrackDedupKeys = (tr) => {
+        const keys = [];
+        if (!tr || typeof tr !== 'object') return keys;
+        const cid = typeof getTrackCanonicalId === 'function' ? String(getTrackCanonicalId(tr) || '').trim().toLowerCase() : '';
+        if (cid) keys.push('cid:' + cid);
+        if (tr.id !== undefined && tr.id !== null && String(tr.id).trim()) {
+          keys.push('id:' + String(tr.id).trim().toLowerCase());
+        }
+        const normUrl = normalizeSyncUrl(tr.originalUrl || tr.webpage_url || tr.sourceUrl || tr.url || '');
+        if (normUrl) keys.push('url:' + normUrl);
+        const normTitle = normalizeSyncText(tr.title);
+        const normArtist = normalizeSyncText(tr.artist);
+        if (normTitle) {
+          keys.push('ta:' + normArtist + '::' + normTitle);
+        }
+        return keys;
+      };
+
+      const existingTracks = Array.isArray(pl.tracks) ? pl.tracks.filter(t => t && typeof t === 'object') : [];
+      const seenKeys = new Set();
+      for (const tr of existingTracks) {
+        for (const k of getTrackDedupKeys(tr)) {
+          seenKeys.add(k);
+        }
       }
 
-      const mergedTracks = validFoundTracks.map(tr => {
-        const key = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || `${(tr.artist || '').trim().toLowerCase()} - ${(tr.title || '').trim().toLowerCase()}`;
-        const old = existingMap.get(key);
-        if (old) {
-          return { ...tr, addedAt: old.addedAt || tr.addedAt || Date.now() };
-        }
-        return stampAddedAt(tr);
-      });
+      const addedTracks = [];
+      for (const tr of validFoundTracks) {
+        const keys = getTrackDedupKeys(tr);
+        if (keys.length === 0) continue;
+        if (keys.some(k => seenKeys.has(k))) continue;
+        for (const k of keys) seenKeys.add(k);
+        addedTracks.push(stampAddedAt(tr));
+      }
 
-      pl.tracks = mergedTracks;
+      pl.tracks = existingTracks.concat(addedTracks);
       pl.lastSyncedAt = Date.now();
       pl.updatedAt = Date.now();
       if (remoteCover && (!pl.cover || /i\.ytimg\.com\/vi\//i.test(pl.cover))) pl.cover = remoteCover;
