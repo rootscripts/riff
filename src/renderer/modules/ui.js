@@ -9778,6 +9778,17 @@ function bindCoverHoldZoom(wrapEl) {
     document.body.setAttribute('data-playbar-progress', normalized);
     document.body.classList.toggle('playbar-progress-classic', normalized === 'classic');
     document.body.classList.toggle('playbar-progress-fill', normalized === 'fill');
+    document.body.classList.remove('playbar-fill');
+    if (document.documentElement) {
+      document.documentElement.removeAttribute('data-playbar-progress');
+      document.documentElement.classList.remove('playbar-progress-fill', 'playbar-fill');
+    }
+    if (normalized === 'classic') {
+      isPlaybarModeScrubbing = false;
+      playbarScrubRatio = null;
+      const pbEl = document.getElementById('playbar');
+      if (pbEl) pbEl.classList.remove('pb-mode-scrubbing', 'scrubber-dragging');
+    }
     _lastPbTxStr = '';
     _lastTmCacheKey = '';
 
@@ -14918,6 +14929,8 @@ function bindCoverHoldZoom(wrapEl) {
   initMouseNavInterceptor();
   initLikeAlbumTracksSetting();
   resizeCanvases();
+  hasDrawnPausedFrame = false;
+  if (typeof startVisualizers === 'function') startVisualizers();
   if (!state.currentTrack) setLyricsEmpty(true);
   updateLyricsTranslationUI();
   applyCustomStyles();

@@ -5329,6 +5329,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     requestAnimationFrame(() => {
       resizeCanvases();
       if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
+      hasDrawnPausedFrame = false;
+      if (typeof startVisualizers === 'function') startVisualizers();
     });
     if (state.isPlaying) {
       if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(true);
