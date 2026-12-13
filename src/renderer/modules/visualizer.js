@@ -589,7 +589,7 @@ window.scrubProgress = scrubProgress;
 
   var lastFrameTime = 0;
   function startVisualizers() {
-    if (!state.isWindowVisible || document.hidden) return;
+    if (state.isWindowVisible === false || document.hidden) return;
     const targetBufStart = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
     const isBufAnimatingStart = Math.abs(targetBufStart - scrubBuffered) > 0.002;
     const isScrubActive = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingStart;
@@ -642,7 +642,7 @@ window.scrubProgress = scrubProgress;
     let lastGapTime = -1;
 
     function renderLoop(timestamp) {
-      if (document.hidden || !state.isWindowVisible) {
+      if (document.hidden || state.isWindowVisible === false) {
         animationFrameId = null;
         if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
         return;
@@ -1121,11 +1121,15 @@ window.scrubProgress = scrubProgress;
       }
 
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
+      if (!state.isTvKaraokeOpen && el.scrubberTrack && el.scrubberTrack.offsetParent !== null) {
+        const liveTrackW = el.scrubberTrack.clientWidth > 0 ? Math.max(100, el.scrubberTrack.clientWidth) : 0;
+        if (!scrubberCanvas || !cachedTrackWidth || (liveTrackW > 0 && cachedTrackWidth !== liveTrackW)) {
+          resizeCanvases();
+          scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
+        }
+      }
       const hasDesktopBar = Boolean(scrubberCanvas && el.scrubberTrack);
       if (hasDesktopBar || state.isTvKaraokeOpen) {
-        if (!state.isTvKaraokeOpen && el.scrubberTrack && el.scrubberTrack.offsetParent !== null && !cachedTrackWidth) {
-          resizeCanvases();
-        }
         const sCtx = scrubberCanvas ? (scrubberCanvas._ctx || (scrubberCanvas._ctx = scrubberCanvas.getContext('2d'))) : null;
         const sw = cachedTrackWidth || 0;
         const sh = cachedTrackHeight || 40;
@@ -1300,11 +1304,10 @@ window.scrubProgress = scrubProgress;
           const trackTotalW = Math.max(0, trackRight - trackLeft);
           const topY = centerY - halfH;
 
-          const showProgressBg = cachedProgressBgEnabled;
           sCtx.shadowBlur = 0;
           sCtx.shadowColor = 'transparent';
 
-          if (showProgressBg && trackTotalW > 1) {
+          if (trackTotalW > 1) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
@@ -1594,6 +1597,7 @@ window.scrubProgress = scrubProgress;
         }
       }
     }
+    animationFrameId = requestAnimationFrame(renderLoop);
   }
 
   function handleVisibilityChange(visible) {
