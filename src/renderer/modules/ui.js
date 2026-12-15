@@ -3300,14 +3300,14 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         action: () => {
           const targetTrack = track || options.track;
           const targetId = targetTrack ? (targetTrack.id || targetTrack._id || (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(targetTrack) : null)) : null;
-          const isValidTrackRow = Boolean(options.row && options.row.classList && options.row.classList.contains('track-row'));
-          const targetRow = isValidTrackRow ? options.row : null;
-          const targetIdx = typeof options.index === 'number' ? options.index : -1;
+          const isPlaylistRow = Boolean(options.row && options.row.classList && options.row.classList.contains('track-row') && el.playlistTracksList && el.playlistTracksList.contains(options.row));
+          const targetRow = isPlaylistRow ? options.row : null;
+          const targetIdx = (isPlaylistRow && typeof options.index === 'number') ? options.index : -1;
           const delBtn = targetRow ? targetRow.querySelector('.btn-delete, .btn-remove, .btn-row-remove-playlist') : null;
           if (delBtn) {
             delBtn.click();
-          } else if (targetId) {
-            removeTrackFromCurrentPlaylist(targetId, targetRow, targetIdx);
+          } else if (targetTrack || targetId) {
+            removeTrackFromCurrentPlaylist(targetId, targetRow, targetIdx, targetTrack);
           }
         }
       });
@@ -4161,7 +4161,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (btnRemPl) {
           btnRemPl.addEventListener('click', (e) => {
             e.stopPropagation();
-            removeTrackFromCurrentPlaylist(track.id, row);
+            const currentIndex = typeof row.dataset.trackIndex !== 'undefined' ? parseInt(row.dataset.trackIndex, 10) : idx;
+            removeTrackFromCurrentPlaylist(track.id, row, Number.isNaN(currentIndex) ? -1 : currentIndex, track);
           });
         }
 

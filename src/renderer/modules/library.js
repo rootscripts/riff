@@ -5479,7 +5479,7 @@ window.HomeCache = HomeCache;
     });
   }
 
-  function animateRemovePlaylistTrackRow(trackId, pl, sourceRow = null) {
+  function animateRemovePlaylistTrackRow(trackId, pl, sourceRow = null, removedTrack = null) {
     if (!el.playlistTracksList) return;
     if (Array.isArray(el.playlistTracksList._virtualTracks) && el.playlistTracksList._virtualTracks.length > 60) {
       const mainEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
@@ -5490,11 +5490,38 @@ window.HomeCache = HomeCache;
     }
     let targetRow = (sourceRow && sourceRow.isConnected && sourceRow.classList && sourceRow.classList.contains('track-row') && el.playlistTracksList.contains(sourceRow)) ? sourceRow : null;
     if (!targetRow || !targetRow.isConnected) {
-      el.playlistTracksList.querySelectorAll('.track-row').forEach(r => {
-        if (!targetRow && ((r._trackData && (r._trackData.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(r._trackData) === trackId))) || (r.dataset && (r.dataset.trackId === trackId || r.dataset.canonicalId === trackId)))) {
-          targetRow = r;
+      const rows = el.playlistTracksList.querySelectorAll('.track-row:not(.track-row-removing)');
+      if (removedTrack) {
+        rows.forEach(r => {
+          if (!targetRow && r._trackData === removedTrack) targetRow = r;
+        });
+        if (!targetRow && typeof isSameTrack === 'function') {
+          rows.forEach(r => {
+            if (!targetRow && r._trackData && isSameTrack(r._trackData, removedTrack)) targetRow = r;
+          });
         }
-      });
+      }
+      if (!targetRow && trackId) {
+        rows.forEach(r => {
+          if (!targetRow && ((r._trackData && (r._trackData.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(r._trackData) === trackId))) || (r.dataset && (r.dataset.trackId === trackId || r.dataset.canonicalId === trackId)))) {
+            targetRow = r;
+          }
+        });
+      }
+    }
+
+    if (Array.isArray(el.playlistTracksList._virtualTracks)) {
+      const vt = el.playlistTracksList._virtualTracks;
+      let vIdx = -1;
+      if (removedTrack) vIdx = vt.indexOf(removedTrack);
+      if (vIdx === -1 && targetRow && targetRow._trackData) vIdx = vt.indexOf(targetRow._trackData);
+      if (vIdx === -1 && removedTrack && typeof isSameTrack === 'function') {
+        vIdx = vt.findIndex(t => t && isSameTrack(t, removedTrack));
+      }
+      if (vIdx === -1 && trackId) {
+        vIdx = vt.findIndex(t => t && (t.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(t) === trackId)));
+      }
+      if (vIdx !== -1) vt.splice(vIdx, 1);
     }
 
     const safeTracks = (pl.tracks || []).filter(t => t && typeof t === 'object');
@@ -5519,13 +5546,22 @@ window.HomeCache = HomeCache;
 
     if (targetRow) {
       targetRow.classList.add('track-row-removing');
+      let immediateIdx = 0;
+      el.playlistTracksList.querySelectorAll('.track-row:not(.track-row-removing)').forEach(r => {
+        r.dataset.trackIndex = String(immediateIdx++);
+      });
       setTimeout(() => {
         if (targetRow.parentNode) targetRow.remove();
-        let idx = 1;
-        el.playlistTracksList.querySelectorAll('.track-row:not(.track-row-removing) .track-row-num').forEach(numEl => {
-          const numSpan = numEl.querySelector('.track-num-text');
-          if (numSpan) numSpan.textContent = String(idx++);
-          else numEl.textContent = String(idx++);
+        let idx = 0;
+        el.playlistTracksList.querySelectorAll('.track-row:not(.track-row-removing)').forEach(r => {
+          r.dataset.trackIndex = String(idx);
+          const numEl = r.querySelector('.track-row-num');
+          if (numEl) {
+            const numSpan = numEl.querySelector('.track-num-text');
+            if (numSpan) numSpan.textContent = String(idx + 1);
+            else numEl.textContent = String(idx + 1);
+          }
+          idx++;
         });
         if (pl.tracks.length === 0) {
           el.playlistTracksList.innerHTML = '<div class="empty-hint">This playlist is empty</div>';
@@ -5533,6 +5569,11 @@ window.HomeCache = HomeCache;
       }, 260);
     } else if (pl.tracks.length === 0) {
       el.playlistTracksList.innerHTML = '<div class="empty-hint">This playlist is empty</div>';
+    } else if (state.currentPlaylistId) {
+      const mainEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+      const savedTop = mainEl ? mainEl.scrollTop : 0;
+      openPlaylistDetail(state.currentPlaylistId);
+      if (mainEl) mainEl.scrollTop = savedTop;
     }
   }
 
@@ -5584,23 +5625,59 @@ window.HomeCache = HomeCache;
     }, 280);
   }
 
-  function removeTrackFromCurrentPlaylist(trackId, sourceRow = null, targetIndex = -1) {
+  function removeTrackFromCurrentPlaylist(trackOrId, sourceRow = null, targetIndex = -1, targetTrackObj = null) {
     const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
     if (!pl || !Array.isArray(pl.tracks)) return;
-    let removedTrack = null;
-    if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < pl.tracks.length) {
-      removedTrack = pl.tracks[targetIndex] || null;
-      pl.tracks.splice(targetIndex, 1);
-    } else {
-      const idx = pl.tracks.findIndex(t => (t && (t.id === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(t) === trackId))));
-      if (idx !== -1) {
-        removedTrack = pl.tracks[idx] || null;
-        pl.tracks.splice(idx, 1);
-      } else {
-        removedTrack = pl.tracks.find(t => t && t.id === trackId) || null;
-        pl.tracks = pl.tracks.filter(t => t && t.id !== trackId);
+    const trackObj = targetTrackObj || (trackOrId && typeof trackOrId === 'object' ? trackOrId : (sourceRow && sourceRow._trackData ? sourceRow._trackData : null));
+    const trackId = (typeof trackOrId === 'string' || typeof trackOrId === 'number')
+      ? String(trackOrId)
+      : (trackObj ? String(trackObj.id || trackObj._id || (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(trackObj) : '') || '') : '');
+    const targetSelKey = (trackObj && typeof getTrackSelectionKey === 'function') ? getTrackSelectionKey(trackObj) : '';
+    const targetCanId = (trackObj && typeof getTrackCanonicalId === 'function') ? getTrackCanonicalId(trackObj) : '';
+    const matchesTarget = (cand) => {
+      if (!cand) return false;
+      if (trackObj && cand === trackObj) return true;
+      if (trackObj && typeof isSameTrack === 'function' && isSameTrack(cand, trackObj)) return true;
+      if (targetSelKey && typeof getTrackSelectionKey === 'function' && getTrackSelectionKey(cand) === targetSelKey) return true;
+      if (targetCanId && typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(cand) === targetCanId) return true;
+      if (trackId && (String(cand.id || '') === trackId || String(cand._id || '') === trackId || (typeof getTrackCanonicalId === 'function' && getTrackCanonicalId(cand) === trackId))) return true;
+      return false;
+    };
+
+    let removeIdx = -1;
+    if (typeof targetIndex === 'number' && targetIndex >= 0) {
+      const displayed = (el.playlistTracksList && Array.isArray(el.playlistTracksList._virtualTracks)) ? el.playlistTracksList._virtualTracks : null;
+      if (displayed && targetIndex < displayed.length && matchesTarget(displayed[targetIndex])) {
+        if (typeof resolvePlaylistTrackIndex === 'function') {
+          const resolved = resolvePlaylistTrackIndex(pl.tracks, displayed, targetIndex);
+          if (resolved >= 0 && resolved < pl.tracks.length && matchesTarget(pl.tracks[resolved])) {
+            removeIdx = resolved;
+          }
+        }
+        if (removeIdx === -1) {
+          const byRef = pl.tracks.indexOf(displayed[targetIndex]);
+          if (byRef !== -1) removeIdx = byRef;
+        }
+      }
+      if (removeIdx === -1 && targetIndex < pl.tracks.length && matchesTarget(pl.tracks[targetIndex])) {
+        removeIdx = targetIndex;
       }
     }
+    if (removeIdx === -1 && trackObj) {
+      removeIdx = pl.tracks.indexOf(trackObj);
+    }
+    if (removeIdx === -1 && targetSelKey && typeof getTrackSelectionKey === 'function') {
+      removeIdx = pl.tracks.findIndex(t => t && getTrackSelectionKey(t) === targetSelKey);
+    }
+    if (removeIdx === -1 && trackObj && typeof isSameTrack === 'function') {
+      removeIdx = pl.tracks.findIndex(t => t && isSameTrack(t, trackObj));
+    }
+    if (removeIdx === -1 && (trackId || targetCanId)) {
+      removeIdx = pl.tracks.findIndex(t => matchesTarget(t));
+    }
+    if (removeIdx === -1) return;
+
+    const [removedTrack] = pl.tracks.splice(removeIdx, 1);
     const isRemovingCurrent = Boolean(
       state.currentTrack && (
         (removedTrack && isSameTrack(state.currentTrack, removedTrack)) ||
@@ -5616,7 +5693,7 @@ window.HomeCache = HomeCache;
     }
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     renderPlaylistsList();
-    animateRemovePlaylistTrackRow(trackId, pl, sourceRow);
+    animateRemovePlaylistTrackRow(trackId || (removedTrack && removedTrack.id) || '', pl, sourceRow, removedTrack);
   }
 
   function deleteCurrentPlaylist() {
