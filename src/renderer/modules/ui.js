@@ -1230,21 +1230,25 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         }
       });
     };
+    let elevationRaf = 0;
+    const scheduleDropdownElevation = () => {
+      if (elevationRaf) return;
+      elevationRaf = requestAnimationFrame(() => {
+        elevationRaf = 0;
+        syncDropdownElevation();
+      });
+    };
     document.addEventListener('click', () => {
       syncDropdownElevation();
-      requestAnimationFrame(syncDropdownElevation);
+      scheduleDropdownElevation();
     }, true);
     if (typeof MutationObserver !== 'undefined') {
-      const obs = new MutationObserver((mutations) => {
-        for (let i = 0; i < mutations.length; i++) {
-          const t = mutations[i].target;
-          if (t && t.classList && (t.classList.contains('m3-dropdown') || t.classList.contains('m3-dropdown-menu'))) {
-            syncDropdownElevation();
-            break;
-          }
-        }
+      const obs = new MutationObserver(() => {
+        scheduleDropdownElevation();
       });
-      obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+      document.querySelectorAll('.m3-dropdown, .m3-dropdown-menu').forEach((node) => {
+        obs.observe(node, { attributes: true, attributeFilter: ['class'] });
+      });
     }
   })();
 
