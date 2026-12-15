@@ -30911,6 +30911,7 @@ html body.perf #tv-karaoke .tv-karaoke-content .lyric-line {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  scroll-behavior: auto !important;
   scrollbar-width: none;
   scroll-padding-block: 14% 18%;
   padding: 0 clamp(24px, 5vw, 72px);
@@ -31102,8 +31103,7 @@ html body.perf #tv-karaoke .tv-karaoke-content .lyric-line {
   margin-block: -0.4em;
 }
 
-body.perf #tv-karaoke-content .blyrics-container,
-#tv-karaoke[data-tvk-anim="none"] #tv-karaoke-content .blyrics-container {
+body.perf #tv-karaoke-content .blyrics-container {
   --blyrics-animate-scroll: 0;
   --blyrics-animate-highlight-fade: 0;
   --blyrics-animate-decoration-entry: 0;

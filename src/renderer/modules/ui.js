@@ -1131,7 +1131,11 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   window.isLyricsFullscreenOnly = isLyricsFullscreenOnly;
   document.body.classList.toggle('lyrics-fullscreen-only', isLyricsFullscreenOnly());
 
-  applyReducedMotionSetting();
+  if (typeof window.syncAnimationPreferences === 'function') {
+    window.syncAnimationPreferences();
+  } else {
+    applyReducedMotionSetting();
+  }
 
   const isWinPlatform = (typeof process !== 'undefined' && process && process.platform === 'win32') ||
     (window.electronAPI && window.electronAPI.platform === 'win32') ||
@@ -4860,6 +4864,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       state.previousView = state.currentView;
     }
     state.currentView = viewName;
+    if (typeof window.syncAnimationPreferences === 'function') {
+      window.syncAnimationPreferences();
+    }
 
     const mainContentEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
     if (mainContentEl) {

@@ -25,10 +25,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (typeof fetchPersonalVibe === 'function') fetchPersonalVibe();
     if (typeof loadCustomThemes === 'function') loadCustomThemes();
     if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
+    if (typeof window.syncAnimationPreferences === 'function') window.syncAnimationPreferences();
   };
 
   document.body.classList.remove('app-skeleton-boot');
   dismissBootSkeleton();
+  if (typeof window.syncAnimationPreferences === 'function') window.syncAnimationPreferences();
   window.__riffSplashDone = true;
   window.dispatchEvent(new CustomEvent('riff-splash-done'));
   const scheduleIdle = typeof window.requestIdleCallback === 'function'

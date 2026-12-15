@@ -59,8 +59,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function applyReducedMotionSetting() {
-    const reduced = getAdv('reduce_motion', systemPrefersReducedMotion());
-    document.documentElement.classList.toggle('force-reduced-motion', reduced);
+    const disabled = localStorage.getItem('riff_disable_animations') === '1';
+    document.documentElement.classList.toggle('force-reduced-motion', disabled);
+    if (document.body) {
+      document.body.classList.toggle('perf', disabled);
+      document.body.classList.toggle('reduce-motion', disabled);
+    }
   }
 
   var PALETTE_STYLES = {
@@ -2376,7 +2380,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       setAdv(key, newVal);
 
       if (key === 'reduce_motion') {
-        applyReducedMotionSetting();
+        setDisableAnimations(newVal, false);
       } else if (key === 'classic_sidebar') {
         document.body.classList.toggle('classic-sidebar', !!newVal);
         setTimeout(() => {
@@ -2537,25 +2541,41 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var btnShowLocal = document.getElementById('btn-show-local');
 
   function setDisableAnimations(on, showFeedback = false) {
-    isDisableAnimations = !!on;
-    localStorage.setItem('riff_disable_animations', on ? '1' : '0');
-    localStorage.setItem('riff_perf_mode', on ? '1' : '0');
-    document.body.classList.toggle('perf', !!on);
-    document.documentElement.classList.toggle('force-reduced-motion', !!on);
-    if (typeof applyPerfMode === 'function') applyPerfMode(on);
-    if (typeof setAdv === 'function') setAdv('reduce_motion', !!on);
+    const disabled = !!on;
+    isDisableAnimations = disabled;
+    window.isDisableAnimations = disabled;
+    localStorage.setItem('riff_disable_animations', disabled ? '1' : '0');
+    localStorage.setItem('riff_perf_mode', disabled ? '1' : '0');
+    if (typeof setAdv === 'function') setAdv('reduce_motion', disabled);
+    if (document.body) {
+      document.body.classList.toggle('perf', disabled);
+      document.body.classList.toggle('reduce-motion', disabled);
+    }
+    document.documentElement.classList.toggle('force-reduced-motion', disabled);
+    if (typeof applyPerfMode === 'function') applyPerfMode(disabled);
     if (typeof applyReducedMotionSetting === 'function') applyReducedMotionSetting();
 
     const btn = document.getElementById('btn-disable-animations');
-    if (btn) btn.classList.toggle('active', !!on);
+    if (btn) btn.classList.toggle('active', disabled);
     const oldPerfBtn = document.getElementById('btn-perf-mode');
-    if (oldPerfBtn) oldPerfBtn.classList.toggle('active', !!on);
+    if (oldPerfBtn) oldPerfBtn.classList.toggle('active', disabled);
+    document.querySelectorAll('.effect-switch-btn[data-adv="reduce_motion"]').forEach((b) => {
+      b.classList.toggle('active', disabled);
+    });
+    if (typeof syncTvkAmbientPlayback === 'function') syncTvkAmbientPlayback();
+    if (typeof window.syncTvkBraccatoAnimationState === 'function') window.syncTvkBraccatoAnimationState();
 
     if (showFeedback && typeof showToast === 'function') {
-      showToast(on ? 'Animations disabled' : 'Animations restored', 'info');
+      showToast(disabled ? 'Animations disabled' : 'Animations restored', 'info');
     }
   }
   window.setDisableAnimations = setDisableAnimations;
+
+  function syncAnimationPreferences() {
+    const disabled = localStorage.getItem('riff_disable_animations') === '1';
+    setDisableAnimations(disabled, false);
+  }
+  window.syncAnimationPreferences = syncAnimationPreferences;
 
   function ensureDisableAnimationsDOM() {
     const pane = document.querySelector('#view-settings .settings-section[data-cat="interface"] .m3-group')
