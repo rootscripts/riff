@@ -17,12 +17,20 @@ var customThemes = window.customThemes || [];
 window.customThemes = customThemes;
 var exactRef = null;
 var searchSet = new WeakSet();
+window.searchSet = searchSet;
 
 function markSearch(list) {
   if (!Array.isArray(list)) return;
   for (let i = 0; i < list.length; i++) {
     const t = list[i];
-    if (t && typeof t === 'object') searchSet.add(t);
+    if (t && typeof t === 'object') {
+      searchSet.add(t);
+      try { Object.defineProperty(t, '_fromSearch', { value: true, enumerable: false, configurable: true, writable: true }); } catch (_) { t._fromSearch = true; }
+      if (hasNativeId(t.id, t.url, t.source || t.platform)) {
+        t.exact = true;
+        if (!t.source && t.platform) t.source = t.platform;
+      }
+    }
   }
 }
 
@@ -220,27 +228,37 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       rawUrlStr = raw;
       if (raw && raw.includes('/api/stream-info')) {
         const u = new URL(raw, window.location.href);
-        if (u.searchParams.get('resetSource') !== '1') {
+        if (u.searchParams.get('resetSource') !== '1' && u.searchParams.get('switchSource') !== '1') {
           const reqId = u.searchParams.get('id') || '';
           const reqUrl = u.searchParams.get('url') || '';
           const reqPlat = u.searchParams.get('source') || u.searchParams.get('platform') || '';
           const ctx = typeof state !== 'undefined' && state ? state.currentTrackContext : null;
           if (exactRef && ctx && ctx !== 'search') exactRef = null;
+          const allowExactCtx = !ctx || ctx === 'search' || ctx === 'queue';
           const cur = typeof state !== 'undefined' && state ? state.currentTrack : null;
           const pool = [cur, ...(typeof state !== 'undefined' && state && Array.isArray(state.queue) ? state.queue : [])];
           const hit = pool.find(t => t && ((t.id && reqId === String(t.id)) || (t.url && reqUrl === String(t.url))));
+          const isExplicitExact = Boolean(
+            u.searchParams.get('exact') === '1' ||
+            u.searchParams.get('exact') === 'true'
+          );
           let meta = null;
-          if (exactRef && (Date.now() - exactRef.ts < 8000) && (!reqId || reqId === exactRef.id)) {
-            meta = exactRef;
-          } else if (hit && (hit.exact || (ctx === 'search' && searchSet.has(hit)) || hasNativeId(hit.id, hit.url, hit.source || hit.platform))) {
-            meta = {
-              exact: true,
-              id: String(hit.id || reqId),
-              url: String(hit.url || reqUrl),
-              source: String(hit.source || hit.platform || reqPlat || (state && state.platform) || 'ytmusic')
-            };
-          } else if (hasNativeId(reqId, reqUrl, reqPlat)) {
-            meta = { exact: true, id: reqId, url: reqUrl, source: reqPlat };
+          if (allowExactCtx) {
+            const hitFromSearch = Boolean(hit && (hit._fromSearch === true || searchSet.has(hit)));
+            if (exactRef && ctx === 'search' && (Date.now() - exactRef.ts < 8000) && (!reqId || reqId === exactRef.id)) {
+              meta = exactRef;
+            } else if (hit && ((ctx === 'queue' && hit.exact === true && hitFromSearch) || (ctx === 'search' && (hit.exact === true || hitFromSearch || hasNativeId(hit.id, hit.url, hit.source || hit.platform))))) {
+              meta = {
+                exact: true,
+                id: String(hit.id || reqId),
+                url: String(hit.url || reqUrl),
+                source: String(hit.source || hit.platform || reqPlat || (state && state.platform) || 'ytmusic')
+              };
+            } else if ((isExplicitExact || ctx === 'search') && hasNativeId(reqId, reqUrl, reqPlat)) {
+              meta = { exact: true, id: reqId, url: reqUrl, source: reqPlat };
+            }
+          } else {
+            u.searchParams.delete('exact');
           }
           if (meta && meta.exact) {
             u.searchParams.set('exact', '1');
@@ -3997,7 +4015,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>` : ''}
       </div>
-      <span class="track-row-duration"${context === 'search' && playsStr ? ' style="width:auto;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;gap:12px;white-space:nowrap;"' : ''}>${context === 'search' && playsStr ? `<span style="opacity:0.58;font-size:12px;font-variant-numeric:tabular-nums;">${escapeHtml(playsStr)}</span>` : ''}${formatDuration(track.duration)}</span>
+      <span class="track-row-duration"${context === 'search' && playsStr ? ' style="width:auto;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;gap:12px;white-space:nowrap;"' : ''}>${context === 'search' && playsStr ? `<span style="opacity:0.58;font-size:12px;font-variant-numeric:tabular-nums;">${escapeHtml(playsStr)}</span>` : ''}${Number(track.duration) > 0 ? formatDuration(track.duration) : ''}</span>
       `;
 
         const artistEl = row.querySelector('.track-row-artist');

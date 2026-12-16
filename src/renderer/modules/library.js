@@ -1029,7 +1029,16 @@ window.HomeCache = HomeCache;
     const openEntry = (entry) => {
       if (entry.kind === 'track' && entry.track) {
         hide();
-        playTrack(entry.track, [entry.track], 0, 'search');
+        const isNative = typeof hasNativeId === 'function'
+          ? hasNativeId(entry.track.id, entry.track.url, entry.track.source || entry.track.platform)
+          : (/^[a-zA-Z0-9_-]{11}$/.test(String(entry.track.id || '')) || /soundcloud\.com/i.test(String(entry.track.url || '')) || /^\d{6,}$/.test(String(entry.track.id || '')));
+        const trackToPlay = isNative
+          ? { ...entry.track, exact: true, source: entry.track.source || entry.track.platform || 'ytmusic' }
+          : { ...entry.track };
+        if (isNative) {
+          try { Object.defineProperty(trackToPlay, '_fromSearch', { value: true, enumerable: false, configurable: true, writable: true }); } catch (_) { trackToPlay._fromSearch = true; }
+        }
+        playTrack(trackToPlay, [trackToPlay], 0, 'search');
         recordSearchTrack(entry.track);
       } else if (entry.kind === 'artist') {
         hide();
