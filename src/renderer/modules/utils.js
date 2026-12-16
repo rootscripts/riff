@@ -1228,7 +1228,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
       const shareUrl = buildRiffShareUrl(track, directStream, '', 0);
       await navigator.clipboard.writeText(shareUrl);
-      showToast('Share link copied to clipboard!', 'success');
     } catch (e) {
       showToast('Failed to copy share link', 'error');
     } finally {
@@ -1843,7 +1842,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     applyAudioSettings();
     applyHqSettings();
     renderPresets();
-    showToast('Audio settings reset');
   };
 
   var btnResetAudio = el.btnResetAudio || document.getElementById('btn-reset-audio');

@@ -14656,6 +14656,59 @@ body.perf .np-queue-panel { transition: none !important; backdrop-filter: none !
   color: var(--md-sys-color-on-surface-variant);
   line-height: 1.3;
 }
+.np-queue-radio-bar {
+  display: flex;
+  align-items: center;
+  margin: 4px 10px 4px 10px;
+  padding: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+.np-queue-radio-btn,
+.sb-lib-radio-btn {
+  width: 100%;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+.np-queue-radio-btn:hover,
+.sb-lib-radio-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent);
+}
+.np-queue-radio-btn.is-loading,
+.sb-lib-radio-btn.is-loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.sb-lib-radio-btn {
+  margin: 4px 0 6px 0;
+  height: 36px;
+}
+.view-queue-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.view-queue-actions .np-queue-radio-btn {
+  width: auto;
+  height: 36px;
+}
 .np-queue-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 10px 14px 10px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; }
 .np-queue-heading { font-weight: var(--app-font-weight-bold, 700); font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); padding: 10px 10px 4px 10px; }
 .np-queue-heading:first-child { padding-top: 2px; }
@@ -30931,6 +30984,8 @@ html body.perf #tv-karaoke .tv-karaoke-content .lyric-line {
   margin: 0 auto;
   min-height: 100%;
   box-sizing: border-box;
+  --blyrics-lyric-scroll-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  --blyrics-transition-duration: 0.75s;
 }
 
 #tv-karaoke-content braccato-lyrics,

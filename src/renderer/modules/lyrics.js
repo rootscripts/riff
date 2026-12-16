@@ -1580,17 +1580,13 @@ window.updateLyricsBadge = updateLyricsBadge;
   async function researchCurrentTrackLyrics() {
     const track = state.currentTrack;
     if (!track) {
-      showToast(typeof t === 'function' ? t('No track playing') : 'No track playing', 'info');
       return;
     }
 
     const { title: currentTitle, artist: currentArtist } = resolveTrackMetadataWithRenames(track);
     if (!currentTitle) {
-      showToast(typeof t === 'function' ? t('No track playing') : 'No track playing', 'info');
       return;
     }
-
-    showToast(typeof t === 'function' ? t('Searching alternative lyrics...') : 'Searching alternative lyrics...', 'info');
 
     const source = localStorage.getItem('riff_lyrics_source') || 'auto';
     const trackId = (track && track.id) || `${currentArtist}:${currentTitle}`;
@@ -1676,7 +1672,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
 
     if (validCandidates.length === 0) {
-      showToast(typeof t === 'function' ? t('No alternative lyrics found') : 'No alternative lyrics found', 'warn');
       return;
     }
 
@@ -1712,8 +1707,6 @@ window.updateLyricsBadge = updateLyricsBadge;
         fetchAndApplyTranslation();
       }
     }
-
-    showToast(typeof t === 'function' ? t('New lyrics found') : 'New lyrics found', 'success');
   }
   window.researchCurrentTrackLyrics = researchCurrentTrackLyrics;
 
@@ -6814,7 +6807,6 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const audio = el.nativeAudio;
     if (audio && audio.readyState < 3) {
-      showToast('Loading audio...', 'info');
       await new Promise((resolve) => {
         let done = false;
         const cleanup = () => {

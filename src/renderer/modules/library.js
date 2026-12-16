@@ -623,7 +623,6 @@ window.HomeCache = HomeCache;
 
       if (el.renameTrackModal) closeModal(el.renameTrackModal);
       state.renamingTrack = null;
-      showToast('Track info updated', 'info');
     });
   }
 
@@ -865,7 +864,6 @@ window.HomeCache = HomeCache;
         feedback.dislikedArtists = feedback.dislikedArtists.filter(a => !artists.has(a));
         saveMixFeedback(feedback);
         syncDailyMixRatingButtons(null);
-        showToast(t('Rating removed'), 'info');
         return;
       }
 
@@ -911,8 +909,6 @@ window.HomeCache = HomeCache;
       if (mixFeedbackEl) {
         mixFeedbackEl.classList.add('hidden');
       }
-
-      showToast(isLike ? t('Glad you like this mix!') : t('Thanks, we will play this less'), 'info');
     } finally {
       setTimeout(() => { mixFeedbackBusy = false; }, 450);
     }
@@ -1266,7 +1262,6 @@ window.HomeCache = HomeCache;
     localStorage.setItem('riff_pinned_playlists', JSON.stringify(list));
     if (typeof renderPlaylistsList === 'function') renderPlaylistsList();
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
-    showToast(pinned ? 'Playlist pinned' : 'Playlist unpinned');
     return pinned;
   }
 

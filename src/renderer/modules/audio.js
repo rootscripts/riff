@@ -3250,7 +3250,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     state.queueIndex = targetIdx;
     recordPlayedIndex(targetIdx);
     playTrack(state.queue[targetIdx], state.queue, targetIdx, state.currentTrackContext);
-    showToast('Autoplay: similar tracks');
     return true;
   }
 
@@ -3495,11 +3494,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         try { prefetchUpcomingQueueStreams(); } catch (_) {}
       }
 
-      const seedTitle = String(activeSeed.title || activeSeed.artist || '').trim();
-      const startedText = trackRadioLabel('Radio started', 'Радио запущено');
-      if (typeof showToast === 'function') {
-        showToast(seedTitle ? `${startedText}: ${seedTitle}` : startedText);
-      }
       return true;
     } catch (_) {
       if (state._trackRadioToken === radioToken && typeof showToast === 'function') {
@@ -3509,12 +3503,39 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     } finally {
       if (state._trackRadioToken === radioToken) {
         state._trackRadioLoading = false;
+        if (typeof window.refreshQueuePanel === 'function') {
+          try { window.refreshQueuePanel(); } catch (_) {}
+        }
       }
     }
   }
 
+  function triggerQueueStartRadio() {
+    if (state.isRepeat) {
+      state.isRepeat = false;
+      try { localStorage.setItem('riff_repeat', '0'); } catch (_) {}
+      if (el.btnRepeat) el.btnRepeat.classList.remove('active');
+      const tvkRep = document.getElementById('btn-tvk-repeat');
+      if (tvkRep) tvkRep.classList.remove('active');
+    }
+    const seed = state.currentTrack
+      || (Array.isArray(state.queue) && state.queue[state.queueIndex])
+      || (Array.isArray(state.queue) && state.queue[0])
+      || (Array.isArray(state.history) && state.history[0])
+      || null;
+    if (seed && !(seed.platform === 'local' || seed.isLocal || seed.filePath || seed.path) && getTrackRadioVideoId(seed)) {
+      return startTrackRadio(seed);
+    }
+    if (typeof playMyWave === 'function') {
+      return playMyWave();
+    }
+    if (seed) return startTrackRadio(seed);
+    return false;
+  }
+
   window.getTrackRadioVideoId = getTrackRadioVideoId;
   window.startTrackRadio = startTrackRadio;
+  window.triggerQueueStartRadio = triggerQueueStartRadio;
 
   function getShuffleTrackId(track, fallbackIdx) {
     if (!track) return typeof fallbackIdx === 'number' && fallbackIdx >= 0 ? String(fallbackIdx) : '';
@@ -4707,7 +4728,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state.queueIndex = 0;
       if (el.queueCount) el.queueCount.textContent = '1';
       playTrack(cloned, state.queue, 0, 'queue');
-      showToast(typeof t === 'function' ? t('Added to queue') : 'Added to queue', 'success');
       return;
     }
 
@@ -4777,8 +4797,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof prefetchUpcomingQueueStreams === 'function') {
       try { prefetchUpcomingQueueStreams(); } catch (_) {}
     }
-
-    showToast(typeof t === 'function' ? t(atFront ? 'Playing next' : 'Added to queue') : (atFront ? 'Playing next' : 'Added to queue'), 'success');
   }
 
   function addTrackToQueue(track) {

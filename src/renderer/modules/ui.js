@@ -2212,7 +2212,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             addBtn.style.opacity = '1';
             addBtn.innerHTML = `<svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
             try {
-              showToast(typeof t === 'function' ? t('Adding playlist to library...') : 'Adding playlist to library...');
               const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
               const pData = await pRes.json();
               if (pData && pData.success && Array.isArray(pData.tracks) && pData.tracks.length > 0) {
@@ -2227,7 +2226,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                 const doneTitle = typeof t === 'function' ? t('Added to library') : 'Added to library';
                 addBtn.title = doneTitle;
                 addBtn.setAttribute('aria-label', doneTitle);
-                showToast((typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library') + ` (${pData.tracks.length} tracks)`);
               } else {
                 addBtn.disabled = false;
                 addBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
@@ -2431,7 +2429,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const fullReport = `Search Error: ${cleanErr}\nQuery: ${state.searchQuery || ''}\nPlatform: ${state.platform || ''}\n\n${diag}`.trim();
         try {
           await navigator.clipboard.writeText(fullReport);
-          showToast('Copied error & diagnostics to clipboard', 'success');
         } catch (_) {}
       });
     }
@@ -3289,10 +3286,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           if (!track) return;
           if (getTopMoment(track) !== null) {
             removeTopMoment(track);
-            showToast(typeof t === 'function' ? t('Top moment removed') : 'Top moment removed');
           } else {
             setTopMoment(track, capturedCurTime);
-            showToast((typeof t === 'function' ? t('Top moment set at') : 'Top moment set at') + ' ' + formatDuration(capturedCurTime));
           }
         }
       }
@@ -3691,7 +3686,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         svg.setAttribute('fill', 'currentColor');
         svg.classList.add('is-liked');
       });
-      showToast(typeof t === 'function' ? t(`Added ${selected.length} tracks to favorites`) : `Added ${selected.length} tracks to favorites`, 'success');
       clearTrackSelection();
     });
   }
@@ -3700,7 +3694,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   if (btnBulkRemove) {
     btnBulkRemove.addEventListener('click', () => {
       if (!state.selectedTracks || state.selectedTracks.size === 0) return;
-      const selected = Array.from(state.selectedTracks.values());
       if (state.currentView === 'local') {
         removeTracksFromLocalLibrary(Array.from(state.selectedTracks.values()));
         state.selectedTracks.clear();
@@ -3708,7 +3701,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const bulkBar = document.getElementById('bulk-select-bar');
         if (bulkBar) bulkBar.classList.add('hidden');
         clearTrackSelection();
-        showToast('Removed from Local Files');
         return;
       }
       if (state.currentView === 'playlist-detail') {

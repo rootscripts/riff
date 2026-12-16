@@ -2564,10 +2564,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
     if (typeof syncTvkAmbientPlayback === 'function') syncTvkAmbientPlayback();
     if (typeof window.syncTvkBraccatoAnimationState === 'function') window.syncTvkBraccatoAnimationState();
-
-    if (showFeedback && typeof showToast === 'function') {
-      showToast(disabled ? 'Animations disabled' : 'Animations restored', 'info');
-    }
   }
   window.setDisableAnimations = setDisableAnimations;
 
@@ -2804,7 +2800,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         customThemes = customThemes.filter((x) => x.id !== t.id);
         applyCustomStyles();
         renderThemeCards();
-        showToast('Theme removed', 'info');
       });
       list.appendChild(card);
       mountThemePreview(preview, t.css);

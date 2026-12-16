@@ -1824,7 +1824,6 @@ window.scrubProgress = scrubProgress;
         e.stopPropagation();
         if (state.currentTrack) {
           removeTopMoment(state.currentTrack);
-          showToast(typeof t === 'function' ? t('Top moment removed') : 'Top moment removed');
         }
         return;
       }
