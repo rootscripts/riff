@@ -2322,29 +2322,31 @@ body.perf .artist-link-part { transition: none !important; }
 }
 .artist-compact-header {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 0;
   width: 100%;
-  padding: 0 0 18px 0;
+  padding: 0 0 22px 0;
   margin: 0;
   box-sizing: border-box;
 }
 .artist-compact-topbar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex: 0 0 auto;
-  width: auto;
-  min-height: 0;
-  padding-top: 2px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  margin: 0 0 14px 0;
 }
 .artist-compact-body {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 22px;
-  flex: 1 1 0%;
-  width: auto;
+  gap: 24px;
+  flex: none;
+  width: 100%;
   min-width: 0;
 }
 .artist-compact-avatar-wrap {
@@ -2387,12 +2389,12 @@ body.perf .artist-link-part { transition: none !important; }
   position: relative;
   left: auto;
   top: auto;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--md-sys-color-on-surface);
   border: none;
@@ -2403,7 +2405,7 @@ body.perf .artist-link-part { transition: none !important; }
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 140ms ease, transform 120ms ease;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .btn-back-artist:hover {
   background: rgba(255, 255, 255, 0.14);
@@ -2731,7 +2733,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px;
+  padding: 0;
   cursor: pointer;
   user-select: none;
   background: transparent;
@@ -2879,9 +2881,9 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
 }
 .btn-back-artist-cat {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12767,8 +12769,8 @@ body[data-theme="light"] .tv-karaoke {
 }
 
 .btn-back-artist, #btn-back-album, #btn-back-playlists {
-  width: 40px !important; min-width: 40px !important; height: 40px !important;
-  padding: 0 !important; border-radius: 50% !important;
+  width: 36px !important; min-width: 36px !important; height: 36px !important;
+  padding: 0 !important; border-radius: 10px !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important;
 }
 .btn-back-artist svg, #btn-back-album svg, #btn-back-playlists svg {
@@ -12854,7 +12856,7 @@ body.no-page-glow .playlist-detail-header, body.no-page-glow #view-album { --pla
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin: 8px 0 0 0;
   width: 100%;
 }
@@ -12865,9 +12867,9 @@ body.no-page-glow .playlist-detail-header, body.no-page-glow #view-album { --pla
   gap: 8px !important;
   width: auto !important;
   min-width: 0 !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  max-height: 38px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
   padding: 0 18px 0 14px !important;
   margin: 0 !important;
   border-radius: 10px !important;
@@ -12915,12 +12917,12 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-artist #btn-play-artis
   border: none !important;
   box-shadow: none !important;
   outline: none !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
-  max-width: 38px !important;
-  max-height: 38px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
   border-radius: 10px !important;
   color: var(--md-sys-color-on-surface) !important;
   opacity: 1 !important;
@@ -17747,7 +17749,7 @@ body[data-icon-pack^="material"] svg[stroke="currentColor"] {
 
  
 body:not(.hide-sp-table-cols) .sp-tracks-table-head,
-body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list) .track-row {
+body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
   display: grid !important;
   grid-template-columns: 28px 44px minmax(120px, 2.2fr) minmax(88px, 1.05fr) minmax(70px, 0.6fr) minmax(108px, 0.8fr) 84px 48px !important;
   align-items: center !important;
@@ -17796,7 +17798,7 @@ body:not(.hide-sp-table-cols) .sp-tracks-table-head .sp-th-dur {
 }
 
 body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
-body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list) .track-row {
+body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row {
   grid-template-columns: 44px minmax(120px, 2.2fr) minmax(88px, 1.05fr) minmax(70px, 0.6fr) minmax(108px, 0.8fr) 84px 48px !important;
 }
 body.hide-track-numbers:not(.track-selection-mode) :is(.sp-th-num, .track-row-num, .track-row-index, #favorites-recs-list .track-row-num) {
@@ -19031,11 +19033,14 @@ body.theme-light, body.light, body[data-theme="light"] {
   background: transparent !important;
   box-sizing: border-box !important;
 }
+html body #view-artist .artist-section.hidden {
+  display: none !important;
+}
 body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   background: transparent !important;
 }
 .artist-section-header {
-  padding: 0 4px !important;
+  padding: 0 !important;
   margin: 0 !important;
   gap: 8px !important;
   min-height: 32px !important;
