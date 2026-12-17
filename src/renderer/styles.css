@@ -2259,11 +2259,17 @@ body.perf .sp-playing-bars .bar {
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
   font-size: calc(12px * var(--font-scale, 1));
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
   pointer-events: auto;
+}
+.track-row-artist:is(.fade-end, .is-overflowing, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
 }
 .track-row-artist:hover { text-decoration: none; }
 .artist-link-part { cursor: pointer; pointer-events: auto; transition: color 120ms ease; }
@@ -2444,6 +2450,7 @@ body.perf .artist-link-part { transition: none !important; }
 .artist-title,
 #artist-profile-name {
   margin: 0;
+  font-family: 'Unbounded', 'Google Sans', var(--font-family) !important;
   font-size: calc(clamp(24px, 2.4vw, 28px) * var(--font-scale, 1)) !important;
   font-weight: 700 !important;
   line-height: 1.15 !important;
@@ -2451,8 +2458,14 @@ body.perf .artist-link-part { transition: none !important; }
   color: var(--md-sys-color-on-surface) !important;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
   max-width: 100%;
+}
+:is(.artist-title, #artist-profile-name, .artist-fans-line):is(.fade-end, .is-overflowing, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
 }
 .artist-verified-badge,
 .artist-m3-cookie-badge {
@@ -2491,7 +2504,7 @@ body.perf .artist-link-part { transition: none !important; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.4;
   color: var(--md-sys-color-on-surface-variant);
@@ -2730,32 +2743,39 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   background: transparent;
 }
 .artist-section-header {
+  position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
   padding: 0;
   cursor: pointer;
   user-select: none;
   background: transparent;
   border: none;
   border-radius: 8px;
-  transition: opacity 160ms ease;
 }
-.artist-section-header:hover {
+.artist-section-header:hover .artist-section-title-wrap {
   opacity: 0.85;
 }
 .artist-section-title-wrap {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+  min-width: 0;
+  transition: opacity 160ms ease;
 }
 .artist-section-title {
-  font-family: var(--font-family);
+  font-family: 'Unbounded', 'Inter', var(--font-family) !important;
   font-size: calc(16px * var(--font-scale, 1)) !important;
   font-weight: 600;
   margin: 0;
   color: var(--md-sys-color-on-surface);
   letter-spacing: -0.015em;
+  white-space: nowrap;
 }
 .artist-tracks-count-badge {
   display: none !important;
@@ -2840,9 +2860,9 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   min-width: 0 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+  text-overflow: clip !important;
+  -webkit-mask-image: none;
+  mask-image: none;
   font-size: calc(13.5px * var(--font-scale, 1)) !important;
   font-weight: 600 !important;
   margin-top: 8px !important;
@@ -2855,10 +2875,14 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   min-width: 0 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+  text-overflow: clip !important;
+  -webkit-mask-image: none;
+  mask-image: none;
   font-size: calc(12px * var(--font-scale, 1)) !important;
+}
+.artist-albums-shelf :is(.search-album-title, .search-album-artist, .search-album-sub):is(.fade-end, .is-overflowing, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
 }
 
 
@@ -2896,6 +2920,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   min-width: 0;
 }
 .artist-category-title {
+  font-family: 'Unbounded', 'Google Sans', var(--font-family) !important;
   font-size: calc(26px * var(--font-scale, 1));
   font-weight: 800;
   color: var(--md-sys-color-on-surface);
@@ -11489,14 +11514,18 @@ body.no-clip-fx .main-content { background: transparent !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-overflow: clip !important;
 }
 .search-album-sub {
   font-size: calc(12px * var(--font-scale, 1));
   color: var(--md-sys-color-on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip !important;
+}
+:is(.search-album-title, .search-album-sub, .search-album-artist):is(.fade-end, .is-overflowing, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%) !important;
 }
 
 .main-content[data-active-view="album"] {

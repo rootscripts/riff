@@ -1270,11 +1270,57 @@ function splitArtistTokens(rawArtist) {
   return tokens.length ? tokens : [{ type: 'artist', value: str }];
 }
 
+function normalizeArtistMatchKey(rawName) {
+  return String(typeof stripYoutubeTopic === 'function' ? stripYoutubeTopic(rawName) : (rawName || ''))
+    .replace(/ - Topic|VEVO|Official|Records/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function isSameAsActiveArtistView(candidateName) {
+  const viewArtistNode = (typeof el !== 'undefined' && el && el.viewArtist) || document.getElementById('view-artist');
+  if (!viewArtistNode || !viewArtistNode.classList.contains('active') || state.currentView !== 'artist') return false;
+  const candKey = normalizeArtistMatchKey(candidateName);
+  if (!candKey) return false;
+  const keys = [
+    state.currentArtist,
+    state.currentArtistRequestedName,
+    state.currentArtistData && state.currentArtistData.name,
+    state.currentArtistData && state.currentArtistData._requestedName
+  ].map(normalizeArtistMatchKey).filter(Boolean);
+  return keys.includes(candKey);
+}
+window.isSameAsActiveArtistView = isSameAsActiveArtistView;
+
+function syncArtistOverflowFades(root) {
+  const host = root || document.getElementById('view-artist');
+  if (!host) return;
+  if (!window._artistOverflowResizeBound) {
+    window._artistOverflowResizeBound = true;
+    window.addEventListener('resize', () => {
+      const va = document.getElementById('view-artist');
+      if (va && va.classList.contains('active')) syncArtistOverflowFades(va);
+    }, { passive: true });
+  }
+  requestAnimationFrame(() => {
+    const sel = '#artist-profile-name, .artist-fans-line, .track-row-title, .track-title-text, .track-row-artist, .search-album-title, .search-album-sub, .search-album-artist, .hd-artist-name, .hd-artist-sub';
+    const nodes = host.querySelectorAll(sel);
+    nodes.forEach((node) => {
+      const isOver = node.scrollWidth > (node.clientWidth + 1);
+      node.classList.toggle('is-overflowing', isOver);
+      node.classList.toggle('fade-end', isOver);
+      node.classList.toggle('fade-overflow', isOver);
+    });
+  });
+}
+
 function renderClickableArtists(container, rawArtist, hintTrack = null) {
   rawArtist = stripYoutubeTopic(rawArtist);
   if (!container) return;
   container.innerHTML = '';
   const isLocal = Boolean(hintTrack && (hintTrack.platform === 'local' || hintTrack.source === 'local' || String(hintTrack.id || '').startsWith('local_') || String(hintTrack.url || '').startsWith('file:')));
+  const inArtistView = Boolean(container.closest && container.closest('#view-artist'));
   splitArtistTokens(rawArtist).forEach((tok) => {
     if (tok.type === 'sep') {
       const sep = document.createElement('span');
@@ -1291,8 +1337,14 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       span.className = 'artist-link-part';
       span.textContent = tok.value;
       span.dataset.artist = tok.value;
+      if (inArtistView && isSameAsActiveArtistView(tok.value)) {
+        span.classList.add('is-same-artist');
+      }
       span.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (isSameAsActiveArtistView(tok.value)) {
+          return;
+        }
         if (tok.value && tok.value.toLowerCase() !== 'unknown artist') {
           if (el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden') && typeof closeTvKaraoke === 'function') closeTvKaraoke();
           openArtistProfile(tok.value, hintTrack || state.currentTrack);
@@ -1383,7 +1435,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const followed = !isFav;
     const btnFollow = document.getElementById('btn-artist-follow');
     const profName = document.getElementById('artist-profile-name');
-    if (btnFollow && profName && profName.textContent.trim().toLowerCase() === lower) {
+    const curProfKey = profName ? normalizeArtistMatchKey(profName.textContent) : '';
+    const curStateKey = state.currentArtist ? normalizeArtistMatchKey(state.currentArtist) : '';
+    if (btnFollow && (curProfKey === lower || curStateKey === lower || isSameAsActiveArtistView(cleanName))) {
       btnFollow.classList.toggle('active', followed);
       btnFollow.classList.toggle('following', followed);
       btnFollow.innerHTML = followed
@@ -1393,8 +1447,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       btnFollow.setAttribute('aria-label', followed ? 'Following' : 'Follow');
     }
 
-    if (typeof renderSpotifyHome === 'function') renderSpotifyHome();
-    if (homeMode === 'artists' && typeof renderHomeCarousel === 'function') renderHomeCarousel('artists');
+    try {
+      if (typeof renderSpotifyHome === 'function') renderSpotifyHome();
+      if (typeof homeMode !== 'undefined' && homeMode === 'artists' && typeof renderHomeCarousel === 'function') renderHomeCarousel('artists');
+    } catch (_) {}
 
     return followed;
   }
@@ -1711,20 +1767,27 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (!artistData) return;
     const allTracks = artistData.tracks || [];
     const sortedAll = sortAndFilterArtistTracks(allTracks, artistSortMode, artistSearchQuery);
-    const popularSorted = sortAndFilterArtistTracks(allTracks, 'popular', artistSearchQuery).slice(0, 5);
+    const popularSorted = sortedAll.slice(0, 5);
 
     const popularList = document.getElementById('artist-popular-tracks-list');
     if (popularList && allTracks.length > 0) {
-      renderArtistPopularTracks(popularList, popularSorted);
+      if (popularSorted.length === 0 && artistSearchQuery.trim()) {
+        popularList.innerHTML = `<div class="vibe-empty-hint" style="padding:18px 12px;">${escapeHtml(t('No tracks found'))}</div>`;
+      } else {
+        renderArtistPopularTracks(popularList, popularSorted);
+      }
     }
     const allTracksList = document.getElementById('artist-all-tracks-list');
     if (allTracksList && allTracks.length > 0) {
       renderTracks(allTracksList, sortedAll, 'artist');
+      hydrateArtistTrackRowsFast(allTracksList, sortedAll, artistData && artistData.albums, state.currentArtist);
     }
     const catTracksList = document.getElementById('artist-cat-tracks-list');
     if (catTracksList && currentArtistCatType && currentArtistCatType !== 'albums') {
       renderTracks(catTracksList, sortedAll, 'artist');
+      hydrateArtistTrackRowsFast(catTracksList, sortedAll, artistData && artistData.albums, state.currentArtist);
     }
+    syncArtistOverflowFades(document.getElementById('view-artist'));
   }
 
   function ensureArtistSearchSortToolbar() {
@@ -1734,28 +1797,26 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const secPopular = document.getElementById('artist-section-popular');
     if (!hdrPopular && (!mainContent || !secPopular)) return;
     let bar = document.getElementById('artist-tracks-toolbar');
+    let searchRow = document.getElementById('artist-search-row');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'artist-tracks-toolbar';
       bar.className = 'playlist-table-toolbar artist-tracks-toolbar';
-      bar.style.cssText = 'padding: 0; margin: 0 4px 0 auto; justify-content: flex-end; align-items: center; gap: 4px; width: auto;';
+      bar.style.cssText = 'padding: 0; margin: 0 2px 0 auto; justify-content: flex-end; align-items: center; gap: 4px; width: auto;';
       bar.innerHTML = `
         <button class="btn-icon-pill sp-quiet-icon-btn" id="btn-toggle-artist-search" type="button" title="Search in artist tracks" aria-label="Search in artist tracks">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
         </button>
-        <div class="view-search-box" id="artist-search-box">
-          <input type="text" id="artist-search-input" class="view-search-input" placeholder="${escapeHtml(t('Search in playlist...'))}" autocomplete="off">
-        </div>
         <div class="m3-dropdown" id="artist-sort-dropdown" style="width: auto; flex-shrink: 0;">
           <button class="m3-dropdown-trigger sp-quiet-icon-btn" id="artist-sort-trigger" type="button" title="Sort" aria-label="Sort">
             <span class="m3-dropdown-label" id="artist-sort-label" style="display:none;">Popular</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M17 3.25C17.4142 3.25 17.75 3.58579 17.75 4V17.75L19.4 15.55C19.6485 15.2186 20.1186 15.1515 20.45 15.4C20.7814 15.6485 20.8485 16.1186 20.6 16.45L17.6 20.45C17.4063 20.7083 17.0691 20.8136 16.7628 20.7115C16.4566 20.6094 16.25 20.3228 16.25 20V4C16.25 3.58579 16.5858 3.25 17 3.25ZM7.25 6C7.25 5.58579 7.58579 5.25 8 5.25H13C13.4142 5.25 13.75 5.58579 13.75 6C13.75 6.41421 13.4142 6.75 13 6.75H8C7.58579 6.75 7.25 6.41421 7.25 6ZM5.25 11C5.25 10.5858 5.58579 10.25 6 10.25H13C13.4142 10.25 13.75 10.5858 13.75 11C13.75 11.4142 13.4142 11.75 13 11.75H6C5.58579 11.75 5.25 11.4142 5.25 11ZM3.25 16C3.25 15.5858 3.58579 15.25 4 15.25H13C13.4142 15.25 13.75 15.5858 13.75 16C13.75 16.4142 13.4142 16.75 13 16.75H4C3.58579 16.75 3.25 16.4142 3.25 16Z" clip-rule="evenodd"/></svg>
           </button>
-          <div class="m3-dropdown-menu" id="artist-sort-menu" style="right: 0; left: auto; width: 190px;">
+          <div class="m3-dropdown-menu" id="artist-sort-menu" style="right: 0; left: auto; width: 196px;">
             <button class="m3-dropdown-option selected" data-value="popular" type="button">${escapeHtml(t('Popular Songs'))}</button>
-            <button class="m3-dropdown-option" data-value="title-asc" type="button">Title (A–Z)</button>
-            <button class="m3-dropdown-option" data-value="duration-desc" type="button">Duration (longest)</button>
-            <button class="m3-dropdown-option" data-value="duration-asc" type="button">Duration (shortest)</button>
+            <button class="m3-dropdown-option" data-value="title-asc" type="button">${escapeHtml(t('Title (A–Z)'))}</button>
+            <button class="m3-dropdown-option" data-value="duration-desc" type="button">${escapeHtml(t('Duration (longest)'))}</button>
+            <button class="m3-dropdown-option" data-value="duration-asc" type="button">${escapeHtml(t('Duration (shortest)'))}</button>
           </div>
         </div>
       `;
@@ -1766,46 +1827,126 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       }
       bar.addEventListener('click', (e) => e.stopPropagation());
 
+      if (!searchRow) {
+        searchRow = document.createElement('div');
+        searchRow.id = 'artist-search-row';
+        searchRow.className = 'artist-search-collapse-wrap';
+        searchRow.innerHTML = `
+          <div class="artist-search-collapse-inner">
+            <div class="view-search-box" id="artist-search-box" data-managed="1">
+              <svg class="artist-search-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
+              <input type="text" id="artist-search-input" class="view-search-input" placeholder="${escapeHtml(t('Search in artist tracks...'))}" autocomplete="off">
+              <button type="button" class="view-search-clear hidden" id="btn-clear-artist-search" aria-label="Clear">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+          </div>
+        `;
+        if (hdrPopular && hdrPopular.parentElement) {
+          hdrPopular.insertAdjacentElement('afterend', searchRow);
+        } else if (mainContent && secPopular) {
+          mainContent.insertBefore(searchRow, secPopular);
+        }
+      }
+
       const btnSearch = bar.querySelector('#btn-toggle-artist-search');
-      const searchBox = bar.querySelector('#artist-search-box');
-      const searchInput = bar.querySelector('#artist-search-input');
+      const searchBox = searchRow.querySelector('#artist-search-box');
+      const searchInput = searchRow.querySelector('#artist-search-input');
+      const btnClearSearch = searchRow.querySelector('#btn-clear-artist-search');
       const sortDropdown = bar.querySelector('#artist-sort-dropdown');
       const sortTrigger = bar.querySelector('#artist-sort-trigger');
       const sortMenu = bar.querySelector('#artist-sort-menu');
 
+      const closeArtistSearchRow = () => {
+        searchRow.classList.remove('open');
+        if (searchBox) searchBox.classList.remove('open');
+        if (btnSearch) btnSearch.classList.remove('is-search-open');
+        if (searchInput) searchInput.value = '';
+        if (btnClearSearch) btnClearSearch.classList.add('hidden');
+        if (artistSearchQuery) {
+          artistSearchQuery = '';
+          refreshArtistTracksView();
+        }
+      };
+
       if (btnSearch && searchBox && searchInput) {
         btnSearch.addEventListener('click', (e) => {
+          e.preventDefault();
           e.stopPropagation();
-          const isOpen = searchBox.classList.toggle('open');
-          if (isOpen) {
-            searchInput.focus();
+          const willOpen = !searchRow.classList.contains('open');
+          if (willOpen) {
+            searchRow.classList.add('open');
+            searchBox.classList.add('open');
+            btnSearch.classList.add('is-search-open');
+            setTimeout(() => searchInput.focus(), 40);
           } else {
-            searchInput.value = '';
-            artistSearchQuery = '';
-            refreshArtistTracksView();
+            closeArtistSearchRow();
           }
         });
         searchInput.addEventListener('input', () => {
           artistSearchQuery = searchInput.value;
+          if (btnClearSearch) btnClearSearch.classList.toggle('hidden', !searchInput.value);
           refreshArtistTracksView();
         });
-        searchInput.addEventListener('blur', () => {
-          if (!searchInput.value.trim()) searchBox.classList.remove('open');
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeArtistSearchRow();
+          }
         });
       }
 
+      if (btnClearSearch && searchInput) {
+        btnClearSearch.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (searchInput.value) {
+            searchInput.value = '';
+            artistSearchQuery = '';
+            btnClearSearch.classList.add('hidden');
+            refreshArtistTracksView();
+            searchInput.focus();
+          } else {
+            closeArtistSearchRow();
+          }
+        });
+      }
+
+      const syncSortSectionState = (isOpen) => {
+        if (secPopular) secPopular.classList.toggle('is-sort-open', isOpen);
+        if (hdrPopular) hdrPopular.classList.toggle('is-sort-open', isOpen);
+      };
+
       if (sortDropdown && sortTrigger && sortMenu) {
         sortTrigger.addEventListener('click', (e) => {
+          e.preventDefault();
           e.stopPropagation();
-          sortDropdown.classList.toggle('open');
+          const willOpen = !sortDropdown.classList.contains('open');
+          sortDropdown.classList.toggle('open', willOpen);
+          syncSortSectionState(willOpen);
         });
-        document.addEventListener('click', () => sortDropdown.classList.remove('open'));
+        if (!document._artistSortDocBound) {
+          document._artistSortDocBound = true;
+          document.addEventListener('click', (e) => {
+            const dd = document.getElementById('artist-sort-dropdown');
+            if (!dd || !dd.classList.contains('open')) return;
+            if (e.target && dd.contains(e.target)) return;
+            dd.classList.remove('open');
+            const sp = document.getElementById('artist-section-popular');
+            const hp = document.getElementById('artist-hdr-popular');
+            if (sp) sp.classList.remove('is-sort-open');
+            if (hp) hp.classList.remove('is-sort-open');
+          });
+        }
         sortMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
           opt.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
             artistSortMode = opt.dataset.value || 'popular';
             sortMenu.querySelectorAll('.m3-dropdown-option').forEach(o => o.classList.toggle('selected', o === opt));
             sortDropdown.classList.remove('open');
+            syncSortSectionState(false);
             refreshArtistTracksView();
           });
         });
@@ -1890,11 +2031,134 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (typeof flushVisibleTrackCovers === 'function') flushVisibleTrackCovers(container);
   }
 
+  var ARTIST_FOLLOWED_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M16.5 15C18.1499 15 18.9747 15.0001 19.4873 15.5127C19.9999 16.0253 20 16.8501 20 18.5C20 20.1499 19.9999 20.9747 19.4873 21.4873C18.9747 21.9999 18.1499 22 16.5 22C14.8501 22 14.0253 21.9999 13.5127 21.4873C13.0001 20.9747 13 20.1499 13 18.5C13 16.8501 13.0001 16.0253 13.5127 15.5127C14.0253 15.0001 14.8501 15 16.5 15ZM18.4678 16.9209C18.24 16.6933 17.8713 16.6933 17.6436 16.9209L15.7227 18.8418L15.3564 18.4766C15.1286 18.2489 14.76 18.2489 14.5322 18.4766C14.3044 18.7044 14.3044 19.074 14.5322 19.3018L15.3096 20.0791C15.5374 20.3069 15.907 20.3069 16.1348 20.0791L18.4678 17.7461C18.6956 17.5183 18.6956 17.1487 18.4678 16.9209Z" clip-rule="evenodd"/><path fill="currentColor" d="M12 13C13.24 13 14.4049 13.1846 15.415 13.5078C15.0415 13.5166 14.6918 13.5352 14.3799 13.5771C13.737 13.6636 13.0336 13.8707 12.4521 14.4521C11.8707 15.0336 11.6636 15.737 11.5771 16.3799C11.4995 16.9576 11.4999 17.6635 11.5 18.4141V18.5859C11.4999 19.3365 11.4995 20.0424 11.5771 20.6201C11.5937 20.7432 11.6154 20.8688 11.6426 20.9951C7.94288 20.8887 5 19.1406 5 17C5 14.7909 8.13401 13 12 13Z"/><path fill="currentColor" d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/></svg>';
+  var ARTIST_FOLLOW_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M16.5 15C18.1499 15 18.9747 15.0001 19.4873 15.5127C19.9999 16.0253 20 16.8501 20 18.5C20 20.1499 19.9999 20.9747 19.4873 21.4873C18.9747 21.9999 18.1499 22 16.5 22C14.8501 22 14.0253 21.9999 13.5127 21.4873C13.0001 20.9747 13 20.1499 13 18.5C13 16.8501 13.0001 16.0253 13.5127 15.5127C14.0253 15.0001 14.8501 15 16.5 15ZM16.5 16.3613C16.1779 16.3613 15.9171 16.6222 15.917 16.9443V17.917H14.9443C14.6222 17.9171 14.3613 18.1779 14.3613 18.5C14.3613 18.8221 14.6222 19.0829 14.9443 19.083H15.917V20.0557C15.9171 20.3778 16.1779 20.6387 16.5 20.6387C16.8221 20.6387 17.0829 20.3778 17.083 20.0557V19.083H18.0557C18.3778 19.0829 18.6387 18.8221 18.6387 18.5C18.6387 18.1779 18.3778 17.9171 18.0557 17.917H17.083V16.9443C17.0829 16.6222 16.8221 16.3613 16.5 16.3613Z" clip-rule="evenodd"/><path fill="currentColor" d="M12 13C13.24 13 14.4049 13.1846 15.415 13.5078C15.0415 13.5166 14.6918 13.5352 14.3799 13.5771C13.737 13.6636 13.0336 13.8707 12.4521 14.4521C11.8707 15.0336 11.6636 15.737 11.5771 16.3799C11.4995 16.9576 11.4999 17.6635 11.5 18.4141V18.5859C11.4999 19.3365 11.4995 20.0424 11.5771 20.6201C11.5937 20.7432 11.6154 20.8688 11.6426 20.9951C7.94288 20.8887 5 19.1406 5 17C5 14.7909 8.13401 13 12 13Z"/><path fill="currentColor" d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/></svg>';
+  var ARTIST_SHARE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M17 2.25C18.7949 2.25 20.25 3.70507 20.25 5.5C20.25 7.29493 18.7949 8.75 17 8.75C16.1304 8.75 15.343 8.40587 14.7598 7.84961C13.1933 8.8679 11.6271 9.88698 10.0605 10.9053C10.1829 11.2474 10.25 11.6158 10.25 12C10.25 12.3843 10.182 12.7525 10.0596 13.0947C11.6262 14.1131 13.1931 15.1311 14.7598 16.1494C15.343 15.5934 16.1306 15.25 17 15.25C18.7949 15.25 20.25 16.7051 20.25 18.5C20.25 20.2949 18.7949 21.75 17 21.75C15.2051 21.75 13.75 20.2949 13.75 18.5C13.75 18.1158 13.8171 17.7474 13.9395 17.4053C12.3728 16.387 10.8059 15.3688 9.23926 14.3506C8.65611 14.9063 7.86912 15.25 7 15.25C5.20507 15.25 3.75 13.7949 3.75 12C3.75 10.2051 5.20507 8.75 7 8.75C7.86887 8.75 8.65616 9.09301 9.23926 9.64844C10.8059 8.63012 12.3728 7.61206 13.9395 6.59375C13.8173 6.25189 13.75 5.88385 13.75 5.5C13.75 3.70507 15.2051 2.25 17 2.25Z"/></svg>';
+  var ARTIST_CHECK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  async function copyTextWithFallback(text) {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  async function performArtistShare(btnShare, artistTitle, artistData) {
+    if (!btnShare) return;
+    const shareText = (artistData && (artistData.url || artistData.name)) || artistTitle || state.currentArtist || '';
+    const shareName = (artistData && artistData.name) || artistTitle || state.currentArtist || '';
+    if (!shareText && !shareName) return;
+    let handled = false;
+    const copied = await copyTextWithFallback(shareText);
+    if (copied) handled = true;
+    if (!handled && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareName, text: shareText });
+        handled = true;
+      } catch (_) {}
+    }
+    if (handled) {
+      btnShare.classList.add('copied');
+      btnShare.innerHTML = ARTIST_CHECK_SVG;
+      clearTimeout(btnShare._copyTimer);
+      btnShare._copyTimer = setTimeout(() => {
+        btnShare.classList.remove('copied');
+        btnShare.innerHTML = ARTIST_SHARE_SVG;
+      }, 1200);
+    }
+  }
+
+  function bindArtistHeaderActions(cleanName, artistData) {
+    const resolvedTitle = (artistData && artistData.name) || cleanName || state.currentArtist || '';
+    const btnPlayArtist = document.getElementById('btn-play-artist');
+    const btnShareArtist = document.getElementById('btn-artist-share');
+    const btnFollow = document.getElementById('btn-artist-follow');
+    const btnBlock = document.getElementById('btn-artist-block');
+
+    if (btnPlayArtist) {
+      btnPlayArtist.onclick = (e) => {
+        if (e) e.stopPropagation();
+        const firstRow = document.querySelector('#artist-popular-tracks-list .track-row, #artist-all-tracks-list .track-row');
+        if (firstRow) firstRow.click();
+      };
+    }
+
+    if (btnShareArtist) {
+      btnShareArtist.classList.remove('copied');
+      btnShareArtist.innerHTML = ARTIST_SHARE_SVG;
+      btnShareArtist.onclick = (e) => {
+        if (e) e.stopPropagation();
+        const curData = state.currentArtistData || artistData;
+        const targetTitle = (curData && curData.name) || resolvedTitle || state.currentArtist || cleanName;
+        performArtistShare(btnShareArtist, targetTitle, curData);
+      };
+    }
+
+    if (btnFollow) {
+      const targetName = resolvedTitle || cleanName;
+      const isFollowed = isArtistFollowed(targetName) || isArtistFollowed(cleanName);
+      btnFollow.classList.toggle('active', isFollowed);
+      btnFollow.classList.toggle('following', isFollowed);
+      btnFollow.innerHTML = isFollowed ? ARTIST_FOLLOWED_SVG : ARTIST_FOLLOW_SVG;
+      btnFollow.title = isFollowed ? 'Following' : 'Follow';
+      btnFollow.setAttribute('aria-label', isFollowed ? 'Following' : 'Follow');
+      btnFollow.onclick = (e) => {
+        if (e) e.stopPropagation();
+        const curMeta = state.currentArtistData || artistData || {};
+        const nameToToggle = curMeta.name || targetName || cleanName;
+        const meta = {
+          avatar: (curMeta && (curMeta.avatar || curMeta.banner)) || '',
+          fans: (curMeta && (curMeta.fans || curMeta.nb_fan)) || 0
+        };
+        const nowFollowed = toggleFollowArtist(nameToToggle, meta);
+        btnFollow.classList.toggle('active', nowFollowed);
+        btnFollow.classList.toggle('following', nowFollowed);
+        btnFollow.innerHTML = nowFollowed ? ARTIST_FOLLOWED_SVG : ARTIST_FOLLOW_SVG;
+        btnFollow.title = nowFollowed ? 'Following' : 'Follow';
+        btnFollow.setAttribute('aria-label', nowFollowed ? 'Following' : 'Follow');
+      };
+    }
+
+    if (btnBlock) {
+      const targetName = resolvedTitle || cleanName;
+      const isBlocked = isArtistBlocked(targetName) || isArtistBlocked(cleanName);
+      btnBlock.classList.toggle('active', isBlocked);
+      btnBlock.classList.toggle('blocked', isBlocked);
+      btnBlock.title = isBlocked ? 'Blocked' : 'Block artist';
+      btnBlock.setAttribute('aria-label', isBlocked ? 'Blocked' : 'Block artist');
+      btnBlock.onclick = (e) => {
+        if (e) e.stopPropagation();
+        const curMeta = state.currentArtistData || artistData || {};
+        const nameToBlock = curMeta.name || targetName || cleanName;
+        const nowBlocked = toggleBlockArtist(nameToBlock);
+        btnBlock.classList.toggle('active', nowBlocked);
+        btnBlock.classList.toggle('blocked', nowBlocked);
+        btnBlock.title = nowBlocked ? 'Blocked' : 'Block artist';
+        btnBlock.setAttribute('aria-label', nowBlocked ? 'Blocked' : 'Block artist');
+      };
+    }
+  }
+
   function renderArtistPopularTracks(container, tracks) {
     if (!container) return;
     container.innerHTML = '';
     if (!tracks || tracks.length === 0) return;
-    const sorted = [...tracks].sort((a, b) => getArtistTrackPlaysCount(b) - getArtistTrackPlaysCount(a));
+    const sorted = [...tracks];
     const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
     const fragment = document.createDocumentFragment();
     for (let idx = 0; idx < sorted.length; idx++) {
@@ -1906,6 +2170,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     hydrateArtistTrackRowsFast(container, sorted, state.currentArtistData && state.currentArtistData.albums, state.currentArtist);
     highlightPlayingRow();
     if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+    syncArtistOverflowFades(container);
   }
 
   function applyArtistHeroMeta(artistData, cleanName, myArtistToken) {
@@ -1913,10 +2178,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const hero = document.getElementById('artist-hero');
     const btnBioModal = document.getElementById('btn-artist-bio-modal');
-    const btnFollow = document.getElementById('btn-artist-follow');
-    const btnBlock = document.getElementById('btn-artist-block');
-    const btnPlayArtist = document.getElementById('btn-play-artist');
-    const btnShareArtist = document.getElementById('btn-artist-share');
     const avatarFallback = document.getElementById('artist-avatar-fallback');
 
     const resolvedTitle = artistData.name || cleanName;
@@ -1924,69 +2185,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       el.artistProfileName.textContent = resolvedTitle;
     }
 
-    if (btnPlayArtist) {
-      btnPlayArtist.onclick = () => {
-        const firstRow = document.querySelector('#artist-popular-tracks-list .track-row, #artist-all-tracks-list .track-row');
-        if (firstRow) {
-          firstRow.click();
-        }
-      };
-    }
-
-    if (btnShareArtist) {
-      btnShareArtist.onclick = () => {
-        const text = resolvedTitle || cleanName;
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && text) {
-          navigator.clipboard.writeText(text).catch(() => {});
-        }
-        btnShareArtist.classList.add('copied');
-        clearTimeout(btnShareArtist._copyTimer);
-        btnShareArtist._copyTimer = setTimeout(() => {
-          btnShareArtist.classList.remove('copied');
-        }, 1200);
-      };
-    }
-
-    if (btnFollow) {
-      const isFollowed = isArtistFollowed(cleanName);
-      btnFollow.classList.toggle('active', isFollowed);
-      btnFollow.classList.toggle('following', isFollowed);
-      btnFollow.innerHTML = isFollowed
-        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M16.5 15C18.1499 15 18.9747 15.0001 19.4873 15.5127C19.9999 16.0253 20 16.8501 20 18.5C20 20.1499 19.9999 20.9747 19.4873 21.4873C18.9747 21.9999 18.1499 22 16.5 22C14.8501 22 14.0253 21.9999 13.5127 21.4873C13.0001 20.9747 13 20.1499 13 18.5C13 16.8501 13.0001 16.0253 13.5127 15.5127C14.0253 15.0001 14.8501 15 16.5 15ZM18.4678 16.9209C18.24 16.6933 17.8713 16.6933 17.6436 16.9209L15.7227 18.8418L15.3564 18.4766C15.1286 18.2489 14.76 18.2489 14.5322 18.4766C14.3044 18.7044 14.3044 19.074 14.5322 19.3018L15.3096 20.0791C15.5374 20.3069 15.907 20.3069 16.1348 20.0791L18.4678 17.7461C18.6956 17.5183 18.6956 17.1487 18.4678 16.9209Z" clip-rule="evenodd"/><path fill="currentColor" d="M12 13C13.24 13 14.4049 13.1846 15.415 13.5078C15.0415 13.5166 14.6918 13.5352 14.3799 13.5771C13.737 13.6636 13.0336 13.8707 12.4521 14.4521C11.8707 15.0336 11.6636 15.737 11.5771 16.3799C11.4995 16.9576 11.4999 17.6635 11.5 18.4141V18.5859C11.4999 19.3365 11.4995 20.0424 11.5771 20.6201C11.5937 20.7432 11.6154 20.8688 11.6426 20.9951C7.94288 20.8887 5 19.1406 5 17C5 14.7909 8.13401 13 12 13Z"/><path fill="currentColor" d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/></svg>'
-        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M16.5 15C18.1499 15 18.9747 15.0001 19.4873 15.5127C19.9999 16.0253 20 16.8501 20 18.5C20 20.1499 19.9999 20.9747 19.4873 21.4873C18.9747 21.9999 18.1499 22 16.5 22C14.8501 22 14.0253 21.9999 13.5127 21.4873C13.0001 20.9747 13 20.1499 13 18.5C13 16.8501 13.0001 16.0253 13.5127 15.5127C14.0253 15.0001 14.8501 15 16.5 15ZM16.5 16.3613C16.1779 16.3613 15.9171 16.6222 15.917 16.9443V17.917H14.9443C14.6222 17.9171 14.3613 18.1779 14.3613 18.5C14.3613 18.8221 14.6222 19.0829 14.9443 19.083H15.917V20.0557C15.9171 20.3778 16.1779 20.6387 16.5 20.6387C16.8221 20.6387 17.0829 20.3778 17.083 20.0557V19.083H18.0557C18.3778 19.0829 18.6387 18.8221 18.6387 18.5C18.6387 18.1779 18.3778 17.9171 18.0557 17.917H17.083V16.9443C17.0829 16.6222 16.8221 16.3613 16.5 16.3613Z" clip-rule="evenodd"/><path fill="currentColor" d="M12 13C13.24 13 14.4049 13.1846 15.415 13.5078C15.0415 13.5166 14.6918 13.5352 14.3799 13.5771C13.737 13.6636 13.0336 13.8707 12.4521 14.4521C11.8707 15.0336 11.6636 15.737 11.5771 16.3799C11.4995 16.9576 11.4999 17.6635 11.5 18.4141V18.5859C11.4999 19.3365 11.4995 20.0424 11.5771 20.6201C11.5937 20.7432 11.6154 20.8688 11.6426 20.9951C7.94288 20.8887 5 19.1406 5 17C5 14.7909 8.13401 13 12 13Z"/><path fill="currentColor" d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/></svg>';
-      btnFollow.title = isFollowed ? 'Following' : 'Follow';
-      btnFollow.setAttribute('aria-label', isFollowed ? 'Following' : 'Follow');
-      btnFollow.onclick = () => {
-        const curMeta = state.currentArtistData || artistData;
-        const meta = {
-          avatar: (curMeta && (curMeta.avatar || curMeta.banner)) || '',
-          fans: (curMeta && (curMeta.fans || curMeta.nb_fan)) || 0
-        };
-        const nowFollowed = toggleFollowArtist(cleanName, meta);
-        btnFollow.classList.toggle('active', nowFollowed);
-        btnFollow.classList.toggle('following', nowFollowed);
-        btnFollow.innerHTML = nowFollowed
-          ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M16.5 15C18.1499 15 18.9747 15.0001 19.4873 15.5127C19.9999 16.0253 20 16.8501 20 18.5C20 20.1499 19.9999 20.9747 19.4873 21.4873C18.9747 21.9999 18.1499 22 16.5 22C14.8501 22 14.0253 21.9999 13.5127 21.4873C13.0001 20.9747 13 20.1499 13 18.5C13 16.8501 13.0001 16.0253 13.5127 15.5127C14.0253 15.0001 14.8501 15 16.5 15ZM18.4678 16.9209C18.24 16.6933 17.8713 16.6933 17.6436 16.9209L15.7227 18.8418L15.3564 18.4766C15.1286 18.2489 14.76 18.2489 14.5322 18.4766C14.3044 18.7044 14.3044 19.074 14.5322 19.3018L15.3096 20.0791C15.5374 20.3069 15.907 20.3069 16.1348 20.0791L18.4678 17.7461C18.6956 17.5183 18.6956 17.1487 18.4678 16.9209Z" clip-rule="evenodd"/><path fill="currentColor" d="M12 13C13.24 13 14.4049 13.1846 15.415 13.5078C15.0415 13.5166 14.6918 13.5352 14.3799 13.5771C13.737 13.6636 13.0336 13.8707 12.4521 14.4521C11.8707 15.0336 11.6636 15.737 11.5771 16.3799C11.4995 16.9576 11.4999 17.6635 11.5 18.4141V18.5859C11.4999 19.3365 11.4995 20.0424 11.5771 20.6201C11.5937 20.7432 11.6154 20.8688 11.6426 20.9951C7.94288 20.8887 5 19.1406 5 17C5 14.7909 8.13401 13 12 13Z"/><path fill="currentColor" d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/></svg>'
-          : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M16.5 15C18.1499 15 18.9747 15.0001 19.4873 15.5127C19.9999 16.0253 20 16.8501 20 18.5C20 20.1499 19.9999 20.9747 19.4873 21.4873C18.9747 21.9999 18.1499 22 16.5 22C14.8501 22 14.0253 21.9999 13.5127 21.4873C13.0001 20.9747 13 20.1499 13 18.5C13 16.8501 13.0001 16.0253 13.5127 15.5127C14.0253 15.0001 14.8501 15 16.5 15ZM16.5 16.3613C16.1779 16.3613 15.9171 16.6222 15.917 16.9443V17.917H14.9443C14.6222 17.9171 14.3613 18.1779 14.3613 18.5C14.3613 18.8221 14.6222 19.0829 14.9443 19.083H15.917V20.0557C15.9171 20.3778 16.1779 20.6387 16.5 20.6387C16.8221 20.6387 17.0829 20.3778 17.083 20.0557V19.083H18.0557C18.3778 19.0829 18.6387 18.8221 18.6387 18.5C18.6387 18.1779 18.3778 17.9171 18.0557 17.917H17.083V16.9443C17.0829 16.6222 16.8221 16.3613 16.5 16.3613Z" clip-rule="evenodd"/><path fill="currentColor" d="M12 13C13.24 13 14.4049 13.1846 15.415 13.5078C15.0415 13.5166 14.6918 13.5352 14.3799 13.5771C13.737 13.6636 13.0336 13.8707 12.4521 14.4521C11.8707 15.0336 11.6636 15.737 11.5771 16.3799C11.4995 16.9576 11.4999 17.6635 11.5 18.4141V18.5859C11.4999 19.3365 11.4995 20.0424 11.5771 20.6201C11.5937 20.7432 11.6154 20.8688 11.6426 20.9951C7.94288 20.8887 5 19.1406 5 17C5 14.7909 8.13401 13 12 13Z"/><path fill="currentColor" d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/></svg>';
-        btnFollow.title = nowFollowed ? 'Following' : 'Follow';
-        btnFollow.setAttribute('aria-label', nowFollowed ? 'Following' : 'Follow');
-      };
-    }
-
-    if (btnBlock) {
-      const isBlocked = isArtistBlocked(cleanName);
-      btnBlock.classList.toggle('active', isBlocked);
-      btnBlock.classList.toggle('blocked', isBlocked);
-      btnBlock.title = isBlocked ? 'Blocked' : 'Block artist';
-      btnBlock.setAttribute('aria-label', isBlocked ? 'Blocked' : 'Block artist');
-      btnBlock.onclick = () => {
-        const nowBlocked = toggleBlockArtist(cleanName);
-        btnBlock.classList.toggle('active', nowBlocked);
-        btnBlock.classList.toggle('blocked', nowBlocked);
-        btnBlock.title = nowBlocked ? 'Blocked' : 'Block artist';
-        btnBlock.setAttribute('aria-label', nowBlocked ? 'Blocked' : 'Block artist');
-      };
-    }
+    bindArtistHeaderActions(cleanName, artistData);
 
     const bioCacheKey = cleanName.toLowerCase();
     const rawBio = (artistData && artistData.bio) ? artistData.bio : '';
@@ -2150,6 +2349,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           secAlbums.style.removeProperty('display');
         }
         renderArtistAlbumCards(albumsShelf, validAlbums, cleanName);
+        syncArtistOverflowFades(albumsShelf);
       }
     }
     return validAlbums;
@@ -2174,7 +2374,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const secPopular = document.getElementById('artist-section-popular');
     const popularList = document.getElementById('artist-popular-tracks-list');
-    const topTracks = sortAndFilterArtistTracks(allTracks, 'popular', artistSearchQuery).slice(0, 5);
+    const sortedAll = sortAndFilterArtistTracks(allTracks, artistSortMode, artistSearchQuery);
+    const topTracks = sortedAll.slice(0, 5);
 
     if (popularList) {
       if (allTracks.length === 0 && !validAlbumsCount) {
@@ -2238,10 +2439,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           secAllTracks.style.removeProperty('display');
         }
         ensureArtistTableHead(allTracksList);
-        renderTracks(allTracksList, allTracks, 'artist');
-        hydrateArtistTrackRowsFast(allTracksList, allTracks, state.currentArtistData && state.currentArtistData.albums, cleanName);
+        renderTracks(allTracksList, sortedAll, 'artist');
+        hydrateArtistTrackRowsFast(allTracksList, sortedAll, state.currentArtistData && state.currentArtistData.albums, cleanName);
       }
     }
+    syncArtistOverflowFades(document.getElementById('view-artist'));
     return allTracks;
   }
 
@@ -2327,11 +2529,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
   }
 
-  async function openArtistProfile(artistName, hintTrack = null) {
+  async function openArtistProfile(artistName, hintTrack = null, options = null) {
     if (!artistName || !artistName.trim()) return;
     const cleanName = artistName.replace(/ - Topic|VEVO|Official|Records/gi, '').trim();
-    const viewArtistNode = el.viewArtist || document.getElementById('view-artist');
-    if (state.currentView === 'artist' && viewArtistNode && viewArtistNode.classList.contains('active') && state.currentArtist === cleanName && state.currentArtistData && !hintTrack) {
+    if (!(options && options.forceRefresh) && isSameAsActiveArtistView(cleanName)) {
       return;
     }
     if (typeof prefetchArtistPlayCounts === 'function') prefetchArtistPlayCounts(cleanName);
@@ -2339,7 +2540,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     state.artistLoadToken = (state.artistLoadToken || 0) + 1;
     const myArtistToken = state.artistLoadToken;
 
+    artistSearchQuery = '';
+    artistSortMode = 'popular';
     state.currentArtist = cleanName;
+    state.currentArtistRequestedName = cleanName;
     state.previousView = state.currentView;
     if (typeof window.switchView === 'function') window.switchView('artist');
     else if (typeof switchView === 'function') switchView('artist');
@@ -2349,6 +2553,26 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (artistViewScrollEl) artistViewScrollEl.scrollTop = 0;
 
     closeArtistCategory();
+
+    const searchRowEl = document.getElementById('artist-search-row');
+    const searchBoxEl = document.getElementById('artist-search-box');
+    const searchInputEl = document.getElementById('artist-search-input');
+    const searchToggleEl = document.getElementById('btn-toggle-artist-search');
+    const clearSearchEl = document.getElementById('btn-clear-artist-search');
+    if (searchRowEl) searchRowEl.classList.remove('open');
+    if (searchBoxEl) searchBoxEl.classList.remove('open');
+    if (searchToggleEl) searchToggleEl.classList.remove('is-search-open');
+    if (searchInputEl) searchInputEl.value = '';
+    if (clearSearchEl) clearSearchEl.classList.add('hidden');
+
+    const sortMenuEl = document.getElementById('artist-sort-menu');
+    const sortDdEl = document.getElementById('artist-sort-dropdown');
+    if (sortDdEl) sortDdEl.classList.remove('open');
+    if (sortMenuEl) {
+      sortMenuEl.querySelectorAll('.m3-dropdown-option').forEach(o => {
+        o.classList.toggle('selected', o.dataset.value === 'popular');
+      });
+    }
 
     const hero = document.getElementById('artist-hero');
     if (hero) {
@@ -2378,35 +2602,17 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       el.artistHeroImg.style.opacity = '0';
       el.artistHeroImg.style.display = 'none';
     }
-    const btnPlayArtist = document.getElementById('btn-play-artist');
-    if (btnPlayArtist) {
-      btnPlayArtist.onclick = () => {
-        const firstRow = document.querySelector('#artist-popular-tracks-list .track-row, #artist-all-tracks-list .track-row');
-        if (firstRow) firstRow.click();
-      };
-    }
-    const btnShareArtist = document.getElementById('btn-artist-share');
-    if (btnShareArtist) {
-      btnShareArtist.classList.remove('copied');
-      btnShareArtist.onclick = () => {
-        const text = (state.currentArtistData && state.currentArtistData.name) || cleanName;
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && text) {
-          navigator.clipboard.writeText(text).catch(() => {});
-        }
-        btnShareArtist.classList.add('copied');
-        clearTimeout(btnShareArtist._copyTimer);
-        btnShareArtist._copyTimer = setTimeout(() => {
-          btnShareArtist.classList.remove('copied');
-        }, 1200);
-      };
-    }
+    state.currentArtistData = { name: cleanName, _requestedName: cleanName };
+    bindArtistHeaderActions(cleanName, null);
+    ensureArtistSearchSortToolbar();
+    syncArtistOverflowFades(document.getElementById('view-artist'));
+
     if (el.artistFansLine) {
       el.artistFansLine.textContent = '';
       el.artistFansLine.style.display = 'none';
     }
     if (el.artistVerifiedBadge) el.artistVerifiedBadge.classList.add('hidden');
 
-     
     const hdrPopular = document.getElementById('artist-hdr-popular');
     const btnMorePopular = document.getElementById('btn-more-popular');
     const hdrAlbums = document.getElementById('artist-hdr-albums');
@@ -2418,7 +2624,12 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const onOpenAlbums = () => openArtistCategory('albums', state.currentArtistData);
     const onOpenAllTracks = () => openArtistCategory('all-tracks', state.currentArtistData);
 
-    if (hdrPopular) hdrPopular.onclick = onOpenPopular;
+    if (hdrPopular) {
+      hdrPopular.onclick = (e) => {
+        if (e && e.target && e.target.closest('#artist-tracks-toolbar, .artist-tracks-toolbar, .m3-dropdown, button')) return;
+        onOpenPopular();
+      };
+    }
     if (btnMorePopular) btnMorePopular.onclick = (e) => { e.stopPropagation(); onOpenPopular(); };
 
     if (hdrAlbums) hdrAlbums.onclick = onOpenAlbums;
@@ -2716,15 +2927,23 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
   if (el.playbarArtist) {
     el.playbarArtist.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('.artist-link-part, [data-artist]')) return;
       e.stopPropagation();
-      if (state.currentTrack && state.currentTrack.platform !== 'local') openArtistProfile(state.currentTrack.artist);
+      if (state.currentTrack && state.currentTrack.platform !== 'local') {
+        if (isSameAsActiveArtistView(state.currentTrack.artist)) return;
+        openArtistProfile(state.currentTrack.artist);
+      }
     });
   }
 
   if (el.rightPanelArtist) {
     el.rightPanelArtist.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('.artist-link-part, [data-artist]')) return;
       e.stopPropagation();
-      if (state.currentTrack && state.currentTrack.platform !== 'local') openArtistProfile(state.currentTrack.artist);
+      if (state.currentTrack && state.currentTrack.platform !== 'local') {
+        if (isSameAsActiveArtistView(state.currentTrack.artist)) return;
+        openArtistProfile(state.currentTrack.artist);
+      }
     });
   }
 

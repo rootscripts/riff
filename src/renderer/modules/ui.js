@@ -3988,6 +3988,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
         const artistEl = row.querySelector('.track-row-artist');
         if (artistEl) renderClickableArtists(artistEl, track.artist, track);
+        if (typeof updateTextFade === 'function') {
+          if (artistEl) updateTextFade(artistEl);
+          const rowTitleEl = row.querySelector('.track-row-title');
+          if (rowTitleEl) updateTextFade(rowTitleEl);
+          const rowTitleTextEl = row.querySelector('.track-title-text');
+          if (rowTitleTextEl) updateTextFade(rowTitleTextEl);
+        }
 
         let prefetchTimer = null;
         row.addEventListener('mouseenter', () => {
@@ -4009,6 +4016,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           if (e.target.classList.contains('track-row-artist')) {
             e.stopPropagation();
             if (track.platform === 'local' || String(track.id || '').startsWith('local_')) return;
+            if (typeof window.isSameAsActiveArtistView === 'function' && window.isSameAsActiveArtistView(track.artist)) return;
             openArtistProfile(track.artist, track);
             return;
           }
@@ -17318,6 +17326,7 @@ function bindCoverHoldZoom(wrapEl) {
         const cur = state && state.currentTrack;
         if (!cur || !cur.artist || cur.platform === 'local' || String(cur.id || '').startsWith('local_')) return;
         e.stopPropagation();
+        if (typeof window.isSameAsActiveArtistView === 'function' && window.isSameAsActiveArtistView(cur.artist)) return;
         if (typeof openArtistProfile === 'function') {
           openArtistProfile(cur.artist, cur);
         }
