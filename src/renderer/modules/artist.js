@@ -1835,7 +1835,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           <div class="artist-search-collapse-inner">
             <div class="view-search-box" id="artist-search-box" data-managed="1">
               <svg class="artist-search-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
-              <input type="text" id="artist-search-input" class="view-search-input" placeholder="${escapeHtml(t('Search in artist tracks...'))}" autocomplete="off">
+              <input type="text" id="artist-search-input" class="view-search-input" placeholder="${escapeHtml(t('Search tracks'))}" autocomplete="off">
               <button type="button" class="view-search-clear hidden" id="btn-clear-artist-search" aria-label="Clear">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
               </button>
@@ -2178,6 +2178,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const hero = document.getElementById('artist-hero');
     const btnBioModal = document.getElementById('btn-artist-bio-modal');
+    const avatarWrap = document.getElementById('artist-avatar-wrap');
     const avatarFallback = document.getElementById('artist-avatar-fallback');
 
     const resolvedTitle = artistData.name || cleanName;
@@ -2264,10 +2265,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const primaryAvatar = banners[0] || artistData.banner || avatar || fallbackTrackCover || '';
     const avatarSig = primaryAvatar;
 
-    if (hero) {
-      hero.classList.remove('is-loading');
-    }
-
     if (!hero || hero._lastBannerSig !== avatarSig) {
       if (hero) {
         hero._lastBannerSig = avatarSig;
@@ -2276,11 +2273,13 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       if (heroImgEl) {
         heroImgEl.style.objectPosition = 'center center';
         if (primaryAvatar) {
+          if (avatarWrap) avatarWrap.classList.add('is-avatar-loading');
           heroImgEl.style.opacity = '0';
           heroImgEl.style.display = 'block';
           heroImgEl.onload = () => {
             if (state.artistLoadToken !== myArtistToken) return;
             heroImgEl.style.opacity = '1';
+            if (avatarWrap) avatarWrap.classList.remove('is-avatar-loading');
             if (avatarFallback) avatarFallback.style.display = 'none';
           };
           heroImgEl.onerror = () => {
@@ -2292,12 +2291,14 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
               heroImgEl.src = nextSrc;
             } else {
               heroImgEl.style.display = 'none';
+              if (avatarWrap) avatarWrap.classList.remove('is-avatar-loading');
               if (avatarFallback) avatarFallback.style.display = 'flex';
             }
           };
           heroImgEl.src = primaryAvatar;
           if (heroImgEl.complete && heroImgEl.naturalWidth > 0) {
             heroImgEl.style.opacity = '1';
+            if (avatarWrap) avatarWrap.classList.remove('is-avatar-loading');
             if (avatarFallback) avatarFallback.style.display = 'none';
           }
         } else {
@@ -2307,6 +2308,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           heroImgEl.style.opacity = '0';
           heroImgEl.style.display = 'none';
           if (avatarFallback) avatarFallback.style.display = 'flex';
+          if (avatarWrap && (!hero || !hero.classList.contains('is-loading'))) {
+            avatarWrap.classList.remove('is-avatar-loading');
+          }
         }
       }
     }
@@ -2593,6 +2597,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       el.artistProfileBio.onclick = null;
     }
     if (el.artistTracksCount) el.artistTracksCount.textContent = 'Searching...';
+    const avatarWrap = document.getElementById('artist-avatar-wrap');
+    if (avatarWrap) avatarWrap.classList.add('is-avatar-loading');
     const avatarFallback = document.getElementById('artist-avatar-fallback');
     if (avatarFallback) avatarFallback.style.display = 'flex';
     if (el.artistHeroImg) {
@@ -2681,11 +2687,15 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     if (cachedArtist && (cachedArtist.tracks?.length || cachedArtist.albums?.length) && Array.isArray(cachedArtist.banners) && cachedArtist.banners.length > 0) {
       hasRenderedFromCache = true;
+      if (hero) hero.classList.remove('is-loading');
       applyArtistDataToUI(cachedArtist, cleanName, myArtistToken);
       if (!Array.isArray(cachedArtist.similarArtists) || cachedArtist.similarArtists.length === 0) {
-        if (secSimilar) secSimilar.style.display = '';
+        if (secSimilar) {
+          secSimilar.classList.remove('hidden');
+          secSimilar.style.removeProperty('display');
+        }
         if (similarShelf && typeof window.renderArtistShelfSkeleton === 'function') {
-          window.renderArtistShelfSkeleton(similarShelf, 6);
+          window.renderArtistShelfSkeleton(similarShelf, 5);
         }
       }
     } else {
@@ -2707,7 +2717,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         secAlb.classList.remove('hidden');
         secAlb.style.removeProperty('display');
       }
-      if (albumsShelf) renderM3Loader(albumsShelf);
+      if (albumsShelf && typeof window.renderAlbumShelfSkeleton === 'function') {
+        window.renderAlbumShelfSkeleton(albumsShelf, 4);
+      } else if (albumsShelf) {
+        renderM3Loader(albumsShelf);
+      }
 
       const secAll = document.getElementById('artist-section-all-tracks');
       if (secAll) {
@@ -2715,7 +2729,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         secAll.style.removeProperty('display');
       }
       if (allTracksList && typeof window.renderTrackListSkeleton === 'function') {
-        window.renderTrackListSkeleton(allTracksList, 8);
+        window.renderTrackListSkeleton(allTracksList, 5);
       } else if (allTracksList) {
         renderM3SearchLoader(allTracksList, 64);
       }
@@ -2725,7 +2739,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         secSimilar.style.removeProperty('display');
       }
       if (similarShelf && typeof window.renderArtistShelfSkeleton === 'function') {
-        window.renderArtistShelfSkeleton(similarShelf, 6);
+        window.renderArtistShelfSkeleton(similarShelf, 5);
       }
     }
 
@@ -2837,11 +2851,16 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const albumsOk = settled[1].status === 'fulfilled' && Array.isArray(settled[1].value) && settled[1].value.length > 0;
     const similarOk = settled[2].status === 'fulfilled' && Array.isArray(settled[2].value) && settled[2].value.length > 0;
 
+    if (!merged.banner && !merged.avatar && !(Array.isArray(merged.banners) && merged.banners.length > 0) && !(Array.isArray(merged.tracks) && merged.tracks.length > 0)) {
+      if (avatarWrap) avatarWrap.classList.remove('is-avatar-loading');
+    }
+
     if (!similarOk && (!Array.isArray(merged.similarArtists) || merged.similarArtists.length === 0)) {
       applyArtistSimilarSection([], myArtistToken);
     }
 
     if (!tracksOk && !albumsOk && !fastAlbumsRendered && !hasRenderedFromCache) {
+      if (avatarWrap) avatarWrap.classList.remove('is-avatar-loading');
       if (el.artistHeroImg && !merged.banner && !merged.avatar) {
         el.artistHeroImg.onload = null;
         el.artistHeroImg.onerror = null;
@@ -2871,6 +2890,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
 
     if (!tracksOk && !hasRenderedFromCache) {
+      if (!fastAlbumsRendered) {
+        applyArtistAlbumsSection(merged.albums || [], cleanName, myArtistToken);
+      }
       applyArtistTracksSection(merged.tracks || [], (merged.albums || []).length, cleanName, myArtistToken);
     }
 
