@@ -5995,23 +5995,109 @@ window.updateNavIndicator = updateNavIndicator;
     });
   }
 
-  function hideInlinePresetSaveRow() {
+  var inlinePresetCloseTimer = 0;
+
+  function setInlinePresetTabIndex(val) {
+    const inp = document.getElementById('inline-preset-name');
+    const cBtn = document.getElementById('btn-inline-preset-cancel');
+    const sBtn = document.getElementById('btn-inline-preset-save');
+    if (inp) inp.tabIndex = val;
+    if (cBtn) cBtn.tabIndex = val;
+    if (sBtn) sBtn.tabIndex = val;
+  }
+
+  function openInlinePresetSaveRow() {
     const row = document.getElementById('inline-preset-save-row');
     const inp = document.getElementById('inline-preset-name');
-    if (row) row.classList.add('hidden');
-    if (inp) inp.value = '';
+    if (!row) return;
+    if (inlinePresetCloseTimer) {
+      clearTimeout(inlinePresetCloseTimer);
+      inlinePresetCloseTimer = 0;
+    }
+    row.classList.remove('hidden');
+    row.setAttribute('aria-hidden', 'false');
+    setInlinePresetTabIndex(0);
+    if (el.btnSavePresetDialog) el.btnSavePresetDialog.classList.add('active');
+    requestAnimationFrame(() => {
+      row.classList.add('is-open');
+      if (inp) {
+        inp.value = '';
+        requestAnimationFrame(() => {
+          try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); }
+        });
+      }
+    });
+  }
+
+  function hideInlinePresetSaveRow(immediate = false) {
+    const row = document.getElementById('inline-preset-save-row');
+    const inp = document.getElementById('inline-preset-name');
+    if (inlinePresetCloseTimer) {
+      clearTimeout(inlinePresetCloseTimer);
+      inlinePresetCloseTimer = 0;
+    }
     if (el.btnSavePresetDialog) el.btnSavePresetDialog.classList.remove('active');
+    if (inp && document.activeElement === inp) {
+      inp.blur();
+    }
+    setInlinePresetTabIndex(-1);
+    if (!row) {
+      if (inp) inp.value = '';
+      return;
+    }
+    row.classList.remove('is-open');
+    row.setAttribute('aria-hidden', 'true');
+    if (immediate) {
+      if (inp) inp.value = '';
+      return;
+    }
+    inlinePresetCloseTimer = setTimeout(() => {
+      inlinePresetCloseTimer = 0;
+      if (!row.classList.contains('is-open') && inp) {
+        inp.value = '';
+      }
+    }, 230);
+  }
+
+  function animateNewSavedPresetChip(savedName) {
+    const container = document.getElementById('presets-container');
+    if (!container) return;
+    const chips = Array.from(container.querySelectorAll('.preset-chip'));
+    if (chips.length === 0) return;
+    const norm = String(savedName || '').trim().toLowerCase();
+    let target = null;
+    for (let i = chips.length - 1; i >= 0; i--) {
+      const lbl = chips[i].querySelector('.preset-name-label');
+      const txt = (lbl ? lbl.textContent : chips[i].textContent || '').trim().toLowerCase();
+      if (txt === norm) {
+        target = chips[i];
+        break;
+      }
+    }
+    if (!target) {
+      target = container.querySelector('.preset-chip.active') || chips[chips.length - 1];
+    }
+    if (!target) return;
+    target.classList.remove('preset-chip-enter');
+    void target.offsetWidth;
+    target.classList.add('preset-chip-enter');
+    setTimeout(() => {
+      if (target && target.isConnected) target.classList.remove('preset-chip-enter');
+    }, 320);
   }
 
   function submitInlinePresetSave() {
     const inp = document.getElementById('inline-preset-name');
     const name = inp ? inp.value.trim() : '';
     if (!name) {
-      if (inp) inp.focus();
+      if (inp) {
+        try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); }
+      }
       return;
     }
     saveCustomPreset(name);
-    hideInlinePresetSaveRow();
+    hideInlinePresetSaveRow(false);
+    requestAnimationFrame(() => animateNewSavedPresetChip(name));
     if (typeof updatePresetsFade === 'function') requestAnimationFrame(updatePresetsFade);
   }
 
@@ -6034,7 +6120,7 @@ window.updateNavIndicator = updateNavIndicator;
     btnInlinePresetCancel.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      hideInlinePresetSaveRow();
+      hideInlinePresetSaveRow(false);
     });
   }
   if (inlinePresetInput) {
@@ -6046,7 +6132,7 @@ window.updateNavIndicator = updateNavIndicator;
       } else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        hideInlinePresetSaveRow();
+        hideInlinePresetSaveRow(false);
       }
     });
   }
@@ -6056,18 +6142,11 @@ window.updateNavIndicator = updateNavIndicator;
       e.preventDefault();
       e.stopPropagation();
       const row = document.getElementById('inline-preset-save-row');
-      const inp = document.getElementById('inline-preset-name');
       if (row) {
-        const isHidden = row.classList.contains('hidden');
-        if (isHidden) {
-          row.classList.remove('hidden');
-          el.btnSavePresetDialog.classList.add('active');
-          if (inp) {
-            inp.value = '';
-            requestAnimationFrame(() => inp.focus());
-          }
+        if (row.classList.contains('is-open')) {
+          hideInlinePresetSaveRow(false);
         } else {
-          hideInlinePresetSaveRow();
+          openInlinePresetSaveRow();
         }
         return;
       }
