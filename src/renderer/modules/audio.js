@@ -634,7 +634,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   document.addEventListener('click', (e) => {
     if (openDrawerState && railDrawer) {
       const btnSbPresets = document.getElementById('btn-sb-presets');
-      if (!railDrawer.contains(e.target) &&
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      const inDrawer = railDrawer.contains(e.target) || path.includes(railDrawer);
+      if (!inDrawer &&
         (!btnTogglePresets || !btnTogglePresets.contains(e.target)) &&
         (!btnTogglePlaylists || !btnTogglePlaylists.contains(e.target)) &&
         (!btnSbPresets || !btnSbPresets.contains(e.target))) {
@@ -4888,8 +4890,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     delete track._preloadedSourceMeta;
     await fetch(`http://127.0.0.1:${state.serverPort}/api/offline-delete?id=${encodeURIComponent(prevId || track.id || '')}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`, { method: 'POST' }).catch(() => {});
 
-    showToast(typeof t === 'function' ? t('Searching new audio source...') : 'Searching new audio source...');
-
     try {
       const q = `${track.artist ? track.artist + ' - ' : ''}${track.title || ''}`.trim();
       const platforms = track.fromGenius
@@ -4965,7 +4965,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             sourceMeta: track._sourceMeta
           })
         }).catch(() => {});
-        showToast(`${typeof t === 'function' ? t('Audio source updated!') : 'Audio source updated!'} (${chosen.platform === 'soundcloud' ? 'SoundCloud' : 'YouTube'}: ${chosen.title || ''})`);
         if (state.currentTrack && isSameTrack(state.currentTrack, track)) {
           playTrack(track, state.queue, state.queueIndex, state.currentTrackContext);
         }
@@ -5379,8 +5378,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             }
             await applyI18n(prevLang);
             showToast('Could not translate interface', 'error');
-          } else {
-            showToast(item.code === 'en' ? 'Language switched to English' : 'Language changed', 'success');
           }
         });
         frag.appendChild(btn);
@@ -5519,7 +5516,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
           sendDiscordRpcUpdate(state.currentTrack, true);
         }
-        showToast('Discord RPC reconnected', 'info');
       }
     });
   }
@@ -5685,7 +5681,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
               localStorage.setItem('riff_lastfm_sk', sData.sessionKey);
               localStorage.setItem('riff_lastfm_user', sData.username);
               syncLastFmUI();
-              if (typeof showToast === 'function') showToast('Connected to Last.fm as @' + sData.username, 'info');
               closeLastFmModal();
             }
           } catch (_) {}
@@ -5757,7 +5752,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             statusEl.classList.remove('hidden');
           }
           syncLastFmUI();
-          if (typeof showToast === 'function') showToast(`Connected to Last.fm as @${lastfmState.username}`, 'info');
         } else {
           if (statusEl) {
             statusEl.textContent = data.error || 'Authentication failed';
@@ -5789,7 +5783,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         statusEl.classList.add('hidden');
       }
       syncLastFmUI();
-      if (typeof showToast === 'function') showToast('Disconnected from Last.fm', 'info');
     });
   }
 

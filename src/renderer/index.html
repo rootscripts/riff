@@ -824,6 +824,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         </div>
 
         <div class="rail-drawer-section" id="drawer-section-presets">
+          <div class="inline-preset-save-row hidden" id="inline-preset-save-row">
+            <input type="text" id="inline-preset-name" placeholder="Preset name..." data-i18n-attr="placeholder" class="pill-text-input inline-preset-input" maxlength="28" autocomplete="off">
+            <div class="inline-preset-save-actions">
+              <button type="button" class="btn-outline-pill inline-preset-btn" id="btn-inline-preset-cancel" data-i18n>Cancel</button>
+              <button type="button" class="btn-pill-primary inline-preset-btn" id="btn-inline-preset-save" data-i18n>Save</button>
+            </div>
+          </div>
           <div class="presets-chips-container" id="presets-container"></div>
           <div class="presets-bg-decor" aria-hidden="true">
             <div class="presets-bg-stage">

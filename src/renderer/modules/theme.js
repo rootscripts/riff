@@ -2822,7 +2822,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (!added.length) return;
       customThemes.push(...added);
       renderThemeCards();
-      showToast(`Added ${added.length} theme${added.length > 1 ? 's' : ''}. Turn one on to try it`, 'info');
     });
   }
 

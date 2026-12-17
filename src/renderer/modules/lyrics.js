@@ -1097,22 +1097,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     tagWrappedLyricRows(el.lyricsContainer);
   }
 
-  function showLyricsWarnToast(msg) {
+  function showLyricsWarnToast() {
     const warnEl = document.getElementById('lyrics-warn-badge');
-    const panel = document.getElementById('right-panel') || (el && el.rightPanel);
     if (!warnEl) return;
-    if (panel && warnEl.parentElement !== panel) {
-      panel.appendChild(warnEl);
-    }
-    if (localStorage.getItem('riff_show_lyrics_warnings') === '0' || !warnEl || !msg) {
-      warnEl.classList.add('hidden');
-      warnEl.classList.remove('warn-animate');
-      return;
-    }
-    warnEl.textContent = msg;
-    warnEl.classList.remove('hidden', 'warn-animate');
-    void warnEl.offsetWidth;
-    warnEl.classList.add('warn-animate');
+    warnEl.classList.add('hidden');
+    warnEl.classList.remove('warn-animate');
   }
   function normalizeLyricMetaClient(str) {
     return String(str || '')
@@ -1865,7 +1854,6 @@ window.updateLyricsBadge = updateLyricsBadge;
           el.lyricsContainer.scrollTop = 0;
           el.lyricsContainer.style.opacity = '1';
         }
-        showLyricsWarnToast(typeof t === 'function' ? t('No lyrics found') : 'No lyrics found');
         setRightPanelLyricsEmptySmooth(true);
         if (typeof syncTvLayout === 'function') syncTvLayout(true);
         if (typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
@@ -2003,7 +1991,6 @@ window.updateLyricsBadge = updateLyricsBadge;
           el.lyricsContainer.scrollTop = 0;
           el.lyricsContainer.style.opacity = '1';
         }
-        showLyricsWarnToast(typeof t === 'function' ? t('No lyrics found') : 'No lyrics found');
         setRightPanelLyricsEmptySmooth(true);
         if (typeof syncTvLayout === 'function') syncTvLayout(true);
         if (typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
@@ -2011,11 +1998,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
 
       const hasSyncTimes = parsed.some(p => p.time >= 0);
-      if (hasSyncTimes) {
-        showLyricsWarnToast(null);
-      } else {
-        showLyricsWarnToast(typeof t === 'function' ? t('No sync found') : 'No sync found');
-      }
+      showLyricsWarnToast(null);
       if (hasSyncTimes) {
         for (let i = 0; i < parsed.length; i++) {
           const t = String(parsed[i].text || '').trim();
@@ -6638,7 +6621,6 @@ window.updateLyricsBadge = updateLyricsBadge;
       writeLocalSavedCustomLyrics(state.currentTrack, text ? textToSave : '');
       clearCustomLyricsDraft(state.currentTrack);
 
-      showToast(text ? 'Lyrics saved successfully' : 'Lyrics removed', 'info');
       closeCustomLyricsEditor(true);
       lyricsSessionCache.clear();
       wordsSessionCache.clear();
@@ -6828,7 +6810,6 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     if (!syncState.active) return;
     syncState.canTap = true;
-    showToast('Click or tap each line when you hear it', 'info');
   }
 
   function updateSyncProgress() {
@@ -6886,7 +6867,6 @@ window.updateLyricsBadge = updateLyricsBadge;
   function handleSyncLineClick(idx) {
     if (!syncState.active || !el.nativeAudio) return;
     if (!syncState.canTap) {
-      showToast('Loading audio...', 'info');
       return;
     }
     if (idx < 0 || idx >= syncState.lines.length) return;
@@ -6911,7 +6891,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     syncState.currentIndex = 0;
     if (el.nativeAudio) el.nativeAudio.currentTime = 0;
     renderSyncLines();
-    showToast('Sync restarted', 'info');
   }
 
   async function saveSyncAndExit() {
@@ -6947,7 +6926,6 @@ window.updateLyricsBadge = updateLyricsBadge;
       writeLocalSavedCustomLyrics(targetTrack, lrcContent);
       clearCustomLyricsDraft(targetTrack);
 
-      showToast('Synced lyrics saved', 'info');
       closeSyncMode(true);
       lyricsSessionCache.clear();
       wordsSessionCache.clear();

@@ -1691,7 +1691,6 @@ window.HomeCache = HomeCache;
     if (list.length) map[scope] = list;
     else delete map[scope];
     localStorage.setItem(PINNED_TRACKS_KEY, JSON.stringify(map));
-    showToast(at >= 0 ? 'Track unpinned' : 'Track pinned');
     if (state.currentView === 'favorites') renderFavoritesView();
     else if (state.currentView === 'playlist-detail' && state.currentPlaylistId) openPlaylistDetail(state.currentPlaylistId);
   }
@@ -2379,9 +2378,6 @@ window.HomeCache = HomeCache;
       if (typeof saveLocalTracks === 'function') saveLocalTracks();
     } catch (_) {}
     renderLocalFiles();
-    if (added > 0) {
-      showToast(`Added ${added} track${added === 1 ? '' : 's'}`);
-    }
   }
 
   async function addLocalFolder() {
@@ -2783,7 +2779,6 @@ window.HomeCache = HomeCache;
     btnRescanLocal.addEventListener('click', () => {
       localRescanDone = false;
       renderLocalFiles(true);
-      if (typeof showToast === 'function') showToast(typeof t === 'function' ? t('Library refreshed') : 'Library refreshed', 'info');
     });
   }
 
@@ -2838,7 +2833,6 @@ window.HomeCache = HomeCache;
       await Promise.all([worker(), worker()]);
 
       await renderLocalView(true);
-      showToast(`Added ${items.length} tracks`);
     } catch (e) {
       console.warn('Import audio files error:', e);
     }
@@ -3367,7 +3361,6 @@ window.HomeCache = HomeCache;
     const next = folders.filter(f => f.id !== String(folderId));
     if (next.length === folders.length) return;
     savePlaylistFolders(next, true);
-    showToast(typeof t === 'function' ? t('Folder deleted') : 'Folder deleted', 'info');
   }
 
   function clearFolderDragIndicators() {
@@ -3411,11 +3404,6 @@ window.HomeCache = HomeCache;
       }
     }
     savePlaylistFolders(folders, true);
-    if (targetFolder) {
-      showToast(`Moved to "${targetFolder.name}"`, 'info');
-    } else if (prevFolder) {
-      showToast(typeof t === 'function' ? t('Removed from folder') : 'Removed from folder', 'info');
-    }
     return true;
   }
 
@@ -4462,12 +4450,6 @@ window.HomeCache = HomeCache;
     if (typeof clearTrackSelection === 'function') clearTrackSelection();
     updatePlaylistTracksUpper(pl);
     if (el.mainContent) el.mainContent.scrollTop = savedScroll;
-    if (typeof showToast === 'function') {
-      const msg = movedCount === 1
-        ? (typeof t === 'function' ? t('Moved 1 track to top') : 'Moved 1 track to top')
-        : (typeof t === 'function' ? t(`Moved ${movedCount} tracks to top`) : `Moved ${movedCount} tracks to top`);
-      showToast(msg, 'success');
-    }
   }
   window.moveSelectedPlaylistTracksToTop = moveSelectedPlaylistTracksToTop;
 
@@ -5169,7 +5151,6 @@ window.HomeCache = HomeCache;
           e.stopPropagation();
           if (isAlreadySaved) return;
           if (pl._loadingTracks || !Array.isArray(pl.tracks) || pl.tracks.length === 0) {
-            showToast(typeof t === 'function' ? t('Loading playlist...') : 'Loading playlist...', 'info');
             return;
           }
           const savedPl = createPlaylist(pl.name || 'Community Playlist', pl.tracks, pl.cover || '', {
@@ -5182,7 +5163,6 @@ window.HomeCache = HomeCache;
           });
           if (savedPl) {
             if (state.previewPlaylists) delete state.previewPlaylists[pl.id];
-            showToast(typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library', 'success');
             openPlaylistDetail(savedPl.id);
           }
         };
@@ -5793,11 +5773,6 @@ window.HomeCache = HomeCache;
       }
     }
 
-    if (stampedList.length === 1) {
-      showToast(`Added to "${pl.name}"`, 'success');
-    } else {
-      showToast(`Added ${stampedList.length} tracks to "${pl.name}"`, 'success');
-    }
     return true;
   }
   window.addTracksToPlaylistWithDuplicateCheck = addTracksToPlaylistWithDuplicateCheck;
@@ -6703,7 +6678,6 @@ window.HomeCache = HomeCache;
     btnCcSave.addEventListener('click', () => {
       if (!trackToDownload) return;
       saveTrackTrim(trackToDownload, trimDraft.start, trimDraft.end, trimDraft.dur);
-      showToast('Track trim saved (' + formatPreciseTime(trimDraft.start) + ' – ' + formatPreciseTime(trimDraft.end) + ')');
       const btnCcReset = document.getElementById('btn-cc-reset');
       if (btnCcReset) btnCcReset.classList.remove('hidden');
       if (isSameTrack(state.currentTrack, trackToDownload) && el.nativeAudio) {
@@ -6728,7 +6702,6 @@ window.HomeCache = HomeCache;
       trimDraft.end = trimDraft.dur;
       updateTrimmerUI();
       btnCcReset.classList.add('hidden');
-      showToast('Track trim removed');
     });
   }
 
@@ -8573,7 +8546,6 @@ window.HomeCache = HomeCache;
         await fetchPersonalVibe(true);
         await generateDailyMixes(true);
         btnResetRecommendations.disabled = false;
-        showToast('Recommendations reset', 'success');
       } catch (err) {
         console.error('Failed to reset recommendations:', err);
       } finally {
@@ -9011,7 +8983,6 @@ window.HomeCache = HomeCache;
     try { localStorage.setItem(SIDEBAR_PINNED_TRACKS_KEY, JSON.stringify(list.slice(0, 50))); } catch (_) {}
     renderSidebarLibraryFeed();
     if (state.currentView === 'library' && typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
-    showToast(pinned ? 'Pinned to sidebar' : 'Unpinned from sidebar', 'info');
     return pinned;
   }
 
@@ -9052,7 +9023,6 @@ window.HomeCache = HomeCache;
     try { localStorage.setItem(SIDEBAR_LIBRARY_TRACKS_KEY, JSON.stringify(list.slice(0, 200))); } catch (_) {}
     renderSidebarLibraryFeed();
     if (state.currentView === 'library' && typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
-    showToast(added ? t('Added to library') : t('Removed from library'), 'info');
     return added;
   }
 

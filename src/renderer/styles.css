@@ -1236,10 +1236,73 @@ body.perf .app-icon-custom-btn {
   transition: background-color 150ms ease;
 }
 
+.inline-preset-save-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-high);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.inline-preset-save-row.hidden {
+  display: none !important;
+}
+
+.inline-preset-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font-size: calc(13px * var(--font-scale, 1));
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.inline-preset-save-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.inline-preset-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: calc(12.5px * var(--font-scale, 1));
+  font-weight: 500;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#btn-inline-preset-cancel {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
 .presets-chips-container {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .preset-chip {

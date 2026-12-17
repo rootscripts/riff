@@ -1439,7 +1439,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       proxyInputUrl.value = '';
       renderProxyList();
       syncActiveProxyToBackend();
-      showToast('Proxy added and activated');
     }
 
     if (btnProxyAdd) {
@@ -1462,7 +1461,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           return;
         }
         btnProxyTest.disabled = true;
-        showToast('Testing proxy connection...');
         try {
           const port = state.serverPort || 38472;
           const res = await fetch(`http://127.0.0.1:${port}/api/proxy-test`, {
