@@ -3862,17 +3862,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             }
           }
         });
-        if (updated && state.currentView === 'artist') {
-          document.querySelectorAll('#view-artist .track-row').forEach(row => {
-            if (row._trackData) {
-              const cnt = getArtistTrackPlaysCount(row._trackData);
-              if (cnt > 0) {
-                const playsEl = row.querySelector('.track-row-col-plays');
-                if (playsEl) playsEl.textContent = cnt.toLocaleString('en-US');
-              }
-            }
-          });
-        }
       })
       .catch(() => {});
   }
@@ -3930,9 +3919,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const titleContent = `<span class="track-title-text">${escapeHtml(track.title || 'untitled')}</span>`;
       const dateAddedStr = track.addedAt ? formatTrackDateAdded(track.addedAt) : '';
       const albumStr = track.album || '';
-      let playsStr = track.listenersText || track.playsText || '';
+      let playsStr = context === 'artist' ? '' : (track.listenersText || track.playsText || '');
       const cacheKey = ((track.artist || '') + ':::' + (track.title || '')).toLowerCase().trim();
-      if (!playsStr && (context === 'artist' || context === 'favorites' || context === 'playlist')) {
+      if (!playsStr && (context === 'favorites' || context === 'playlist')) {
         const trackDirectPlays = Number(track.playCount || track.plays || 0);
         const cachedPlays = Number(globalPlayCountCache.get(cacheKey) || 0);
         const bestPlayCount = Math.max(trackDirectPlays, cachedPlays);
@@ -3944,12 +3933,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           playsStr = '';
         }
       }
-      const tableColsHtml = (context === 'favorites' || context === 'playlist' || context === 'artist')
-        ? `<span class="track-row-col-album" title="${escapeHtml(albumStr)}">${escapeHtml(albumStr)}</span><span class="track-row-col-plays">${escapeHtml(playsStr)}</span><span class="track-row-col-date">${context !== 'artist' ? escapeHtml(dateAddedStr) : ''}</span>`
+      const tableColsHtml = (context === 'favorites' || context === 'playlist')
+        ? `<span class="track-row-col-album" title="${escapeHtml(albumStr)}">${escapeHtml(albumStr)}</span><span class="track-row-col-plays">${escapeHtml(playsStr)}</span><span class="track-row-col-date">${escapeHtml(dateAddedStr)}</span>`
         : '';
 
       row.innerHTML = `
-      <div class="track-row-num">
+      ${context !== 'artist' ? `<div class="track-row-num">
         <span class="track-num-text">${index + 1}</span>
         <div class="sp-playing-bars" aria-hidden="true">
           <div class="sp-bars-anim">
@@ -3961,7 +3950,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="sp-row-play-icon solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>
         </div>
         <span class="tg-select-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
-      </div>
+      </div>` : ''}
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
@@ -4186,7 +4175,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           openTrackContextMenu(e, track, { row, index: Number.isNaN(currentIndex) ? idx : currentIndex });
         });
 
-        if ((context === 'favorites' || context === 'artist') && !playsStr && track.title && track.artist) {
+        if (context === 'favorites' && !playsStr && track.title && track.artist) {
           requestTrackPlayCount(track, (count) => {
             if (count > 0) {
               const playsEl = row.querySelector('.track-row-col-plays');

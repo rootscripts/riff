@@ -1557,7 +1557,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         <span></span>
         <span class="sp-th-title" data-i18n>Title</span>
         <span class="sp-th-album" data-i18n>Album</span>
-        <span class="sp-th-plays" data-i18n-fixed title="Plays">▶</span>
         <span></span>
         <span class="sp-th-dur">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2ZM12 7.25C11.5858 7.25 11.25 7.58579 11.25 8V12C11.25 12.1989 11.3291 12.3896 11.4697 12.5303L13.9697 15.0303C14.2626 15.3232 14.7374 15.3232 15.0303 15.0303C15.3232 14.7374 15.3232 14.2626 15.0303 13.9697L12.75 11.6895V8C12.75 7.58579 12.4142 7.25 12 7.25Z" clip-rule="evenodd"/></svg>
@@ -1918,15 +1917,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const btnBlock = document.getElementById('btn-artist-block');
     const btnPlayArtist = document.getElementById('btn-play-artist');
     const btnShareArtist = document.getElementById('btn-artist-share');
-    const topbarTitle = document.getElementById('artist-topbar-title');
     const avatarFallback = document.getElementById('artist-avatar-fallback');
 
     const resolvedTitle = artistData.name || cleanName;
     if (el.artistProfileName && resolvedTitle) {
       el.artistProfileName.textContent = resolvedTitle;
-    }
-    if (topbarTitle && resolvedTitle) {
-      topbarTitle.textContent = resolvedTitle;
     }
 
     if (btnPlayArtist) {
@@ -2214,13 +2209,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const secAllTracks = document.getElementById('artist-section-all-tracks');
     const allTracksList = document.getElementById('artist-all-tracks-list');
-    const countBadge = document.getElementById('artist-tracks-count-badge');
-
-    if (countBadge) {
-      const lang = localStorage.getItem('riff_ui_lang') || 'en';
-      const trkWord = lang === 'ru' ? 'треков' : 'tracks';
-      countBadge.textContent = allTracks.length ? `${allTracks.length} ${trkWord}` : '';
-    }
 
     if (allTracksList) {
       if (allTracks.length === 0) {
@@ -2351,8 +2339,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (btnBioModal) btnBioModal.classList.add('hidden');
 
     if (el.artistProfileName) el.artistProfileName.textContent = cleanName;
-    const topbarTitle = document.getElementById('artist-topbar-title');
-    if (topbarTitle) topbarTitle.textContent = cleanName;
     if (el.artistProfileBio) {
       el.artistProfileBio.textContent = '';
       el.artistProfileBio.classList.add('hidden');
