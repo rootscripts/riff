@@ -2347,17 +2347,17 @@ body.perf .artist-link-part { transition: none !important; }
 .artist-compact-body {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
   width: 100%;
   min-width: 0;
 }
 .artist-compact-avatar-wrap {
   position: relative;
-  width: 112px;
-  height: 112px;
-  min-width: 112px;
-  min-height: 112px;
-  flex: 0 0 112px;
+  width: 160px;
+  height: 160px;
+  min-width: 160px;
+  min-height: 160px;
+  flex: 0 0 160px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--md-sys-color-surface-container-high, #242424);
@@ -12786,58 +12786,126 @@ body.no-page-glow .playlist-detail-header, body.no-page-glow #view-album { --pla
 .artist-action-buttons {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0 0;
+  width: 100%;
 }
-.artist-follow-btn,
-.artist-block-btn,
-.artist-bio-btn {
-  background: transparent !important;
+#view-artist #btn-play-artist.artist-play-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 96px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 0 22px !important;
+  margin: 0 !important;
+  border-radius: 9999px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: #e5e5e5 !important;
+  color: #111111 !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+#view-artist #btn-play-artist.artist-play-pill:hover {
+  background: #f5f5f5 !important;
+}
+#view-artist #btn-play-artist.artist-play-pill:active {
+  transform: scale(0.96) !important;
+}
+#view-artist #btn-play-artist.artist-play-pill svg {
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+#view-artist #btn-play-artist.artist-play-pill span {
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #btn-play-artist.artist-play-pill {
+  background: #141414 !important;
+  color: #ffffff !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #btn-play-artist.artist-play-pill:hover {
+  background: #282828 !important;
+}
+#view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
+  background: rgba(255, 255, 255, 0.08) !important;
   background-image: none !important;
   border: none !important;
   box-shadow: none !important;
   outline: none !important;
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
   border-radius: 50% !important;
-  color: #ffffff !important;
-  opacity: 0.72 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  opacity: 1 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   padding: 0 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
   cursor: pointer !important;
-  transition: opacity 140ms ease, color 140ms ease !important;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
-.artist-follow-btn:hover,
-.artist-block-btn:hover,
-.artist-bio-btn:hover {
-  background: transparent !important;
+#view-artist .artist-bio-btn.hidden {
+  display: none !important;
+}
+#view-artist .artist-share-btn {
+  margin-left: auto !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+#view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn):hover {
+  background: rgba(255, 255, 255, 0.14) !important;
   background-image: none !important;
   opacity: 1 !important;
-  transform: none !important;
 }
-.artist-follow-btn svg,
-.artist-block-btn svg,
-.artist-bio-btn svg {
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn):hover {
+  background: rgba(0, 0, 0, 0.11) !important;
+}
+#view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn):active {
+  transform: scale(0.95) !important;
+}
+#view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) svg {
+  width: 18px !important;
+  height: 18px !important;
   margin: 0 !important;
   padding: 0 !important;
   flex-shrink: 0 !important;
 }
-.artist-follow-btn.active,
-.artist-follow-btn.following {
+#view-artist .artist-follow-btn.active,
+#view-artist .artist-follow-btn.following,
+#view-artist .artist-share-btn.copied {
   color: var(--md-sys-color-primary) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   opacity: 1 !important;
-  background: transparent !important;
 }
-.artist-block-btn.active,
-.artist-block-btn.blocked {
+#view-artist .artist-block-btn.active,
+#view-artist .artist-block-btn.blocked {
   color: #ffb4ab !important;
+  background: rgba(255, 180, 171, 0.14) !important;
   opacity: 1 !important;
-  background: transparent !important;
-  border-color: transparent !important;
+}
+body.disable-animations #view-artist :is(#btn-play-artist, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
+  transition: none !important;
 }
 
 body.perf .daily-mix-feedback,
@@ -14093,7 +14161,6 @@ body.perf .ota-btn-ignore {
 
 .artist-block-btn.active,
 .artist-block-btn.blocked {
-  background: transparent !important;
   color: #ffb4ab !important;
   border-color: transparent !important;
 }
@@ -18877,27 +18944,66 @@ body.theme-light, body.light, body[data-theme="light"] {
 
 #playbar .ripple-host,
 .playbar .ripple-host,
-#playbar .ripple,
-.playbar .ripple {
-  display: none !important;
-  opacity: 0 !important;
-}
-
-
 .artist-content-section,
 #artist-main-content {
-  gap: 6px !important;
-  padding: 0 0 28px 0 !important;
+  gap: 14px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
 }
 .artist-section {
-  gap: 6px !important;
-  margin-bottom: 10px !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 14px !important;
+  border-radius: 14px !important;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+  box-sizing: border-box !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
+  background: rgba(0, 0, 0, 0.035) !important;
 }
 .artist-section-header {
-  padding: 8px 28px 4px 28px !important;
+  padding: 2px 4px 6px 4px !important;
+  margin: 0 !important;
+  gap: 8px !important;
+}
+#view-artist .artist-section-header #artist-tracks-toolbar {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  padding: 0 !important;
+  margin: 0 2px 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  width: auto !important;
+  flex-shrink: 0 !important;
+}
+#view-artist .artist-section-header :is(#btn-toggle-artist-search, #artist-sort-trigger) {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#view-artist .artist-section-header :is(#btn-toggle-artist-search, #artist-sort-trigger):hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist .artist-section-header :is(#btn-toggle-artist-search, #artist-sort-trigger):hover {
+  background: rgba(0, 0, 0, 0.06) !important;
 }
 #view-artist .tracks-list {
-  padding: 0 20px !important;
+  padding: 0 !important;
+  margin: 0 !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -18910,10 +19016,10 @@ body.theme-light, body.light, body[data-theme="light"] {
 }
 body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row {
   display: grid !important;
-  grid-template-columns: 28px 44px minmax(0, 1fr) minmax(0, auto) 100px 48px !important;
-  column-gap: 10px !important;
+  grid-template-columns: 28px 44px minmax(0, 1fr) minmax(76px, auto) 84px 48px !important;
+  column-gap: 12px !important;
   align-items: center !important;
-  padding: 6px 12px !important;
+  padding: 6px 8px !important;
   margin: 0 !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -18921,27 +19027,27 @@ body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #art
 }
 body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-num { grid-column: 1 !important; }
 body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-thumb-wrap { grid-column: 2 !important; }
-body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-info { grid-column: 3 !important; }
-body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-plays { grid-column: 4 !important; text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-info { grid-column: 3 !important; min-width: 0 !important; overflow: hidden !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-plays { grid-column: 4 !important; min-width: 76px !important; text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
 body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-actions { grid-column: 5 !important; justify-self: end !important; }
-body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-duration { grid-column: 6 !important; justify-self: end !important; text-align: right !important; padding-right: 4px !important; }
+body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-duration { grid-column: 6 !important; display: block !important; width: 48px !important; min-width: 48px !important; flex-shrink: 0 !important; justify-self: end !important; text-align: right !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; padding-right: 4px !important; }
 
 body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row {
   display: grid !important;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto) 100px 48px !important;
-  column-gap: 10px !important;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(76px, auto) 84px 48px !important;
+  column-gap: 12px !important;
   align-items: center !important;
-  padding: 6px 12px !important;
+  padding: 6px 8px !important;
   margin: 0 !important;
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
 }
 body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-thumb-wrap { grid-column: 1 !important; }
-body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-info { grid-column: 2 !important; }
-body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-plays { grid-column: 3 !important; text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-info { grid-column: 2 !important; min-width: 0 !important; overflow: hidden !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-col-plays { grid-column: 3 !important; min-width: 76px !important; text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
 body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-actions { grid-column: 4 !important; justify-self: end !important; }
-body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-duration { grid-column: 5 !important; justify-self: end !important; text-align: right !important; padding-right: 4px !important; }
+body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row .track-row-duration { grid-column: 5 !important; display: block !important; width: 48px !important; min-width: 48px !important; flex-shrink: 0 !important; justify-self: end !important; text-align: right !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; padding-right: 4px !important; }
 
 #artist-search-box {
   width: 0;
@@ -20636,7 +20742,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 
       
       body:not(.hide-sp-table-cols) .sp-tracks-table-head,
-      body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
+      body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, .tracks-table-list) .track-row {
         display: grid !important;
         grid-template-columns: 28px 44px minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, 0.6fr) minmax(0, 0.75fr) 100px 48px !important;
         column-gap: 10px !important;
@@ -20674,7 +20780,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .track-row .track-row-duration { grid-column: 8 !important; justify-self: end !important; text-align: right !important; padding-right: 4px !important; flex-shrink: 0 !important; white-space: nowrap !important; }
 
       body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) .sp-tracks-table-head,
-      body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row {
+      body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, .tracks-table-list) .track-row {
         grid-template-columns: 44px minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, 0.6fr) minmax(0, 0.75fr) 100px 48px !important;
       }
       body.hide-track-numbers:not(.track-selection-mode) .sp-tracks-table-head .sp-th-title { grid-column: 2 !important; }
@@ -31962,7 +32068,7 @@ body:not(.mini) #view-albums {
 
 body:not(.mini) #artist-main-content,
 body:not(.mini) .artist-content-section {
-  padding-bottom: 16px !important;
+  padding: 0 !important;
 }
 
 .sp-card-cover.supermix-cover {

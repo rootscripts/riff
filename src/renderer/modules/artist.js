@@ -1729,18 +1729,20 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   }
 
   function ensureArtistSearchSortToolbar() {
+    const hdrPopular = document.getElementById('artist-hdr-popular');
+    const btnMorePopular = document.getElementById('btn-more-popular');
     const mainContent = document.getElementById('artist-main-content');
     const secPopular = document.getElementById('artist-section-popular');
-    if (!mainContent || !secPopular) return;
+    if (!hdrPopular && (!mainContent || !secPopular)) return;
     let bar = document.getElementById('artist-tracks-toolbar');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'artist-tracks-toolbar';
       bar.className = 'playlist-table-toolbar artist-tracks-toolbar';
-      bar.style.cssText = 'padding: 0; margin-bottom: 0; justify-content: flex-end; gap: 6px;';
+      bar.style.cssText = 'padding: 0; margin: 0 4px 0 auto; justify-content: flex-end; align-items: center; gap: 4px; width: auto;';
       bar.innerHTML = `
         <button class="btn-icon-pill sp-quiet-icon-btn" id="btn-toggle-artist-search" type="button" title="Search in artist tracks" aria-label="Search in artist tracks">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
         </button>
         <div class="view-search-box" id="artist-search-box">
           <input type="text" id="artist-search-input" class="view-search-input" placeholder="${escapeHtml(t('Search in playlist...'))}" autocomplete="off">
@@ -1758,7 +1760,12 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           </div>
         </div>
       `;
-      mainContent.insertBefore(bar, secPopular);
+      if (hdrPopular) {
+        hdrPopular.insertBefore(bar, btnMorePopular || null);
+      } else {
+        mainContent.insertBefore(bar, secPopular);
+      }
+      bar.addEventListener('click', (e) => e.stopPropagation());
 
       const btnSearch = bar.querySelector('#btn-toggle-artist-search');
       const searchBox = bar.querySelector('#artist-search-box');
