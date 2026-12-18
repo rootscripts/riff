@@ -22444,6 +22444,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         max-width: 100% !important;
       }
       .tv-karaoke .tv-karaoke-title {
+        position: relative !important;
         min-width: 0 !important;
         flex: 1 1 auto !important;
         overflow: hidden !important;
@@ -22451,9 +22452,11 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         white-space: nowrap !important;
         text-align: left !important;
         font-size: clamp(20px, 2.2vw, 30px) !important;
-        line-height: 1.36em !important;
+        height: 1.35em !important;
+        line-height: 1.35em !important;
       }
       .tv-karaoke .tv-karaoke-artist {
+        position: relative !important;
         min-width: 0 !important;
         flex: 1 1 auto !important;
         overflow: hidden !important;
@@ -22462,7 +22465,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: block !important;
         text-align: left !important;
         font-size: clamp(14px, 1.6vw, 18px) !important;
-        line-height: 1.36em !important;
+        height: 1.35em !important;
+        line-height: 1.35em !important;
         width: 100% !important;
       }
       .tv-karaoke .tv-karaoke-lyrics-status {
@@ -24306,20 +24310,20 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
   user-select: none;
 }
 
-html body .riff-slot-viewport {
+html body .riff-slot-viewport:not(#_):not(#_) {
   position: relative !important;
   display: block !important;
   overflow: hidden !important;
-  height: 1.36em !important;
-  min-height: 1.36em !important;
-  max-height: 1.36em !important;
-  line-height: 1.36em !important;
+  height: 1.35em !important;
+  min-height: 1.35em !important;
+  max-height: 1.35em !important;
+  line-height: 1.35em !important;
   width: 100% !important;
   min-width: 0 !important;
   box-sizing: border-box !important;
 }
 
-html body .riff-slot-item {
+html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item {
   position: absolute !important;
   inset: 0 !important;
   display: block !important;
@@ -24333,9 +24337,19 @@ html body .riff-slot-item {
   will-change: transform, opacity !important;
 }
 
-html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
+html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
   mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+}
+
+html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title-inner, .rp-title-inner) {
+  display: inline-block !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
 }
 
 #playbar-title:hover {

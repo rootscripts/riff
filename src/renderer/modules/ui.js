@@ -1502,10 +1502,20 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
     const syncInnerOverflow = () => {
       if (!inSpan.isConnected) return;
-      const isOver = inSpan.scrollWidth > inSpan.clientWidth + 1;
+      const innerChild = inSpan.firstElementChild;
+      const measuredW = Math.max(inSpan.scrollWidth, innerChild ? innerChild.scrollWidth : 0);
+      const isOver = measuredW > inSpan.clientWidth + 1;
       inSpan.classList.toggle('is-overflowing', isOver);
       inSpan.classList.toggle('fade-end', isOver);
     };
+
+    if (prevKey === nextKey && existingIn) {
+      if (existingIn.parentNode === hostEl) {
+        existingIn.style.willChange = 'auto';
+      }
+      requestAnimationFrame(syncInnerOverflow);
+      return;
+    }
 
     if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
       hostEl.textContent = '';
@@ -1516,19 +1526,28 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
 
     const outSpan = existingIn;
+    if (typeof outSpan.getAnimations === 'function') {
+      outSpan.getAnimations().forEach((a) => { try { a.cancel(); } catch (_) {} });
+    }
     outSpan.classList.remove('riff-slot-in', 'slot-in-up', 'slot-in-down');
     outSpan.classList.add('riff-slot-out');
     applyLayerBase(outSpan, 1);
     outSpan.style.pointerEvents = 'none';
 
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const dur = 220;
+    const outToY = dir < 0 ? '100%' : '-100%';
+    const inFromY = dir < 0 ? '-100%' : '100%';
+
+    outSpan.style.transform = 'translate3d(0, 0, 0)';
+    outSpan.style.opacity = '1';
+    inSpan.style.transform = `translate3d(0, ${inFromY}, 0)`;
+    inSpan.style.opacity = '0';
+
     hostEl.textContent = '';
     hostEl.appendChild(outSpan);
     hostEl.appendChild(inSpan);
-
-    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    const dur = 215;
-    const outToY = dir < 0 ? '100%' : '-100%';
-    const inFromY = dir < 0 ? '-100%' : '100%';
+    syncInnerOverflow();
 
     if (typeof outSpan.animate === 'function' && typeof inSpan.animate === 'function') {
       hostEl._slotOutAnim = outSpan.animate(
@@ -1536,21 +1555,31 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
           { transform: 'translate3d(0, 0, 0)', opacity: 1 },
           { transform: `translate3d(0, ${outToY}, 0)`, opacity: 0 }
         ],
-        { duration: dur, easing: ease, fill: 'forwards' }
+        { duration: dur, easing: ease, fill: 'both' }
       );
       hostEl._slotInAnim = inSpan.animate(
         [
           { transform: `translate3d(0, ${inFromY}, 0)`, opacity: 0 },
           { transform: 'translate3d(0, 0, 0)', opacity: 1 }
         ],
-        { duration: dur, easing: ease, fill: 'forwards' }
+        { duration: dur, easing: ease, fill: 'both' }
       );
-    } else {
-      requestAnimationFrame(() => {
+      hostEl._slotInAnim.onfinish = () => {
         if (hostEl._slotToken !== token) return;
-        outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
-        inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
-      });
+        if (hostEl._slotTimer) { clearTimeout(hostEl._slotTimer); hostEl._slotTimer = 0; }
+        if (hostEl._slotOutAnim) { try { hostEl._slotOutAnim.cancel(); } catch (_) {} hostEl._slotOutAnim = null; }
+        if (hostEl._slotInAnim) { try { hostEl._slotInAnim.cancel(); } catch (_) {} hostEl._slotInAnim = null; }
+        if (outSpan.parentNode === hostEl) outSpan.remove();
+        inSpan.classList.remove('slot-in-up', 'slot-in-down');
+        inSpan.style.transform = '';
+        inSpan.style.opacity = '';
+        inSpan.style.willChange = 'auto';
+        syncInnerOverflow();
+      };
+    } else {
+      void inSpan.offsetHeight;
+      outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
+      inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
     }
 
     hostEl._slotTimer = setTimeout(() => {
@@ -1569,15 +1598,16 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   window.riffSlotSwap = riffSlotSwap;
 
   function updateNowPlayingUI(track) {
-    const curSlotIdx = (typeof state.queueIndex === 'number') ? state.queueIndex : -1;
-    const prevSlotIdx = (typeof window._prevSlotQueueIdx === 'number') ? window._prevSlotQueueIdx : curSlotIdx;
-    const slotDir = (typeof window._lastSkipDir === 'number' && window._lastSkipDir !== 0)
-      ? window._lastSkipDir
-      : (curSlotIdx >= 0 && prevSlotIdx >= 0 && curSlotIdx < prevSlotIdx ? -1 : 1);
-    window._prevSlotQueueIdx = curSlotIdx;
-    window._lastSkipDir = 0;
-
     if (!track) {
+      const curSlotIdx = (typeof state.queueIndex === 'number') ? state.queueIndex : -1;
+      const prevSlotIdx = (typeof window._prevSlotQueueIdx === 'number') ? window._prevSlotQueueIdx : curSlotIdx;
+      const slotDir = (typeof window._lastSkipDir === 'number' && window._lastSkipDir !== 0)
+        ? window._lastSkipDir
+        : (curSlotIdx >= 0 && prevSlotIdx >= 0 && curSlotIdx < prevSlotIdx ? -1 : 1);
+      window._prevSlotQueueIdx = curSlotIdx;
+      window._lastSkipDir = 0;
+      window._lastNowPlayingTrackKey = '';
+
       const noTrackText = typeof t === 'function' ? t('No track playing') : 'No track playing';
       const selectTrackText = typeof t === 'function' ? t('Select a track to listen') : 'Select a track to listen';
       if (el.playbarTitle) {
@@ -1632,26 +1662,47 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       if (typeof updateMiniPlayerAccent === 'function') updateMiniPlayerAccent(null);
       return;
     }
+
     const slotTrackTitle = track.title || 'Untitled';
     const slotTrackArtist = track.artist || '';
     const slotTitleKey = String(track.id || '') + '|' + slotTrackTitle;
     const slotArtistKey = String(track.id || '') + '|' + slotTrackArtist + '|' + (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? 'E' : '');
+    const combinedTrackKey = slotTitleKey + '||' + slotArtistKey;
+    const isSameTrackMeta = window._lastNowPlayingTrackKey === combinedTrackKey;
+
+    const curSlotIdx = (typeof state.queueIndex === 'number') ? state.queueIndex : -1;
+    const prevSlotIdx = (typeof window._prevSlotQueueIdx === 'number') ? window._prevSlotQueueIdx : curSlotIdx;
+    const slotDir = isSameTrackMeta
+      ? 1
+      : ((typeof window._lastSkipDir === 'number' && window._lastSkipDir !== 0)
+        ? window._lastSkipDir
+        : (curSlotIdx >= 0 && prevSlotIdx >= 0 && curSlotIdx < prevSlotIdx ? -1 : 1));
+    if (!isSameTrackMeta) {
+      window._lastNowPlayingTrackKey = combinedTrackKey;
+      window._prevSlotQueueIdx = curSlotIdx;
+      window._lastSkipDir = 0;
+    }
+
     if (el.playbarTitle) {
-      riffSlotSwap(el.playbarTitle, (s) => { s.textContent = slotTrackTitle; }, slotTitleKey, slotDir);
+      if (!(el.playbarTitle._slotKey === slotTitleKey && el.playbarTitle.querySelector(':scope > .riff-slot-in'))) {
+        riffSlotSwap(el.playbarTitle, (s) => { s.textContent = slotTrackTitle; }, slotTitleKey, slotDir);
+      }
       el.playbarTitle.dataset.origTitle = track.title || '';
     }
     if (el.playbarArtist) {
-      riffSlotSwap(el.playbarArtist, (s) => {
-        renderClickableArtists(s, track.artist, track);
-        s.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
-        if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-          const badge = document.createElement('span');
-          badge.className = 'explicit-badge';
-          badge.title = 'Explicit';
-          badge.textContent = 'E';
-          s.prepend(badge);
-        }
-      }, slotArtistKey, slotDir);
+      if (!(el.playbarArtist._slotKey === slotArtistKey && el.playbarArtist.querySelector(':scope > .riff-slot-in'))) {
+        riffSlotSwap(el.playbarArtist, (s) => {
+          renderClickableArtists(s, track.artist, track);
+          s.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
+          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+            const badge = document.createElement('span');
+            badge.className = 'explicit-badge';
+            badge.title = 'Explicit';
+            badge.textContent = 'E';
+            s.prepend(badge);
+          }
+        }, slotArtistKey, slotDir);
+      }
     }
     if (typeof syncTvkSaveButton === 'function') syncTvkSaveButton();
 
@@ -1672,6 +1723,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
               }
             }
           };
+          el.playbarArtwork.decoding = 'sync';
           el.playbarArtwork.src = thumb;
           if (typeof m3cSetImage === 'function') m3cSetImage(thumb);
         }
@@ -1698,6 +1750,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       if (el.rightPanelCover) {
         if (el.rightPanelCover.dataset.loadedThumb !== thumb) {
           el.rightPanelCover.dataset.loadedThumb = thumb;
+          el.rightPanelCover.decoding = 'sync';
           el.rightPanelCover.src = thumb;
         }
         el.rightPanelCover.style.display = 'block';
@@ -1722,6 +1775,22 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       }
       if (el.rightPanelFallback) el.rightPanelFallback.style.display = 'none';
       el.rightPanelArtworkBox?.classList.add('has-cover');
+      if (Array.isArray(state.queue) && state.queueIndex >= 0) {
+        requestAnimationFrame(() => {
+          [state.queueIndex - 1, state.queueIndex + 1, state.queueIndex + 2].forEach((qi) => {
+            const qt = state.queue[qi];
+            if (!qt) return;
+            const qu = getTrackThumbUrl(qt);
+            if (qu) {
+              const pre = new Image();
+              pre.referrerPolicy = 'no-referrer';
+              pre.decoding = 'async';
+              pre.src = qu;
+              if (typeof pre.decode === 'function') pre.decode().catch(() => {});
+            }
+          });
+        });
+      }
     } else {
       if (artWrap) artWrap.classList.remove('has-artwork');
       if (el.playbarArtwork) {
@@ -1739,22 +1808,26 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
 
     if (el.rightPanelTitle) {
-      riffSlotSwap(el.rightPanelTitle, (s) => {
-        s.innerHTML = '<span class="rp-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
-      }, slotTitleKey, slotDir);
-      requestAnimationFrame(updateRightPanelTitleMarquee);
+      if (!(el.rightPanelTitle._slotKey === slotTitleKey && el.rightPanelTitle.querySelector(':scope > .riff-slot-in'))) {
+        riffSlotSwap(el.rightPanelTitle, (s) => {
+          s.innerHTML = '<span class="rp-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
+        }, slotTitleKey, slotDir);
+        requestAnimationFrame(updateRightPanelTitleMarquee);
+      }
     }
     if (el.rightPanelArtist) {
-      riffSlotSwap(el.rightPanelArtist, (s) => {
-        renderClickableArtists(s, track.artist, track);
-        if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-          const badge = document.createElement('span');
-          badge.className = 'explicit-badge';
-          badge.title = 'Explicit';
-          badge.textContent = 'E';
-          s.prepend(badge);
-        }
-      }, slotArtistKey, slotDir);
+      if (!(el.rightPanelArtist._slotKey === slotArtistKey && el.rightPanelArtist.querySelector(':scope > .riff-slot-in'))) {
+        riffSlotSwap(el.rightPanelArtist, (s) => {
+          renderClickableArtists(s, track.artist, track);
+          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+            const badge = document.createElement('span');
+            badge.className = 'explicit-badge';
+            badge.title = 'Explicit';
+            badge.textContent = 'E';
+            s.prepend(badge);
+          }
+        }, slotArtistKey, slotDir);
+      }
     }
 
     if (el.btnPlaybarMore) el.btnPlaybarMore.style.display = '';
@@ -1777,44 +1850,98 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (state.isTvKaraokeOpen) {
       const tvkTitleEl = document.getElementById('tv-karaoke-title');
       const tvkArtistEl = document.getElementById('tv-karaoke-artist');
+      const tvCoverSync = document.getElementById('tv-cover');
       const prevTvkTitleIn = tvkTitleEl ? tvkTitleEl.querySelector(':scope > .riff-slot-in') : null;
       const prevTvkArtistIn = tvkArtistEl ? tvkArtistEl.querySelector(':scope > .riff-slot-in') : null;
       const prevTvkTitleKey = tvkTitleEl ? tvkTitleEl._slotKey : undefined;
       const prevTvkArtistKey = tvkArtistEl ? tvkArtistEl._slotKey : undefined;
-      const prevTvkTitleHtml = prevTvkTitleIn ? prevTvkTitleIn.innerHTML : (tvkTitleEl ? tvkTitleEl.innerHTML : '');
-      const prevTvkArtistHtml = prevTvkArtistIn ? prevTvkArtistIn.innerHTML : (tvkArtistEl ? tvkArtistEl.innerHTML : '');
-      updateTvKaraokeMeta();
-      if (tvkTitleEl) {
-        if (prevTvkTitleKey !== undefined && !tvkTitleEl.querySelector(':scope > .riff-slot-in') && prevTvkTitleHtml) {
-          const restored = document.createElement('span');
-          restored.className = 'riff-slot-item riff-slot-in';
-          restored.innerHTML = prevTvkTitleHtml;
-          tvkTitleEl.textContent = '';
-          tvkTitleEl.appendChild(restored);
-          tvkTitleEl._slotKey = prevTvkTitleKey;
+      const sameTvkTitle = Boolean(tvkTitleEl && prevTvkTitleKey === slotTitleKey && prevTvkTitleIn);
+      const sameTvkArtist = Boolean(tvkArtistEl && prevTvkArtistKey === slotArtistKey && prevTvkArtistIn);
+
+      if (!sameTvkTitle || !sameTvkArtist) {
+        const prevTvkTitleHtml = prevTvkTitleIn ? prevTvkTitleIn.innerHTML : (tvkTitleEl ? tvkTitleEl.innerHTML : '');
+        const prevTvkArtistHtml = prevTvkArtistIn ? prevTvkArtistIn.innerHTML : (tvkArtistEl ? tvkArtistEl.innerHTML : '');
+        const prevTvkTitleText = (prevTvkTitleIn ? prevTvkTitleIn.textContent : (tvkTitleEl ? tvkTitleEl.textContent : '') || '').trim();
+        const prevTvkArtistText = (prevTvkArtistIn ? prevTvkArtistIn.textContent : (tvkArtistEl ? tvkArtistEl.textContent : '') || '').trim();
+
+        updateTvKaraokeMeta();
+
+        if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
+          tvCoverSync.dataset.loadedThumb = thumb;
+          tvCoverSync.referrerPolicy = 'no-referrer';
+          tvCoverSync.decoding = 'sync';
+          tvCoverSync.src = thumb;
+        } else if (tvCoverSync && !thumb) {
+          delete tvCoverSync.dataset.loadedThumb;
         }
-        const nextHtml = '<span class="tvk-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
-        riffSlotSwap(tvkTitleEl, (s) => { s.innerHTML = nextHtml; }, slotTitleKey, slotDir);
-      }
-      if (tvkArtistEl) {
-        if (prevTvkArtistKey !== undefined && !tvkArtistEl.querySelector(':scope > .riff-slot-in') && prevTvkArtistHtml) {
-          const restored = document.createElement('span');
-          restored.className = 'riff-slot-item riff-slot-in';
-          restored.innerHTML = prevTvkArtistHtml;
-          tvkArtistEl.textContent = '';
-          tvkArtistEl.appendChild(restored);
-          tvkArtistEl._slotKey = prevTvkArtistKey;
-        }
-        riffSlotSwap(tvkArtistEl, (s) => {
-          renderClickableArtists(s, track.artist, track);
-          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-            const badge = document.createElement('span');
-            badge.className = 'explicit-badge';
-            badge.title = 'Explicit';
-            badge.textContent = 'E';
-            s.prepend(badge);
+
+        if (tvkTitleEl) {
+          if (sameTvkTitle) {
+            if (!tvkTitleEl.querySelector(':scope > .riff-slot-in') && prevTvkTitleHtml) {
+              const restored = document.createElement('span');
+              restored.className = 'riff-slot-item riff-slot-in';
+              restored.innerHTML = prevTvkTitleHtml;
+              tvkTitleEl.textContent = '';
+              tvkTitleEl.appendChild(restored);
+              tvkTitleEl._slotKey = prevTvkTitleKey;
+            }
+          } else {
+            if (!tvkTitleEl.querySelector(':scope > .riff-slot-in') && prevTvkTitleHtml && prevTvkTitleText && prevTvkTitleText !== slotTrackTitle) {
+              const restored = document.createElement('span');
+              restored.className = 'riff-slot-item riff-slot-in';
+              restored.innerHTML = prevTvkTitleHtml;
+              tvkTitleEl.textContent = '';
+              tvkTitleEl.appendChild(restored);
+              tvkTitleEl._slotKey = prevTvkTitleKey !== undefined ? prevTvkTitleKey : ('seed|' + prevTvkTitleText);
+            }
+            const nextHtml = '<span class="tvk-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
+            riffSlotSwap(tvkTitleEl, (s) => { s.innerHTML = nextHtml; }, slotTitleKey, slotDir);
           }
-        }, slotArtistKey, slotDir);
+        }
+        if (tvkArtistEl) {
+          if (sameTvkArtist) {
+            if (!tvkArtistEl.querySelector(':scope > .riff-slot-in') && prevTvkArtistHtml) {
+              const restored = document.createElement('span');
+              restored.className = 'riff-slot-item riff-slot-in';
+              restored.innerHTML = prevTvkArtistHtml;
+              tvkArtistEl.textContent = '';
+              tvkArtistEl.appendChild(restored);
+              tvkArtistEl._slotKey = prevTvkArtistKey;
+            }
+          } else {
+            if (!tvkArtistEl.querySelector(':scope > .riff-slot-in') && prevTvkArtistHtml && prevTvkArtistText && prevTvkArtistText !== slotTrackArtist) {
+              const restored = document.createElement('span');
+              restored.className = 'riff-slot-item riff-slot-in';
+              restored.innerHTML = prevTvkArtistHtml;
+              tvkArtistEl.textContent = '';
+              tvkArtistEl.appendChild(restored);
+              tvkArtistEl._slotKey = prevTvkArtistKey !== undefined ? prevTvkArtistKey : ('seed|' + prevTvkArtistText);
+            }
+            riffSlotSwap(tvkArtistEl, (s) => {
+              renderClickableArtists(s, track.artist, track);
+              if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+                const badge = document.createElement('span');
+                badge.className = 'explicit-badge';
+                badge.title = 'Explicit';
+                badge.textContent = 'E';
+                s.prepend(badge);
+              }
+            }, slotArtistKey, slotDir);
+          }
+        }
+      } else if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
+        tvCoverSync.dataset.loadedThumb = thumb;
+        tvCoverSync.referrerPolicy = 'no-referrer';
+        tvCoverSync.decoding = 'sync';
+        tvCoverSync.src = thumb;
+      }
+    } else {
+      const tvCoverSync = document.getElementById('tv-cover');
+      if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
+        tvCoverSync.dataset.loadedThumb = thumb;
+        tvCoverSync.referrerPolicy = 'no-referrer';
+        tvCoverSync.decoding = 'async';
+        tvCoverSync.src = thumb;
       }
     }
     updateRightPanelCredits(track);
