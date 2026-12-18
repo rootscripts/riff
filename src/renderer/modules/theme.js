@@ -1195,10 +1195,23 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     root.setProperty('--btn-primary-hover', 'color-mix(in srgb, var(--md-sys-color-on-primary) 8%, var(--md-sys-color-primary))');
   }
 
+  var _themeSwitchRaf = 0;
+  var _themeHeavyTimer = 0;
+
   function applyTheme(hexColor, mode, intensity = state.themeIntensity, brightness = state.themeBrightness, accent2 = null, isAuto = false) {
+    const rootEl = document.documentElement;
+    rootEl.classList.add('theme-switching');
+    if (_themeSwitchRaf) cancelAnimationFrame(_themeSwitchRaf);
+    _themeSwitchRaf = requestAnimationFrame(() => {
+      _themeSwitchRaf = requestAnimationFrame(() => {
+        _themeSwitchRaf = 0;
+        rootEl.classList.remove('theme-switching');
+      });
+    });
+
     currentEffectiveMode = mode;
     generateM3Palette(hexColor, mode, intensity, brightness);
-    const themeAccent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
+    const themeAccent = rootEl.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
     applyButtonAccent(themeAccent, mode, intensity < 8);
     document.body.classList.toggle('theme-light', mode === 'light');
     document.body.classList.toggle('light', mode === 'light');
@@ -1241,14 +1254,19 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const mono = intensity < 8;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
     refreshCachedThemeColors();
-    updateLikedCoverTint(hexColor, mode, intensity, brightness);
-    updateLocalCoverTint(hexColor, mode, intensity, brightness);
-    if (typeof window.syncThemedCoverAssets === 'function') {
-      window.syncThemedCoverAssets(true);
-    }
-    if (typeof window.initAppIconPicker === 'function') {
-      window.initAppIconPicker();
-    }
+
+    if (_themeHeavyTimer) clearTimeout(_themeHeavyTimer);
+    _themeHeavyTimer = setTimeout(() => {
+      _themeHeavyTimer = 0;
+      updateLikedCoverTint(hexColor, mode, intensity, brightness);
+      updateLocalCoverTint(hexColor, mode, intensity, brightness);
+      if (typeof window.syncThemedCoverAssets === 'function') {
+        window.syncThemedCoverAssets(true);
+      }
+      if (typeof window.initAppIconPicker === 'function') {
+        window.initAppIconPicker();
+      }
+    }, 0);
   }
 
   var _likedBaseImg = null;

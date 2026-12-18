@@ -24050,19 +24050,20 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .m3-dropdown-menu,
       .riff-ctx-menu {
         border-radius: 10px !important;
-        transform-origin: center center !important;
-        transform: scale(0.92) translateZ(0) !important;
-        will-change: auto !important;
+        transform-origin: top center !important;
+        transform: translate3d(0, -6px, 0) scale(0.97) !important;
+        will-change: transform, opacity !important;
         backface-visibility: hidden !important;
-        contain: layout paint !important;
-        transition: opacity 150ms ease, transform 170ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 170ms !important;
+        contain: none !important;
+        transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 180ms, z-index 0s linear 180ms !important;
       }
       .m3-dropdown.open .m3-dropdown-menu,
       .m3-dropdown-menu.open,
       .m3-dropdown-menu.visible,
       .riff-ctx-menu.open,
       .riff-ctx-menu.visible {
-        transform: scale(1) translateZ(0) !important;
+        transform: translate3d(0, 0, 0) scale(1) !important;
+        transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s, z-index 0s linear 0s !important;
         opacity: 1 !important;
         visibility: visible !important;
         will-change: transform, opacity !important;
@@ -33471,10 +33472,13 @@ body.queue-panel-open.classic-sidebar:not(.mini) .main-content {
   max-height: calc(100% - 92px) !important;
   margin-bottom: 92px !important;
   align-self: flex-start !important;
+  padding-right: 0 !important;
   padding-bottom: 24px !important;
   border-top-right-radius: var(--ear-r) !important;
   border-bottom-right-radius: var(--ear-r) !important;
   margin-right: 0 !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 28px), transparent 100%) !important;
 }
 
 body.queue-panel-open #titlebar,
@@ -33934,7 +33938,52 @@ html body #view-settings .settings-nav .settings-nav-btn.active svg {
 
 html body #view-settings .settings-nav:not(.pill-ready) .settings-nav-btn.active,
 html body .settings-nav-active-pill {
-  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 13%, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high))) !important;
+}
+
+html body .m3-dropdown .m3-dropdown-arrow,
+html body .m3-dropdown-trigger .m3-dropdown-arrow {
+  transform: rotate(0deg) !important;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transform-origin: center center !important;
+}
+
+html body .m3-dropdown.open .m3-dropdown-arrow,
+html body .m3-dropdown.open .m3-dropdown-trigger .m3-dropdown-arrow {
+  transform: rotate(180deg) !important;
+}
+
+html body .m3-dropdown-menu {
+  transform-origin: top center !important;
+  will-change: transform, opacity !important;
+  contain: none !important;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 180ms, z-index 0s linear 180ms !important;
+}
+
+html body .m3-dropdown.open .m3-dropdown-menu,
+html body .m3-dropdown-menu.open,
+html body .m3-dropdown-menu.visible {
+  transform: translate3d(0, 0, 0) scale(1) !important;
+  z-index: 99999 !important;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s, z-index 0s linear 0s !important;
+}
+
+html body .m3-dropdown-option.selected {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 11%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-weight: 500 !important;
+}
+
+html body .m3-dropdown-option.selected:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 15%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 html body .effect-switch-btn,
@@ -34025,18 +34074,30 @@ html body #ui-lang-dropdown .riff-lang-label-inner {
 
 html body .riff-lang-flag {
   width: 20px !important;
-  height: 14px !important;
+  height: 16px !important;
   min-width: 20px !important;
-  min-height: 14px !important;
+  min-height: 16px !important;
   max-width: 20px !important;
-  max-height: 14px !important;
+  max-height: 16px !important;
   flex: 0 0 20px !important;
   border-radius: 3px !important;
   overflow: hidden !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest)) !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  background: transparent !important;
+}
+
+html body .riff-lang-flag-img {
+  width: 18px !important;
+  height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  object-fit: contain !important;
+  display: block !important;
+  flex-shrink: 0 !important;
 }
 
 html body .riff-lang-flag svg {
@@ -34064,7 +34125,7 @@ html body .riff-lang-check {
   min-width: 16px !important;
   flex: 0 0 16px !important;
   margin-left: auto !important;
-  color: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
   display: block !important;
 }
 
@@ -34103,8 +34164,17 @@ html body #view-settings .setting-item-top {
 }
 
 html body #view-settings .setting-info-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
   min-width: 0 !important;
   flex: 1 1 auto !important;
+}
+
+html body #view-settings .setting-info-col > .setting-name,
+html body #view-settings .setting-info-col > .setting-hint {
+  display: block !important;
+  width: 100% !important;
 }
 
 html body #view-settings .setting-top-actions {
@@ -34118,6 +34188,12 @@ html body #view-settings .setting-top-actions > .btn-outline-pill,
 html body #view-settings .setting-item-top > .btn-outline-pill {
   flex-shrink: 0 !important;
   white-space: nowrap !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  width: auto !important;
+  align-self: center !important;
 }
 
 html body #view-settings .setting-stepper {
@@ -34139,6 +34215,86 @@ html body #view-settings .setting-stepper {
   box-sizing: border-box !important;
 }
 
+@media (max-width: 760px) {
+  html body #view-settings .setting-item-top {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  html body #view-settings .setting-top-actions {
+    width: auto !important;
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+  }
+
+  html body #view-settings .setting-item.has-stepper-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  html body #view-settings .setting-item.has-stepper-stack > .setting-item-top {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+  }
+
+  html body #view-settings .setting-item.has-stepper-stack .setting-top-actions {
+    width: auto !important;
+    margin-left: 0 !important;
+    flex: 0 0 auto !important;
+  }
+
+  html body #view-settings .setting-item.has-stepper-stack > .setting-stepper {
+    align-self: flex-end !important;
+  }
+
+  html body #view-settings .setting-item-top > .btn-outline-pill,
+  html body #view-settings .setting-top-actions > .btn-outline-pill {
+    width: auto !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    flex: 0 0 auto !important;
+  }
+
+  html body .ota-update-sheet,
+  html body .lyrics-action-sheet,
+  html body .lyrics-panel-sheet {
+    transform-origin: bottom center !important;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  html body #update-modal.ota-update-backdrop.hidden .ota-update-sheet,
+  html body .ota-update-sheet.leaving,
+  html body .lyrics-action-sheet.hidden,
+  html body .lyrics-panel-sheet.hidden {
+    transform: translate3d(0, 28px, 0) scale(0.94) !important;
+    opacity: 0 !important;
+  }
+}
+
+html body .ota-update-sheet {
+  transform-origin: bottom center !important;
+  transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+html body #update-modal.ota-update-backdrop.hidden .ota-update-sheet,
+html body .ota-update-sheet.leaving {
+  transform: translate3d(0, 24px, 0) scale(0.94) !important;
+  opacity: 0 !important;
+}
+
 html body.disable-animations #np-queue-panel,
 html body.disable-animations #np-queue-panel .np-queue-body,
 html body.disable-animations #np-queue-panel .np-queue-row,
@@ -34149,6 +34305,9 @@ html body.disable-animations .m3-switch,
 html body.disable-animations .m3-switch .thumb,
 html body.disable-animations .m3-switch-input,
 html body.disable-animations .m3-switch-input::before,
+html body.disable-animations .m3-dropdown-menu,
+html body.disable-animations .m3-dropdown-arrow,
+html body.disable-animations .ota-update-sheet,
 html body.perf #np-queue-panel .np-queue-body,
 html body.perf #np-queue-panel .np-queue-row,
 html body.perf #np-queue-panel button {
@@ -34165,7 +34324,10 @@ html body.perf #np-queue-panel button {
   html body .m3-switch,
   html body .m3-switch .thumb,
   html body .m3-switch-input,
-  html body .m3-switch-input::before {
+  html body .m3-switch-input::before,
+  html body .m3-dropdown-menu,
+  html body .m3-dropdown-arrow,
+  html body .ota-update-sheet {
     transition: none !important;
   }
 }
