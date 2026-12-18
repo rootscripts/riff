@@ -1280,51 +1280,144 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     const PLAYBACK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z"/></svg>';
     const CHECK_SVG = '<svg class="riff-lang-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 
+    const FALLBACK_FLAG_SVG = '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid meet"><rect width="20" height="14" rx="2" fill="var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest))"/><circle cx="10" cy="7" r="4.4" fill="none" stroke="var(--md-sys-color-on-surface-variant)" stroke-width="1.15"/><ellipse cx="10" cy="7" rx="2" ry="4.4" fill="none" stroke="var(--md-sys-color-on-surface-variant)" stroke-width="1"/><path d="M5.8 7h8.4" stroke="var(--md-sys-color-on-surface-variant)" stroke-width="1"/></svg>';
+
     const FLAG_SVGS = {
-      en: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#B22234"/><path d="M0 2.5h24M0 6h24M0 9.5h24M0 13h24M0 16.5h24" stroke="#FFFFFF" stroke-width="1.4"/><rect width="10.5" height="9.5" fill="#3C3B6E"/><circle cx="2.2" cy="2.2" r="0.6" fill="#FFFFFF"/><circle cx="5.2" cy="2.2" r="0.6" fill="#FFFFFF"/><circle cx="8.2" cy="2.2" r="0.6" fill="#FFFFFF"/><circle cx="3.7" cy="4.7" r="0.6" fill="#FFFFFF"/><circle cx="6.7" cy="4.7" r="0.6" fill="#FFFFFF"/><circle cx="2.2" cy="7.2" r="0.6" fill="#FFFFFF"/><circle cx="5.2" cy="7.2" r="0.6" fill="#FFFFFF"/><circle cx="8.2" cy="7.2" r="0.6" fill="#FFFFFF"/></svg>',
-      ru: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#FFFFFF"/><rect width="24" height="6" y="6" fill="#0039A6"/><rect width="24" height="6" y="12" fill="#D52B1E"/></svg>',
-      uk: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#005BBB"/><rect width="24" height="9" y="9" fill="#FFD500"/></svg>',
-      de: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#181818"/><rect width="24" height="6" y="6" fill="#DD0000"/><rect width="24" height="6" y="12" fill="#FFCE00"/></svg>',
-      fr: '<svg viewBox="0 0 24 18"><rect width="8" height="18" x="0" fill="#0055A4"/><rect width="8" height="18" x="8" fill="#FFFFFF"/><rect width="8" height="18" x="16" fill="#EF4135"/></svg>',
-      it: '<svg viewBox="0 0 24 18"><rect width="8" height="18" x="0" fill="#009246"/><rect width="8" height="18" x="8" fill="#FFFFFF"/><rect width="8" height="18" x="16" fill="#CE2B37"/></svg>',
-      pl: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#FFFFFF"/><rect width="24" height="9" y="9" fill="#DC143C"/></svg>',
-      tr: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#E30A17"/><circle cx="10.2" cy="9" r="4.4" fill="#FFFFFF"/><circle cx="11.5" cy="9" r="3.5" fill="#E30A17"/><polygon points="15.8,7.3 16.4,8.6 17.8,8.7 16.7,9.6 17.1,11 15.8,10.2 14.6,11 15,9.6 13.9,8.7 15.3,8.6" fill="#FFFFFF"/></svg>',
-      pt: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#009C3B"/><polygon points="12,2.2 21.5,9 12,15.8 2.5,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/></svg>',
-      br: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#009C3B"/><polygon points="12,2.2 21.5,9 12,15.8 2.5,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/></svg>',
-      id: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#CE1126"/><rect width="24" height="9" y="9" fill="#FFFFFF"/></svg>',
-      es: '<svg viewBox="0 0 24 18"><rect width="24" height="4.5" y="0" fill="#AA151B"/><rect width="24" height="9" y="4.5" fill="#F1BF00"/><rect width="24" height="4.5" y="13.5" fill="#AA151B"/></svg>',
-      ja: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.8" fill="#BC002D"/></svg>',
-      ko: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#FFFFFF"/><path d="M12 4.5a4.5 4.5 0 0 1 0 9a2.25 2.25 0 0 1 0-4.5a2.25 2.25 0 0 0 0-4.5z" fill="#CD2E3A"/><path d="M12 13.5a4.5 4.5 0 0 1 0-9a2.25 2.25 0 0 0 0 4.5a2.25 2.25 0 0 1 0 4.5z" fill="#0047A0"/></svg>',
-      zh: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#DE2910"/><polygon points="5,3 5.7,5 7.8,5 6.1,6.2 6.7,8.2 5,7 3.3,8.2 3.9,6.2 2.2,5 4.3,5" fill="#FFDE00"/></svg>',
-      kk: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#00AFCA"/><circle cx="12" cy="9" r="3.6" fill="#FEC50C"/></svg>',
-      be: '<svg viewBox="0 0 24 18"><rect width="24" height="12" y="0" fill="#D22730"/><rect width="24" height="6" y="12" fill="#009739"/></svg>',
-      uz: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#0099B5"/><rect width="24" height="6" y="6" fill="#FFFFFF"/><rect width="24" height="6" y="12" fill="#1EB53A"/></svg>',
-      nl: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#AE1C28"/><rect width="24" height="6" y="6" fill="#FFFFFF"/><rect width="24" height="6" y="12" fill="#21468B"/></svg>',
-      cs: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#FFFFFF"/><rect width="24" height="9" y="9" fill="#D7141A"/><polygon points="0,0 11,9 0,18" fill="#11457E"/></svg>',
-      ar: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#007A3D"/><rect width="24" height="6" y="6" fill="#FFFFFF"/><rect width="24" height="6" y="12" fill="#181818"/><polygon points="0,0 8.5,9 0,18" fill="#CE1126"/></svg>'
+      us: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#B22234"/><path d="M0 1.62h20M0 3.77h20M0 5.92h20M0 8.08h20M0 10.23h20M0 12.38h20" stroke="#FFFFFF" stroke-width="1.08"/><rect width="8.6" height="7.54" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="1.2" cy="1.1" r="0.38"/><circle cx="2.75" cy="1.1" r="0.38"/><circle cx="4.3" cy="1.1" r="0.38"/><circle cx="5.85" cy="1.1" r="0.38"/><circle cx="7.4" cy="1.1" r="0.38"/><circle cx="1.98" cy="2.1" r="0.38"/><circle cx="3.52" cy="2.1" r="0.38"/><circle cx="5.08" cy="2.1" r="0.38"/><circle cx="6.62" cy="2.1" r="0.38"/><circle cx="1.2" cy="3.1" r="0.38"/><circle cx="2.75" cy="3.1" r="0.38"/><circle cx="4.3" cy="3.1" r="0.38"/><circle cx="5.85" cy="3.1" r="0.38"/><circle cx="7.4" cy="3.1" r="0.38"/><circle cx="1.98" cy="4.1" r="0.38"/><circle cx="3.52" cy="4.1" r="0.38"/><circle cx="5.08" cy="4.1" r="0.38"/><circle cx="6.62" cy="4.1" r="0.38"/><circle cx="1.2" cy="5.1" r="0.38"/><circle cx="2.75" cy="5.1" r="0.38"/><circle cx="4.3" cy="5.1" r="0.38"/><circle cx="5.85" cy="5.1" r="0.38"/><circle cx="7.4" cy="5.1" r="0.38"/><circle cx="1.98" cy="6.1" r="0.38"/><circle cx="3.52" cy="6.1" r="0.38"/><circle cx="5.08" cy="6.1" r="0.38"/><circle cx="6.62" cy="6.1" r="0.38"/></g></svg>',
+      ru: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FFFFFF"/><rect width="20" height="4.67" y="4.67" fill="#0039A6"/><rect width="20" height="4.67" y="9.33" fill="#D52B1E"/></svg>',
+      ua: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#005BBB"/><rect width="20" height="7" y="7" fill="#FFD500"/></svg>',
+      de: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#181818"/><rect width="20" height="4.67" y="4.67" fill="#DD0000"/><rect width="20" height="4.67" y="9.33" fill="#FFCE00"/></svg>',
+      fr: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#0055A4"/><rect width="6.67" height="14" x="6.67" fill="#FFFFFF"/><rect width="6.67" height="14" x="13.33" fill="#EF4135"/></svg>',
+      it: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#009246"/><rect width="6.67" height="14" x="6.67" fill="#FFFFFF"/><rect width="6.67" height="14" x="13.33" fill="#CE2B37"/></svg>',
+      pl: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#FFFFFF"/><rect width="20" height="7" y="7" fill="#DC143C"/></svg>',
+      tr: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#E30A17"/><circle cx="8.3" cy="7" r="3.4" fill="#FFFFFF"/><circle cx="9.2" cy="7" r="2.75" fill="#E30A17"/><polygon points="13.1,5.7 13.55,6.65 14.6,6.72 13.8,7.4 14.08,8.4 13.1,7.8 12.12,8.4 12.4,7.4 11.6,6.72 12.65,6.65" fill="#FFFFFF"/></svg>',
+      pt: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="8" height="14" x="0" fill="#006600"/><rect width="12" height="14" x="8" fill="#FF0000"/><circle cx="8" cy="7" r="2.6" fill="#FFCC00"/><circle cx="8" cy="7" r="1.7" fill="#FFFFFF"/><rect x="7.1" y="6.1" width="1.8" height="1.8" rx="0.3" fill="#003399"/></svg>',
+      br: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#009C3B"/><polygon points="10,1.8 17.8,7 10,12.2 2.2,7" fill="#FFDF00"/><circle cx="10" cy="7" r="2.7" fill="#002776"/></svg>',
+      id: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#CE1126"/><rect width="20" height="7" y="7" fill="#FFFFFF"/></svg>',
+      es: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="3.5" y="0" fill="#AA151B"/><rect width="20" height="7" y="3.5" fill="#F1BF00"/><rect width="20" height="3.5" y="10.5" fill="#AA151B"/></svg>',
+      jp: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFFFFF"/><circle cx="10" cy="7" r="3.9" fill="#BC002D"/></svg>',
+      kr: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFFFFF"/><path d="M10 3.4a3.6 3.6 0 0 1 0 7.2a1.8 1.8 0 0 1 0-3.6a1.8 1.8 0 0 0 0-3.6z" fill="#CD2E3A"/><path d="M10 10.6a3.6 3.6 0 0 1 0-7.2a1.8 1.8 0 0 0 0 3.6a1.8 1.8 0 0 1 0 3.6z" fill="#0047A0"/></svg>',
+      cn: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#DE2910"/><polygon points="4.3,2.3 4.85,3.85 6.5,3.85 5.15,4.8 5.65,6.35 4.3,5.4 2.95,6.35 3.45,4.8 2.1,3.85 3.75,3.85" fill="#FFDE00"/><circle cx="7.9" cy="2.2" r="0.48" fill="#FFDE00"/><circle cx="9.1" cy="3.5" r="0.48" fill="#FFDE00"/><circle cx="9.1" cy="5.3" r="0.48" fill="#FFDE00"/><circle cx="7.9" cy="6.6" r="0.48" fill="#FFDE00"/></svg>',
+      tw: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FE0000"/><rect width="10" height="7" fill="#000095"/><circle cx="5" cy="3.5" r="1.9" fill="#FFFFFF"/></svg>',
+      kz: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#00AFCA"/><circle cx="10" cy="7" r="2.8" fill="#FEC50C"/></svg>',
+      by: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="9.3" y="0" fill="#D22730"/><rect width="20" height="4.7" y="9.3" fill="#009739"/><rect width="2.6" height="14" x="0" fill="#FFFFFF"/><path d="M0 1l2.6 2-2.6 2 2.6 2-2.6 2 2.6 2-2.6 2" stroke="#D22730" stroke-width="0.9" fill="none"/></svg>',
+      uz: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.3" y="0" fill="#0099B5"/><rect width="20" height="0.5" y="4.3" fill="#CE1126"/><rect width="20" height="4.4" y="4.8" fill="#FFFFFF"/><rect width="20" height="0.5" y="9.2" fill="#CE1126"/><rect width="20" height="4.3" y="9.7" fill="#1EB53A"/></svg>',
+      nl: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#AE1C28"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#21468B"/></svg>',
+      cz: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#FFFFFF"/><rect width="20" height="7" y="7" fill="#D7141A"/><polygon points="0,0 9.5,7 0,14" fill="#11457E"/></svg>',
+      sa: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#006C35"/><rect x="5" y="5.1" width="10" height="1.5" rx="0.7" fill="#FFFFFF"/><path d="M5.5 9.2h9M13.3 8.4l1.2.8-1.2.8" stroke="#FFFFFF" stroke-width="0.9" fill="none" stroke-linecap="round"/></svg>',
+      am: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#D90012"/><rect width="20" height="4.67" y="4.67" fill="#0033A0"/><rect width="20" height="4.67" y="9.33" fill="#F2A800"/></svg>',
+      za: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#E03C31"/><rect width="20" height="7" y="7" fill="#001489"/><path d="M0 0l9.5 7L0 14" fill="#007749"/><path d="M0 1.8L6.8 7 0 12.2" fill="#FFB81C"/><path d="M0 3.2L4.9 7 0 10.8" fill="#181818"/><path d="M9.5 7H20" stroke="#007749" stroke-width="2.4"/></svg>',
+      al: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#E41E20"/><path d="M10 3.8l1.6 2.1 2.1-.6-.8 2.2 1.2 1.8-2.3.2-.8 2-.9-1.5-1 1.5-.8-2-2.3-.2 1.2-1.8-.8-2.2 2.1.6z" fill="#181818"/></svg>',
+      et: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#078930"/><rect width="20" height="4.67" y="4.67" fill="#FCDD09"/><rect width="20" height="4.67" y="9.33" fill="#DA121A"/><circle cx="10" cy="7" r="2.6" fill="#0F47AF"/></svg>',
+      in: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FF9933"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#138808"/><circle cx="10" cy="7" r="1.5" fill="none" stroke="#000080" stroke-width="0.65"/></svg>',
+      bo: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#D52B1E"/><rect width="20" height="4.67" y="4.67" fill="#F9E300"/><rect width="20" height="4.67" y="9.33" fill="#007934"/></svg>',
+      az: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#00B5E2"/><rect width="20" height="4.67" y="4.67" fill="#EF3340"/><rect width="20" height="4.67" y="9.33" fill="#509E2F"/><circle cx="9.8" cy="7" r="1.4" fill="#FFFFFF"/><circle cx="10.25" cy="7" r="1.1" fill="#EF3340"/></svg>',
+      ml: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#14B53A"/><rect width="6.67" height="14" x="6.67" fill="#FCD116"/><rect width="6.67" height="14" x="13.33" fill="#CE1126"/></svg>',
+      bd: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#006A4E"/><circle cx="8.8" cy="7" r="3.4" fill="#F42A41"/></svg>',
+      ba: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#002395"/><polygon points="5,0 16,0 16,14" fill="#FECB00"/></svg>',
+      bg: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FFFFFF"/><rect width="20" height="4.67" y="4.67" fill="#00966E"/><rect width="20" height="4.67" y="9.33" fill="#D62612"/></svg>',
+      ph: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#0038A8"/><rect width="20" height="7" y="7" fill="#CE1126"/><polygon points="0,0 8.8,7 0,14" fill="#FFFFFF"/><circle cx="2.7" cy="7" r="1.3" fill="#FCD116"/></svg>',
+      mw: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#181818"/><rect width="20" height="4.67" y="4.67" fill="#CE1126"/><rect width="20" height="4.67" y="9.33" fill="#339E35"/></svg>',
+      hr: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FF0000"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#171796"/><rect x="8.3" y="5.1" width="3.4" height="3.8" rx="0.6" fill="#FF0000"/></svg>',
+      dk: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#C60C30"/><rect x="5.8" y="0" width="2.3" height="14" fill="#FFFFFF"/><rect x="0" y="5.85" width="20" height="2.3" fill="#FFFFFF"/></svg>',
+      mv: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#D21034"/><rect x="3" y="2.8" width="14" height="8.4" fill="#007E3A"/><circle cx="10.4" cy="7" r="2.2" fill="#FFFFFF"/><circle cx="11.2" cy="7" r="1.85" fill="#007E3A"/></svg>',
+      ee: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#0072CE"/><rect width="20" height="4.67" y="4.67" fill="#181818"/><rect width="20" height="4.67" y="9.33" fill="#FFFFFF"/></svg>',
+      gh: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#CE1126"/><rect width="20" height="4.67" y="4.67" fill="#FCD116"/><rect width="20" height="4.67" y="9.33" fill="#006B3F"/><circle cx="10" cy="7" r="1.35" fill="#181818"/></svg>',
+      fi: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFFFFF"/><rect x="5.6" y="0" width="2.6" height="14" fill="#003580"/><rect x="0" y="5.7" width="20" height="2.6" fill="#003580"/></svg>',
+      ge: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFFFFF"/><rect x="8.6" y="0" width="2.8" height="14" fill="#FF0000"/><rect x="0" y="5.6" width="20" height="2.8" fill="#FF0000"/></svg>',
+      gr: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#0D5EAF"/><path d="M0 2.33h20M0 5.44h20M0 8.56h20M0 11.67h20" stroke="#FFFFFF" stroke-width="1.56"/><rect width="7.8" height="7.78" fill="#0D5EAF"/><rect x="3.1" y="0" width="1.6" height="7.78" fill="#FFFFFF"/><rect x="0" y="3.1" width="7.8" height="1.6" fill="#FFFFFF"/></svg>',
+      py: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#D52B1E"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#0038A8"/><circle cx="10" cy="7" r="1.3" fill="#FCDD09"/></svg>',
+      ht: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#00209F"/><rect width="20" height="7" y="7" fill="#D21034"/><rect x="8.3" y="5.5" width="3.4" height="3" rx="0.3" fill="#FFFFFF"/></svg>',
+      ng: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#008751"/><rect width="6.67" height="14" x="6.67" fill="#FFFFFF"/><rect width="6.67" height="14" x="13.33" fill="#008751"/></svg>',
+      il: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFFFFF"/><rect width="20" height="1.8" y="1.6" fill="#0038B8"/><rect width="20" height="1.8" y="10.6" fill="#0038B8"/><polygon points="10,4.5 12.1,8.2 7.9,8.2" fill="none" stroke="#0038B8" stroke-width="0.7"/><polygon points="10,9.5 12.1,5.8 7.9,5.8" fill="none" stroke="#0038B8" stroke-width="0.7"/></svg>',
+      la: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="3.5" y="0" fill="#CE1126"/><rect width="20" height="7" y="3.5" fill="#002868"/><rect width="20" height="3.5" y="10.5" fill="#CE1126"/><circle cx="10" cy="7" r="2.2" fill="#FFFFFF"/></svg>',
+      hu: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#CE2939"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#477050"/></svg>',
+      is: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#02529C"/><rect x="5.4" y="0" width="3" height="14" fill="#FFFFFF"/><rect x="0" y="5.5" width="20" height="3" fill="#FFFFFF"/><rect x="6.15" y="0" width="1.5" height="14" fill="#DC1E35"/><rect x="0" y="6.25" width="20" height="1.5" fill="#DC1E35"/></svg>',
+      ie: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#169B62"/><rect width="6.67" height="14" x="6.67" fill="#FFFFFF"/><rect width="6.67" height="14" x="13.33" fill="#FF883E"/></svg>',
+      kh: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="3.5" y="0" fill="#032EA1"/><rect width="20" height="7" y="3.5" fill="#E00025"/><rect width="20" height="3.5" y="10.5" fill="#032EA1"/><path d="M6.8 9.2h6.4V7.3l-1.3-.8-.9-1.4-1-1.1-1 1.1-.9 1.4-1.3.8z" fill="#FFFFFF"/></svg>',
+      rw: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#00A1DE"/><rect width="20" height="3.5" y="7" fill="#FAD201"/><rect width="20" height="3.5" y="10.5" fill="#20603D"/><circle cx="15.8" cy="3.1" r="1.4" fill="#E5BE01"/></svg>',
+      sl: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#1EB53A"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#0072C6"/></svg>',
+      iq: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#CE1126"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#181818"/><rect x="7" y="6.2" width="6" height="1.5" rx="0.5" fill="#007A3D"/></svg>',
+      kg: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#E8112D"/><circle cx="10" cy="7" r="2.7" fill="#FFEF00"/></svg>',
+      lv: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#9E3039"/><rect width="20" height="2.8" y="5.6" fill="#FFFFFF"/></svg>',
+      cd: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#007FFF"/><path d="M-1 13L21 1" stroke="#F7D618" stroke-width="3.6"/><path d="M-1 13L21 1" stroke="#CE1021" stroke-width="2.2"/><circle cx="3.8" cy="3.6" r="1.4" fill="#F7D618"/></svg>',
+      lt: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FDB913"/><rect width="20" height="4.67" y="4.67" fill="#006A44"/><rect width="20" height="4.67" y="9.33" fill="#C1272D"/></svg>',
+      ug: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="2.33" y="0" fill="#181818"/><rect width="20" height="2.33" y="2.33" fill="#FCDC04"/><rect width="20" height="2.33" y="4.67" fill="#D90000"/><rect width="20" height="2.33" y="7" fill="#181818"/><rect width="20" height="2.33" y="9.33" fill="#FCDC04"/><rect width="20" height="2.33" y="11.67" fill="#D90000"/><circle cx="10" cy="7" r="1.9" fill="#FFFFFF"/></svg>',
+      lu: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#EA141D"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#51ADDA"/></svg>',
+      mk: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#D20000"/><path d="M0 0l20 14M20 0L0 14M10 0v14M0 7h20" stroke="#FFE600" stroke-width="1.6"/><circle cx="10" cy="7" r="2.2" fill="#FFE600" stroke="#D20000" stroke-width="0.6"/></svg>',
+      mg: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.7" height="14" x="0" fill="#FFFFFF"/><rect width="13.3" height="7" x="6.7" y="0" fill="#FC3D32"/><rect width="13.3" height="7" x="6.7" y="7" fill="#007E3A"/></svg>',
+      my: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#CC0001"/><path d="M0 1.8h20M0 3.8h20M0 5.8h20M0 7.8h20M0 9.8h20M0 11.8h20" stroke="#FFFFFF" stroke-width="1.05"/><rect width="9.6" height="7.4" fill="#010066"/><circle cx="4.3" cy="3.7" r="1.8" fill="#FFCC00"/><circle cx="4.95" cy="3.7" r="1.5" fill="#010066"/></svg>',
+      mt: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="10" height="14" x="0" fill="#FFFFFF"/><rect width="10" height="14" x="10" fill="#CF142B"/><rect x="1.8" y="1.8" width="2.2" height="2.2" fill="#CCCCCC" stroke="#CF142B" stroke-width="0.3"/></svg>',
+      nz: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#00247D"/><rect width="9" height="7" fill="#012169"/><path d="M0 0l9 7M9 0L0 7" stroke="#FFFFFF" stroke-width="1.4"/><path d="M0 0l9 7M9 0L0 7" stroke="#C8102E" stroke-width="0.7"/><path d="M4.5 0v7M0 3.5h9" stroke="#FFFFFF" stroke-width="2"/><path d="M4.5 0v7M0 3.5h9" stroke="#C8102E" stroke-width="1.1"/><circle cx="15" cy="3.5" r="0.65" fill="#CC142B"/><circle cx="17.2" cy="6.2" r="0.65" fill="#CC142B"/><circle cx="15" cy="10.4" r="0.75" fill="#CC142B"/><circle cx="13" cy="6.5" r="0.6" fill="#CC142B"/></svg>',
+      mn: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#C4272F"/><rect width="6.67" height="14" x="6.67" fill="#015197"/><rect width="6.67" height="14" x="13.33" fill="#C4272F"/><circle cx="3.33" cy="5.5" r="1.2" fill="#F9CF02"/></svg>',
+      mm: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FECB00"/><rect width="20" height="4.67" y="4.67" fill="#34B233"/><rect width="20" height="4.67" y="9.33" fill="#EA2839"/><polygon points="10,3.2 11.1,6.1 14.2,6.1 11.7,7.9 12.6,10.8 10,9 7.4,10.8 8.3,7.9 5.8,6.1 8.9,6.1" fill="#FFFFFF"/></svg>',
+      np: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFFFFF"/><polygon points="3,1 13,6.5 6.5,6.5 14,13 3,13" fill="#DC143C" stroke="#003893" stroke-width="0.9"/></svg>',
+      no: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#BA0C2F"/><rect x="5.4" y="0" width="3" height="14" fill="#FFFFFF"/><rect x="0" y="5.5" width="20" height="3" fill="#FFFFFF"/><rect x="6.15" y="0" width="1.5" height="14" fill="#00205B"/><rect x="0" y="6.25" width="20" height="1.5" fill="#00205B"/></svg>',
+      af: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#181818"/><rect width="6.67" height="14" x="6.67" fill="#BF0000"/><rect width="6.67" height="14" x="13.33" fill="#009900"/><circle cx="10" cy="7" r="1.5" fill="none" stroke="#FFFFFF" stroke-width="0.6"/></svg>',
+      ir: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#239F40"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#DA0000"/><circle cx="10" cy="7" r="1.2" fill="#DA0000"/></svg>',
+      pe: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#D91023"/><rect width="6.67" height="14" x="6.67" fill="#FFFFFF"/><rect width="6.67" height="14" x="13.33" fill="#D91023"/></svg>',
+      ro: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="6.67" height="14" x="0" fill="#002B7F"/><rect width="6.67" height="14" x="6.67" fill="#FCD116"/><rect width="6.67" height="14" x="13.33" fill="#CE1126"/></svg>',
+      ws: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#CE1126"/><rect width="10" height="7" fill="#002B7F"/><circle cx="5" cy="2.1" r="0.55" fill="#FFFFFF"/><circle cx="6.8" cy="3.6" r="0.55" fill="#FFFFFF"/><circle cx="5" cy="5.3" r="0.65" fill="#FFFFFF"/><circle cx="3.2" cy="3.7" r="0.5" fill="#FFFFFF"/></svg>',
+      rs: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#C6363C"/><rect width="20" height="4.67" y="4.67" fill="#0C4076"/><rect width="20" height="4.67" y="9.33" fill="#FFFFFF"/><rect x="5.2" y="4.2" width="2.8" height="3.8" rx="0.8" fill="#EDB92E"/></svg>',
+      ls: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#00209F"/><rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/><rect width="20" height="4.67" y="9.33" fill="#009543"/><circle cx="10" cy="7" r="1.3" fill="#181818"/></svg>',
+      zw: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="2" y="0" fill="#319208"/><rect width="20" height="2" y="2" fill="#FFD200"/><rect width="20" height="2" y="4" fill="#DE2010"/><rect width="20" height="2" y="6" fill="#181818"/><rect width="20" height="2" y="8" fill="#DE2010"/><rect width="20" height="2" y="10" fill="#FFD200"/><rect width="20" height="2" y="12" fill="#319208"/><polygon points="0,0 7.6,7 0,14" fill="#FFFFFF" stroke="#181818" stroke-width="0.6"/></svg>',
+      pk: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="5" height="14" x="0" fill="#FFFFFF"/><rect width="15" height="14" x="5" fill="#01411C"/><circle cx="12.5" cy="7" r="3" fill="#FFFFFF"/><circle cx="13.5" cy="6.6" r="2.5" fill="#01411C"/></svg>',
+      lk: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#FFBE29"/><rect x="1.2" y="1.2" width="2.8" height="11.6" fill="#00534E"/><rect x="4" y="1.2" width="2.8" height="11.6" fill="#EB7400"/><rect x="7.8" y="1.2" width="11" height="11.6" fill="#8D153A"/></svg>',
+      sk: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FFFFFF"/><rect width="20" height="4.67" y="4.67" fill="#0B4EA2"/><rect width="20" height="4.67" y="9.33" fill="#EE1C25"/><rect x="4.5" y="4.1" width="3.2" height="4" rx="0.9" fill="#EE1C25" stroke="#FFFFFF" stroke-width="0.6"/></svg>',
+      si: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.67" y="0" fill="#FFFFFF"/><rect width="20" height="4.67" y="4.67" fill="#005CE6"/><rect width="20" height="4.67" y="9.33" fill="#FF0000"/><rect x="3.8" y="3.2" width="2.5" height="2.8" rx="0.6" fill="#005CE6" stroke="#FFFFFF" stroke-width="0.4"/></svg>',
+      so: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#4189DD"/><polygon points="10,3.2 11.1,6.1 14.2,6.1 11.7,7.9 12.6,10.8 10,9 7.4,10.8 8.3,7.9 5.8,6.1 8.9,6.1" fill="#FFFFFF"/></svg>',
+      ke: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4.1" y="0" fill="#181818"/><rect width="20" height="0.8" y="4.1" fill="#FFFFFF"/><rect width="20" height="4.2" y="4.9" fill="#BB0000"/><rect width="20" height="0.8" y="9.1" fill="#FFFFFF"/><rect width="20" height="4.1" y="9.9" fill="#006600"/><ellipse cx="10" cy="7" rx="1.6" ry="3.2" fill="#BB0000" stroke="#FFFFFF" stroke-width="0.5"/></svg>',
+      se: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#006AA7"/><rect x="5.8" y="0" width="2.5" height="14" fill="#FECC00"/><rect x="0" y="5.75" width="20" height="2.5" fill="#FECC00"/></svg>',
+      tj: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="4" y="0" fill="#CC0000"/><rect width="20" height="6" y="4" fill="#FFFFFF"/><rect width="20" height="4" y="10" fill="#006600"/><circle cx="10" cy="7" r="1.2" fill="#F8C300"/></svg>',
+      th: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="2.33" y="0" fill="#A51931"/><rect width="20" height="2.33" y="2.33" fill="#F4F5F8"/><rect width="20" height="4.67" y="4.67" fill="#2D2A4A"/><rect width="20" height="2.33" y="9.33" fill="#F4F5F8"/><rect width="20" height="2.33" y="11.67" fill="#A51931"/></svg>',
+      er: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#12AD2B"/><rect width="20" height="7" y="7" fill="#4189DD"/><polygon points="0,0 16,7 0,14" fill="#EA0437"/><circle cx="4.6" cy="7" r="1.7" fill="none" stroke="#FFC726" stroke-width="0.7"/></svg>',
+      tm: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#28AE66"/><rect x="2.6" y="0" width="3.2" height="14" fill="#D22630"/><circle cx="9.2" cy="4.2" r="1.7" fill="#FFFFFF"/><circle cx="9.8" cy="4" r="1.4" fill="#28AE66"/></svg>',
+      vn: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#DA251D"/><polygon points="10,3.2 11.1,6.1 14.2,6.1 11.7,7.9 12.6,10.8 10,9 7.4,10.8 8.3,7.9 5.8,6.1 8.9,6.1" fill="#FFFF00"/></svg>',
+      gb_sct: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="14" fill="#005EB8"/><path d="M0 0l20 14M20 0L0 14" stroke="#FFFFFF" stroke-width="2.5"/></svg>',
+      gb_wls: '<svg viewBox="0 0 20 14" preserveAspectRatio="xMidYMid slice"><rect width="20" height="7" y="0" fill="#FFFFFF"/><rect width="20" height="7" y="7" fill="#00AB39"/><circle cx="10" cy="7" r="2.8" fill="#D30731"/></svg>'
+    };
+
+    const LANG_TO_FLAG = {
+      af: 'za', sq: 'al', am: 'et', ar: 'sa', hy: 'am', as: 'in', ay: 'bo', az: 'az',
+      bm: 'ml', eu: 'es', be: 'by', bn: 'bd', bho: 'in', bs: 'ba', bg: 'bg', ca: 'es',
+      ceb: 'ph', ny: 'mw', 'zh-cn': 'cn', 'zh-tw': 'tw', zh: 'cn', cn: 'cn', co: 'fr',
+      hr: 'hr', cs: 'cz', da: 'dk', dv: 'mv', doi: 'in', nl: 'nl', en: 'us', et: 'ee',
+      ee: 'gh', tl: 'ph', fi: 'fi', fr: 'fr', fy: 'nl', gl: 'es', ka: 'ge', de: 'de',
+      el: 'gr', gn: 'py', gu: 'in', ht: 'ht', ha: 'ng', haw: 'us', he: 'il', hi: 'in',
+      hmn: 'la', hu: 'hu', is: 'is', ig: 'ng', ilo: 'ph', id: 'id', ga: 'ie', it: 'it',
+      ja: 'jp', jp: 'jp', jw: 'id', kn: 'in', kk: 'kz', kz: 'kz', km: 'kh', rw: 'rw',
+      gom: 'in', ko: 'kr', kr: 'kr', kri: 'sl', ku: 'tr', ckb: 'iq', ky: 'kg', lo: 'la',
+      lv: 'lv', ln: 'cd', lt: 'lt', lg: 'ug', lb: 'lu', mk: 'mk', mai: 'in', mg: 'mg',
+      ms: 'my', ml: 'in', mt: 'mt', mi: 'nz', mr: 'in', 'mni-mtei': 'in', lus: 'in',
+      mn: 'mn', my: 'mm', ne: 'np', no: 'no', or: 'in', om: 'et', ps: 'af', fa: 'ir',
+      pl: 'pl', pt: 'pt', 'pt-br': 'br', br: 'br', pa: 'in', qu: 'pe', ro: 'ro',
+      ru: 'ru', sm: 'ws', sa: 'in', gd: 'gb_sct', sr: 'rs', st: 'ls', sn: 'zw',
+      sd: 'pk', si: 'lk', sk: 'sk', sl: 'si', so: 'so', es: 'es', su: 'id', sw: 'ke',
+      sv: 'se', tg: 'tj', ta: 'in', tt: 'ru', te: 'in', th: 'th', ti: 'er', ts: 'za',
+      tr: 'tr', tk: 'tm', ak: 'gh', uk: 'ua', ua: 'ua', ur: 'pk', ug: 'cn', uz: 'uz',
+      vi: 'vn', cy: 'gb_wls', xh: 'za', yi: 'il', yo: 'ng', zu: 'za', by: 'by'
     };
 
     const resolveFlagKey = (raw) => {
-      const v = String(raw || '').trim().toLowerCase();
+      const v = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
       if (!v) return '';
+      if (LANG_TO_FLAG[v]) return LANG_TO_FLAG[v];
       if (FLAG_SVGS[v]) return v;
-      const base = v.split(/[-_]/)[0];
-      if (v.includes('br') || v === 'pt-br' || v === 'pt_br') return 'br';
+      if (v === 'pt-br' || v.includes('-br')) return 'br';
+      const base = v.split('-')[0];
+      if (LANG_TO_FLAG[base]) return LANG_TO_FLAG[base];
       if (FLAG_SVGS[base]) return base;
-      if (v === 'ua') return 'uk';
-      if (v === 'jp') return 'ja';
-      if (v === 'kr') return 'ko';
-      if (v === 'cn') return 'zh';
-      if (v === 'kz') return 'kk';
-      if (v === 'by') return 'be';
-      if (v === 'sa') return 'ar';
       return '';
+    };
+
+    const getFlagSvg = (code) => {
+      return (code && FLAG_SVGS[code]) ? FLAG_SVGS[code] : FALLBACK_FLAG_SVG;
     };
 
     const cleanLangLabel = (text) => {
       return String(text || '')
-        .replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, '')
-        .replace(/^(EN|RU|UK|UA|DE|FR|IT|PL|TR|PT|ID|ES|JA|KO|ZH|KK|BE|UZ|NL|CS|AR)\s*[-·|:]?\s*/i, '')
+        .replace(/^(?:[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F4}[\u{E0020}-\u{E007F}]+|\u{1F310}|\u{1F3DB}\u{FE0F}?)\s*/u, '')
+        .replace(/^(?:EN|RU|UK|UA|DE|FR|IT|PL|TR|PT|ID|ES|JA|KO|ZH|KK|BE|UZ|NL|CS|AR)\s*[-·|:]\s*/i, '')
         .trim();
     };
 
@@ -1391,17 +1484,26 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         let selectedOpt = null;
         opts.forEach((opt) => {
           const code = resolveFlagKey(opt.dataset.value);
-          const svg = code ? FLAG_SVGS[code] : '';
-          const rawName = cleanLangLabel(opt.dataset.langNativeName || opt.textContent);
-          if (rawName && !opt.dataset.langNativeName) {
+          const svg = getFlagSvg(code);
+          const existingNameEl = opt.querySelector('.riff-lang-name');
+          const rawName = cleanLangLabel(opt.dataset.langNativeName || (existingNameEl ? existingNameEl.textContent : opt.textContent));
+          if (rawName && opt.dataset.langNativeName !== rawName) {
             opt.dataset.langNativeName = rawName;
           }
           const isSel = opt.classList.contains('selected');
           if (isSel) selectedOpt = opt;
-          if (!opt.querySelector('.riff-lang-name') && rawName) {
-            opt.innerHTML = `${svg ? `<span class="riff-lang-flag" aria-hidden="true">${svg}</span>` : ''}<span class="riff-lang-name"></span>${isSel ? CHECK_SVG : ''}`;
+          if (!existingNameEl && rawName) {
+            opt.innerHTML = `<span class="riff-lang-flag" aria-hidden="true">${svg}</span><span class="riff-lang-name"></span>${isSel ? CHECK_SVG : ''}`;
             opt.querySelector('.riff-lang-name').textContent = rawName;
-          } else {
+            opt.dataset.flagKey = code || 'globe';
+          } else if (existingNameEl) {
+            if (!opt.querySelector('.riff-lang-flag')) {
+              opt.insertAdjacentHTML('afterbegin', `<span class="riff-lang-flag" aria-hidden="true">${svg}</span>`);
+              opt.dataset.flagKey = code || 'globe';
+            }
+            if (rawName && existingNameEl.textContent !== rawName) {
+              existingNameEl.textContent = rawName;
+            }
             const hasCheck = opt.querySelector('.riff-lang-check');
             if (isSel && !hasCheck) {
               opt.insertAdjacentHTML('beforeend', CHECK_SVG);
@@ -1413,13 +1515,13 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
         const triggerLabel = dd.querySelector('.m3-dropdown-label, .m3-dropdown-trigger > span:first-child');
         if (triggerLabel) {
-          const curVal = selectedOpt ? selectedOpt.dataset.value : (localStorage.getItem('riff_lang') || document.documentElement.lang || 'en');
+          const curVal = selectedOpt ? selectedOpt.dataset.value : (localStorage.getItem('riff_ui_lang') || localStorage.getItem('riff_lang') || document.documentElement.lang || 'en');
           const code = resolveFlagKey(curVal);
-          const svg = code ? FLAG_SVGS[code] : '';
+          const svg = getFlagSvg(code);
           const nameText = selectedOpt ? (selectedOpt.dataset.langNativeName || cleanLangLabel(selectedOpt.textContent)) : cleanLangLabel(triggerLabel.textContent);
-          if (nameText && triggerLabel.dataset.flagSynced !== `${code}:${nameText}`) {
-            triggerLabel.dataset.flagSynced = `${code}:${nameText}`;
-            triggerLabel.innerHTML = `<span class="riff-lang-label-inner">${svg ? `<span class="riff-lang-flag" aria-hidden="true">${svg}</span>` : ''}<span class="riff-lang-name"></span></span>`;
+          if (nameText && triggerLabel.dataset.flagSynced !== `${code || 'globe'}:${nameText}`) {
+            triggerLabel.dataset.flagSynced = `${code || 'globe'}:${nameText}`;
+            triggerLabel.innerHTML = `<span class="riff-lang-label-inner"><span class="riff-lang-flag" aria-hidden="true">${svg}</span><span class="riff-lang-name"></span></span>`;
             triggerLabel.querySelector('.riff-lang-name').textContent = nameText;
           }
         }

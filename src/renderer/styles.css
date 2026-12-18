@@ -5113,7 +5113,7 @@ body.perf .playbar .time-label { transition: none !important; }
   max-width: 42px !important;
   min-height: 24px !important;
   max-height: 24px !important;
-  border-radius: 6px !important;
+  border-radius: 999px !important;
   box-sizing: border-box !important;
   position: relative !important;
   cursor: pointer !important;
@@ -5124,7 +5124,7 @@ body.perf .playbar .time-label { transition: none !important; }
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: background-color 180ms cubic-bezier(0.2, 0, 0.2, 1) !important;
+  transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 .theme-light .effect-switch-btn,
 .theme-light .m3-switch {
@@ -5138,7 +5138,7 @@ body.perf .playbar .time-label { transition: none !important; }
   height: 18px !important;
   min-width: 18px !important;
   min-height: 18px !important;
-  border-radius: 4px !important;
+  border-radius: 50% !important;
   background: var(--md-sys-color-outline) !important;
   border: none !important;
   box-shadow: none !important;
@@ -5147,13 +5147,13 @@ body.perf .playbar .time-label { transition: none !important; }
   transform: translateX(0) !important;
   pointer-events: none !important;
   box-sizing: border-box !important;
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease !important;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 .effect-switch-btn.active,
 .m3-switch.active,
 .m3-switch:checked {
   background: var(--md-sys-color-primary) !important;
-  border-radius: 6px !important;
+  border-radius: 999px !important;
   border: none !important;
   box-shadow: none !important;
 }
@@ -5162,7 +5162,7 @@ body.perf .playbar .time-label { transition: none !important; }
 .m3-switch:checked .thumb {
   width: 18px !important;
   height: 18px !important;
-  border-radius: 4px !important;
+  border-radius: 50% !important;
   background: var(--md-sys-color-on-primary) !important;
   border: none !important;
   box-shadow: none !important;
@@ -5967,7 +5967,7 @@ body.perf .playbar .time-label { transition: none !important; }
   max-width: 42px !important;
   min-height: 24px !important;
   max-height: 24px !important;
-  border-radius: 6px !important;
+  border-radius: 999px !important;
   padding: 3px !important;
   box-sizing: border-box !important;
   background: var(--md-sys-color-surface-container-highest) !important;
@@ -5979,7 +5979,7 @@ body.perf .playbar .time-label { transition: none !important; }
   cursor: pointer !important;
   flex-shrink: 0 !important;
   margin: 0 !important;
-  transition: background-color 180ms cubic-bezier(0.2, 0, 0.2, 1) !important;
+  transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .m3-switch-input::before {
@@ -5987,7 +5987,7 @@ body.perf .playbar .time-label { transition: none !important; }
   position: absolute !important;
   width: 18px !important;
   height: 18px !important;
-  border-radius: 4px !important;
+  border-radius: 50% !important;
   background: var(--md-sys-color-outline) !important;
   left: 3px !important;
   top: 3px !important;
@@ -5995,10 +5995,11 @@ body.perf .playbar .time-label { transition: none !important; }
   border: none !important;
   box-shadow: none !important;
   filter: none !important;
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease !important;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .m3-switch-input:checked {
+  border-radius: 999px !important;
   background: var(--md-sys-color-primary) !important;
   border: none !important;
   box-shadow: none !important;
@@ -6006,6 +6007,7 @@ body.perf .playbar .time-label { transition: none !important; }
 }
 
 .m3-switch-input:checked::before {
+  border-radius: 50% !important;
   background: var(--md-sys-color-on-primary) !important;
   left: 3px !important;
   top: 3px !important;
@@ -15477,7 +15479,7 @@ body.perf .riff-orbit-item,
 body.perf .search-history-panel {
   transition: none !important;
 }
-body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
@@ -16419,7 +16421,7 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.48); color: #ffffff; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 150ms ease; }
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
-body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
@@ -21543,7 +21545,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
-      body.cover-bg-on :is(.np-queue-panel, #rail-drawer.open, .rail-drawer.open, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, #view-settings .settings-view) {
+      body.cover-bg-on :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, #view-settings .settings-view) {
         backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
       }
@@ -33453,7 +33455,7 @@ html.show-scrollbars body.show-scrollbars :is(.my-wave-tracks-row, .artist-album
 }
 
 :root {
-  --queue-shell-bg: var(--md-sys-color-surface-container-lowest-solid, var(--md-sys-color-surface-container-lowest));
+  --queue-shell-bg: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container));
   --ear-r: 16px;
 }
 
@@ -33462,15 +33464,26 @@ body.queue-panel-open .app-layout {
   gap: 0 !important;
 }
 
-body.queue-panel-open #main-content {
-  border-top-right-radius: 16px !important;
-  border-bottom-right-radius: 16px !important;
+body.queue-panel-open #main-content,
+body.queue-panel-open:not(.classic-sidebar):not(.mini) .main-content,
+body.queue-panel-open.classic-sidebar:not(.mini) .main-content {
+  height: calc(100% - 92px) !important;
+  max-height: calc(100% - 92px) !important;
+  margin-bottom: 92px !important;
+  align-self: flex-start !important;
+  padding-bottom: 24px !important;
+  border-top-right-radius: var(--ear-r) !important;
+  border-bottom-right-radius: var(--ear-r) !important;
   margin-right: 0 !important;
 }
 
 body.queue-panel-open #titlebar,
-body.queue-panel-open #playbar {
+body.queue-panel-open #playbar,
+body.queue-panel-open.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
   background: var(--queue-shell-bg) !important;
+  background-color: var(--queue-shell-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html body #np-queue-panel,
@@ -33483,19 +33496,22 @@ html body.cover-bg-on #np-queue-panel {
   right: auto !important;
   bottom: auto !important;
   left: auto !important;
-  height: 100% !important;
-  max-height: 100% !important;
+  height: calc(100% - 92px) !important;
+  max-height: calc(100% - 92px) !important;
+  min-height: 0 !important;
+  align-self: flex-start !important;
   width: 0 !important;
   min-width: 0 !important;
   max-width: 0 !important;
   flex: 0 0 0px !important;
-  margin: 0 !important;
+  margin: 0 0 92px 0 !important;
   padding: 0 !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   background: var(--queue-shell-bg) !important;
+  background-color: var(--queue-shell-bg) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface) !important;
@@ -33508,7 +33524,7 @@ html body.cover-bg-on #np-queue-panel {
   visibility: hidden !important;
   z-index: 20 !important;
   box-sizing: border-box !important;
-  transition: width 220ms cubic-bezier(0.2, 0, 0, 1), flex-basis 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, visibility 0s linear 220ms !important;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms !important;
 }
 
 html body #np-queue-panel.open,
@@ -33518,11 +33534,14 @@ html body:not(.perf) #np-queue-panel.open {
   min-width: 300px !important;
   max-width: 360px !important;
   flex: 0 0 340px !important;
+  height: calc(100% - 92px) !important;
+  max-height: calc(100% - 92px) !important;
+  margin-bottom: 92px !important;
   opacity: 1 !important;
   overflow: visible !important;
   pointer-events: auto !important;
   visibility: visible !important;
-  transition: width 220ms cubic-bezier(0.2, 0, 0, 1), flex-basis 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, visibility 0s linear 0s !important;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
 }
 
 html body #np-queue-panel.open::before,
@@ -33919,25 +33938,159 @@ html body .settings-nav-active-pill {
 }
 
 html body .effect-switch-btn,
+html body .effect-switch-btn:hover,
+html body .effect-switch-btn:active,
+html body .effect-switch-btn:focus,
+html body .effect-switch-btn:disabled,
 html body .m3-switch,
-html body .m3-switch-input {
+html body .m3-switch:hover,
+html body .m3-switch:active,
+html body .m3-switch:focus,
+html body .m3-switch:disabled,
+html body .m3-switch-input,
+html body .m3-switch-input:hover,
+html body .m3-switch-input:active,
+html body .m3-switch-input:focus,
+html body .m3-switch-input:disabled,
+html body .toggle-switch,
+html body .switch-slider,
+html body .toggle-track {
   border-radius: 999px !important;
   background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest)) !important;
-  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 html body .effect-switch-btn.active,
+html body .effect-switch-btn.active:hover,
+html body .effect-switch-btn.active:active,
+html body .effect-switch-btn.active:focus,
+html body .effect-switch-btn.is-on,
+html body .effect-switch-btn[aria-checked="true"],
 html body .m3-switch.active,
+html body .m3-switch.active:hover,
+html body .m3-switch.active:active,
+html body .m3-switch.active:focus,
+html body .m3-switch.is-on,
+html body .m3-switch[aria-checked="true"],
 html body .m3-switch:checked,
-html body .m3-switch-input:checked {
+html body .m3-switch-input:checked,
+html body .m3-switch-input:checked:hover,
+html body .m3-switch-input:checked:active,
+html body .m3-switch-input:checked:focus,
+html body .m3-switch-input[aria-checked="true"],
+html body .toggle-switch.active,
+html body .toggle-switch.is-on,
+html body .toggle-switch[aria-checked="true"] {
+  border-radius: 999px !important;
   background: var(--md-sys-color-primary) !important;
 }
 
 html body .effect-switch-btn .thumb,
+html body .effect-switch-btn.active .thumb,
+html body .effect-switch-btn.is-on .thumb,
+html body .effect-switch-btn[aria-checked="true"] .thumb,
 html body .m3-switch .thumb,
-html body .m3-switch-input::before {
+html body .m3-switch.active .thumb,
+html body .m3-switch.is-on .thumb,
+html body .m3-switch[aria-checked="true"] .thumb,
+html body .m3-switch:checked .thumb,
+html body .m3-switch-input::before,
+html body .m3-switch-input:checked::before,
+html body .m3-switch-input[aria-checked="true"]::before,
+html body .toggle-thumb,
+html body .switch-slider::before,
+html body .switch-slider::after {
   border-radius: 50% !important;
-  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease !important;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body #ui-lang-dropdown .m3-dropdown-trigger {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+html body #ui-lang-dropdown .m3-dropdown-label,
+html body #ui-lang-dropdown #ui-lang-label,
+html body #ui-lang-dropdown .riff-lang-label-inner {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+
+html body .riff-lang-flag {
+  width: 20px !important;
+  height: 14px !important;
+  min-width: 20px !important;
+  min-height: 14px !important;
+  max-width: 20px !important;
+  max-height: 14px !important;
+  flex: 0 0 20px !important;
+  border-radius: 3px !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest)) !important;
+}
+
+html body .riff-lang-flag svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 20px !important;
+  max-height: 14px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+html body .riff-lang-name {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  text-align: left !important;
+  direction: ltr !important;
+}
+
+html body .riff-lang-check {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  flex: 0 0 16px !important;
+  margin-left: auto !important;
+  color: var(--md-sys-color-primary) !important;
+  display: block !important;
+}
+
+html body #ui-lang-dropdown .m3-dropdown-option {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  direction: ltr !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings #ui-lang-dropdown .m3-dropdown-menu,
+html body #view-settings #ui-lang-dropdown.open .m3-dropdown-menu,
+html body #view-settings .m3-dropdown.open .m3-dropdown-menu,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-settings #ui-lang-dropdown .m3-dropdown-menu,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-settings #ui-lang-dropdown.open .m3-dropdown-menu,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown.open .m3-dropdown-menu {
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html body #view-settings .setting-item-top {
@@ -33990,6 +34143,12 @@ html body.disable-animations #np-queue-panel,
 html body.disable-animations #np-queue-panel .np-queue-body,
 html body.disable-animations #np-queue-panel .np-queue-row,
 html body.disable-animations #np-queue-panel button,
+html body.disable-animations .effect-switch-btn,
+html body.disable-animations .effect-switch-btn .thumb,
+html body.disable-animations .m3-switch,
+html body.disable-animations .m3-switch .thumb,
+html body.disable-animations .m3-switch-input,
+html body.disable-animations .m3-switch-input::before,
 html body.perf #np-queue-panel .np-queue-body,
 html body.perf #np-queue-panel .np-queue-row,
 html body.perf #np-queue-panel button {
@@ -34000,7 +34159,13 @@ html body.perf #np-queue-panel button {
   html body #np-queue-panel,
   html body #np-queue-panel .np-queue-body,
   html body #np-queue-panel .np-queue-row,
-  html body #np-queue-panel button {
+  html body #np-queue-panel button,
+  html body .effect-switch-btn,
+  html body .effect-switch-btn .thumb,
+  html body .m3-switch,
+  html body .m3-switch .thumb,
+  html body .m3-switch-input,
+  html body .m3-switch-input::before {
     transition: none !important;
   }
 }
