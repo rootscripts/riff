@@ -5505,7 +5505,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   display: block;
 }
 .playlist-pick-count {
@@ -5513,7 +5513,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   display: block;
 }
 .playlist-pick-badge {
@@ -5789,7 +5789,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 
 .download-preview-artist {
@@ -5797,7 +5797,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 
 .download-section {
@@ -6419,7 +6419,7 @@ body.perf .toast-row.row-leaving {
   max-width: 420px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 .toast-badge {
   font-size: 11px;
@@ -6573,8 +6573,12 @@ body.perf .splash-dot::after {
 .m3-dropdown-label {
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-overflow: clip !important;
   display: block;
+}
+.m3-dropdown-label.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
 }
 
 #icon-pack-dropdown {
@@ -7050,7 +7054,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   color: #ffffff !important;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   min-width: 0;
   max-width: 100%;
   transition: font-size 180ms ease;
@@ -7236,7 +7240,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   color: var(--md-sys-color-on-surface);
   line-height: 1.3;
 }
@@ -7921,7 +7925,7 @@ html {
 
 .preset-name-label {
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
   font-size: calc(12.5px * var(--font-scale, 1));
 }
@@ -8840,10 +8844,8 @@ body.perf .tvk-ambient-blob {
   display: inline-block;
   max-width: clamp(100px, 15vw, 175px);
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   vertical-align: middle;
 }
 
@@ -22445,21 +22447,22 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         min-width: 0 !important;
         flex: 1 1 auto !important;
         overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        text-overflow: clip !important;
         white-space: nowrap !important;
         text-align: left !important;
         font-size: clamp(20px, 2.2vw, 30px) !important;
-        line-height: 1.25 !important;
+        line-height: 1.36em !important;
       }
       .tv-karaoke .tv-karaoke-artist {
         min-width: 0 !important;
         flex: 1 1 auto !important;
         overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        text-overflow: clip !important;
         white-space: nowrap !important;
-        justify-content: flex-start !important;
+        display: block !important;
         text-align: left !important;
         font-size: clamp(14px, 1.6vw, 18px) !important;
+        line-height: 1.36em !important;
         width: 100% !important;
       }
       .tv-karaoke .tv-karaoke-lyrics-status {
@@ -23203,10 +23206,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         text-align: left !important;
         white-space: nowrap !important;
         overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        flex: 0 1 auto !important;
-        width: auto !important;
-        max-width: fit-content !important;
+        text-overflow: clip !important;
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
       }
 
       
@@ -24301,6 +24304,38 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 #playbar-artist {
   cursor: pointer !important;
   user-select: none;
+}
+
+html body .riff-slot-viewport {
+  position: relative !important;
+  display: block !important;
+  overflow: hidden !important;
+  height: 1.36em !important;
+  min-height: 1.36em !important;
+  max-height: 1.36em !important;
+  line-height: 1.36em !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body .riff-slot-item {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  line-height: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  will-change: transform, opacity !important;
+}
+
+html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
 }
 
 #playbar-title:hover {
