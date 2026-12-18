@@ -1507,15 +1507,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       inSpan.classList.toggle('fade-end', isOver);
     };
 
-    const clearViewportMask = () => {
-      hostEl.style.removeProperty('-webkit-mask-image');
-      hostEl.style.removeProperty('mask-image');
-    };
-
     if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
-      clearViewportMask();
       hostEl.textContent = '';
       hostEl.appendChild(inSpan);
+      inSpan.style.willChange = 'auto';
       requestAnimationFrame(syncInnerOverflow);
       return;
     }
@@ -1526,17 +1521,12 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     applyLayerBase(outSpan, 1);
     outSpan.style.pointerEvents = 'none';
 
-    const vMask = 'linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%)';
-    hostEl.style.setProperty('-webkit-mask-image', vMask, 'important');
-    hostEl.style.setProperty('mask-image', vMask, 'important');
-
     hostEl.textContent = '';
     hostEl.appendChild(outSpan);
     hostEl.appendChild(inSpan);
-    syncInnerOverflow();
 
     const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    const dur = 230;
+    const dur = 215;
     const outToY = dir < 0 ? '100%' : '-100%';
     const inFromY = dir < 0 ? '-100%' : '100%';
 
@@ -1556,9 +1546,11 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         { duration: dur, easing: ease, fill: 'forwards' }
       );
     } else {
-      void hostEl.offsetWidth;
-      outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
-      inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
+      requestAnimationFrame(() => {
+        if (hostEl._slotToken !== token) return;
+        outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
+        inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
+      });
     }
 
     hostEl._slotTimer = setTimeout(() => {
@@ -1571,9 +1563,8 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       inSpan.style.transform = '';
       inSpan.style.opacity = '';
       inSpan.style.willChange = 'auto';
-      clearViewportMask();
       syncInnerOverflow();
-    }, dur + 25);
+    }, dur + 20);
   }
   window.riffSlotSwap = riffSlotSwap;
 
@@ -1769,18 +1760,20 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (el.btnPlaybarMore) el.btnPlaybarMore.style.display = '';
     if (el.timeDuration && track && track.duration) el.timeDuration.textContent = formatDuration(track.duration);
 
-    updateRightPanelBanner(thumb);
-    updateRightPanelGradientColor(thumb);
-    refreshMeshCover();
-    updateActiveCoverBg();
-    syncTvkAmbientBg();
     updateFavoriteIcon();
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
-    applyVisualEffects();
     highlightPlayingRow();
     if (typeof window.syncHdTrackCardPlayButtons === 'function') window.syncHdTrackCardPlayButtons();
-    updateThemeFromState();
-    updateMediaSession();
+    requestAnimationFrame(() => {
+      updateRightPanelBanner(thumb);
+      updateRightPanelGradientColor(thumb);
+      refreshMeshCover();
+      updateActiveCoverBg();
+      syncTvkAmbientBg();
+      applyVisualEffects();
+      updateThemeFromState();
+      updateMediaSession();
+    });
     if (state.isTvKaraokeOpen) {
       const tvkTitleEl = document.getElementById('tv-karaoke-title');
       const tvkArtistEl = document.getElementById('tv-karaoke-artist');
