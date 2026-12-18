@@ -1509,7 +1509,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       inSpan.classList.toggle('fade-end', isOver);
     };
 
-    if (prevKey === nextKey && existingIn) {
+    if (prevKey === key && existingIn) {
       if (existingIn.parentNode === hostEl) {
         existingIn.style.willChange = 'auto';
       }
@@ -10897,6 +10897,7 @@ function bindCoverHoldZoom(wrapEl) {
       event.altKey === binding.alt;
   }
 
+  window.runKeyboardShortcut = runKeyboardShortcut;
   function runKeyboardShortcut(event) {
     if (areShortcutsDisabled()) return false;
     if (isTextInput(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) return false;
