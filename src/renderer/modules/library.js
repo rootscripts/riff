@@ -5421,8 +5421,11 @@ window.HomeCache = HomeCache;
     }
     if (el.playlistTracksList) {
       if (isPreview && pl._loadingTracks) {
-        el.playlistTracksList.style.paddingTop = '0px';
-        el.playlistTracksList.style.paddingBottom = '0px';
+        el.playlistTracksList._virtualTracks = null;
+        el.playlistTracksList._lastStartIndex = -1;
+        el.playlistTracksList._lastEndIndex = -1;
+        el.playlistTracksList.style.setProperty('padding-top', '0px', 'important');
+        el.playlistTracksList.style.setProperty('padding-bottom', '0px', 'important');
         el.playlistTracksList.innerHTML = '<div class="view-loading-spinner-wrap"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
       } else {
         renderTracks(el.playlistTracksList, filtered, 'playlist');

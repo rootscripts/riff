@@ -4520,6 +4520,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     container._lastStartIndex = -1;
     container._lastEndIndex = -1;
     container._rowStride = 0;
+    container._cachedListOffsetTop = undefined;
+    if (container._pendingMeasureRaf) {
+      cancelAnimationFrame(container._pendingMeasureRaf);
+      container._pendingMeasureRaf = 0;
+    }
+    container.style.removeProperty('padding-top');
+    container.style.removeProperty('padding-bottom');
 
     if (container._cascadeTimer) {
       clearTimeout(container._cascadeTimer);
@@ -4680,9 +4687,21 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       if (isScrollUpdate && !isVisible) return;
 
       const total = list.length;
-      const stride = getRowStride();
+      let stride = getRowStride();
+      if (isVisible && !container._rowStride) {
+        const existingRows = container.querySelectorAll(':scope > .track-row');
+        if (existingRows.length >= 2) {
+          const measured = existingRows[1].offsetTop - existingRows[0].offsetTop;
+          if (measured > 24 && measured < 160) {
+            const prevStride = stride;
+            container._rowStride = measured;
+            stride = measured;
+            if (Math.abs(measured - prevStride) >= 1) force = true;
+          }
+        }
+      }
       const viewportH = scrollParent.clientHeight || window.innerHeight || 800;
-      const listOffsetTop = isVisible ? getListOffsetTop(force || isRemeasure || !isScrollUpdate) : 0;
+      const listOffsetTop = isVisible ? getListOffsetTop(true) : 0;
       const relTop = isVisible ? Math.max(0, (scrollParent.scrollTop || 0) - listOffsetTop) : 0;
       const overscan = 18;
       const margin = 6;
@@ -4777,6 +4796,14 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             }
           }
         }
+      }
+      if (!isVisible && !container._pendingMeasureRaf) {
+        container._pendingMeasureRaf = requestAnimationFrame(() => {
+          container._pendingMeasureRaf = 0;
+          if (container.offsetParent !== null && !container._rowStride) {
+            renderVirtualSlice(false, true, true);
+          }
+        });
       }
       highlightPlayingRow();
       if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);

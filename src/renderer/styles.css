@@ -17968,6 +17968,15 @@ body[data-icon-pack^="material"] svg[stroke="currentColor"] {
   height: auto !important;
 }
 
+#favorites-tracks-list,
+#playlist-tracks-list,
+#local-tracks-list,
+#playlist-recs-section,
+#favorites-recs-section,
+.playlist-recs-section {
+  overflow-anchor: none !important;
+}
+
 #view-favorites #btn-play-favorites,
 #view-playlist-detail #btn-play-playlist,
 #view-local #btn-play-local,
