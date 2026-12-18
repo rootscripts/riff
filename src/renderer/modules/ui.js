@@ -7894,10 +7894,19 @@ function bindCoverHoldZoom(wrapEl) {
 
   if (el.themeModeBtns) {
     el.themeModeBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.themeMode = btn.dataset.themeMode;
-        localStorage.setItem('riff_theme_mode', state.themeMode);
-        updateThemeFromState();
+      btn.addEventListener('click', (e) => {
+        const nextMode = btn.dataset.themeMode;
+        if (nextMode === state.themeMode) return;
+        const doSwitch = () => {
+          state.themeMode = nextMode;
+          localStorage.setItem('riff_theme_mode', state.themeMode);
+          updateThemeFromState();
+        };
+        if (typeof window.runThemeTriangleTransition === 'function') {
+          window.runThemeTriangleTransition(e, doSwitch);
+        } else {
+          doSwitch();
+        }
       });
     });
   }

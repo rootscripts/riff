@@ -33986,6 +33986,22 @@ html.theme-switching *::after {
   transition: none !important;
 }
 
+html.theme-triangle-transition::view-transition-old(root),
+html.theme-triangle-transition::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal !important;
+  display: block !important;
+}
+
+html.theme-triangle-transition::view-transition-old(root) {
+  z-index: 1 !important;
+}
+
+html.theme-triangle-transition::view-transition-new(root) {
+  z-index: 999999 !important;
+  will-change: clip-path !important;
+}
+
 html body .effect-switch-btn,
 html body .effect-switch-btn:hover,
 html body .effect-switch-btn:active,

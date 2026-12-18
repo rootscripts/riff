@@ -1266,8 +1266,91 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (typeof window.initAppIconPicker === 'function') {
         window.initAppIconPicker();
       }
-    }, 0);
+    }, 780);
   }
+
+  function buildRoundedTrianglePolygon(cx, cy, radius, rotationRad, vw, vh) {
+    const cornerRound = 0.28;
+    const segsPerCorner = 10;
+    const rOuter = radius;
+    const rArc = rOuter * cornerRound;
+    const rCenter = rOuter - rArc;
+    const pts = [];
+    for (let i = 0; i < 3; i++) {
+      const a = rotationRad - Math.PI / 2 + (i * Math.PI * 2) / 3;
+      const ccx = cx + Math.cos(a) * rCenter;
+      const ccy = cy + Math.sin(a) * rCenter;
+      const aStart = a - Math.PI / 3;
+      const aEnd = a + Math.PI / 3;
+      for (let s = 0; s <= segsPerCorner; s++) {
+        const ang = aStart + ((aEnd - aStart) * s) / segsPerCorner;
+        const px = ((ccx + Math.cos(ang) * rArc) / vw) * 100;
+        const py = ((ccy + Math.sin(ang) * rArc) / vh) * 100;
+        pts.push(`${px.toFixed(2)}% ${py.toFixed(2)}%`);
+      }
+    }
+    return `polygon(${pts.join(', ')})`;
+  }
+
+  function runThemeTriangleTransition(originEventOrEl, applyFn) {
+    const body = document.body;
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (
+      reduceMotion ||
+      !document.startViewTransition ||
+      (body && (body.classList.contains('disable-animations') || body.classList.contains('perf')))
+    ) {
+      applyFn();
+      return;
+    }
+
+    const vw = Math.max(window.innerWidth || 1, 1);
+    const vh = Math.max(window.innerHeight || 1, 1);
+    let cx = vw / 2;
+    let cy = vh / 2;
+    if (originEventOrEl && typeof originEventOrEl.clientX === 'number' && (originEventOrEl.clientX || originEventOrEl.clientY)) {
+      cx = originEventOrEl.clientX;
+      cy = originEventOrEl.clientY;
+    } else if (originEventOrEl && originEventOrEl.getBoundingClientRect) {
+      const r = originEventOrEl.getBoundingClientRect();
+      cx = r.left + r.width / 2;
+      cy = r.top + r.height / 2;
+    }
+
+    const maxDist = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy));
+    const startR = 14;
+    const endR = maxDist * 2.35;
+    const frames = [];
+    const steps = 18;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      const eased = p * p * (0.45 + 0.55 * p);
+      const r = startR + (endR - startR) * eased;
+      const rot = (Math.PI * 0.95) * eased;
+      frames.push({
+        clipPath: buildRoundedTrianglePolygon(cx, cy, r, rot, vw, vh),
+        offset: p
+      });
+    }
+
+    document.documentElement.classList.add('theme-triangle-transition');
+    const transition = document.startViewTransition(() => {
+      applyFn();
+    });
+    transition.ready.then(() => {
+      const anim = document.documentElement.animate(frames, {
+        duration: 700,
+        easing: 'linear',
+        pseudoElement: '::view-transition-new(root)',
+        fill: 'forwards'
+      });
+      anim.finished.catch(() => {});
+    }).catch(() => {});
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-triangle-transition');
+    });
+  }
+  window.runThemeTriangleTransition = runThemeTriangleTransition;
 
   var _likedBaseImg = null;
   var _likedBaseCanvas = null;
