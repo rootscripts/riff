@@ -15129,7 +15129,7 @@ body.perf .i18n-shape-box {
   max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   color: var(--md-sys-color-on-surface);
@@ -19048,7 +19048,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
-  margin-left: 8px !important;
+  margin-left: 0 !important;
   vertical-align: middle !important;
   flex-shrink: 0 !important;
   width: auto !important;
@@ -19075,7 +19075,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   background: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
-  color: var(--md-sys-color-primary, #1ed760) !important;
+  color: var(--md-sys-color-primary) !important;
   cursor: pointer !important;
   outline: none !important;
   box-sizing: border-box !important;
@@ -19135,16 +19135,16 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   top: auto !important;
   transform: translateX(-50%) !important;
   width: max-content !important;
-  max-width: calc(240px * var(--font-scale, 1)) !important;
+  max-width: min(calc(240px * var(--font-scale, 1)), calc(100vw - 24px)) !important;
   white-space: normal !important;
   text-align: center !important;
   line-height: 1.38 !important;
   padding: 8px 12px !important;
   border-radius: 10px !important;
-  background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
+  background: var(--md-sys-color-surface-container-highest-solid) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  color: var(--md-sys-color-on-surface, #fff) !important;
+  color: var(--md-sys-color-on-surface) !important;
   font-size: calc(12px * var(--font-scale, 1)) !important;
   font-weight: 500 !important;
   border: none !important;
@@ -19168,19 +19168,19 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   font-size: calc(12.5px * var(--font-scale, 1)) !important;
   font-weight: 700 !important;
   margin-bottom: 2px !important;
-  color: var(--md-sys-color-on-surface, #fff) !important;
+  color: var(--md-sys-color-on-surface) !important;
 }
 
 .playlist-sync-tip .sync-tip-body {
   display: block !important;
   font-size: calc(11.5px * var(--font-scale, 1)) !important;
-  color: var(--md-sys-color-on-surface-variant, #b3b3b3) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
 }
 
 .playlist-sync-tip .sync-tip-cta {
   display: block !important;
   font-size: calc(11px * var(--font-scale, 1)) !important;
-  color: var(--md-sys-color-primary, #1ed760) !important;
+  color: var(--md-sys-color-primary) !important;
   margin-top: 4px !important;
 }
 
@@ -20288,12 +20288,25 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
       
+      #view-playlist-detail .playlist-title-edit-row {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        width: fit-content !important;
+        max-width: 100% !important;
+      }
+      #view-playlist-detail #playlist-detail-title {
+        flex: 0 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+      }
       .playlist-sync-wrap {
         position: relative !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        margin-left: 8px !important;
+        margin-left: 0 !important;
         vertical-align: middle !important;
         flex-shrink: 0 !important;
         width: auto !important;
@@ -20316,7 +20329,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: transparent !important;
         background-color: transparent !important;
         box-shadow: none !important;
-        color: var(--md-sys-color-primary, #1ed760) !important;
+        color: var(--md-sys-color-primary) !important;
         cursor: pointer !important;
         outline: none !important;
         box-sizing: border-box !important;
@@ -20364,16 +20377,16 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         top: auto !important;
         transform: translateX(-50%) !important;
         width: max-content !important;
-        max-width: calc(240px * var(--font-scale, 1)) !important;
+        max-width: min(calc(240px * var(--font-scale, 1)), calc(100vw - 24px)) !important;
         white-space: normal !important;
         text-align: center !important;
         line-height: 1.38 !important;
         padding: 8px 12px !important;
         border-radius: 10px !important;
-        background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
+        background: var(--md-sys-color-surface-container-highest-solid) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        color: var(--md-sys-color-on-surface, #fff) !important;
+        color: var(--md-sys-color-on-surface) !important;
         font-size: calc(12px * var(--font-scale, 1)) !important;
         font-weight: 500 !important;
         border: none !important;
@@ -21023,11 +21036,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       .audio-menu-card #btn-reset-audio:hover {
         opacity: 1 !important;
-        color: var(--md-sys-color-primary, #a855f7) !important;
-        background: rgba(255, 255, 255, 0.08) !important;
+        color: var(--md-sys-color-primary) !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
       }
 
-      
       .audio-menu-card .sl,
       .audio-menu-card .ruler-slider-card .sl,
       .audio-menu-card .setting-item .sl,
@@ -21082,7 +21094,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .audio-panel .sl-inactive {
         right: 0 !important;
         width: 100% !important;
-        background: rgba(255, 255, 255, 0.2) !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 18%, transparent) !important;
         z-index: 0 !important;
       }
       .audio-menu-card .sl .sl-active,
@@ -21094,7 +21106,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .audio-settings-body .sl-active,
       .audio-panel .sl-active {
         width: max(0px, calc(100% * var(--v, 0.5))) !important;
-        background: var(--md-sys-color-primary, #a855f7) !important;
+        background: var(--md-sys-color-primary) !important;
         z-index: 1 !important;
       }
       .audio-menu-card .sl:hover .sl-active,
@@ -24319,6 +24331,28 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
   user-select: none;
 }
 
+html body:not(.mini) .playbar-left .track-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+html body:not(.mini) .playbar-left .track-title-marquee {
+  min-width: 0;
+  max-width: 100%;
+}
+
+html body:not(.mini) .playbar-left #playbar-title {
+  color: var(--md-sys-color-on-surface);
+}
+
+html body:not(.mini) .playbar-left #playbar-artist {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
 html body .riff-slot-viewport:not(#_):not(#_) {
   position: relative !important;
   display: block !important;
@@ -24333,8 +24367,7 @@ html body .riff-slot-viewport:not(#_):not(#_) {
 }
 
 html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item {
-  position: absolute !important;
-  inset: 0 !important;
+  position: relative !important;
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -24343,12 +24376,18 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item {
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
-  will-change: transform, opacity !important;
+}
+
+html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item.riff-slot-out {
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  will-change: transform, opacity;
 }
 
 html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface) calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface) calc(100% - 24px), transparent 100%) !important;
 }
 
 html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title-inner, .rp-title-inner) {
@@ -28353,7 +28392,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-p
   height: 38px !important;
   min-width: 38px !important;
   border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
   color: var(--md-sys-color-on-surface) !important;
   border: none !important;
   outline: none !important;
@@ -28367,27 +28406,9 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-p
 #view-playlist-detail .playlist-actions .m3-dropdown-trigger:hover,
 #view-local .playlist-actions .sp-quiet-icon-btn:hover,
 #view-local .playlist-actions .m3-dropdown-trigger:hover {
-  background: rgba(255, 255, 255, 0.14) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
   border: none !important;
   box-shadow: none !important;
-}
-
-body:is(.light, .theme-light, [data-theme="light"]) #view-album .album-actions-bar .sp-quiet-icon-btn,
-body:is(.light, .theme-light, [data-theme="light"]) #view-favorites .playlist-actions .sp-quiet-icon-btn,
-body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .sp-quiet-icon-btn,
-body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .m3-dropdown-trigger,
-body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .sp-quiet-icon-btn,
-body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .m3-dropdown-trigger {
-  background: rgba(0, 0, 0, 0.06) !important;
-}
-
-body:is(.light, .theme-light, [data-theme="light"]) #view-album .album-actions-bar .sp-quiet-icon-btn:hover,
-body:is(.light, .theme-light, [data-theme="light"]) #view-favorites .playlist-actions .sp-quiet-icon-btn:hover,
-body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .sp-quiet-icon-btn:hover,
-body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .m3-dropdown-trigger:hover,
-body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .sp-quiet-icon-btn:hover,
-body:is(.light, .theme-light, [data-theme="light"]) #view-local .playlist-actions .m3-dropdown-trigger:hover {
-  background: rgba(0, 0, 0, 0.11) !important;
 }
 
 #view-album .album-tracks-col,
@@ -29155,17 +29176,20 @@ html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > 
 
 html body #view-settings .setting-stepper {
   display: inline-flex !important;
+  flex-direction: row !important;
   align-items: center !important;
   justify-content: space-between !important;
   width: 132px !important;
   min-width: 132px !important;
   max-width: 132px !important;
   height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
   padding: 0 3px !important;
   border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
   color: var(--md-sys-color-on-surface) !important;
-  flex: 0 0 132px !important;
+  flex: 0 0 auto !important;
   box-sizing: border-box !important;
   gap: 0 !important;
   margin: 0 !important;
@@ -29174,15 +29198,7 @@ html body #view-settings .setting-stepper {
 }
 
 html body #view-settings .setting-stepper:focus-within {
-  background: rgba(255, 255, 255, 0.1) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .setting-stepper {
-  background: rgba(0, 0, 0, 0.06) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .setting-stepper:focus-within {
-  background: rgba(0, 0, 0, 0.1) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent) !important;
 }
 
 html body #view-settings .setting-stepper-btn {
@@ -29212,12 +29228,29 @@ html body #view-settings .setting-stepper-btn {
 }
 
 html body #view-settings .setting-stepper-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
   color: var(--md-sys-color-on-surface) !important;
 }
 
-html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .setting-stepper-btn:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.08) !important;
+html body #view-settings .setting-item-top .btn-outline-pill {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.comm-actions-break {
+  display: none !important;
+}
+
+.audio-menu-card .sl .sl-inactive {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 18%, transparent) !important;
+}
+
+.audio-menu-card .sl .sl-active {
+  background: var(--md-sys-color-primary) !important;
 }
 
 html body #view-settings .setting-stepper-btn:disabled {
@@ -30375,7 +30408,7 @@ html body #btn-save-community-playlist.comm-save-lib-btn {
   min-height: 38px !important;
   padding: 0 14px !important;
   border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
   background-image: none !important;
   color: var(--md-sys-color-on-surface) !important;
   border: none !important;
@@ -30389,7 +30422,7 @@ html body #btn-save-community-playlist.comm-save-lib-btn {
 html body #view-playlist-detail .playlist-actions .comm-save-lib-btn:hover,
 html body #view-playlist-detail .playlist-actions #btn-save-community-playlist:hover,
 html body #btn-save-community-playlist.comm-save-lib-btn:hover {
-  background: rgba(255, 255, 255, 0.14) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -30410,7 +30443,7 @@ html body #playlist-import-badge-wrap.playlist-import-badge-wrap {
   min-height: 38px !important;
   padding: 0 !important;
   border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
   background-image: none !important;
   border: none !important;
   outline: none !important;
@@ -30420,7 +30453,7 @@ html body #playlist-import-badge-wrap.playlist-import-badge-wrap {
 
 html body #view-playlist-detail .playlist-actions .playlist-import-badge-wrap:hover,
 html body #playlist-import-badge-wrap.playlist-import-badge-wrap:hover {
-  background: rgba(255, 255, 255, 0.14) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
 }
 
 html body #view-playlist-detail .playlist-actions .playlist-import-badge-wrap .playlist-import-source-icon {
@@ -30430,24 +30463,6 @@ html body #view-playlist-detail .playlist-actions .playlist-import-badge-wrap .p
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-back-playlists,
-html body:is(.light, .theme-light, [data-theme="light"]) #btn-back-playlists,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .comm-save-lib-btn,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions #btn-save-community-playlist,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #playlist-import-badge-wrap.playlist-import-badge-wrap {
-  background: rgba(0, 0, 0, 0.06) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-back-playlists:hover,
-html body:is(.light, .theme-light, [data-theme="light"]) #btn-back-playlists:hover,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .comm-save-lib-btn:hover,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions #btn-save-community-playlist:hover,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions .playlist-import-badge-wrap:hover,
-html body:is(.light, .theme-light, [data-theme="light"]) #playlist-import-badge-wrap.playlist-import-badge-wrap:hover {
-  background: rgba(0, 0, 0, 0.11) !important;
 }
 
 html body .comm-card,

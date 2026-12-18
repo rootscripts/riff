@@ -4500,10 +4500,17 @@ window.HomeCache = HomeCache;
     onReorder: (fromIdx, toIdx) => {
       const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
       if (!pl || pl.isCommunityPreview || !Array.isArray(pl.tracks)) return;
+      const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
+      if (
+        typeof fromIdx !== 'number' || typeof toIdx !== 'number' ||
+        fromIdx < 0 || toIdx < 0 ||
+        fromIdx >= displayed.length || toIdx >= displayed.length ||
+        fromIdx === toIdx
+      ) return;
       ensurePlaylistManualSortMode();
       const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
-      const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
       const [moved] = displayed.splice(fromIdx, 1);
+      if (!moved) return;
       displayed.splice(toIdx, 0, moved);
       pl.tracks = displayed.slice();
       localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
@@ -5245,6 +5252,20 @@ window.HomeCache = HomeCache;
         }
         syncWrap.classList.remove('hidden');
         syncWrap.style.display = 'inline-flex';
+        syncWrap.onmouseenter = () => {
+          const tip = syncWrap.querySelector('#playlist-sync-tip');
+          if (!tip) return;
+          tip.style.marginLeft = '0px';
+          requestAnimationFrame(() => {
+            const rect = tip.getBoundingClientRect();
+            const pad = 12;
+            if (rect.right > window.innerWidth - pad) {
+              tip.style.marginLeft = `${Math.round(window.innerWidth - pad - rect.right)}px`;
+            } else if (rect.left < pad) {
+              tip.style.marginLeft = `${Math.round(pad - rect.left)}px`;
+            }
+          });
+        };
         const syncBtn = syncWrap.querySelector('.playlist-sync-btn');
         if (syncBtn) {
           syncBtn.onclick = async (e) => {

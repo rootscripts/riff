@@ -1451,11 +1451,13 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (!hostEl) return;
     const key = String(textKey == null ? '' : textKey);
     hostEl.classList.add('riff-slot-viewport');
+    hostEl.classList.remove('is-overflowing', 'fade-end', 'fade-overflow');
     hostEl.style.setProperty('position', 'relative', 'important');
     hostEl.style.setProperty('display', 'block', 'important');
     hostEl.style.setProperty('overflow', 'hidden', 'important');
-    hostEl.style.setProperty('height', '1.36em', 'important');
-    hostEl.style.setProperty('line-height', '1.36em', 'important');
+    hostEl.style.setProperty('height', '1.35em', 'important');
+    hostEl.style.setProperty('line-height', '1.35em', 'important');
+    hostEl.style.setProperty('width', '100%', 'important');
     hostEl.style.setProperty('min-width', '0', 'important');
 
     const prevKey = hostEl._slotKey;
@@ -1478,15 +1480,24 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     hostEl._slotToken = token;
     hostEl._slotKey = key;
 
-    const applyLayerBase = (node, z) => {
-      node.style.position = 'absolute';
-      node.style.left = '0';
-      node.style.right = '0';
-      node.style.top = '0';
-      node.style.bottom = '0';
+    const applyLayerBase = (node, z, isOut) => {
+      if (isOut) {
+        node.style.position = 'absolute';
+        node.style.left = '0';
+        node.style.right = '0';
+        node.style.top = '0';
+        node.style.bottom = '0';
+      } else {
+        node.style.position = 'relative';
+        node.style.left = '';
+        node.style.right = '';
+        node.style.top = '';
+        node.style.bottom = '';
+      }
       node.style.display = 'block';
       node.style.width = '100%';
       node.style.height = '100%';
+      node.style.minWidth = '0';
       node.style.lineHeight = 'inherit';
       node.style.whiteSpace = 'nowrap';
       node.style.overflow = 'hidden';
@@ -1497,25 +1508,17 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
     const inSpan = document.createElement('span');
     inSpan.className = 'riff-slot-item riff-slot-in';
-    applyLayerBase(inSpan, 2);
+    applyLayerBase(inSpan, 2, false);
     renderFn(inSpan);
 
     const syncInnerOverflow = () => {
       if (!inSpan.isConnected) return;
       const innerChild = inSpan.firstElementChild;
       const measuredW = Math.max(inSpan.scrollWidth, innerChild ? innerChild.scrollWidth : 0);
-      const isOver = measuredW > inSpan.clientWidth + 1;
+      const isOver = inSpan.clientWidth > 0 && measuredW > inSpan.clientWidth + 1;
       inSpan.classList.toggle('is-overflowing', isOver);
       inSpan.classList.toggle('fade-end', isOver);
     };
-
-    if (prevKey === key && existingIn) {
-      if (existingIn.parentNode === hostEl) {
-        existingIn.style.willChange = 'auto';
-      }
-      requestAnimationFrame(syncInnerOverflow);
-      return;
-    }
 
     if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
       hostEl.textContent = '';
@@ -1531,7 +1534,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
     outSpan.classList.remove('riff-slot-in', 'slot-in-up', 'slot-in-down');
     outSpan.classList.add('riff-slot-out');
-    applyLayerBase(outSpan, 1);
+    applyLayerBase(outSpan, 1, true);
     outSpan.style.pointerEvents = 'none';
 
     const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
