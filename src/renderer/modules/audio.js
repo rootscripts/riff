@@ -6184,53 +6184,105 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     panel.className = 'np-queue-panel';
     panel.innerHTML = `
       <div class="np-queue-head">
-        <nav class="np-queue-tabs" id="np-queue-tabs">
-          <button type="button" class="np-queue-tab active" data-tab="queue">
-            <span data-i18n>Queue</span>
-          </button>
-          <button type="button" class="np-queue-tab" data-tab="recent">
-            <span data-i18n>Recently played</span>
-          </button>
-          <span class="np-queue-tab-line" id="np-queue-tab-line"></span>
-        </nav>
-        <button type="button" class="btn-icon-pill np-queue-close" aria-label="Close" title="Close">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-      <div class="np-queue-autoplay-bar">
-        <div class="np-queue-autoplay-text">
-          <span class="np-queue-autoplay-label" data-i18n>Autoplay</span>
-          <small class="np-queue-autoplay-desc" data-i18n>Plays similar tracks at the end of the queue</small>
+        <div class="np-queue-title-col">
+          <div class="np-queue-title-main" id="np-queue-main-title" data-i18n>Queue</div>
+          <div class="np-queue-subtitle" id="np-queue-sub-title">0 tracks</div>
         </div>
-        <button type="button" class="effect-switch-btn" id="btn-queue-autoplay"><span class="thumb"></span></button>
+        <div class="np-queue-head-actions">
+          <div class="np-queue-ctrl-group">
+            <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-shuffle" title="Shuffle" aria-label="Shuffle">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.6" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>
+            </button>
+            <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-repeat" title="Repeat" aria-label="Repeat">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="solar solar-repeat-bold"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>
+            </button>
+            <button type="button" class="np-queue-ctrl-btn" id="btn-queue-autoplay" title="Autoplay" aria-label="Autoplay">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" class="solar solar-play-circle-linear"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.65"/><path d="M10 8.5L16 12L10 15.5V8.5Z" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <button type="button" class="np-queue-clear-btn" id="btn-np-queue-clear" title="Clear queue" aria-label="Clear queue">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          </button>
+        </div>
       </div>
       <div class="np-queue-body" id="np-queue-body"></div>`;
-    document.body.appendChild(panel);
+    const appLayout = document.querySelector('.app-layout');
+    if (appLayout) {
+      appLayout.appendChild(panel);
+    } else {
+      document.body.appendChild(panel);
+    }
 
     const body = panel.querySelector('#np-queue-body');
-    const tabsNav = panel.querySelector('#np-queue-tabs');
-    const tabLine = panel.querySelector('#np-queue-tab-line');
+    const subTitleEl = panel.querySelector('#np-queue-sub-title');
+    const mainTitleEl = panel.querySelector('#np-queue-main-title');
+    const btnQueueShuffle = panel.querySelector('#btn-np-queue-shuffle');
+    const btnQueueRepeat = panel.querySelector('#btn-np-queue-repeat');
+    const btnQueueClear = panel.querySelector('#btn-np-queue-clear');
+    const btnAutoplay = panel.querySelector('#btn-queue-autoplay');
     let tab = 'queue';
     let signature = '';
 
-    const updateTabLine = () => {
-      const activeBtn = tabsNav ? tabsNav.querySelector('.np-queue-tab.active') : null;
-      if (!activeBtn || !tabLine || !tabsNav) return;
-      const navRect = tabsNav.getBoundingClientRect();
-      const btnRect = activeBtn.getBoundingClientRect();
-      const scale = parseFloat(document.documentElement.style.getPropertyValue('--app-scale')) || 1;
-      if (navRect.width > 0 && btnRect.width > 0) {
-        const lineW = Math.min(44, Math.max(28, (btnRect.width / scale) * 0.45));
-        const leftPx = ((btnRect.left - navRect.left) / scale) + ((btnRect.width / scale) - lineW) / 2;
-        tabLine.style.width = `${lineW.toFixed(1)}px`;
-        tabLine.style.transform = `translate3d(${leftPx.toFixed(1)}px, 0, 0)`;
+    const updateTabLine = () => {};
+
+    const syncHeadControls = () => {
+      if (btnQueueShuffle) {
+        btnQueueShuffle.classList.toggle('active', Boolean(state.isShuffle));
+        btnQueueShuffle.setAttribute('aria-pressed', state.isShuffle ? 'true' : 'false');
+      }
+      if (btnQueueRepeat) {
+        btnQueueRepeat.classList.toggle('active', Boolean(state.isRepeat));
+        btnQueueRepeat.setAttribute('aria-pressed', state.isRepeat ? 'true' : 'false');
+      }
+      if (btnAutoplay && typeof autoplayEnabled === 'function') {
+        const ap = autoplayEnabled();
+        btnAutoplay.classList.toggle('active', ap);
+        btnAutoplay.setAttribute('aria-pressed', ap ? 'true' : 'false');
       }
     };
 
-    const makeRow = (track, onClick, playing, idx = 0) => {
+    const markOverflow = (el) => {
+      if (!el) return;
+      el.classList.toggle('is-overflowing', el.scrollWidth > el.clientWidth + 1);
+    };
+
+    const getRowKey = (track, idx) => {
+      const cid = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '';
+      return cid ? `${cid}` : `idx_${idx}_${(track && track.title) || ''}`;
+    };
+
+    const gentleScrollIfNearBottom = (row) => {
+      if (!row || !body) return;
+      const bodyRect = body.getBoundingClientRect();
+      const rowRect = row.getBoundingClientRect();
+      const rowH = Math.max(52, rowRect.height || 56);
+      const distFromBottom = bodyRect.bottom - rowRect.bottom;
+      if (distFromBottom < rowH * 1.8) {
+        const maxScroll = Math.max(0, body.scrollHeight - body.clientHeight);
+        const targetDelta = Math.min(Math.round(rowH * 2 - distFromBottom), Math.max(0, maxScroll - body.scrollTop));
+        if (targetDelta > 2) {
+          body.scrollBy({ top: targetDelta, behavior: 'smooth' });
+        }
+      }
+    };
+
+    const activateRowInPlace = (targetRow, idx) => {
+      body.querySelectorAll('.np-queue-row.playing').forEach((r) => {
+        if (r !== targetRow) r.classList.remove('playing');
+      });
+      if (targetRow) {
+        targetRow.classList.add('playing');
+        gentleScrollIfNearBottom(targetRow);
+      }
+      signature = currentSignature();
+      state.queueIndex = idx;
+    };
+
+    const makeRow = (track, playing, idx = 0) => {
       const row = document.createElement('div');
       row.className = 'np-queue-row' + (playing ? ' playing' : '');
-      row.style.setProperty('--q-idx', String(idx));
+      row.dataset.qKey = getRowKey(track, idx);
+      row.dataset.qIdx = String(idx);
       const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '';
       const art = document.createElement('div');
       art.className = 'np-queue-art';
@@ -6247,75 +6299,147 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const title = document.createElement('span');
       title.className = 'np-queue-title';
       title.textContent = track.title || 'Untitled';
+      const artistRow = document.createElement('div');
+      artistRow.className = 'np-queue-artist-row';
+      if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+        const exp = document.createElement('span');
+        exp.className = 'explicit-badge';
+        exp.textContent = 'E';
+        artistRow.appendChild(exp);
+      }
       const artist = document.createElement('span');
       artist.className = 'np-queue-artist';
       artist.textContent = track.artist || '';
-      info.append(title, artist);
-      row.append(art, info);
-      if (onClick) row.addEventListener('click', onClick);
+      artistRow.appendChild(artist);
+      info.append(title, artistRow);
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'np-queue-more-btn';
+      moreBtn.setAttribute('aria-label', 'More');
+      moreBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>';
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof openTrackContextMenu === 'function') {
+          const curIdx = Number(row.dataset.qIdx);
+          openTrackContextMenu(e, track, { row, index: Number.isFinite(curIdx) ? curIdx : idx });
+        }
+      });
+      row.append(art, info, moreBtn);
+      row.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof openTrackContextMenu === 'function') {
+          const curIdx = Number(row.dataset.qIdx);
+          openTrackContextMenu(e, track, { row, index: Number.isFinite(curIdx) ? curIdx : idx });
+        }
+      });
+      row.addEventListener('click', () => {
+        const curIdx = Number(row.dataset.qIdx);
+        const targetIdx = Number.isFinite(curIdx) ? curIdx : idx;
+        if (targetIdx === state.queueIndex && row.classList.contains('playing')) return;
+        const targetTrack = (state.queue && state.queue[targetIdx]) || track;
+        if (!targetTrack) return;
+        activateRowInPlace(row, targetIdx);
+        if (typeof recordPlayedIndex === 'function') recordPlayedIndex(targetIdx);
+        playTrack(targetTrack, state.queue, targetIdx, 'queue');
+      });
+      requestAnimationFrame(() => {
+        markOverflow(title);
+        markOverflow(artist);
+      });
       return row;
     };
 
-    const heading = (text) => {
-      const h = document.createElement('div');
-      h.className = 'np-queue-heading';
-      h.textContent = typeof t === 'function' ? t(text) : text;
-      return h;
+    const updateSubtitle = (count) => {
+      if (!subTitleEl) return;
+      const label = typeof t === 'function' ? t('tracks') : 'tracks';
+      subTitleEl.textContent = `${count} ${label === 'tracks' && count === 1 ? 'track' : label}`;
     };
 
-    const render = (animateSwitch = false) => {
-      body.innerHTML = '';
-      if (animateSwitch && !document.body.classList.contains('perf')) {
-        body.style.animation = 'none';
-        void body.offsetWidth;
-        body.style.animation = 'artistPaneSlideIn 220ms cubic-bezier(0.2, 0, 0, 1) both';
+    const render = (reconcile = false) => {
+      if (mainTitleEl) {
+        mainTitleEl.textContent = typeof t === 'function' ? t('Queue') : 'Queue';
       }
+      syncHeadControls();
+      const q = state.queue || [];
       const current = state.currentTrack;
-      if (tab === 'recent') {
-        const recent = (state.history || []).filter(Boolean).slice(0, 40);
-        if (!recent.length) {
-          const empty = document.createElement('div');
-          empty.className = 'np-queue-empty';
-          empty.textContent = typeof t === 'function' ? t('Nothing played yet') : 'Nothing played yet';
-          body.appendChild(empty);
-          return;
-        }
-        recent.forEach((tr, i) => body.appendChild(makeRow(tr, () => playTrack(tr, recent, recent.indexOf(tr)), false, i)));
-        return;
-      }
+      const items = [];
       if (state.isRepeat) {
-        if (current) {
-          body.appendChild(heading('Now playing'));
-          body.appendChild(makeRow(current, null, true, 0));
-        }
+        if (current) items.push({ track: current, idx: state.queueIndex, playing: true });
+        updateSubtitle(items.length);
+        body.innerHTML = '';
+        if (current) body.appendChild(makeRow(current, true, state.queueIndex));
         const repHost = document.createElement('div');
         repHost.innerHTML = buildQueueRepeatStateHtml();
         if (repHost.firstElementChild) body.appendChild(repHost.firstElementChild);
         return;
       }
-      if (!current) {
+      if (!current && !q.length) {
+        updateSubtitle(0);
+        body.innerHTML = '';
         const empty = document.createElement('div');
         empty.className = 'np-queue-empty';
         empty.textContent = typeof t === 'function' ? t('Nothing is playing') : 'Nothing is playing';
         body.appendChild(empty);
         return;
       }
-      body.appendChild(heading('Now playing'));
-      body.appendChild(makeRow(current, null, true, 0));
       const start = Math.max(0, state.queueIndex + 1);
-      const upcoming = (state.queue || []).slice(start, start + 50);
-      if (upcoming.length) {
-        body.appendChild(heading('Next up'));
-        upcoming.forEach((tr, i) => {
-          const idx = start + i;
-          body.appendChild(makeRow(tr, () => {
-            state.queueIndex = idx;
-            if (typeof recordPlayedIndex === 'function') recordPlayedIndex(idx);
-            playTrack(state.queue[idx], state.queue, idx, 'queue');
-          }, false, i + 1));
+      if (current) {
+        items.push({ track: current, idx: Math.max(0, state.queueIndex), playing: true });
+      }
+      const upcoming = q.slice(start, start + 60);
+      upcoming.forEach((tr, i) => {
+        items.push({ track: tr, idx: start + i, playing: false });
+      });
+      updateSubtitle(items.length);
+
+      const existingRows = Array.from(body.querySelectorAll(':scope > .np-queue-row'));
+      const canReconcile = reconcile || existingRows.length > 0;
+
+      if (canReconcile) {
+        body.querySelectorAll(':scope > .np-queue-empty, :scope > .queue-repeat-state').forEach((el) => el.remove());
+        const byKey = new Map();
+        existingRows.forEach((r) => {
+          const k = r.dataset.qKey || '';
+          if (!byKey.has(k)) byKey.set(k, []);
+          byKey.get(k).push(r);
         });
+        const nextNodes = [];
+        items.forEach((item) => {
+          const key = getRowKey(item.track, item.idx);
+          const pool = byKey.get(key);
+          let rowEl = pool && pool.length ? pool.shift() : null;
+          if (rowEl) {
+            rowEl.dataset.qIdx = String(item.idx);
+            rowEl.classList.toggle('playing', item.playing);
+          } else {
+            rowEl = makeRow(item.track, item.playing, item.idx);
+          }
+          nextNodes.push(rowEl);
+        });
+        byKey.forEach((unused) => unused.forEach((r) => r.remove()));
+        let cursor = body.firstElementChild;
+        nextNodes.forEach((node) => {
+          if (node === cursor) {
+            cursor = cursor.nextElementSibling;
+          } else {
+            body.insertBefore(node, cursor);
+          }
+        });
+        while (cursor) {
+          const next = cursor.nextElementSibling;
+          cursor.remove();
+          cursor = next;
+        }
       } else {
-        if (typeof autoplayEnabled === 'function' && autoplayEnabled() && !state.isRepeat && !state.myWaveActive && typeof isQueueAtEnd === 'function' && isQueueAtEnd() && state.queue && state.queue.length > 0 && !state._autoplayBuffering && typeof maybePrepareAutoplay === 'function') {
+        body.innerHTML = '';
+        items.forEach((item) => {
+          body.appendChild(makeRow(item.track, item.playing, item.idx));
+        });
+      }
+
+      if (!upcoming.length && current) {
+        if (typeof autoplayEnabled === 'function' && autoplayEnabled() && !state.isRepeat && !state.myWaveActive && typeof isQueueAtEnd === 'function' && isQueueAtEnd() && q.length > 0 && !state._autoplayBuffering && typeof maybePrepareAutoplay === 'function') {
           maybePrepareAutoplay(false);
         }
         const empty = document.createElement('div');
@@ -6330,7 +6454,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     const currentSignature = () => {
       const cur = state.currentTrack;
       const q = state.queue || [];
-      const upcoming = q.slice(state.queueIndex + 1, state.queueIndex + 51)
+      const upcoming = q.slice(state.queueIndex + 1, state.queueIndex + 61)
         .map(track => getTrackCanonicalId(track)).join(',');
       return [
         tab,
@@ -6340,15 +6464,15 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         upcoming,
         (state.history || []).length,
         state._autoplayBuffering ? 1 : 0,
-        autoplayEnabled() ? 1 : 0,
         state.isRepeat ? 1 : 0
       ].join('|');
     };
 
-    const btnAutoplay = panel.querySelector('#btn-queue-autoplay');
     const syncAutoplaySwitch = () => {
       if (btnAutoplay && typeof autoplayEnabled === 'function') {
-        btnAutoplay.classList.toggle('active', autoplayEnabled());
+        const ap = autoplayEnabled();
+        btnAutoplay.classList.toggle('active', ap);
+        btnAutoplay.setAttribute('aria-pressed', ap ? 'true' : 'false');
       }
       const btnSbQueue = document.getElementById('btn-sb-queue-autoplay');
       if (btnSbQueue && typeof autoplayEnabled === 'function') {
@@ -6358,12 +6482,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     syncAutoplaySwitch();
 
     if (btnAutoplay) {
-      btnAutoplay.addEventListener('click', () => {
+      btnAutoplay.addEventListener('click', (e) => {
+        e.stopPropagation();
         const next = !autoplayEnabled();
         setAdv('autoplay', next);
-        btnAutoplay.classList.toggle('active', next);
-        const btnSbQueue = document.getElementById('btn-sb-queue-autoplay');
-        if (btnSbQueue) btnSbQueue.classList.toggle('active', next);
+        syncAutoplaySwitch();
         if (!next) {
           state._autoplayEpoch = (state._autoplayEpoch || 0) + 1;
           state._autoplayBuffering = false;
@@ -6388,8 +6511,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
             renderSidebarLibraryFeed(false);
           }
-          signature = '';
-          render(false);
+          signature = currentSignature();
+          render(true);
         } else {
           state._autoplayEpoch = (state._autoplayEpoch || 0) + 1;
           state._autoplayPool = [];
@@ -6402,31 +6525,28 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
             renderQueueView();
           }
-          if (typeof window.refreshQueuePanel === 'function') {
-            window.refreshQueuePanel();
-          }
           if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
             renderSidebarLibraryFeed(false);
           }
-          signature = '';
-          render(false);
+          signature = currentSignature();
         }
       });
     }
 
-    const refresh = (animateSwitch = false) => {
+    const refresh = (reconcile = true) => {
+      syncHeadControls();
       syncAutoplaySwitch();
       if (!panel.classList.contains('open')) return;
       const sig = currentSignature();
-      if (sig === signature && !animateSwitch) return;
+      if (sig === signature) return;
       signature = sig;
-      render(animateSwitch);
+      render(reconcile);
       requestAnimationFrame(updateTabLine);
     };
 
     window.refreshQueuePanel = () => {
       signature = '';
-      refresh(false);
+      refresh(true);
       if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
     };
 
@@ -6442,35 +6562,61 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             syncQueuePanelTimer(false);
             return;
           }
-          refresh(false);
+          refresh(true);
         }, 1200);
       }
     };
 
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
+      document.body.classList.toggle('queue-panel-open', open);
       btn.classList.toggle('active', open);
       localStorage.setItem('riff_queue_panel_open', open ? '1' : '0');
       signature = '';
       syncAutoplaySwitch();
       syncQueuePanelTimer(open);
-      refresh(false);
-      setTimeout(updateTabLine, 40);
+      refresh(true);
+      syncHeadControls();
     };
 
+    panel.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
     btn.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
-    panel.querySelector('.np-queue-close').addEventListener('click', () => setOpen(false));
-    panel.querySelectorAll('.np-queue-tab').forEach(tabBtn => {
-      tabBtn.addEventListener('click', () => {
-        if (tab === tabBtn.dataset.tab) return;
-        tab = tabBtn.dataset.tab;
-        panel.querySelectorAll('.np-queue-tab').forEach(x => x.classList.toggle('active', x === tabBtn));
-        updateTabLine();
+    const closeBtn = panel.querySelector('.np-queue-close');
+    if (closeBtn) closeBtn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(false); });
+    if (btnQueueShuffle) {
+      btnQueueShuffle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pb = document.getElementById('btn-shuffle');
+        if (pb) pb.click();
         signature = '';
         refresh(true);
       });
-    });
-    window.addEventListener('resize', updateTabLine);
+    }
+    if (btnQueueRepeat) {
+      btnQueueRepeat.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pb = document.getElementById('btn-repeat');
+        if (pb) pb.click();
+        syncHeadControls();
+      });
+    }
+    if (btnQueueClear) {
+      btnQueueClear.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const clr = document.getElementById('btn-clear-queue');
+        if (clr) {
+          clr.click();
+        } else {
+          state.queue = state.currentTrack ? [state.currentTrack] : [];
+          state.queueIndex = state.currentTrack ? 0 : -1;
+        }
+        signature = '';
+        refresh(true);
+      });
+    }
     document.addEventListener('visibilitychange', () => {
       syncQueuePanelTimer(panel.classList.contains('open') && !document.hidden);
     });

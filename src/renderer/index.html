@@ -63,7 +63,7 @@
   }
   .settings-nav-account-name {
     font-size: calc(13.5px * var(--font-scale, 1)) !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: clip !important;
@@ -1759,11 +1759,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
 
             <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+              <div class="setting-item-top">
                 <span class="setting-name">Interface opacity</span>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="setting-top-actions">
                   <span class="setting-value" id="val-ui-alpha">100%</span>
-                  <button class="btn-outline-pill" id="btn-reset-ui-alpha" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));">Reset</button>
+                  <button type="button" class="btn-outline-pill" id="btn-reset-ui-alpha">Reset</button>
                 </div>
               </div>
               <input type="range" class="pill-range" id="slider-ui-alpha" min="20" max="100" step="1" value="100">
@@ -1771,14 +1771,14 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
 
             <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
+              <div class="setting-item-top">
+                <div class="setting-info-col">
                   <span class="setting-name" data-i18n>Floating panels blur</span>
                   <span class="setting-hint" data-i18n>Background blur intensity for floating sheets, menus, and overlays</span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="setting-top-actions">
                   <span class="setting-value" id="val-panel-blur">24px</span>
-                  <button class="btn-outline-pill" id="btn-reset-panel-blur" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));" data-i18n>Reset</button>
+                  <button type="button" class="btn-outline-pill" id="btn-reset-panel-blur" data-i18n>Reset</button>
                 </div>
               </div>
               <input type="range" class="pill-range" id="slider-panel-blur" min="0" max="48" step="1" value="24">
@@ -2215,10 +2215,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
 
             <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+              <div class="setting-item-top">
                 <span class="setting-name">Mesh gradient brightness</span>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <button class="btn-outline-pill" id="btn-configure-mesh" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));">Configure</button>
+                <div class="setting-top-actions">
+                  <button type="button" class="btn-outline-pill" id="btn-configure-mesh">Configure</button>
                   <span class="setting-value" id="val-mesh-brightness">100%</span>
                 </div>
               </div>

@@ -23,10 +23,13 @@
   --engine-w: 435px;
   --engine-gap: 16px;
   --font-scale: 1.1875;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
   --app-font-weight: 400;
   --app-font-weight-medium: 500;
   --app-font-weight-semibold: 600;
-  --app-font-weight-bold: 700;
+  --app-font-weight-bold: 600;
   --cover-bg-blur: 75px;
   --cover-bg-brightness: 0.58;
   --banner-blur: 3px;
@@ -691,7 +694,7 @@ body.mini .top-search-home-btn,
 .platform-btn.active {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .platform-btn span {
@@ -911,7 +914,7 @@ body.is-window-resizing .platform-switch-container {
   top: 2px;
   right: 2px;
   font-size: calc(9px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   padding: 1px 5px;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
@@ -1187,7 +1190,7 @@ body.perf .app-icon-custom-btn {
 
 .rail-drawer-title {
   font-size: calc(18px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface);
   line-height: 1;
 }
@@ -1528,7 +1531,7 @@ main section[id^="view-"]:not(.active),
 
 .my-wave-title {
   font-size: calc(20px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   margin: 0;
   color: var(--md-sys-color-on-surface);
 }
@@ -2040,7 +2043,7 @@ body:is(.disable-animations, .perf, .force-reduced-motion) :is(.skeleton-shimmer
 .chip-btn.active {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .featured-mixes-grid {
@@ -2064,7 +2067,7 @@ body:is(.disable-animations, .perf, .force-reduced-motion) :is(.skeleton-shimmer
 }
 .mix-card-badge {
   font-size: calc(10px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-primary);
   padding: 2px 8px;
@@ -2142,7 +2145,7 @@ body:is(.disable-animations, .perf, .force-reduced-motion) :is(.skeleton-shimmer
 .search-albums-section .section-sub-header h3,
 .search-playlists-section .section-sub-header h3 {
   font-size: calc(20px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface);
   margin: 0 0 12px 0;
 }
@@ -2167,7 +2170,7 @@ body:is(.disable-animations, .perf, .force-reduced-motion) :is(.skeleton-shimmer
 }
 .search-artist-name {
   font-size: calc(16px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface);
   line-height: 1.3;
 }
@@ -9690,14 +9693,14 @@ body.mini #btn-mini-lyrics {
 }
 
 .settings-nav-btn.active {
-  background: var(--md-sys-color-primary) !important;
-  color: var(--md-sys-color-on-primary) !important;
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+  color: var(--md-sys-color-on-surface) !important;
   border-radius: 999px !important;
   animation: none !important;
   transform: none;
 }
 .settings-nav-btn.active svg {
-  color: var(--md-sys-color-on-primary) !important;
+  color: var(--md-sys-color-on-surface) !important;
   stroke: currentColor;
 }
 .settings-nav-btn.active svg[fill="currentColor"],
@@ -21502,7 +21505,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         max-width: 42px !important;
         min-height: 24px !important;
         max-height: 24px !important;
-        border-radius: 6px !important;
+        border-radius: 999px !important;
         padding: 3px !important;
       }
       .effect-switch-btn .thumb,
@@ -21512,7 +21515,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 18px !important;
         min-width: 18px !important;
         min-height: 18px !important;
-        border-radius: 4px !important;
+        border-radius: 50% !important;
         left: 3px !important;
         top: 3px !important;
       }
@@ -24104,7 +24107,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         top: 0 !important;
         left: 0 !important;
         border-radius: 9px !important;
-        background: var(--md-sys-color-primary) !important;
+        background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
         pointer-events: none !important;
         z-index: 1 !important;
         opacity: 0;
@@ -33447,4 +33450,487 @@ html.show-scrollbars body.show-scrollbars :is(.my-wave-tracks-row, .artist-album
   contain: layout style paint;
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
+}
+
+:root {
+  --queue-shell-bg: var(--md-sys-color-surface-container-lowest-solid, var(--md-sys-color-surface-container-lowest));
+  --ear-r: 16px;
+}
+
+body.queue-panel-open .app-layout {
+  padding-right: 0 !important;
+  gap: 0 !important;
+}
+
+body.queue-panel-open #main-content {
+  border-top-right-radius: 16px !important;
+  border-bottom-right-radius: 16px !important;
+  margin-right: 0 !important;
+}
+
+body.queue-panel-open #titlebar,
+body.queue-panel-open #playbar {
+  background: var(--queue-shell-bg) !important;
+}
+
+html body #np-queue-panel,
+html body .np-queue-panel,
+html body:not(.perf) #np-queue-panel,
+html body.no-panel-blur #np-queue-panel,
+html body.cover-bg-on #np-queue-panel {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  flex: 0 0 0px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: var(--queue-shell-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--md-sys-color-on-surface) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  transform: none !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  z-index: 20 !important;
+  box-sizing: border-box !important;
+  transition: width 220ms cubic-bezier(0.2, 0, 0, 1), flex-basis 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, visibility 0s linear 220ms !important;
+}
+
+html body #np-queue-panel.open,
+html body .np-queue-panel.open,
+html body:not(.perf) #np-queue-panel.open {
+  width: 340px !important;
+  min-width: 300px !important;
+  max-width: 360px !important;
+  flex: 0 0 340px !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  transition: width 220ms cubic-bezier(0.2, 0, 0, 1), flex-basis 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, visibility 0s linear 0s !important;
+}
+
+html body #np-queue-panel.open::before,
+html body #np-queue-panel.open::after {
+  content: "" !important;
+  position: absolute !important;
+  left: calc(-1 * var(--ear-r)) !important;
+  width: var(--ear-r) !important;
+  height: var(--ear-r) !important;
+  pointer-events: none !important;
+  z-index: 30 !important;
+}
+
+html body #np-queue-panel.open::before {
+  top: 0 !important;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--ear-r) - 0.5px), var(--queue-shell-bg) var(--ear-r)) !important;
+}
+
+html body #np-queue-panel.open::after {
+  bottom: 0 !important;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--ear-r) - 0.5px), var(--queue-shell-bg) var(--ear-r)) !important;
+}
+
+html body.perf #np-queue-panel,
+html body.perf #np-queue-panel.open {
+  transition: none !important;
+}
+
+html body #np-queue-panel button,
+html body #np-queue-panel .np-queue-ctrl-btn,
+html body #np-queue-panel .np-queue-clear-btn,
+html body #np-queue-panel .np-queue-more-btn {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font: inherit !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  transform: none !important;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease !important;
+}
+
+html body #np-queue-panel button::before,
+html body #np-queue-panel button::after,
+html body #btn-toggle-queue-panel::before,
+html body #btn-toggle-queue-panel::after {
+  display: none !important;
+  content: none !important;
+}
+
+html body #np-queue-panel .np-queue-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 14px 12px 10px 14px !important;
+  flex-shrink: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  min-width: 0 !important;
+}
+
+html body #np-queue-panel .np-queue-title-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+html body #np-queue-panel .np-queue-title-main {
+  font-size: calc(15px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body #np-queue-panel .np-queue-subtitle {
+  font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  opacity: 0.78 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body #np-queue-panel .np-queue-head-actions {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+html body #np-queue-panel .np-queue-ctrl-group {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 2px !important;
+  border-radius: 999px !important;
+  background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+  flex-shrink: 0 !important;
+}
+
+html body #np-queue-panel .np-queue-ctrl-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+}
+
+html body #np-queue-panel .np-queue-ctrl-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #np-queue-panel .np-queue-ctrl-btn.active {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent) !important;
+  color: var(--md-sys-color-primary) !important;
+}
+
+html body #np-queue-panel .np-queue-clear-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: 50% !important;
+  background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+}
+
+html body #np-queue-panel .np-queue-clear-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 16%, transparent) !important;
+  color: var(--md-sys-color-error) !important;
+}
+
+html body #np-queue-panel .np-queue-ctrl-btn svg,
+html body #np-queue-panel .np-queue-clear-btn svg,
+html body #np-queue-panel .np-queue-more-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+html body #np-queue-panel .np-queue-body {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 12px 10px 24px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 18px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 26px), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 0, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 18px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 26px), transparent 100%) !important;
+}
+
+html body #np-queue-panel .np-queue-row,
+html body:not(.perf) #np-queue-panel.open .np-queue-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px !important;
+  min-height: 56px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  animation: none !important;
+  transition: background-color 140ms ease !important;
+}
+
+html body #np-queue-panel .np-queue-row:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) !important;
+}
+
+html body #np-queue-panel .np-queue-row.playing {
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+}
+
+html body #np-queue-panel .np-queue-row.playing .np-queue-title {
+  color: var(--md-sys-color-on-surface) !important;
+  font-weight: 500 !important;
+}
+
+html body #np-queue-panel .np-queue-art {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  flex: 0 0 40px !important;
+  border-radius: 7px !important;
+  overflow: hidden !important;
+  background: var(--md-sys-color-surface-container-highest) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #np-queue-panel .np-queue-art img {
+  width: 40px !important;
+  height: 40px !important;
+  object-fit: cover !important;
+  display: block !important;
+  border-radius: 7px !important;
+}
+
+html body #np-queue-panel .np-queue-info {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 0% !important;
+  overflow: hidden !important;
+}
+
+html body #np-queue-panel .np-queue-title {
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  display: block !important;
+}
+
+html body #np-queue-panel .np-queue-artist-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+html body #np-queue-panel .np-queue-artist-row .explicit-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  min-width: 14px !important;
+  height: 14px !important;
+  padding: 0 3px !important;
+  border-radius: 4px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+}
+
+html body #np-queue-panel .np-queue-artist {
+  font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  opacity: 0.82 !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+html body #np-queue-panel .np-queue-title.is-overflowing,
+html body #np-queue-panel .np-queue-artist.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 22px), transparent 100%) !important;
+}
+
+html body #np-queue-panel .np-queue-more-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  opacity: 0.65 !important;
+}
+
+html body #np-queue-panel .np-queue-row:hover .np-queue-more-btn,
+html body #np-queue-panel .np-queue-more-btn:hover {
+  opacity: 1 !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #np-queue-panel .np-queue-more-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+}
+
+html body #view-settings .settings-nav .settings-nav-btn.active,
+html body #view-settings .settings-nav .settings-nav-btn.active:hover,
+html body #view-settings .settings-nav .settings-nav-btn.active:focus {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings .settings-nav .settings-nav-btn.active svg {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings .settings-nav:not(.pill-ready) .settings-nav-btn.active,
+html body .settings-nav-active-pill {
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+}
+
+html body .effect-switch-btn,
+html body .m3-switch,
+html body .m3-switch-input {
+  border-radius: 999px !important;
+  background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest)) !important;
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+html body .effect-switch-btn.active,
+html body .m3-switch.active,
+html body .m3-switch:checked,
+html body .m3-switch-input:checked {
+  background: var(--md-sys-color-primary) !important;
+}
+
+html body .effect-switch-btn .thumb,
+html body .m3-switch .thumb,
+html body .m3-switch-input::before {
+  border-radius: 50% !important;
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease !important;
+}
+
+html body #view-settings .setting-item-top {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+
+html body #view-settings .setting-info-col {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+html body #view-settings .setting-top-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-shrink: 0 !important;
+}
+
+html body #view-settings .setting-top-actions > .btn-outline-pill,
+html body #view-settings .setting-item-top > .btn-outline-pill {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+html body #view-settings .setting-stepper {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  width: auto !important;
+  min-width: 118px !important;
+  max-width: 156px !important;
+  flex: 0 0 auto !important;
+  padding: 0 4px !important;
+  border-radius: 10px !important;
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  box-sizing: border-box !important;
 }

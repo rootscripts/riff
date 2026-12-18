@@ -670,6 +670,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       slParent.classList.add('seg-range-hidden');
     }
     hostItem.classList.add('has-seg-control');
+    if (hostItem.querySelector('.btn-outline-pill, .btn-pill-primary, .setting-hint, .setting-desc')) {
+      hostItem.classList.add('has-stepper-stack');
+    }
     hostItem.querySelectorAll('.setting-hints, .slider-ticks').forEach((node) => {
       if ((node.closest('.setting-subitem') || node.closest('.setting-item')) === hostItem) {
         node.classList.add('seg-range-hidden');
@@ -907,6 +910,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       slParent.classList.add('seg-range-hidden');
     }
     hostItem.classList.add('has-seg-control');
+    if (hostItem.querySelector('.btn-outline-pill, .btn-pill-primary, .setting-hint, .setting-desc')) {
+      hostItem.classList.add('has-stepper-stack');
+    }
     hostItem.querySelectorAll('.setting-hints, .slider-ticks').forEach((node) => {
       if ((node.closest('.setting-subitem') || node.closest('.setting-item')) === hostItem) {
         node.classList.add('seg-range-hidden');
@@ -1267,6 +1273,184 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       document.querySelectorAll('.m3-dropdown, .m3-dropdown-menu').forEach((node) => {
         obs.observe(node, { attributes: true, attributeFilter: ['class'] });
       });
+    }
+  })();
+
+  (function initLinerSettingsPolish() {
+    const PLAYBACK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z"/></svg>';
+    const CHECK_SVG = '<svg class="riff-lang-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    const FLAG_SVGS = {
+      en: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#B22234"/><path d="M0 2.5h24M0 6h24M0 9.5h24M0 13h24M0 16.5h24" stroke="#FFFFFF" stroke-width="1.4"/><rect width="10.5" height="9.5" fill="#3C3B6E"/><circle cx="2.2" cy="2.2" r="0.6" fill="#FFFFFF"/><circle cx="5.2" cy="2.2" r="0.6" fill="#FFFFFF"/><circle cx="8.2" cy="2.2" r="0.6" fill="#FFFFFF"/><circle cx="3.7" cy="4.7" r="0.6" fill="#FFFFFF"/><circle cx="6.7" cy="4.7" r="0.6" fill="#FFFFFF"/><circle cx="2.2" cy="7.2" r="0.6" fill="#FFFFFF"/><circle cx="5.2" cy="7.2" r="0.6" fill="#FFFFFF"/><circle cx="8.2" cy="7.2" r="0.6" fill="#FFFFFF"/></svg>',
+      ru: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#FFFFFF"/><rect width="24" height="6" y="6" fill="#0039A6"/><rect width="24" height="6" y="12" fill="#D52B1E"/></svg>',
+      uk: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#005BBB"/><rect width="24" height="9" y="9" fill="#FFD500"/></svg>',
+      de: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#181818"/><rect width="24" height="6" y="6" fill="#DD0000"/><rect width="24" height="6" y="12" fill="#FFCE00"/></svg>',
+      fr: '<svg viewBox="0 0 24 18"><rect width="8" height="18" x="0" fill="#0055A4"/><rect width="8" height="18" x="8" fill="#FFFFFF"/><rect width="8" height="18" x="16" fill="#EF4135"/></svg>',
+      it: '<svg viewBox="0 0 24 18"><rect width="8" height="18" x="0" fill="#009246"/><rect width="8" height="18" x="8" fill="#FFFFFF"/><rect width="8" height="18" x="16" fill="#CE2B37"/></svg>',
+      pl: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#FFFFFF"/><rect width="24" height="9" y="9" fill="#DC143C"/></svg>',
+      tr: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#E30A17"/><circle cx="10.2" cy="9" r="4.4" fill="#FFFFFF"/><circle cx="11.5" cy="9" r="3.5" fill="#E30A17"/><polygon points="15.8,7.3 16.4,8.6 17.8,8.7 16.7,9.6 17.1,11 15.8,10.2 14.6,11 15,9.6 13.9,8.7 15.3,8.6" fill="#FFFFFF"/></svg>',
+      pt: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#009C3B"/><polygon points="12,2.2 21.5,9 12,15.8 2.5,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/></svg>',
+      br: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#009C3B"/><polygon points="12,2.2 21.5,9 12,15.8 2.5,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/></svg>',
+      id: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#CE1126"/><rect width="24" height="9" y="9" fill="#FFFFFF"/></svg>',
+      es: '<svg viewBox="0 0 24 18"><rect width="24" height="4.5" y="0" fill="#AA151B"/><rect width="24" height="9" y="4.5" fill="#F1BF00"/><rect width="24" height="4.5" y="13.5" fill="#AA151B"/></svg>',
+      ja: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.8" fill="#BC002D"/></svg>',
+      ko: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#FFFFFF"/><path d="M12 4.5a4.5 4.5 0 0 1 0 9a2.25 2.25 0 0 1 0-4.5a2.25 2.25 0 0 0 0-4.5z" fill="#CD2E3A"/><path d="M12 13.5a4.5 4.5 0 0 1 0-9a2.25 2.25 0 0 0 0 4.5a2.25 2.25 0 0 1 0 4.5z" fill="#0047A0"/></svg>',
+      zh: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#DE2910"/><polygon points="5,3 5.7,5 7.8,5 6.1,6.2 6.7,8.2 5,7 3.3,8.2 3.9,6.2 2.2,5 4.3,5" fill="#FFDE00"/></svg>',
+      kk: '<svg viewBox="0 0 24 18"><rect width="24" height="18" fill="#00AFCA"/><circle cx="12" cy="9" r="3.6" fill="#FEC50C"/></svg>',
+      be: '<svg viewBox="0 0 24 18"><rect width="24" height="12" y="0" fill="#D22730"/><rect width="24" height="6" y="12" fill="#009739"/></svg>',
+      uz: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#0099B5"/><rect width="24" height="6" y="6" fill="#FFFFFF"/><rect width="24" height="6" y="12" fill="#1EB53A"/></svg>',
+      nl: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#AE1C28"/><rect width="24" height="6" y="6" fill="#FFFFFF"/><rect width="24" height="6" y="12" fill="#21468B"/></svg>',
+      cs: '<svg viewBox="0 0 24 18"><rect width="24" height="9" y="0" fill="#FFFFFF"/><rect width="24" height="9" y="9" fill="#D7141A"/><polygon points="0,0 11,9 0,18" fill="#11457E"/></svg>',
+      ar: '<svg viewBox="0 0 24 18"><rect width="24" height="6" y="0" fill="#007A3D"/><rect width="24" height="6" y="6" fill="#FFFFFF"/><rect width="24" height="6" y="12" fill="#181818"/><polygon points="0,0 8.5,9 0,18" fill="#CE1126"/></svg>'
+    };
+
+    const resolveFlagKey = (raw) => {
+      const v = String(raw || '').trim().toLowerCase();
+      if (!v) return '';
+      if (FLAG_SVGS[v]) return v;
+      const base = v.split(/[-_]/)[0];
+      if (v.includes('br') || v === 'pt-br' || v === 'pt_br') return 'br';
+      if (FLAG_SVGS[base]) return base;
+      if (v === 'ua') return 'uk';
+      if (v === 'jp') return 'ja';
+      if (v === 'kr') return 'ko';
+      if (v === 'cn') return 'zh';
+      if (v === 'kz') return 'kk';
+      if (v === 'by') return 'be';
+      if (v === 'sa') return 'ar';
+      return '';
+    };
+
+    const cleanLangLabel = (text) => {
+      return String(text || '')
+        .replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, '')
+        .replace(/^(EN|RU|UK|UA|DE|FR|IT|PL|TR|PT|ID|ES|JA|KO|ZH|KK|BE|UZ|NL|CS|AR)\s*[-·|:]?\s*/i, '')
+        .trim();
+    };
+
+    const applyPlaybackTabRename = () => {
+      const navBtns = document.querySelectorAll('#settings-nav .settings-nav-btn');
+      navBtns.forEach((btn) => {
+        const cat = (btn.dataset.cat || btn.dataset.tab || btn.dataset.settingsCat || '').toLowerCase();
+        const span = btn.querySelector('span');
+        const txt = span ? span.textContent.trim().toLowerCase() : '';
+        if (cat === 'tracks' || btn.id === 'settings-nav-tracks' || txt === 'tracks' || txt === 'треки') {
+          const isRu = (localStorage.getItem('riff_lang') || document.documentElement.lang || '').toLowerCase().startsWith('ru');
+          const translated = typeof t === 'function' ? t('Playback') : 'Playback';
+          const targetLabel = (translated && translated !== 'Playback') ? translated : (isRu ? 'Воспроизведение' : 'Playback');
+          if (span && span.textContent !== targetLabel) {
+            span.textContent = targetLabel;
+          }
+          const existingSvg = btn.querySelector('svg');
+          if (existingSvg && !existingSvg.dataset.playbackIconApplied) {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = PLAYBACK_SVG;
+            const nextSvg = wrap.firstElementChild;
+            if (nextSvg) {
+              nextSvg.dataset.playbackIconApplied = '1';
+              existingSvg.replaceWith(nextSvg);
+            }
+          }
+        }
+      });
+
+      const playbackSec = document.querySelector('#view-settings .settings-section[data-cat="tracks"]');
+      if (playbackSec) {
+        const isRu = (localStorage.getItem('riff_lang') || document.documentElement.lang || '').toLowerCase().startsWith('ru');
+        const translated = typeof t === 'function' ? t('Playback') : 'Playback';
+        const targetTitle = (translated && translated !== 'Playback') ? translated : (isRu ? 'Воспроизведение' : 'Playback');
+        let head = playbackSec.querySelector(':scope > .liner-settings-cat-head');
+        if (!head) {
+          const existingHeading = playbackSec.querySelector(':scope > h2, :scope > .settings-cat-title');
+          if (existingHeading) {
+            const cur = existingHeading.textContent.trim().toLowerCase();
+            if (cur === 'tracks' || cur === 'треки' || cur === 'playback' || cur === 'воспроизведение') {
+              existingHeading.textContent = targetTitle;
+            }
+          }
+        } else {
+          const tEl = head.querySelector('.liner-settings-cat-title');
+          if (tEl) tEl.textContent = targetTitle;
+        }
+      }
+    };
+
+    const syncLanguageDropdownFlags = () => {
+      const settingsRoot = document.getElementById('view-settings');
+      if (!settingsRoot) return;
+      const dropdowns = settingsRoot.querySelectorAll('.m3-dropdown');
+      dropdowns.forEach((dd) => {
+        const opts = dd.querySelectorAll('.m3-dropdown-option');
+        if (!opts.length) return;
+        let langHits = 0;
+        opts.forEach((opt) => {
+          if (resolveFlagKey(opt.dataset.value)) langHits++;
+        });
+        if (langHits < 2) return;
+
+        let selectedOpt = null;
+        opts.forEach((opt) => {
+          const code = resolveFlagKey(opt.dataset.value);
+          const svg = code ? FLAG_SVGS[code] : '';
+          const rawName = cleanLangLabel(opt.dataset.langNativeName || opt.textContent);
+          if (rawName && !opt.dataset.langNativeName) {
+            opt.dataset.langNativeName = rawName;
+          }
+          const isSel = opt.classList.contains('selected');
+          if (isSel) selectedOpt = opt;
+          if (!opt.querySelector('.riff-lang-name') && rawName) {
+            opt.innerHTML = `${svg ? `<span class="riff-lang-flag" aria-hidden="true">${svg}</span>` : ''}<span class="riff-lang-name"></span>${isSel ? CHECK_SVG : ''}`;
+            opt.querySelector('.riff-lang-name').textContent = rawName;
+          } else {
+            const hasCheck = opt.querySelector('.riff-lang-check');
+            if (isSel && !hasCheck) {
+              opt.insertAdjacentHTML('beforeend', CHECK_SVG);
+            } else if (!isSel && hasCheck) {
+              hasCheck.remove();
+            }
+          }
+        });
+
+        const triggerLabel = dd.querySelector('.m3-dropdown-label, .m3-dropdown-trigger > span:first-child');
+        if (triggerLabel) {
+          const curVal = selectedOpt ? selectedOpt.dataset.value : (localStorage.getItem('riff_lang') || document.documentElement.lang || 'en');
+          const code = resolveFlagKey(curVal);
+          const svg = code ? FLAG_SVGS[code] : '';
+          const nameText = selectedOpt ? (selectedOpt.dataset.langNativeName || cleanLangLabel(selectedOpt.textContent)) : cleanLangLabel(triggerLabel.textContent);
+          if (nameText && triggerLabel.dataset.flagSynced !== `${code}:${nameText}`) {
+            triggerLabel.dataset.flagSynced = `${code}:${nameText}`;
+            triggerLabel.innerHTML = `<span class="riff-lang-label-inner">${svg ? `<span class="riff-lang-flag" aria-hidden="true">${svg}</span>` : ''}<span class="riff-lang-name"></span></span>`;
+            triggerLabel.querySelector('.riff-lang-name').textContent = nameText;
+          }
+        }
+      });
+    };
+
+    const runPolish = () => {
+      applyPlaybackTabRename();
+      syncLanguageDropdownFlags();
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runPolish, { once: true });
+    } else {
+      runPolish();
+    }
+    requestAnimationFrame(runPolish);
+    setTimeout(runPolish, 250);
+
+    const settingsRoot = document.getElementById('view-settings');
+    if (settingsRoot && typeof MutationObserver !== 'undefined') {
+      let pending = false;
+      const obs = new MutationObserver(() => {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          runPolish();
+        });
+      });
+      obs.observe(settingsRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
   })();
 
