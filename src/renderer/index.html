@@ -66,7 +66,9 @@
     font-weight: 700 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
   }
   .settings-nav-account-sub {
     font-size: calc(11px * var(--font-scale, 1)) !important;
@@ -2753,7 +2755,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   </span>
                   <div style="display: flex; flex-direction: column; min-width: 0;">
                     <span class="setting-name" data-i18n>Last.fm Scrobbling</span>
-                    <span id="lastfm-status-label" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Not connected</span>
+                    <span id="lastfm-status-label" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); overflow: hidden; text-overflow: clip; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);">Not connected</span>
                   </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
@@ -4594,7 +4596,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   <div class="modal-backdrop hidden" id="track-art-modal">
     <div class="dialog-card modal-content" style="width: 460px; max-width: min(460px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 16px;">
       <div class="dialog-header" style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 id="track-art-modal-title" style="margin: 0; font-size: calc(16px * var(--font-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Customize track art</h3>
+        <h3 id="track-art-modal-title" style="margin: 0; font-size: calc(16px * var(--font-scale, 1)); overflow: hidden; text-overflow: clip; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);">Customize track art</h3>
         <button class="btn-icon-pill" id="btn-close-track-art-modal" title="Close" aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
@@ -4609,7 +4611,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
             <div style="display: flex; flex-direction: column; min-width: 0;">
               <span class="setting-name" style="font-weight: 500;">Cover</span>
-              <span class="setting-hint" id="track-art-cover-status" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Default art</span>
+              <span class="setting-hint" id="track-art-cover-status" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: clip; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);">Default art</span>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">

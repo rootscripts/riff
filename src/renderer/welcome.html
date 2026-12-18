@@ -264,7 +264,7 @@
       transition: background-color 0.15s ease;
     }
     .dd-trigger:hover, .dd.open .dd-trigger { background-color: var(--el-hover); }
-    .dd-label { overflow: hidden; text-overflow: ellipsis; }
+    .dd-label { overflow: hidden; text-overflow: clip; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); }
     .dd-arrow { width: 20px; height: 20px; color: var(--muted); transition: transform 0.18s ease; }
     .dd.open .dd-arrow { transform: rotate(180deg); }
 
@@ -448,8 +448,10 @@
       color: var(--muted);
       margin-top: 2px;
       overflow: hidden;
-      text-overflow: ellipsis;
+      text-overflow: clip;
       white-space: nowrap;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
     }
     .row-sub:empty { display: none; }
 

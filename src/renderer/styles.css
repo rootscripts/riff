@@ -1015,8 +1015,14 @@ body.is-window-resizing .platform-switch-container {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
   max-width: 74px;
+}
+.app-icon-option-label.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent 100%);
 }
 .app-icon-option.active .app-icon-option-label {
   color: var(--md-sys-color-primary);
@@ -1346,7 +1352,9 @@ body.perf .app-icon-custom-btn {
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
   box-sizing: border-box;
   border: none;
   outline: none;
@@ -2339,8 +2347,8 @@ body.perf .track-row-thumb {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip !important;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 :is(#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist):is(.fade-end, .is-overflowing, .fade-overflow) {
@@ -3577,7 +3585,9 @@ body.lyrics-fullscreen-only #right-panel.has-credits #rp-credits-card {
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }
 .rp-credit-person-name:hover {
   text-decoration: underline;
@@ -4220,8 +4230,8 @@ body.m3-cover-on .artwork-wrapper {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .track-title {
   font-size: calc(14px * var(--font-scale, 1));
@@ -4236,8 +4246,8 @@ body.m3-cover-on .artwork-wrapper {
   overflow: hidden;
   text-overflow: clip;
   line-height: 1.3;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .playbar-center {
   display: flex;
@@ -5369,14 +5379,18 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }
 .add-playlist-track-preview-artist {
   font-size: calc(11px * var(--font-scale, 1));
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }
 
 .playlist-pick-list {
@@ -6588,24 +6602,31 @@ body.perf .splash-dot::after {
   box-shadow: none !important;
   border: none !important;
   outline: none !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 75%), transparent) !important;
+  background: #202020 !important;
+  background-color: #202020 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   will-change: auto;
-  border-radius: 18px !important;
+  border-radius: 12px !important;
   padding: 6px !important;
   box-sizing: border-box !important;
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 9999;
+  contain: none !important;
   transform-origin: top center;
   visibility: hidden;
   opacity: 0;
   transform: translateY(-4px) scale(0.97);
   pointer-events: none;
   transition: opacity 130ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 150ms !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) .m3-dropdown-menu {
+  background: #f2f2f2 !important;
+  background-color: #f2f2f2 !important;
 }
 
 html body #view-settings .setting-item.is-dropdown-open,
@@ -6616,12 +6637,15 @@ html body #view-settings .settings-section.is-dropdown-open,
 html body #view-settings .settings-section.dropdown-parent-open,
 .setting-item.is-dropdown-open,
 .setting-item.dropdown-parent-open,
+.m3-group.is-dropdown-open,
+.m3-group.dropdown-parent-open,
 .settings-section.is-dropdown-open,
 .settings-section.dropdown-parent-open {
   position: relative !important;
-  z-index: 300 !important;
+  z-index: 9990 !important;
   contain: none !important;
   overflow: visible !important;
+  isolation: auto !important;
 }
 
 .m3-dropdown.open {
@@ -6639,11 +6663,19 @@ html body #view-settings .settings-section.dropdown-parent-open,
   opacity: 1 !important;
   transform: translateY(0) scale(1) !important;
   pointer-events: auto !important;
-  z-index: 9999 !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  z-index: 99999 !important;
+  contain: none !important;
+  background: #202020 !important;
+  background-color: #202020 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   will-change: transform, opacity;
   transition: opacity 130ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown.open .m3-dropdown-menu,
+body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-menu.open {
+  background: #f2f2f2 !important;
+  background-color: #f2f2f2 !important;
 }
 
 .m3-dropdown-option .opt-col {

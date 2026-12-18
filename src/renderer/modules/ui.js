@@ -1441,16 +1441,83 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     });
   }
 
+  function riffSlotReducedMotion() {
+    const cls = document.body && document.body.classList;
+    if (cls && (cls.contains('disable-animations') || cls.contains('force-reduced-motion') || cls.contains('perf'))) return true;
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function riffSlotSwap(hostEl, renderFn, textKey, dir) {
+    if (!hostEl) return;
+    const key = String(textKey == null ? '' : textKey);
+    hostEl.classList.add('riff-slot-viewport');
+    const prevKey = hostEl._slotKey;
+    const existingIn = hostEl.querySelector(':scope > .riff-slot-in');
+    if (prevKey === key && existingIn) return;
+    if (hostEl._slotTimer) {
+      clearTimeout(hostEl._slotTimer);
+      hostEl._slotTimer = 0;
+    }
+    hostEl.querySelectorAll(':scope > .riff-slot-out').forEach((n) => n.remove());
+    const token = (hostEl._slotToken || 0) + 1;
+    hostEl._slotToken = token;
+    hostEl._slotKey = key;
+
+    const inSpan = document.createElement('span');
+    inSpan.className = 'riff-slot-item riff-slot-in';
+    renderFn(inSpan);
+
+    const syncInnerOverflow = () => {
+      if (!inSpan.isConnected) return;
+      inSpan.classList.toggle('is-overflowing', inSpan.scrollWidth > inSpan.clientWidth + 1);
+    };
+
+    if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
+      hostEl.textContent = '';
+      hostEl.appendChild(inSpan);
+      requestAnimationFrame(syncInnerOverflow);
+      return;
+    }
+
+    const outSpan = existingIn;
+    outSpan.classList.remove('riff-slot-in', 'slot-in-up', 'slot-in-down');
+    outSpan.classList.add('riff-slot-out');
+
+    hostEl.textContent = '';
+    hostEl.appendChild(outSpan);
+    hostEl.appendChild(inSpan);
+    void hostEl.offsetWidth;
+    outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
+    inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
+
+    hostEl._slotTimer = setTimeout(() => {
+      if (hostEl._slotToken !== token) return;
+      hostEl._slotTimer = 0;
+      if (outSpan.parentElement === hostEl) outSpan.remove();
+      inSpan.classList.remove('slot-in-up', 'slot-in-down');
+      syncInnerOverflow();
+    }, 260);
+  }
+  window.riffSlotSwap = riffSlotSwap;
+
   function updateNowPlayingUI(track) {
+    const curSlotIdx = (typeof state.queueIndex === 'number') ? state.queueIndex : -1;
+    const prevSlotIdx = (typeof window._prevSlotQueueIdx === 'number') ? window._prevSlotQueueIdx : curSlotIdx;
+    const slotDir = (typeof window._lastSkipDir === 'number' && window._lastSkipDir !== 0)
+      ? window._lastSkipDir
+      : (curSlotIdx >= 0 && prevSlotIdx >= 0 && curSlotIdx < prevSlotIdx ? -1 : 1);
+    window._prevSlotQueueIdx = curSlotIdx;
+    window._lastSkipDir = 0;
+
     if (!track) {
       const noTrackText = typeof t === 'function' ? t('No track playing') : 'No track playing';
       const selectTrackText = typeof t === 'function' ? t('Select a track to listen') : 'Select a track to listen';
       if (el.playbarTitle) {
-        el.playbarTitle.textContent = noTrackText;
+        riffSlotSwap(el.playbarTitle, (s) => { s.textContent = noTrackText; }, 'none|' + noTrackText, slotDir);
         delete el.playbarTitle.dataset.origTitle;
       }
       if (el.playbarArtist) {
-        el.playbarArtist.textContent = selectTrackText;
+        riffSlotSwap(el.playbarArtist, (s) => { s.textContent = selectTrackText; }, 'none|' + selectTrackText, slotDir);
       }
       const artWrap = document.getElementById('playbar-artwork-wrapper');
       if (artWrap) artWrap.classList.remove('has-artwork');
@@ -1473,10 +1540,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       if (el.rightPanelFallback) el.rightPanelFallback.style.display = 'flex';
       el.rightPanelArtworkBox?.classList.remove('has-cover');
       if (el.rightPanelTitle) {
-        el.rightPanelTitle.innerHTML = '<span class="rp-title-inner">' + escapeHtml(noTrackText) + '</span>';
+        riffSlotSwap(el.rightPanelTitle, (s) => { s.innerHTML = '<span class="rp-title-inner">' + escapeHtml(noTrackText) + '</span>'; }, 'none|' + noTrackText, slotDir);
       }
       if (el.rightPanelArtist) {
-        el.rightPanelArtist.textContent = selectTrackText;
+        riffSlotSwap(el.rightPanelArtist, (s) => { s.textContent = selectTrackText; }, 'none|' + selectTrackText, slotDir);
       }
       if (el.timeCurrent) el.timeCurrent.textContent = '0:00';
       if (el.timeDuration) el.timeDuration.textContent = '0:00';
@@ -1497,20 +1564,26 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       if (typeof updateMiniPlayerAccent === 'function') updateMiniPlayerAccent(null);
       return;
     }
+    const slotTrackTitle = track.title || 'Untitled';
+    const slotTrackArtist = track.artist || '';
+    const slotTitleKey = String(track.id || '') + '|' + slotTrackTitle;
+    const slotArtistKey = String(track.id || '') + '|' + slotTrackArtist + '|' + (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? 'E' : '');
     if (el.playbarTitle) {
-      el.playbarTitle.textContent = track.title || 'Untitled';
+      riffSlotSwap(el.playbarTitle, (s) => { s.textContent = slotTrackTitle; }, slotTitleKey, slotDir);
       el.playbarTitle.dataset.origTitle = track.title || '';
     }
     if (el.playbarArtist) {
-      renderClickableArtists(el.playbarArtist, track.artist, track);
-      el.playbarArtist.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
-      if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-        const badge = document.createElement('span');
-        badge.className = 'explicit-badge';
-        badge.title = 'Explicit';
-        badge.textContent = 'E';
-        el.playbarArtist.prepend(badge);
-      }
+      riffSlotSwap(el.playbarArtist, (s) => {
+        renderClickableArtists(s, track.artist, track);
+        s.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
+        if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+          const badge = document.createElement('span');
+          badge.className = 'explicit-badge';
+          badge.title = 'Explicit';
+          badge.textContent = 'E';
+          s.prepend(badge);
+        }
+      }, slotArtistKey, slotDir);
     }
     if (typeof syncTvkSaveButton === 'function') syncTvkSaveButton();
 
@@ -1598,18 +1671,22 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
 
     if (el.rightPanelTitle) {
-      el.rightPanelTitle.innerHTML = '<span class="rp-title-inner">' + escapeHtml(track.title || 'Untitled') + '</span>';
+      riffSlotSwap(el.rightPanelTitle, (s) => {
+        s.innerHTML = '<span class="rp-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
+      }, slotTitleKey, slotDir);
       requestAnimationFrame(updateRightPanelTitleMarquee);
     }
     if (el.rightPanelArtist) {
-      renderClickableArtists(el.rightPanelArtist, track.artist, track);
-      if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-        const badge = document.createElement('span');
-        badge.className = 'explicit-badge';
-        badge.title = 'Explicit';
-        badge.textContent = 'E';
-        el.rightPanelArtist.prepend(badge);
-      }
+      riffSlotSwap(el.rightPanelArtist, (s) => {
+        renderClickableArtists(s, track.artist, track);
+        if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+          const badge = document.createElement('span');
+          badge.className = 'explicit-badge';
+          badge.title = 'Explicit';
+          badge.textContent = 'E';
+          s.prepend(badge);
+        }
+      }, slotArtistKey, slotDir);
     }
 
     if (el.btnPlaybarMore) el.btnPlaybarMore.style.display = '';
@@ -1627,13 +1704,36 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (typeof window.syncHdTrackCardPlayButtons === 'function') window.syncHdTrackCardPlayButtons();
     updateThemeFromState();
     updateMediaSession();
-    if (state.isTvKaraokeOpen) updateTvKaraokeMeta();
+    if (state.isTvKaraokeOpen) {
+      updateTvKaraokeMeta();
+      const tvkTitleEl = document.getElementById('tv-karaoke-title');
+      const tvkArtistEl = document.getElementById('tv-karaoke-artist');
+      if (tvkTitleEl) {
+        const nextHtml = '<span class="tvk-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
+        riffSlotSwap(tvkTitleEl, (s) => { s.innerHTML = nextHtml; }, slotTitleKey, slotDir);
+      }
+      if (tvkArtistEl) {
+        riffSlotSwap(tvkArtistEl, (s) => {
+          renderClickableArtists(s, track.artist, track);
+          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+            const badge = document.createElement('span');
+            badge.className = 'explicit-badge';
+            badge.title = 'Explicit';
+            badge.textContent = 'E';
+            s.prepend(badge);
+          }
+        }, slotArtistKey, slotDir);
+      }
+    }
     updateRightPanelCredits(track);
     requestAnimationFrame(() => {
-      updateTextFade(el.rightPanelTitle);
-      updateTextFade(el.rightPanelArtist);
-      updateTextFade(el.playbarTitle);
-      updateTextFade(el.playbarArtist);
+      const pick = (n) => (n && (n.querySelector(':scope > .riff-slot-in') || n));
+      updateTextFade(pick(el.rightPanelTitle));
+      updateTextFade(pick(el.rightPanelArtist));
+      updateTextFade(pick(el.playbarTitle));
+      updateTextFade(pick(el.playbarArtist));
+      updateTextFade(pick(document.getElementById('tv-karaoke-title')));
+      updateTextFade(pick(document.getElementById('tv-karaoke-artist')));
     });
   }
 
@@ -10946,7 +11046,7 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
-  var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist';
+  var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .riff-slot-in, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist, .m3-dropdown-label, .m3-dropdown-trigger > span, .hd-card-title, .hd-card-sub, .comm-card-sub';
 
   var _overflowRaf = null;
   var _overflowPendingElements = new Set();
