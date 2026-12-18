@@ -5101,12 +5101,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   function renderQueueView() {
     updateQueueBadge();
     if (!el.queueTracksList) return;
-    if (state.isRepeat) {
-      el.queueTracksList.style.paddingTop = '0px';
-      el.queueTracksList.style.paddingBottom = '0px';
-      el.queueTracksList.innerHTML = buildQueueRepeatStateHtml();
-      return;
-    }
     renderTracks(el.queueTracksList, state.queue, 'queue');
 
     el.queueTracksList.querySelectorAll('.track-row').forEach((row, idx) => {
@@ -6191,17 +6185,17 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         <div class="np-queue-head-actions">
           <div class="np-queue-ctrl-group">
             <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-shuffle" title="Shuffle" aria-label="Shuffle">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.6" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15"/></svg>
             </button>
             <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-repeat" title="Repeat" aria-label="Repeat">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="solar solar-repeat-bold"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="solar solar-repeat-bold"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd"/></svg>
             </button>
             <button type="button" class="np-queue-ctrl-btn" id="btn-queue-autoplay" title="Autoplay" aria-label="Autoplay">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" class="solar solar-play-circle-linear"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.65"/><path d="M10 8.5L16 12L10 15.5V8.5Z" fill="currentColor"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" class="np-autoplay-svg"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M10.2 8.75L15.7 12L10.2 15.25V8.75Z" fill="currentColor" stroke="none"/></svg>
             </button>
           </div>
           <button type="button" class="np-queue-clear-btn" id="btn-np-queue-clear" title="Clear queue" aria-label="Clear queue">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
           </button>
         </div>
       </div>
@@ -6248,20 +6242,33 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     const getRowKey = (track, idx) => {
       const cid = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '';
+      return cid ? `${cid}__${idx}` : `idx_${idx}_${(track && track.title) || ''}`;
+    };
+
+    const getBaseKey = (track, idx) => {
+      const cid = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '';
       return cid ? `${cid}` : `idx_${idx}_${(track && track.title) || ''}`;
     };
 
-    const gentleScrollIfNearBottom = (row) => {
+    const gentleScrollToKeepVisible = (row) => {
       if (!row || !body) return;
       const bodyRect = body.getBoundingClientRect();
       const rowRect = row.getBoundingClientRect();
+      if (bodyRect.height <= 0 || rowRect.height <= 0) return;
       const rowH = Math.max(52, rowRect.height || 56);
+      const maxScroll = Math.max(0, body.scrollHeight - body.clientHeight);
+      if (maxScroll <= 0) return;
       const distFromBottom = bodyRect.bottom - rowRect.bottom;
+      const distFromTop = rowRect.top - bodyRect.top;
       if (distFromBottom < rowH * 1.8) {
-        const maxScroll = Math.max(0, body.scrollHeight - body.clientHeight);
         const targetDelta = Math.min(Math.round(rowH * 2 - distFromBottom), Math.max(0, maxScroll - body.scrollTop));
         if (targetDelta > 2) {
           body.scrollBy({ top: targetDelta, behavior: 'smooth' });
+        }
+      } else if (distFromTop < rowH * 0.9) {
+        const targetDelta = Math.min(Math.round(rowH * 1.15 - distFromTop), Math.max(0, body.scrollTop));
+        if (targetDelta > 2) {
+          body.scrollBy({ top: -targetDelta, behavior: 'smooth' });
         }
       }
     };
@@ -6272,16 +6279,17 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       });
       if (targetRow) {
         targetRow.classList.add('playing');
-        gentleScrollIfNearBottom(targetRow);
+        gentleScrollToKeepVisible(targetRow);
       }
-      signature = currentSignature();
       state.queueIndex = idx;
+      signature = currentSignature();
     };
 
     const makeRow = (track, playing, idx = 0) => {
       const row = document.createElement('div');
       row.className = 'np-queue-row' + (playing ? ' playing' : '');
-      row.dataset.qKey = getRowKey(track, idx);
+      row.dataset.qKey = getBaseKey(track, idx);
+      row.dataset.qUid = getRowKey(track, idx);
       row.dataset.qIdx = String(idx);
       const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '';
       const art = document.createElement('div');
@@ -6316,7 +6324,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       moreBtn.type = 'button';
       moreBtn.className = 'np-queue-more-btn';
       moreBtn.setAttribute('aria-label', 'More');
-      moreBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>';
+      moreBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>';
       moreBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (typeof openTrackContextMenu === 'function') {
@@ -6356,26 +6364,28 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       subTitleEl.textContent = `${count} ${label === 'tracks' && count === 1 ? 'track' : label}`;
     };
 
-    const render = (reconcile = false) => {
+    const render = (reconcile = false, useFlip = false) => {
       if (mainTitleEl) {
         mainTitleEl.textContent = typeof t === 'function' ? t('Queue') : 'Queue';
       }
       syncHeadControls();
-      const q = state.queue || [];
+      const q = Array.isArray(state.queue) ? state.queue : [];
       const current = state.currentTrack;
       const items = [];
-      if (state.isRepeat) {
-        if (current) items.push({ track: current, idx: state.queueIndex, playing: true });
-        updateSubtitle(items.length);
-        body.innerHTML = '';
-        if (current) body.appendChild(makeRow(current, true, state.queueIndex));
-        const repHost = document.createElement('div');
-        repHost.innerHTML = buildQueueRepeatStateHtml();
-        if (repHost.firstElementChild) body.appendChild(repHost.firstElementChild);
-        return;
+
+      if (q.length > 0) {
+        const activeIdx = Math.max(0, Math.min(q.length - 1, Number.isInteger(state.queueIndex) ? state.queueIndex : 0));
+        q.forEach((tr, i) => {
+          if (!tr) return;
+          items.push({ track: tr, idx: i, playing: i === activeIdx });
+        });
+      } else if (current) {
+        items.push({ track: current, idx: 0, playing: true });
       }
-      if (!current && !q.length) {
-        updateSubtitle(0);
+
+      updateSubtitle(items.length);
+
+      if (items.length === 0) {
         body.innerHTML = '';
         const empty = document.createElement('div');
         empty.className = 'np-queue-empty';
@@ -6383,18 +6393,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         body.appendChild(empty);
         return;
       }
-      const start = Math.max(0, state.queueIndex + 1);
-      if (current) {
-        items.push({ track: current, idx: Math.max(0, state.queueIndex), playing: true });
-      }
-      const upcoming = q.slice(start, start + 60);
-      upcoming.forEach((tr, i) => {
-        items.push({ track: tr, idx: start + i, playing: false });
-      });
-      updateSubtitle(items.length);
 
       const existingRows = Array.from(body.querySelectorAll(':scope > .np-queue-row'));
-      const canReconcile = reconcile || existingRows.length > 0;
+      const canReconcile = reconcile && existingRows.length > 0;
+      const prevTops = new Map();
+      const reduceMotion = document.body.classList.contains('perf')
+        || document.body.classList.contains('disable-animations')
+        || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      if (canReconcile && useFlip && !reduceMotion) {
+        existingRows.forEach((r) => {
+          const rect = r.getBoundingClientRect();
+          if (rect.height > 0) prevTops.set(r, rect.top);
+        });
+      }
 
       if (canReconcile) {
         body.querySelectorAll(':scope > .np-queue-empty, :scope > .queue-repeat-state').forEach((el) => el.remove());
@@ -6405,8 +6417,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           byKey.get(k).push(r);
         });
         const nextNodes = [];
+        let activeRowEl = null;
         items.forEach((item) => {
-          const key = getRowKey(item.track, item.idx);
+          const key = getBaseKey(item.track, item.idx);
           const pool = byKey.get(key);
           let rowEl = pool && pool.length ? pool.shift() : null;
           if (rowEl) {
@@ -6415,6 +6428,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           } else {
             rowEl = makeRow(item.track, item.playing, item.idx);
           }
+          if (item.playing) activeRowEl = rowEl;
           nextNodes.push(rowEl);
         });
         byKey.forEach((unused) => unused.forEach((r) => r.remove()));
@@ -6431,40 +6445,69 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           cursor.remove();
           cursor = next;
         }
+        if (useFlip && !reduceMotion && prevTops.size > 0) {
+          const moved = [];
+          nextNodes.forEach((node) => {
+            if (!prevTops.has(node)) return;
+            const oldTop = prevTops.get(node);
+            const newTop = node.getBoundingClientRect().top;
+            const dy = oldTop - newTop;
+            if (Math.abs(dy) > 1 && Math.abs(dy) < 900) {
+              node.style.transition = 'none';
+              node.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+              moved.push(node);
+            }
+          });
+          if (moved.length > 0) {
+            void body.offsetHeight;
+            requestAnimationFrame(() => {
+              moved.forEach((node) => {
+                node.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+                node.style.transform = 'translate3d(0, 0, 0)';
+                setTimeout(() => {
+                  if (node.style) {
+                    node.style.removeProperty('transition');
+                    node.style.removeProperty('transform');
+                  }
+                }, 280);
+              });
+            });
+          }
+        }
+        if (activeRowEl) {
+          gentleScrollToKeepVisible(activeRowEl);
+        }
       } else {
         body.innerHTML = '';
+        let activeRowEl = null;
         items.forEach((item) => {
-          body.appendChild(makeRow(item.track, item.playing, item.idx));
+          const rowEl = makeRow(item.track, item.playing, item.idx);
+          if (item.playing) activeRowEl = rowEl;
+          body.appendChild(rowEl);
         });
+        if (activeRowEl) {
+          requestAnimationFrame(() => gentleScrollToKeepVisible(activeRowEl));
+        }
       }
 
-      if (!upcoming.length && current) {
-        if (typeof autoplayEnabled === 'function' && autoplayEnabled() && !state.isRepeat && !state.myWaveActive && typeof isQueueAtEnd === 'function' && isQueueAtEnd() && q.length > 0 && !state._autoplayBuffering && typeof maybePrepareAutoplay === 'function') {
+      if (q.length > 0 && state.queueIndex >= q.length - 1) {
+        if (typeof autoplayEnabled === 'function' && autoplayEnabled() && !state.isRepeat && !state.myWaveActive && typeof isQueueAtEnd === 'function' && isQueueAtEnd() && !state._autoplayBuffering && typeof maybePrepareAutoplay === 'function') {
           maybePrepareAutoplay(false);
         }
-        const empty = document.createElement('div');
-        empty.className = 'np-queue-empty';
-        empty.textContent = state._autoplayBuffering
-          ? (typeof t === 'function' ? t('Loading similar tracks...') : 'Loading similar tracks...')
-          : (typeof t === 'function' ? t('Nothing queued next') : 'Nothing queued next');
-        body.appendChild(empty);
       }
     };
 
     const currentSignature = () => {
       const cur = state.currentTrack;
-      const q = state.queue || [];
-      const upcoming = q.slice(state.queueIndex + 1, state.queueIndex + 61)
-        .map(track => getTrackCanonicalId(track)).join(',');
+      const q = Array.isArray(state.queue) ? state.queue : [];
+      const orderSig = q.map((track, idx) => getBaseKey(track, idx)).join(',');
       return [
         tab,
         cur ? getTrackCanonicalId(cur) : '',
         state.queueIndex,
         q.length,
-        upcoming,
-        (state.history || []).length,
-        state._autoplayBuffering ? 1 : 0,
-        state.isRepeat ? 1 : 0
+        orderSig,
+        state._autoplayBuffering ? 1 : 0
       ].join('|');
     };
 
@@ -6490,6 +6533,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (!next) {
           state._autoplayEpoch = (state._autoplayEpoch || 0) + 1;
           state._autoplayBuffering = false;
+          const prevLen = (state.queue || []).length;
           const head = (state.queue || []).slice(0, state.queueIndex + 1);
           const tail = (state.queue || []).slice(state.queueIndex + 1).filter(t => !t || t._isAutoplay !== true);
           state.queue = [...head, ...tail];
@@ -6511,8 +6555,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
             renderSidebarLibraryFeed(false);
           }
-          signature = currentSignature();
-          render(true);
+          if (state.queue.length !== prevLen) {
+            signature = currentSignature();
+            render(true, false);
+          }
         } else {
           state._autoplayEpoch = (state._autoplayEpoch || 0) + 1;
           state._autoplayPool = [];
@@ -6528,25 +6574,28 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           if (typeof currentSidebarLibFilter !== 'undefined' && currentSidebarLibFilter === 'queue' && typeof renderSidebarLibraryFeed === 'function') {
             renderSidebarLibraryFeed(false);
           }
-          signature = currentSignature();
         }
       });
     }
 
-    const refresh = (reconcile = true) => {
+    const refresh = (reconcile = true, useFlip = false) => {
       syncHeadControls();
       syncAutoplaySwitch();
       if (!panel.classList.contains('open')) return;
       const sig = currentSignature();
       if (sig === signature) return;
+      const prevOrder = signature.split('|')[4] || '';
+      const nextOrder = sig.split('|')[4] || '';
       signature = sig;
-      render(reconcile);
+      const orderChanged = prevOrder && nextOrder && prevOrder !== nextOrder;
+      render(reconcile, useFlip || orderChanged);
       requestAnimationFrame(updateTabLine);
     };
 
-    window.refreshQueuePanel = () => {
+    window.refreshQueuePanel = (opts) => {
+      const useFlip = Boolean(opts && opts.flip);
       signature = '';
-      refresh(true);
+      refresh(true, useFlip);
       if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
     };
 
@@ -6562,7 +6611,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             syncQueuePanelTimer(false);
             return;
           }
-          refresh(true);
+          refresh(true, false);
         }, 1200);
       }
     };
@@ -6575,7 +6624,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       signature = '';
       syncAutoplaySwitch();
       syncQueuePanelTimer(open);
-      refresh(true);
+      refresh(true, false);
       syncHeadControls();
     };
 
@@ -6592,14 +6641,16 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         const pb = document.getElementById('btn-shuffle');
         if (pb) pb.click();
         signature = '';
-        refresh(true);
+        refresh(true, true);
       });
     }
     if (btnQueueRepeat) {
       btnQueueRepeat.addEventListener('click', (e) => {
         e.stopPropagation();
+        state.isRepeat = !state.isRepeat;
+        localStorage.setItem('riff_repeat', state.isRepeat ? '1' : '0');
         const pb = document.getElementById('btn-repeat');
-        if (pb) pb.click();
+        if (pb) pb.classList.toggle('active', state.isRepeat);
         syncHeadControls();
       });
     }
@@ -6614,7 +6665,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           state.queueIndex = state.currentTrack ? 0 : -1;
         }
         signature = '';
-        refresh(true);
+        refresh(true, false);
       });
     }
     document.addEventListener('visibilitychange', () => {

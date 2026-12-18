@@ -7190,20 +7190,13 @@ function bindCoverHoldZoom(wrapEl) {
       state.isRepeat = !state.isRepeat;
       localStorage.setItem('riff_repeat', state.isRepeat ? '1' : '0');
       el.btnRepeat.classList.toggle('active', state.isRepeat);
-      if (typeof window.refreshQueuePanel === 'function') {
-        try { window.refreshQueuePanel(); } catch (_) {}
+      const qRep = document.getElementById('btn-np-queue-repeat');
+      if (qRep) {
+        qRep.classList.toggle('active', state.isRepeat);
+        qRep.setAttribute('aria-pressed', state.isRepeat ? 'true' : 'false');
       }
-      if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
-        renderQueueView();
-      }
-      if (typeof window.refreshCompactSidebarPopovers === 'function') {
-        try { window.refreshCompactSidebarPopovers(); } catch (_) {}
-      }
-      if (typeof renderSidebarLibraryFeed === 'function') {
-        const feed = document.getElementById('sidebar-library-feed');
-        if (feed) feed._lastSig = '';
-        renderSidebarLibraryFeed(false);
-      }
+      const tvkRep = document.getElementById('btn-tvk-repeat');
+      if (tvkRep) tvkRep.classList.toggle('active', state.isRepeat);
     });
   }
 
