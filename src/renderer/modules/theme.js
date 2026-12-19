@@ -1210,6 +1210,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
 
     currentEffectiveMode = mode;
+    onEffectiveModeChanged(mode);
     generateM3Palette(hexColor, mode, intensity, brightness);
     const themeAccent = rootEl.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
     applyButtonAccent(themeAccent, mode, intensity < 8);
@@ -1218,7 +1219,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     document.body.setAttribute('data-theme', mode);
     document.body.classList.toggle('theme-dark', mode === 'dark');
     document.body.classList.toggle('intensity-zero', state.themeIntensity < 8);
-    onEffectiveModeChanged(mode);
     if (el.themeSwatches) {
       el.themeSwatches.forEach(sw => sw.classList.toggle('active', !!(state.themeAccent && sw.dataset.color && sw.dataset.color.toLowerCase() === state.themeAccent.toLowerCase())));
     }
@@ -1253,11 +1253,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     const mono = intensity < 8;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
-    refreshCachedThemeColors();
 
     if (_themeHeavyTimer) clearTimeout(_themeHeavyTimer);
     _themeHeavyTimer = setTimeout(() => {
       _themeHeavyTimer = 0;
+      refreshCachedThemeColors();
       updateLikedCoverTint(hexColor, mode, intensity, brightness);
       updateLocalCoverTint(hexColor, mode, intensity, brightness);
       if (typeof window.syncThemedCoverAssets === 'function') {
@@ -1266,12 +1266,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (typeof window.initAppIconPicker === 'function') {
         window.initAppIconPicker();
       }
-    }, 780);
+    }, 760);
   }
 
   function buildRoundedTrianglePolygon(cx, cy, radius, rotationRad, vw, vh) {
     const cornerRound = 0.28;
-    const segsPerCorner = 10;
+    const segsPerCorner = 6;
     const rOuter = radius;
     const rArc = rOuter * cornerRound;
     const rCenter = rOuter - rArc;
@@ -1286,7 +1286,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         const ang = aStart + ((aEnd - aStart) * s) / segsPerCorner;
         const px = ((ccx + Math.cos(ang) * rArc) / vw) * 100;
         const py = ((ccy + Math.sin(ang) * rArc) / vh) * 100;
-        pts.push(`${px.toFixed(2)}% ${py.toFixed(2)}%`);
+        pts.push(`${px.toFixed(1)}% ${py.toFixed(1)}%`);
       }
     }
     return `polygon(${pts.join(', ')})`;
@@ -1318,15 +1318,15 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     const maxDist = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy));
-    const startR = 14;
-    const endR = maxDist * 2.35;
+    const startR = 16;
+    const endR = maxDist * 2.3;
     const frames = [];
-    const steps = 18;
+    const steps = 12;
     for (let i = 0; i <= steps; i++) {
       const p = i / steps;
       const eased = p * p * (0.45 + 0.55 * p);
       const r = startR + (endR - startR) * eased;
-      const rot = (Math.PI * 0.95) * eased;
+      const rot = (Math.PI * 0.9) * eased;
       frames.push({
         clipPath: buildRoundedTrianglePolygon(cx, cy, r, rot, vw, vh),
         offset: p

@@ -8,11 +8,6 @@
   font-display: swap;
 }
 
-@property --md-sys-color-background { syntax: '<color>'; inherits: true; initial-value: #121214; }
-@property --md-sys-color-surface { syntax: '<color>'; inherits: true; initial-value: #121214; }
-@property --md-sys-color-primary { syntax: '<color>'; inherits: true; initial-value: #5247d1; }
-@property --md-sys-color-primary-container { syntax: '<color>'; inherits: true; initial-value: #282366; }
-@property --md-sys-color-surface-container { syntax: '<color>'; inherits: true; initial-value: #1E1F22; }
 @property --banner-fade-end { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
 @property --banner-fade-base { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
 @property --engine-w { syntax: '<length>'; inherits: true; initial-value: 435px; }
@@ -24673,6 +24668,15 @@ html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-bar {
   border-radius: 0 !important;
 }
 
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-bar.is-resetting-progress {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body:not(.mini)[data-playbar-progress="fill"] #playbar.pb-mode-scrubbing .playbar-fill-bar,
+html body:not(.mini)[data-playbar-progress="fill"] #playbar.scrubber-dragging .playbar-fill-bar {
+  transition: none !important;
+}
+
 html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-top-moment {
   position: absolute !important;
   top: 0 !important;
@@ -25788,40 +25792,47 @@ body.perf .comm-save-lib-btn {
 .tv-karaoke #btn-tvk-more,
 .tv-karaoke #btn-close-tv-karaoke {
   position: fixed !important;
-  top: 24px !important;
+  top: 22px !important;
   z-index: 60 !important;
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
   padding: 0 !important;
   margin: 0 !important;
-  border-radius: 10px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
   pointer-events: auto !important;
   -webkit-app-region: no-drag !important;
-  background: transparent !important;
+  background: rgba(18, 18, 22, 0.36) !important;
   background-image: none !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
   filter: none !important;
-  color: var(--tvk-fg, #ffffff) !important;
+  color: #ffffff !important;
   box-sizing: border-box !important;
   transform: none !important;
   transition: opacity 0.2s ease, background-color 0.15s ease !important;
 }
 
 .tv-karaoke #btn-close-tv-karaoke {
-  right: 24px !important;
+  left: 24px !important;
+  right: auto !important;
 }
 
 .tv-karaoke #btn-tvk-more {
-  right: 72px !important;
+  right: 24px !important;
+  left: auto !important;
 }
 
 .tv-karaoke #btn-tvk-more::before,
@@ -25836,15 +25847,15 @@ body.perf .comm-save-lib-btn {
 
 .tv-karaoke #btn-tvk-more:hover,
 .tv-karaoke #btn-close-tv-karaoke:hover {
-  background: color-mix(in srgb, var(--tvk-fg, #ffffff) 14%, transparent) !important;
-  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-radius: 50% !important;
   transform: none !important;
 }
 
 .tv-karaoke #btn-tvk-more:active,
 .tv-karaoke #btn-close-tv-karaoke:active {
-  background: color-mix(in srgb, var(--tvk-fg, #ffffff) 22%, transparent) !important;
-  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.26) !important;
+  border-radius: 50% !important;
   transform: none !important;
 }
 
@@ -25852,20 +25863,20 @@ body.perf .comm-save-lib-btn {
 .tv-karaoke #btn-close-tv-karaoke svg {
   pointer-events: none !important;
   display: block !important;
-  width: 22px !important;
-  height: 22px !important;
+  width: 20px !important;
+  height: 20px !important;
 }
 
 .tv-karaoke #btn-tvk-more svg,
 .tv-karaoke #btn-tvk-more svg path {
-  fill: currentColor !important;
+  fill: #ffffff !important;
   stroke: none !important;
 }
 
 .tv-karaoke #btn-close-tv-karaoke svg,
 .tv-karaoke #btn-close-tv-karaoke svg polyline {
   fill: none !important;
-  stroke: var(--tvk-fg, #ffffff) !important;
+  stroke: #ffffff !important;
 }
 
 .tv-karaoke.tv-idle #btn-tvk-more:not(:hover),
@@ -25875,8 +25886,8 @@ body.perf .comm-save-lib-btn {
 }
 
 .tvk-dropdown-menu {
-  top: 72px !important;
-  right: 72px !important;
+  top: 68px !important;
+  right: 24px !important;
   z-index: 65 !important;
 }
 
@@ -33460,14 +33471,18 @@ html.show-scrollbars body.show-scrollbars :is(.my-wave-tracks-row, .artist-album
   --ear-r: 16px;
 }
 
-body.queue-panel-open .app-layout {
+body.queue-panel-open .app-layout,
+body.queue-panel-closing .app-layout {
   padding-right: 0 !important;
   gap: 0 !important;
 }
 
 body.queue-panel-open #main-content,
 body.queue-panel-open:not(.classic-sidebar):not(.mini) .main-content,
-body.queue-panel-open.classic-sidebar:not(.mini) .main-content {
+body.queue-panel-open.classic-sidebar:not(.mini) .main-content,
+body.queue-panel-closing #main-content,
+body.queue-panel-closing:not(.classic-sidebar):not(.mini) .main-content,
+body.queue-panel-closing.classic-sidebar:not(.mini) .main-content {
   height: calc(100% - 92px) !important;
   max-height: calc(100% - 92px) !important;
   margin-bottom: 92px !important;
@@ -33477,13 +33492,16 @@ body.queue-panel-open.classic-sidebar:not(.mini) .main-content {
   border-top-right-radius: var(--ear-r) !important;
   border-bottom-right-radius: var(--ear-r) !important;
   margin-right: 0 !important;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 28px), transparent 100%) !important;
-  mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 28px), transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 18px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 0px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 18px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 28px), transparent 100%) !important;
 }
 
 body.queue-panel-open #titlebar,
 body.queue-panel-open #playbar,
-body.queue-panel-open.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
+body.queue-panel-open.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
+body.queue-panel-closing #titlebar,
+body.queue-panel-closing #playbar,
+body.queue-panel-closing.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
   background: var(--queue-shell-bg) !important;
   background-color: var(--queue-shell-bg) !important;
   backdrop-filter: none !important;
@@ -33506,7 +33524,7 @@ html body.cover-bg-on #np-queue-panel {
   align-self: flex-start !important;
   width: 0 !important;
   min-width: 0 !important;
-  max-width: 0 !important;
+  max-width: 340px !important;
   flex: 0 0 0px !important;
   margin: 0 0 92px 0 !important;
   padding: 0 !important;
@@ -33521,22 +33539,25 @@ html body.cover-bg-on #np-queue-panel {
   color: var(--md-sys-color-on-surface) !important;
   display: flex !important;
   flex-direction: column !important;
-  overflow: hidden !important;
-  opacity: 0 !important;
+  overflow: visible !important;
+  opacity: 1 !important;
   transform: none !important;
   pointer-events: none !important;
   visibility: hidden !important;
   z-index: 20 !important;
   box-sizing: border-box !important;
-  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms !important;
+  transition: width 250ms cubic-bezier(0.4, 0, 0.2, 1), flex-basis 250ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 250ms !important;
 }
 
 html body #np-queue-panel.open,
 html body .np-queue-panel.open,
-html body:not(.perf) #np-queue-panel.open {
+html body #np-queue-panel.is-open,
+html body .np-queue-panel.is-open,
+html body:not(.perf) #np-queue-panel.open,
+html body:not(.perf) #np-queue-panel.is-open {
   width: 340px !important;
-  min-width: 300px !important;
-  max-width: 360px !important;
+  min-width: 0 !important;
+  max-width: 340px !important;
   flex: 0 0 340px !important;
   height: calc(100% - 92px) !important;
   max-height: calc(100% - 92px) !important;
@@ -33545,11 +33566,67 @@ html body:not(.perf) #np-queue-panel.open {
   overflow: visible !important;
   pointer-events: auto !important;
   visibility: visible !important;
-  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
 }
 
-html body #np-queue-panel.open::before,
-html body #np-queue-panel.open::after {
+html body #np-queue-panel.is-closing,
+html body .np-queue-panel.is-closing,
+html body:not(.perf) #np-queue-panel.is-closing {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 340px !important;
+  flex: 0 0 0px !important;
+  height: calc(100% - 92px) !important;
+  max-height: calc(100% - 92px) !important;
+  margin-bottom: 92px !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  visibility: visible !important;
+  transition: width 250ms cubic-bezier(0.4, 0, 0.2, 1), flex-basis 250ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 250ms !important;
+}
+
+html body #np-queue-panel .np-queue-clip {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  contain: layout !important;
+  box-sizing: border-box !important;
+}
+
+html body #np-queue-panel .np-queue-inner {
+  width: 340px !important;
+  min-width: 340px !important;
+  max-width: 340px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transform: translateX(18px);
+  opacity: 0;
+  transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+html body #np-queue-panel.open .np-queue-inner,
+html body #np-queue-panel.is-open .np-queue-inner {
+  transform: none;
+  opacity: 1;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body #np-queue-panel.is-closing .np-queue-inner {
+  transform: translateX(18px);
+  opacity: 0;
+  transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+html body #np-queue-panel::before,
+html body #np-queue-panel::after {
   content: "" !important;
   position: absolute !important;
   left: calc(-1 * var(--ear-r)) !important;
@@ -33557,20 +33634,41 @@ html body #np-queue-panel.open::after {
   height: var(--ear-r) !important;
   pointer-events: none !important;
   z-index: 30 !important;
+  opacity: 0 !important;
+  transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-html body #np-queue-panel.open::before {
+html body #np-queue-panel.open::before,
+html body #np-queue-panel.open::after,
+html body #np-queue-panel.is-open::before,
+html body #np-queue-panel.is-open::after {
+  opacity: 1 !important;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body #np-queue-panel.is-closing::before,
+html body #np-queue-panel.is-closing::after {
+  opacity: 0 !important;
+  transition: opacity 200ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+html body #np-queue-panel::before {
   top: 0 !important;
   background: radial-gradient(circle at 0 100%, transparent calc(var(--ear-r) - 0.5px), var(--queue-shell-bg) var(--ear-r)) !important;
 }
 
-html body #np-queue-panel.open::after {
+html body #np-queue-panel::after {
   bottom: 0 !important;
   background: radial-gradient(circle at 0 0, transparent calc(var(--ear-r) - 0.5px), var(--queue-shell-bg) var(--ear-r)) !important;
 }
 
 html body.perf #np-queue-panel,
-html body.perf #np-queue-panel.open {
+html body.perf #np-queue-panel.open,
+html body.perf #np-queue-panel.is-open,
+html body.perf #np-queue-panel.is-closing,
+html body.perf #np-queue-panel .np-queue-inner,
+html body.perf #np-queue-panel::before,
+html body.perf #np-queue-panel::after {
   transition: none !important;
 }
 
@@ -33767,14 +33865,15 @@ html body #np-queue-panel .np-queue-body {
   box-sizing: border-box !important;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 18px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 26px), transparent 100%) !important;
   mask-image: linear-gradient(to bottom, transparent 0, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 18px, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) calc(100% - 26px), transparent 100%) !important;
-  opacity: 0;
-  transform: translate3d(16px, 0, 0);
-  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
 }
 
-html body #np-queue-panel.open .np-queue-body {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+html body #np-queue-panel.open .np-queue-body,
+html body #np-queue-panel.is-open .np-queue-body {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 html body #np-queue-panel .np-queue-row,
@@ -34312,6 +34411,9 @@ html body .ota-update-sheet.leaving {
 }
 
 html body.disable-animations #np-queue-panel,
+html body.disable-animations #np-queue-panel::before,
+html body.disable-animations #np-queue-panel::after,
+html body.disable-animations #np-queue-panel .np-queue-inner,
 html body.disable-animations #np-queue-panel .np-queue-body,
 html body.disable-animations #np-queue-panel .np-queue-row,
 html body.disable-animations #np-queue-panel button,
@@ -34324,14 +34426,27 @@ html body.disable-animations .m3-switch-input::before,
 html body.disable-animations .m3-dropdown-menu,
 html body.disable-animations .m3-dropdown-arrow,
 html body.disable-animations .ota-update-sheet,
+html body.disable-animations #playbar .playbar-fill-bar,
+html body.force-reduced-motion #np-queue-panel,
+html body.force-reduced-motion #np-queue-panel::before,
+html body.force-reduced-motion #np-queue-panel::after,
+html body.force-reduced-motion #np-queue-panel .np-queue-inner,
+html body.force-reduced-motion #playbar .playbar-fill-bar,
+html body.perf #np-queue-panel .np-queue-inner,
+html body.perf #np-queue-panel::before,
+html body.perf #np-queue-panel::after,
 html body.perf #np-queue-panel .np-queue-body,
 html body.perf #np-queue-panel .np-queue-row,
-html body.perf #np-queue-panel button {
+html body.perf #np-queue-panel button,
+html body.perf #playbar .playbar-fill-bar {
   transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html body #np-queue-panel,
+  html body #np-queue-panel::before,
+  html body #np-queue-panel::after,
+  html body #np-queue-panel .np-queue-inner,
   html body #np-queue-panel .np-queue-body,
   html body #np-queue-panel .np-queue-row,
   html body #np-queue-panel button,
@@ -34343,7 +34458,193 @@ html body.perf #np-queue-panel button {
   html body .m3-switch-input::before,
   html body .m3-dropdown-menu,
   html body .m3-dropdown-arrow,
-  html body .ota-update-sheet {
+  html body .ota-update-sheet,
+  html body #playbar .playbar-fill-bar {
+    transition: none !important;
+  }
+}
+
+.riff-artist-avatar {
+  display: inline-block !important;
+  vertical-align: middle !important;
+  width: 18px;
+  height: 18px;
+  margin: 0 7px 0 0 !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+  opacity: 0;
+  pointer-events: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transform: translateY(-0.5px);
+  transition: opacity 180ms ease;
+}
+
+.riff-artist-avatar.is-loaded {
+  opacity: 1;
+}
+
+#album-detail-artist {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  vertical-align: middle !important;
+}
+
+#album-detail-artist > .riff-artist-avatar {
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 7px 0 0 !important;
+  transform: none !important;
+}
+
+#tv-karaoke .tv-karaoke-artist > .riff-artist-avatar,
+#tv-karaoke .tv-karaoke-artist .riff-slot-item > .riff-artist-avatar {
+  width: 22px !important;
+  height: 22px !important;
+  margin: 0 8px 0 0 !important;
+  transform: translateY(-1px) !important;
+}
+
+#playbar #playbar-artist .riff-artist-avatar {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 6px 0 0 !important;
+}
+
+#tv-karaoke {
+  background: var(--tvk-hero-end, #0e0e12) !important;
+}
+
+#tv-karaoke #tvk-hero-art {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  opacity: 1;
+  transition: opacity 320ms ease;
+}
+
+#tv-karaoke #tvk-hero-art.is-empty {
+  opacity: 0 !important;
+}
+
+#tv-karaoke #tvk-hero-art .tvk-hero-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0;
+  transition: opacity 420ms ease;
+  will-change: opacity;
+  overflow: hidden !important;
+}
+
+#tv-karaoke #tvk-hero-art .tvk-hero-layer.active {
+  opacity: 1;
+}
+
+#tv-karaoke #tvk-hero-art .tvk-hero-img-sharp {
+  position: absolute !important;
+  inset: -4% !important;
+  width: 108% !important;
+  height: 108% !important;
+  object-fit: cover !important;
+  object-position: center 22% !important;
+  filter: blur(18px) saturate(1.18) brightness(0.62) !important;
+  -webkit-filter: blur(18px) saturate(1.18) brightness(0.62) !important;
+  transform: scale(1.06) translateZ(0) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#tv-karaoke #tvk-hero-art .tvk-hero-img-blur {
+  position: absolute !important;
+  inset: -8% !important;
+  width: 116% !important;
+  height: 116% !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  filter: blur(42px) saturate(1.24) brightness(0.5) !important;
+  -webkit-filter: blur(42px) saturate(1.24) brightness(0.5) !important;
+  transform: scale(1.14) translateZ(0) !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 10%, #000 58%, #000 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 10%, #000 58%, #000 100%) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#tv-karaoke #tvk-hero-art .tvk-hero-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background:
+    linear-gradient(to bottom, rgba(8, 8, 12, 0.34) 0%, rgba(var(--tvk-hero-rgb, 18, 18, 22), 0.16) 28%, rgba(var(--tvk-hero-rgb, 18, 18, 22), 0.62) 72%, var(--tvk-hero-end, #0c0c10) 100%),
+    linear-gradient(to right, rgba(8, 8, 12, 0.12) 0%, rgba(var(--tvk-hero-rgb, 18, 18, 22), 0.34) 55%, rgba(8, 8, 12, 0.48) 100%) !important;
+  pointer-events: none !important;
+}
+
+#tv-karaoke.tv-karaoke[data-tvk-fx="low"] #tvk-hero-art .tvk-hero-img-sharp,
+#tv-karaoke.tv-karaoke[data-tvk-fx="low"] #tvk-hero-art .tvk-hero-img-blur,
+html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-img-sharp,
+html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-img-blur {
+  filter: none !important;
+  -webkit-filter: none !important;
+  opacity: 0.28 !important;
+}
+
+#tv-karaoke .tv-cover {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.72) 92%, rgba(0, 0, 0, 0.36) 100%) !important;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.72) 92%, rgba(0, 0, 0, 0.36) 100%) !important;
+}
+
+#tv-karaoke .tv-karaoke-title {
+  font-family: 'Unbounded', var(--font-family), sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: #ffffff !important;
+  text-overflow: clip !important;
+}
+
+#tv-karaoke .tv-karaoke-artist {
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-weight: 500 !important;
+  text-overflow: clip !important;
+}
+
+#tv-karaoke #btn-close-tv-karaoke,
+#tv-karaoke #btn-tvk-more {
+  border-radius: 50% !important;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+}
+
+html body.disable-animations .riff-artist-avatar,
+html body.disable-animations #tv-karaoke #tvk-hero-art,
+html body.disable-animations #tv-karaoke #tvk-hero-art .tvk-hero-layer,
+html body.force-reduced-motion .riff-artist-avatar,
+html body.force-reduced-motion #tv-karaoke #tvk-hero-art,
+html body.force-reduced-motion #tv-karaoke #tvk-hero-art .tvk-hero-layer,
+html body.perf .riff-artist-avatar,
+html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riff-artist-avatar,
+  #tv-karaoke #tvk-hero-art,
+  #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     transition: none !important;
   }
 }

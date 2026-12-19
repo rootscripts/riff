@@ -1651,8 +1651,11 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     hostEl.style.setProperty('position', 'relative', 'important');
     hostEl.style.setProperty('display', 'block', 'important');
     hostEl.style.setProperty('overflow', 'hidden', 'important');
-    hostEl.style.setProperty('height', '1.35em', 'important');
-    hostEl.style.setProperty('line-height', '1.35em', 'important');
+    const slotH = hostEl.id === 'tv-karaoke-artist'
+      ? 'max(1.35em, 26px)'
+      : (hostEl.id === 'playbar-artist' ? 'max(1.35em, 20px)' : '1.35em');
+    hostEl.style.setProperty('height', slotH, 'important');
+    hostEl.style.setProperty('line-height', slotH, 'important');
     hostEl.style.setProperty('width', '100%', 'important');
     hostEl.style.setProperty('min-width', '0', 'important');
 
@@ -1900,6 +1903,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
             badge.textContent = 'E';
             s.prepend(badge);
           }
+          if (typeof window.applyArtistAvatar === 'function') {
+            window.applyArtistAvatar(s, track.artist, track, 18);
+          }
         }, slotArtistKey, slotDir);
       }
     }
@@ -2063,7 +2069,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         const prevTvkTitleText = (prevTvkTitleIn ? prevTvkTitleIn.textContent : (tvkTitleEl ? tvkTitleEl.textContent : '') || '').trim();
         const prevTvkArtistText = (prevTvkArtistIn ? prevTvkArtistIn.textContent : (tvkArtistEl ? tvkArtistEl.textContent : '') || '').trim();
 
-        updateTvKaraokeMeta();
+        updateTvKaraokeMeta({ skipText: true });
 
         if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
           tvCoverSync.dataset.loadedThumb = thumb;
@@ -2124,6 +2130,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
                 badge.title = 'Explicit';
                 badge.textContent = 'E';
                 s.prepend(badge);
+              }
+              if (typeof window.applyArtistAvatar === 'function') {
+                window.applyArtistAvatar(s, track.artist, track, 22);
               }
             }, slotArtistKey, slotDir);
           }
@@ -10414,10 +10423,26 @@ function bindCoverHoldZoom(wrapEl) {
   window.getPlaybarProgressStyle = getPlaybarProgressStyle;
 
   var _cachedPbEl = null;
+  var _cachedFillBarEl = null;
   var _cachedFillTmEl = null;
   var _lastPbTxStr = '';
+  var _lastPbRatio = 0;
+  var _pbResetTimer = 0;
   var _lastTmCacheKey = '';
   var _lastMiniScaleStr = '';
+
+  function clearPlaybarFillReset() {
+    if (_pbResetTimer) {
+      clearTimeout(_pbResetTimer);
+      _pbResetTimer = 0;
+    }
+    if (!_cachedFillBarEl || !_cachedFillBarEl.isConnected) {
+      _cachedFillBarEl = document.getElementById('playbar-fill-bar');
+    }
+    if (_cachedFillBarEl) {
+      _cachedFillBarEl.classList.remove('is-resetting-progress');
+    }
+  }
 
   function syncPlaybarProgressModeRender(overrideProgressRatio) {
     const mode = getPlaybarProgressStyle();
@@ -10437,6 +10462,25 @@ function bindCoverHoldZoom(wrapEl) {
       : (Number.isFinite(overrideProgressRatio)
           ? Math.max(0, Math.min(1, overrideProgressRatio))
           : (dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0));
+    const isScrubbingNow = Boolean(isDraggingScrubber || isPlaybarModeScrubbing);
+    const reduced = document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (isScrubbingNow || reduced) {
+      clearPlaybarFillReset();
+    } else if (!Number.isFinite(overrideProgressRatio) && (ratio - _lastPbRatio < -0.025 || (_lastPbRatio > 0.01 && ratio === 0))) {
+      if (!_cachedFillBarEl || !_cachedFillBarEl.isConnected) _cachedFillBarEl = document.getElementById('playbar-fill-bar');
+      if (_cachedFillBarEl) {
+        _cachedFillBarEl.classList.add('is-resetting-progress');
+        if (_pbResetTimer) clearTimeout(_pbResetTimer);
+        _pbResetTimer = setTimeout(() => {
+          _pbResetTimer = 0;
+          if (_cachedFillBarEl) _cachedFillBarEl.classList.remove('is-resetting-progress');
+        }, 280);
+      }
+    }
+    _lastPbRatio = ratio;
     const txStr = ((ratio - 1) * 100).toFixed(3) + '%';
     if (txStr !== _lastPbTxStr) {
       _lastPbTxStr = txStr;
@@ -10589,6 +10633,7 @@ function bindCoverHoldZoom(wrapEl) {
         e.stopPropagation();
         window._suppressPlaybarTvkOpenUntil = performance.now() + 600;
         isPlaybarModeScrubbing = true;
+        clearPlaybarFillReset();
         pb.classList.add('pb-mode-scrubbing', 'scrubber-dragging');
         applyFillSeekAtClientX(e.clientX, true);
       }, true);

@@ -264,6 +264,79 @@ window.scrubProgress = scrubProgress;
   var scrubProgress = 0;
   var scrubBuffered = 0;
   var scrubPrevKnobX = null;
+  var scrubResetAnim = { active: false, from: 0, to: 0, startMs: 0, duration: 260 };
+
+  function isProgressReducedMotion() {
+    return (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  function easeOutQuintLike(t) {
+    const u = 1 - Math.max(0, Math.min(1, t));
+    return 1 - (u * u * u * u);
+  }
+
+  function stepScrubProgress(targetProgress, dt, nowMs) {
+    const target = Math.max(0, Math.min(1, Number.isFinite(targetProgress) ? targetProgress : 0));
+    if (isDraggingScrubber || isProgressReducedMotion()) {
+      scrubResetAnim.active = false;
+      scrubProgress = target;
+      return scrubProgress;
+    }
+    const delta = target - scrubProgress;
+    if (delta < -0.025 || (scrubProgress > 0.01 && target === 0)) {
+      if (!scrubResetAnim.active || Math.abs(scrubResetAnim.to - target) > 0.01) {
+        scrubResetAnim.active = true;
+        scrubResetAnim.from = scrubProgress;
+        scrubResetAnim.to = target;
+        scrubResetAnim.startMs = nowMs;
+      }
+    }
+    if (scrubResetAnim.active) {
+      if (target > scrubResetAnim.to + 0.025) {
+        scrubResetAnim.active = false;
+      } else {
+        const elapsed = Math.max(0, nowMs - scrubResetAnim.startMs);
+        const t = Math.min(1, elapsed / scrubResetAnim.duration);
+        scrubProgress = scrubResetAnim.from + (scrubResetAnim.to - scrubResetAnim.from) * easeOutQuintLike(t);
+        if (t >= 1) {
+          scrubProgress = scrubResetAnim.to;
+          scrubResetAnim.active = false;
+        }
+        return Math.max(0, Math.min(1, scrubProgress));
+      }
+    }
+    if (!state.isPlaying) {
+      scrubProgress = target;
+    } else {
+      scrubProgress += (target - scrubProgress) * Math.min(1, dt * 45);
+    }
+    return Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+  }
+
+  window.triggerScrubberReset = function(targetRatio = 0) {
+    const target = Math.max(0, Math.min(1, Number.isFinite(targetRatio) ? targetRatio : 0));
+    if (isDraggingScrubber || isProgressReducedMotion() || scrubProgress <= target + 0.01) {
+      scrubResetAnim.active = false;
+      scrubProgress = target;
+      if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
+        window.syncPlaybarProgressModeRender(target);
+      }
+      return;
+    }
+    scrubResetAnim.active = true;
+    scrubResetAnim.from = scrubProgress;
+    scrubResetAnim.to = target;
+    scrubResetAnim.startMs = performance.now();
+    hasDrawnPausedFrame = false;
+    if (!animationFrameId && state.isWindowVisible && !document.hidden) {
+      startVisualizers();
+    }
+  };
 
   window.onAudioBufferUpdated = function(ratio, immediate) {
     if (immediate) {
@@ -592,7 +665,7 @@ window.scrubProgress = scrubProgress;
     if (state.isWindowVisible === false || document.hidden) return;
     const targetBufStart = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
     const isBufAnimatingStart = Math.abs(targetBufStart - scrubBuffered) > 0.002;
-    const isScrubActive = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingStart;
+    const isScrubActive = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingStart || scrubResetAnim.active;
     if (!state.isPlaying && !isScrubActive && hasDrawnPausedFrame) {
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
@@ -659,7 +732,7 @@ window.scrubProgress = scrubProgress;
       const isBufAnimatingLoop = Math.abs(targetBufLoop - scrubBuffered) > 0.002;
       const isThickAnimating = Math.abs(targetThickLoop - scrubThicknessAnim) > 0.005 || Math.abs(targetTvkThickLoop - tvkThicknessAnim) > 0.005;
       const isKnobAnimating = Math.abs((isDraggingScrubber ? 1 : 0) - scrubKnobAnim) > 0.005;
-      const isScrubAnimating = isDraggingScrubber || isThickAnimating || isKnobAnimating || isBufAnimatingLoop;
+      const isScrubAnimating = isDraggingScrubber || isThickAnimating || isKnobAnimating || isBufAnimatingLoop || scrubResetAnim.active;
       if (!state.isPlaying && !isScrubAnimating) {
         if (hasDrawnPausedFrame) {
           animationFrameId = null;
@@ -1248,12 +1321,7 @@ window.scrubProgress = scrubProgress;
 
         if (!state.isTvKaraokeOpen && sCtx) {
           const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-          if (isDraggingScrubber || !state.isPlaying) {
-            scrubProgress = targetProgress;
-          } else {
-            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
-          }
-          scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+          scrubProgress = stepScrubProgress(targetProgress, dt, performance.now());
           if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
             window.syncPlaybarProgressModeRender(scrubProgress);
           }
@@ -1437,13 +1505,7 @@ window.scrubProgress = scrubProgress;
             tCtx.clearRect(0, 0, tw, th);
 
             const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-            if (isDraggingScrubber || !state.isPlaying) {
-              scrubProgress = targetProgress;
-            } else {
-              const followSpeed = 45;
-              scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * followSpeed);
-            }
-            scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+            scrubProgress = stepScrubProgress(targetProgress, dt, performance.now());
 
             const targetAnim = isDraggingScrubber ? 1 : 0;
             scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
@@ -1716,6 +1778,7 @@ window.scrubProgress = scrubProgress;
     const targetTime = pos * dur;
 
     state.scrubberDragTargetTime = targetTime;
+    scrubResetAnim.active = false;
     scrubProgress = pos;
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
     if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(pos);
