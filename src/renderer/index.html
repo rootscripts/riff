@@ -1221,9 +1221,20 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
       <section class="content-view" id="view-artist">
         <div class="artist-compact-header" id="artist-hero">
+          <div class="artist-hero-backdrop is-empty" id="artist-hero-backdrop" aria-hidden="true">
+            <div class="artist-hero-bg-layer active" id="artist-hero-layer-a">
+              <img class="artist-hero-bg-sharp" alt="" decoding="async" referrerpolicy="no-referrer">
+              <img class="artist-hero-bg-blur" alt="" decoding="async" referrerpolicy="no-referrer">
+            </div>
+            <div class="artist-hero-bg-layer" id="artist-hero-layer-b">
+              <img class="artist-hero-bg-sharp" alt="" decoding="async" referrerpolicy="no-referrer">
+              <img class="artist-hero-bg-blur" alt="" decoding="async" referrerpolicy="no-referrer">
+            </div>
+            <div class="artist-hero-bg-scrim"></div>
+          </div>
           <div class="artist-compact-topbar">
             <button type="button" class="btn-back-artist" id="btn-back-artist" title="Back" aria-label="Back">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L9 12L15 19"/></svg>
             </button>
           </div>
           <div class="artist-compact-body">
@@ -1247,8 +1258,11 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <div class="artist-bio-snippet hidden" id="artist-profile-bio"></div>
               <div class="artist-action-buttons">
                 <button type="button" class="artist-play-pill" id="btn-play-artist" title="Play" aria-label="Play">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>
                   <span data-i18n>Play</span>
+                </button>
+                <button type="button" class="artist-shuffle-btn" id="btn-shuffle-artist" title="Shuffle" aria-label="Shuffle">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>
                 </button>
                 <button type="button" class="sp-quiet-icon-btn artist-follow-btn" id="btn-artist-follow" title="Follow" aria-label="Follow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></button>
                 <button type="button" class="sp-quiet-icon-btn artist-block-btn" id="btn-artist-block" title="Block artist" aria-label="Block artist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></button>

@@ -2295,9 +2295,159 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
   }
 
+  var artistHeroBgLayer = 'a';
+  var artistHeroBgSrc = '';
+  var artistHeroBgToken = 0;
+
+  function artistRgbToHsl(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+      else if (max === gn) h = (bn - rn) / d + 2;
+      else h = (rn - gn) / d + 4;
+      h /= 6;
+    }
+    return [h, s, l];
+  }
+
+  function artistHslToRgb(h, s, l) {
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const hue2rgb = (p, q, t) => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    return [
+      Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+      Math.round(hue2rgb(p, q, h) * 255),
+      Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+    ];
+  }
+
+  function applyArtistHeroAmbientTone(hero, hexColor, luminance) {
+    if (!hero) return;
+    let r = 20, g = 20, b = 26;
+    const toRgb = typeof hexToRgb === 'function' ? hexToRgb : (typeof window.hexToRgb === 'function' ? window.hexToRgb : null);
+    if (toRgb && hexColor) {
+      const c = toRgb(hexColor);
+      if (c && Number.isFinite(c.r)) {
+        r = Math.max(0, Math.min(255, c.r));
+        g = Math.max(0, Math.min(255, c.g));
+        b = Math.max(0, Math.min(255, c.b));
+      }
+    }
+    const [h, rawS, rawL] = artistRgbToHsl(r, g, b);
+    const sat = rawS < 0.08 ? rawS * 0.45 : Math.min(rawS * 0.65, 0.34);
+    const darkL = Math.max(0.08, Math.min(0.14, 0.08 + rawL * 0.055));
+    const [dr, dg, db] = artistHslToRgb(h, sat, darkL);
+    hero.style.setProperty('--artist-ambient-dark', `rgb(${dr}, ${dg}, ${db})`);
+    hero.classList.toggle('is-bright-banner', Boolean(Number.isFinite(luminance) && luminance > 0.48));
+  }
+
+  function resetArtistHeroBackdrop(hero) {
+    artistHeroBgToken++;
+    artistHeroBgSrc = '';
+    const backdrop = document.getElementById('artist-hero-backdrop');
+    if (backdrop) {
+      backdrop.classList.add('is-empty');
+      backdrop.querySelectorAll('.artist-hero-bg-sharp, .artist-hero-bg-blur').forEach(img => {
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
+        img.style.display = '';
+      });
+    }
+    if (hero) {
+      hero.classList.remove('has-artist-banner', 'is-bright-banner');
+      hero.style.removeProperty('--artist-banner-url');
+      hero.style.removeProperty('--artist-ambient-dark');
+    }
+  }
+
+  function syncArtistHeroBackdrop(hero, primarySrc, fallbacks, myArtistToken) {
+    const backdrop = document.getElementById('artist-hero-backdrop');
+    if (!hero || !backdrop) return;
+    const candidates = [primarySrc, ...(Array.isArray(fallbacks) ? fallbacks : [])]
+      .map(u => String(u || '').trim())
+      .filter((u, idx, arr) => u && arr.indexOf(u) === idx);
+    if (!candidates.length) {
+      resetArtistHeroBackdrop(hero);
+      return;
+    }
+    if (candidates[0] === artistHeroBgSrc && !backdrop.classList.contains('is-empty')) {
+      return;
+    }
+    const tok = ++artistHeroBgToken;
+    const curId = artistHeroBgLayer === 'a' ? 'artist-hero-layer-a' : 'artist-hero-layer-b';
+    const nextId = artistHeroBgLayer === 'a' ? 'artist-hero-layer-b' : 'artist-hero-layer-a';
+    const curLayer = document.getElementById(curId);
+    const nextLayer = document.getElementById(nextId);
+    if (!nextLayer) return;
+    const sharpImg = nextLayer.querySelector('.artist-hero-bg-sharp');
+    const blurImg = nextLayer.querySelector('.artist-hero-bg-blur');
+    if (!sharpImg || !blurImg) return;
+
+    let idx = 0;
+    const loadCandidate = () => {
+      if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+      const src = candidates[idx];
+      if (!src) {
+        resetArtistHeroBackdrop(hero);
+        return;
+      }
+      artistHeroBgSrc = src;
+      const commitSwap = () => {
+        if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+        const safeBanner = src.replace(/"/g, '\\"');
+        hero.style.setProperty('--artist-banner-url', `url("${safeBanner}")`);
+        hero.classList.add('has-artist-banner');
+        backdrop.classList.remove('is-empty');
+        sharpImg.style.display = 'block';
+        blurImg.style.display = 'block';
+        nextLayer.classList.add('active');
+        if (curLayer && curLayer !== nextLayer) curLayer.classList.remove('active');
+        artistHeroBgLayer = nextId === 'artist-hero-layer-a' ? 'a' : 'b';
+        const analyzer = typeof analyzeCover === 'function' ? analyzeCover : (typeof window.analyzeCover === 'function' ? window.analyzeCover : null);
+        if (analyzer) {
+          analyzer(src).then(res => {
+            if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+            applyArtistHeroAmbientTone(hero, res && (res.accent || res.primary), res && res.luminance);
+          }).catch(() => {});
+        }
+      };
+      sharpImg.onload = commitSwap;
+      sharpImg.onerror = () => {
+        if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+        idx++;
+        loadCandidate();
+      };
+      sharpImg.src = src;
+      blurImg.src = src;
+      if (sharpImg.complete && sharpImg.naturalWidth > 0) {
+        commitSwap();
+      }
+    };
+    loadCandidate();
+  }
+
   function bindArtistHeaderActions(cleanName, artistData) {
     const resolvedTitle = (artistData && artistData.name) || cleanName || state.currentArtist || '';
     const btnPlayArtist = document.getElementById('btn-play-artist');
+    const btnShuffleArtist = document.getElementById('btn-shuffle-artist');
     const btnShareArtist = document.getElementById('btn-artist-share');
     const btnFollow = document.getElementById('btn-artist-follow');
     const btnBlock = document.getElementById('btn-artist-block');
@@ -2307,6 +2457,34 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         if (e) e.stopPropagation();
         const firstRow = document.querySelector('#artist-popular-tracks-list .track-row, #artist-all-tracks-list .track-row');
         if (firstRow) firstRow.click();
+      };
+    }
+
+    if (btnShuffleArtist) {
+      btnShuffleArtist.onclick = (e) => {
+        if (e) e.stopPropagation();
+        const sourceList = (Array.isArray(state.artistTracks) && state.artistTracks.length > 0)
+          ? state.artistTracks
+          : (state.currentArtistData && Array.isArray(state.currentArtistData.tracks) ? state.currentArtistData.tracks : []);
+        const list = sourceList.filter(Boolean);
+        if (!list.length) return;
+        const shuffled = typeof window.smartShuffleList === 'function' ? window.smartShuffleList(list) : [...list];
+        if (typeof window.smartShuffleList !== 'function') {
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+        }
+        state.isRadioQueue = false;
+        state.queueHistory = [];
+        if (!state.isShuffle) {
+          state.isShuffle = true;
+          localStorage.setItem('riff_shuffle', '1');
+          if (el.btnShuffle) el.btnShuffle.classList.add('active');
+          const btnTvkShuffle = document.getElementById('btn-tvk-shuffle');
+          if (btnTvkShuffle) btnTvkShuffle.classList.add('active');
+        }
+        playTrack(shuffled[0], shuffled, 0, 'artist');
       };
     }
 
@@ -2480,6 +2658,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (!hero || hero._lastBannerSig !== avatarSig) {
       if (hero) {
         hero._lastBannerSig = avatarSig;
+        syncArtistHeroBackdrop(hero, primaryAvatar, [avatar, fallbackTrackCover], myArtistToken);
       }
       const heroImgEl = el.artistHeroImg || document.getElementById('artist-hero-img');
       if (heroImgEl) {
@@ -2800,6 +2979,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       document.documentElement.style.removeProperty('--artist-accent-color');
       hero.style.setProperty('--artist-fg', '#ffffff');
       hero.style.setProperty('--artist-fg-bg', '#000000');
+      resetArtistHeroBackdrop(hero);
     }
 
     const btnBioModal = document.getElementById('btn-artist-bio-modal');
@@ -3085,6 +3265,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         el.artistHeroImg.style.display = 'none';
       }
       if (hero && !merged.banner && !merged.avatar) {
+        resetArtistHeroBackdrop(hero);
         hero.style.setProperty('--artist-accent-color', 'var(--md-sys-color-primary-container)');
       }
       if (popularList) {
