@@ -34607,11 +34607,11 @@ html body.perf #playbar .playbar-fill-bar {
   height: 100% !important;
   display: block !important;
   object-fit: cover !important;
-  object-position: center top !important;
+  object-position: center center !important;
   filter: blur(18px) saturate(1.16) brightness(0.56) !important;
   -webkit-filter: blur(18px) saturate(1.16) brightness(0.56) !important;
   transform: scale(1.06) translateZ(0) !important;
-  transform-origin: center top !important;
+  transform-origin: center center !important;
   z-index: 0 !important;
   border: none !important;
   box-shadow: none !important;
@@ -34624,11 +34624,11 @@ html body.perf #playbar .playbar-fill-bar {
   height: 100% !important;
   display: block !important;
   object-fit: cover !important;
-  object-position: center top !important;
+  object-position: center center !important;
   filter: blur(40px) saturate(1.2) brightness(0.46) !important;
   -webkit-filter: blur(40px) saturate(1.2) brightness(0.46) !important;
   transform: scale(1.06) translateZ(0) !important;
-  transform-origin: center top !important;
+  transform-origin: center center !important;
   z-index: 1 !important;
   -webkit-mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%) !important;
   mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%) !important;
