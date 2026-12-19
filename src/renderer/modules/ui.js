@@ -1659,9 +1659,18 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     hostEl.style.setProperty('width', '100%', 'important');
     hostEl.style.setProperty('min-width', '0', 'important');
 
+    if (hostEl.id === 'tv-karaoke-title' && typeof window.stopTvkTitleMarquee === 'function') {
+      window.stopTvkTitleMarquee(true);
+    }
+
     const prevKey = hostEl._slotKey;
     const existingIn = hostEl.querySelector(':scope > .riff-slot-in');
-    if (prevKey === key && existingIn) return;
+    if (prevKey === key && existingIn) {
+      if (hostEl.id === 'tv-karaoke-title' && typeof window.updateTvkTitleMarquee === 'function') {
+        requestAnimationFrame(() => window.updateTvkTitleMarquee(true));
+      }
+      return;
+    }
     if (hostEl._slotTimer) {
       clearTimeout(hostEl._slotTimer);
       hostEl._slotTimer = 0;
@@ -1712,6 +1721,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
     const syncInnerOverflow = () => {
       if (!inSpan.isConnected) return;
+      if (hostEl.id === 'tv-karaoke-title') {
+        inSpan.classList.remove('is-overflowing', 'fade-end');
+        return;
+      }
       const innerChild = inSpan.firstElementChild;
       const measuredW = Math.max(inSpan.scrollWidth, innerChild ? innerChild.scrollWidth : 0);
       const isOver = inSpan.clientWidth > 0 && measuredW > inSpan.clientWidth + 1;
@@ -1719,11 +1732,18 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       inSpan.classList.toggle('fade-end', isOver);
     };
 
+    const notifySettled = () => {
+      syncInnerOverflow();
+      if (hostEl.id === 'tv-karaoke-title' && typeof window.updateTvkTitleMarquee === 'function') {
+        requestAnimationFrame(() => window.updateTvkTitleMarquee(true));
+      }
+    };
+
     if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
       hostEl.textContent = '';
       hostEl.appendChild(inSpan);
       inSpan.style.willChange = 'auto';
-      requestAnimationFrame(syncInnerOverflow);
+      requestAnimationFrame(notifySettled);
       return;
     }
 
@@ -1776,7 +1796,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         inSpan.style.transform = '';
         inSpan.style.opacity = '';
         inSpan.style.willChange = 'auto';
-        syncInnerOverflow();
+        notifySettled();
       };
     } else {
       void inSpan.offsetHeight;
@@ -1794,7 +1814,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       inSpan.style.transform = '';
       inSpan.style.opacity = '';
       inSpan.style.willChange = 'auto';
-      syncInnerOverflow();
+      notifySettled();
     }, dur + 20);
   }
   window.riffSlotSwap = riffSlotSwap;
@@ -1903,10 +1923,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
             badge.textContent = 'E';
             s.prepend(badge);
           }
-          if (typeof window.applyArtistAvatar === 'function') {
-            window.applyArtistAvatar(s, track.artist, track, 18);
-          }
         }, slotArtistKey, slotDir);
+      }
+      if (typeof window.applyArtistAvatar === 'function') {
+        window.applyArtistAvatar(el.playbarArtist, track.artist, track, 18);
       }
     }
     if (typeof syncTvkSaveButton === 'function') syncTvkSaveButton();
@@ -2131,10 +2151,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
                 badge.textContent = 'E';
                 s.prepend(badge);
               }
-              if (typeof window.applyArtistAvatar === 'function') {
-                window.applyArtistAvatar(s, track.artist, track, 22);
-              }
             }, slotArtistKey, slotDir);
+          }
+          if (typeof window.applyArtistAvatar === 'function') {
+            window.applyArtistAvatar(tvkArtistEl, track.artist, track, 22);
           }
         }
       } else if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
@@ -2159,7 +2179,6 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       updateTextFade(pick(el.rightPanelArtist));
       updateTextFade(pick(el.playbarTitle));
       updateTextFade(pick(el.playbarArtist));
-      updateTextFade(pick(document.getElementById('tv-karaoke-title')));
       updateTextFade(pick(document.getElementById('tv-karaoke-artist')));
     });
   }

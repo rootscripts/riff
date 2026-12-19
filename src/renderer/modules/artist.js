@@ -1439,20 +1439,70 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     return p;
   }
 
-  function applyArtistAvatar(hostEl, rawArtist, hintTrack = null, sizePx = 18) {
+  function _ensureArtistAvatarSiblingRow(hostEl) {
+    if (!hostEl || !hostEl.parentNode) return null;
+    if (hostEl.id === 'tv-karaoke-artist') {
+      let row = document.getElementById('tv-karaoke-artist-row');
+      if (!row) {
+        row = document.createElement('div');
+        row.id = 'tv-karaoke-artist-row';
+        row.className = 'tv-karaoke-artist-row';
+        hostEl.parentNode.insertBefore(row, hostEl);
+        row.appendChild(hostEl);
+      } else if (hostEl.parentNode !== row) {
+        row.appendChild(hostEl);
+      }
+      return row;
+    }
+    if (hostEl.id === 'playbar-artist') {
+      let row = document.getElementById('playbar-artist-row');
+      if (!row) {
+        row = document.createElement('div');
+        row.id = 'playbar-artist-row';
+        row.className = 'playbar-artist-row';
+        hostEl.parentNode.insertBefore(row, hostEl);
+        row.appendChild(hostEl);
+      } else if (hostEl.parentNode !== row) {
+        row.appendChild(hostEl);
+      }
+      return row;
+    }
+    return null;
+  }
+
+  function applyArtistAvatar(hostEl, rawArtist, hintTrack = null, sizePx = 18, opts = null) {
     if (!hostEl) return;
-    hostEl.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+    const siblingRow = (opts && opts.siblingRow) || _ensureArtistAvatarSiblingRow(hostEl);
+    const guardEl = siblingRow || hostEl;
+    if (siblingRow) {
+      hostEl.querySelectorAll('.riff-artist-avatar').forEach(n => n.remove());
+      siblingRow.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+    } else {
+      hostEl.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+    }
     const isLocal = Boolean(hintTrack && (hintTrack.platform === 'local' || hintTrack.source === 'local' || String(hintTrack.id || '').startsWith('local_') || String(hintTrack.url || '').startsWith('file:')));
-    if (isLocal) return;
+    if (isLocal) {
+      guardEl._riffAvatarToken = ++_artistAvatarSeq;
+      return;
+    }
     const primary = getPrimaryArtistName(rawArtist);
-    if (!primary) return;
+    if (!primary) {
+      guardEl._riffAvatarToken = ++_artistAvatarSeq;
+      return;
+    }
     const key = _normArtistAvatarKey(primary);
     const token = ++_artistAvatarSeq;
-    hostEl._riffAvatarToken = token;
+    guardEl._riffAvatarToken = token;
 
     const mountImg = (url) => {
-      if (!url || !hostEl.isConnected || hostEl._riffAvatarToken !== token) return;
-      hostEl.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+      if (!url || !hostEl.isConnected || guardEl._riffAvatarToken !== token) return;
+      if (siblingRow && !siblingRow.isConnected) return;
+      if (siblingRow) {
+        hostEl.querySelectorAll('.riff-artist-avatar').forEach(n => n.remove());
+        siblingRow.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+      } else {
+        hostEl.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+      }
       const img = document.createElement('img');
       img.className = 'riff-artist-avatar';
       img.alt = '';
@@ -1460,34 +1510,46 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       img.referrerPolicy = 'no-referrer';
       img.setAttribute('aria-hidden', 'true');
       img.dataset.artistKey = key;
-      img.style.width = sizePx + 'px';
-      img.style.height = sizePx + 'px';
+      img.style.setProperty('flex', '0 0 auto', 'important');
+      img.style.setProperty('aspect-ratio', '1 / 1', 'important');
+      img.style.setProperty('width', sizePx + 'px', 'important');
+      img.style.setProperty('height', sizePx + 'px', 'important');
       img.style.setProperty('border-radius', '50%', 'important');
       img.style.setProperty('object-fit', 'cover', 'important');
-      img.style.setProperty('flex-shrink', '0', 'important');
-      img.onload = () => {
-        if (!img.isConnected || hostEl._riffAvatarToken !== token || img.dataset.artistKey !== key) {
+      img.style.setProperty('display', 'none', 'important');
+      if (siblingRow) {
+        img.style.setProperty('margin', '0', 'important');
+        img.style.setProperty('transform', 'none', 'important');
+      }
+      const reveal = () => {
+        if (!img.isConnected || guardEl._riffAvatarToken !== token || img.dataset.artistKey !== key) {
           img.remove();
           return;
         }
         if (img.naturalWidth > 0) {
-          img.classList.add('is-loaded');
+          img.style.setProperty('display', 'block', 'important');
+          requestAnimationFrame(() => {
+            if (img.isConnected && guardEl._riffAvatarToken === token && img.dataset.artistKey === key) {
+              img.classList.add('is-loaded');
+            }
+          });
         } else {
           img.remove();
         }
       };
+      img.onload = reveal;
       img.onerror = () => {
         _cacheArtistAvatar(primary, '');
         img.remove();
       };
       img.src = url;
-      hostEl.prepend(img);
+      if (siblingRow) {
+        siblingRow.insertBefore(img, hostEl);
+      } else {
+        hostEl.prepend(img);
+      }
       if (img.complete && img.naturalWidth > 0) {
-        requestAnimationFrame(() => {
-          if (img.isConnected && hostEl._riffAvatarToken === token && img.dataset.artistKey === key) {
-            img.classList.add('is-loaded');
-          }
-        });
+        reveal();
       }
     };
 
