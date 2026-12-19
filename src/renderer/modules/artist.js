@@ -2299,63 +2299,14 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   var artistHeroBgSrc = '';
   var artistHeroBgToken = 0;
 
-  function artistRgbToHsl(r, g, b) {
-    const rn = r / 255, gn = g / 255, bn = b / 255;
-    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
-    let h = 0, s = 0;
-    const l = (max + min) / 2;
-    if (max !== min) {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
-      else if (max === gn) h = (bn - rn) / d + 2;
-      else h = (rn - gn) / d + 4;
-      h /= 6;
+  function applyArtistHeroAmbientTone(hero, backdrop, hexColor, luminance) {
+    if (typeof window.applyTvkMutedTone === 'function') {
+      if (backdrop) window.applyTvkMutedTone(backdrop, hexColor);
+      if (hero) window.applyTvkMutedTone(hero, hexColor);
     }
-    return [h, s, l];
-  }
-
-  function artistHslToRgb(h, s, l) {
-    if (s === 0) {
-      const v = Math.round(l * 255);
-      return [v, v, v];
-    }
-    const hue2rgb = (p, q, t) => {
-      let tt = t;
-      if (tt < 0) tt += 1;
-      if (tt > 1) tt -= 1;
-      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
-      if (tt < 1 / 2) return q;
-      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
-      return p;
-    };
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
-    return [
-      Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
-      Math.round(hue2rgb(p, q, h) * 255),
-      Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
-    ];
-  }
-
-  function applyArtistHeroAmbientTone(hero, hexColor, luminance) {
-    if (!hero) return;
-    let r = 20, g = 20, b = 26;
-    const toRgb = typeof hexToRgb === 'function' ? hexToRgb : (typeof window.hexToRgb === 'function' ? window.hexToRgb : null);
-    if (toRgb && hexColor) {
-      const c = toRgb(hexColor);
-      if (c && Number.isFinite(c.r)) {
-        r = Math.max(0, Math.min(255, c.r));
-        g = Math.max(0, Math.min(255, c.g));
-        b = Math.max(0, Math.min(255, c.b));
-      }
-    }
-    const [h, rawS, rawL] = artistRgbToHsl(r, g, b);
-    const sat = rawS < 0.08 ? rawS * 0.45 : Math.min(rawS * 0.65, 0.34);
-    const darkL = Math.max(0.08, Math.min(0.14, 0.08 + rawL * 0.055));
-    const [dr, dg, db] = artistHslToRgb(h, sat, darkL);
-    hero.style.setProperty('--artist-ambient-dark', `rgb(${dr}, ${dg}, ${db})`);
-    hero.classList.toggle('is-bright-banner', Boolean(Number.isFinite(luminance) && luminance > 0.48));
+    const isBright = Boolean(Number.isFinite(luminance) && luminance > 0.48);
+    if (backdrop) backdrop.classList.toggle('is-bright-banner', isBright);
+    if (hero) hero.classList.toggle('is-bright-banner', isBright);
   }
 
   function resetArtistHeroBackdrop(hero) {
@@ -2364,6 +2315,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const backdrop = document.getElementById('artist-hero-backdrop');
     if (backdrop) {
       backdrop.classList.add('is-empty');
+      backdrop.classList.remove('is-bright-banner');
+      backdrop.style.removeProperty('--tvk-ambient-dark');
+      backdrop.style.removeProperty('--tvk-hero-rgb');
+      backdrop.style.removeProperty('--tvk-hero-tone');
+      backdrop.style.removeProperty('--tvk-hero-end');
       backdrop.querySelectorAll('.artist-hero-bg-sharp, .artist-hero-bg-blur').forEach(img => {
         img.onload = null;
         img.onerror = null;
@@ -2374,7 +2330,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (hero) {
       hero.classList.remove('has-artist-banner', 'is-bright-banner');
       hero.style.removeProperty('--artist-banner-url');
-      hero.style.removeProperty('--artist-ambient-dark');
+      hero.style.removeProperty('--tvk-ambient-dark');
+      hero.style.removeProperty('--tvk-hero-rgb');
+      hero.style.removeProperty('--tvk-hero-tone');
+      hero.style.removeProperty('--tvk-hero-end');
     }
   }
 
@@ -2416,6 +2375,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         hero.style.setProperty('--artist-banner-url', `url("${safeBanner}")`);
         hero.classList.add('has-artist-banner');
         backdrop.classList.remove('is-empty');
+        if (!backdrop.style.getPropertyValue('--tvk-ambient-dark')) {
+          backdrop.style.setProperty('--tvk-ambient-dark', '#141418');
+          backdrop.style.setProperty('--tvk-hero-end', '#0d0d11');
+        }
         sharpImg.style.display = 'block';
         blurImg.style.display = 'block';
         nextLayer.classList.add('active');
@@ -2425,7 +2388,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         if (analyzer) {
           analyzer(src).then(res => {
             if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
-            applyArtistHeroAmbientTone(hero, res && (res.accent || res.primary), res && res.luminance);
+            applyArtistHeroAmbientTone(hero, backdrop, res && (res.accent || res.primary), res && res.luminance);
           }).catch(() => {});
         }
       };

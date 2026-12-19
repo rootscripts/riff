@@ -2459,6 +2459,7 @@ body.perf .artist-link-part { transition: none !important; }
   padding-top: 0 !important;
 }
 #view-artist {
+  position: relative;
   text-transform: none;
   padding: 0 0 36px 0 !important;
   margin: 0 !important;
@@ -2477,6 +2478,7 @@ body.perf .artist-link-part { transition: none !important; }
 .artist-compact-header,
 #view-artist #artist-hero {
   position: relative !important;
+  z-index: 2 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
@@ -2488,23 +2490,26 @@ body.perf .artist-link-part { transition: none !important; }
   padding: 68px 32px 28px 32px !important;
   margin: 0 !important;
   box-sizing: border-box !important;
-  overflow: hidden !important;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--md-sys-color-primary-container, #282366) 52%, var(--md-sys-color-surface-container-high-solid, #28292c)) 0%,
-    var(--md-sys-color-surface-container-solid, #1e1f22) 56%,
-    var(--page-solid, var(--md-sys-color-background-solid, #121214)) 100%
-  ) !important;
+  overflow: visible !important;
+  background: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
 }
-body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero {
+#view-artist #artist-hero:not(.has-artist-banner) {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--md-sys-color-primary-container, #282366) 52%, var(--md-sys-color-surface-container-high-solid, #28292c)) 0%,
+    color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1e1f22) 64%, transparent) 58%,
+    transparent 100%
+  ) !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero:not(.has-artist-banner) {
   background: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--md-sys-color-primary-container, #e0dfff) 54%, var(--md-sys-color-surface-container-high-solid, #ececef)) 0%,
-    var(--md-sys-color-surface-container-low-solid, #f4f4f8) 58%,
-    var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 100%
+    color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #f4f4f8) 64%, transparent) 58%,
+    transparent 100%
   ) !important;
 }
 #view-artist #artist-hero.is-loading:not(.has-artist-banner)::before {
@@ -2523,13 +2528,20 @@ body:is(.disable-animations, .perf, .force-reduced-motion) #view-artist #artist-
 }
 #view-artist #artist-hero-backdrop {
   position: absolute !important;
-  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
   width: 100% !important;
-  height: 100% !important;
+  height: clamp(410px, 52vh, 520px) !important;
   overflow: hidden !important;
+  isolation: isolate !important;
   pointer-events: none !important;
   z-index: 0 !important;
   opacity: 1;
+  transform: translateZ(0);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, 0.72) 79%, rgba(0, 0, 0, 0.28) 91%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, 0.72) 79%, rgba(0, 0, 0, 0.28) 91%, transparent 100%);
   transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 #view-artist #artist-hero-backdrop.is-empty {
@@ -2573,17 +2585,26 @@ body:is(.disable-animations, .perf, .force-reduced-motion) #view-artist #artist-
   display: block;
   object-fit: cover;
   object-position: center top;
-  filter: blur(32px) saturate(1.18);
-  -webkit-filter: blur(32px) saturate(1.18);
-  transform: scale(1.07) translateZ(0);
+  filter: blur(36px) saturate(1.18) brightness(0.58);
+  -webkit-filter: blur(36px) saturate(1.18) brightness(0.58);
+  transform: scale(1.06) translateZ(0);
   transform-origin: center top;
   z-index: 1;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 30%, rgba(0, 0, 0, 0.45) 52%, #000 72%, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent 30%, rgba(0, 0, 0, 0.45) 52%, #000 72%, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%);
   pointer-events: none;
   border: none;
   outline: none;
   box-shadow: none;
+}
+#view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-blur {
+  filter: blur(36px) saturate(1.12) brightness(0.46);
+  -webkit-filter: blur(36px) saturate(1.12) brightness(0.46);
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop .artist-hero-bg-blur,
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-blur {
+  filter: blur(36px) saturate(1.12);
+  -webkit-filter: blur(36px) saturate(1.12);
 }
 #view-artist #artist-hero-backdrop .artist-hero-bg-scrim {
   position: absolute;
@@ -2594,37 +2615,40 @@ body:is(.disable-animations, .perf, .force-reduced-motion) #view-artist #artist-
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.34) 0%,
-    rgba(0, 0, 0, 0.14) 16%,
-    rgba(0, 0, 0, 0.04) 30%,
-    color-mix(in srgb, var(--artist-ambient-dark, #141418) 42%, transparent) 48%,
-    color-mix(in srgb, var(--artist-ambient-dark, #141418) 80%, transparent) 64%,
-    color-mix(in srgb, var(--artist-ambient-dark, #141418) 93%, transparent) 78%,
-    var(--page-solid, var(--md-sys-color-background-solid, #121214)) 100%
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.08) 14%,
+    transparent 28%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 28%, transparent) 44%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 78%, transparent) 58%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 94%, transparent) 72%,
+    var(--tvk-ambient-dark, #141418) 86%,
+    var(--tvk-hero-end, var(--tvk-ambient-dark, #0d0d11)) 100%
   );
 }
-#view-artist #artist-hero.is-bright-banner #artist-hero-backdrop .artist-hero-bg-scrim {
+#view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-scrim {
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.48) 0%,
-    rgba(0, 0, 0, 0.24) 18%,
-    rgba(0, 0, 0, 0.18) 32%,
-    color-mix(in srgb, var(--artist-ambient-dark, #141418) 62%, transparent) 48%,
-    color-mix(in srgb, var(--artist-ambient-dark, #141418) 88%, transparent) 64%,
-    color-mix(in srgb, var(--artist-ambient-dark, #141418) 96%, transparent) 78%,
-    var(--page-solid, var(--md-sys-color-background-solid, #121214)) 100%
+    rgba(0, 0, 0, 0.36) 0%,
+    rgba(0, 0, 0, 0.16) 16%,
+    rgba(0, 0, 0, 0.08) 28%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 48%, transparent) 44%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 86%, transparent) 58%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 96%, transparent) 72%,
+    var(--tvk-ambient-dark, #141418) 86%,
+    var(--tvk-hero-end, var(--tvk-ambient-dark, #0d0d11)) 100%
   );
 }
 body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop .artist-hero-bg-scrim,
-body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero.is-bright-banner #artist-hero-backdrop .artist-hero-bg-scrim {
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-scrim {
   background: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0.28) 0%,
-    rgba(0, 0, 0, 0.10) 14%,
+    rgba(0, 0, 0, 0.08) 14%,
     transparent 28%,
-    color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 56%, transparent) 46%,
-    color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 88%, transparent) 64%,
-    color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 96%, transparent) 80%,
+    color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 36%, transparent) 44%,
+    color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 82%, transparent) 58%,
+    color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 96%, transparent) 72%,
+    var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 86%,
     var(--page-solid, var(--md-sys-color-background-solid, #FAFAFC)) 100%
   );
 }
@@ -32866,6 +32890,8 @@ body:not(.mini) .artist-content-section {
   box-sizing: border-box;
 }
 body:not(.mini) #view-artist .artist-category-detail {
+  position: relative;
+  z-index: 2;
   padding: 16px 32px 0 32px !important;
   box-sizing: border-box;
 }
