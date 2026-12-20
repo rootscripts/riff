@@ -4715,10 +4715,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const btnAddPl = row.querySelector('.btn-row-add-playlist');
         if (btnAddPl) {
           btnAddPl.title = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
-          btnAddPl.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openAddToPlaylistModal(track);
-          });
+          if (context !== 'playlist-rec' && context !== 'favorites-rec') {
+            btnAddPl.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openAddToPlaylistModal(track);
+            });
+          }
         }
 
         const btnRemPl = row.querySelector('.btn-row-remove-playlist');

@@ -2109,13 +2109,9 @@ window.HomeCache = HomeCache;
     const frag = document.createDocumentFragment();
     recs.forEach((track, idx) => {
       const row = createTrackRow(track, idx, currentCanonicalId, 'favorites-rec', recs, listEl);
-      const actions = row.querySelector('.track-row-actions');
-      if (actions) {
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'btn-add-rec-to-pl sp-quiet-icon-btn';
-        addBtn.title = 'Add to Liked Songs';
-        addBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z" clip-rule="evenodd"/></svg>';
+      const addBtn = row.querySelector('.btn-row-add-playlist');
+      if (addBtn) {
+        addBtn.title = typeof t === 'function' ? t('Add to Liked Songs') : 'Add to Liked Songs';
         addBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           e.preventDefault();
@@ -2137,7 +2133,6 @@ window.HomeCache = HomeCache;
             isAddingFavRec = false;
           }
         });
-        actions.appendChild(addBtn);
       }
       frag.appendChild(row);
     });
@@ -2183,6 +2178,8 @@ window.HomeCache = HomeCache;
       keys: state.favorites.map(t => t && (typeof getTrackNormalizedKey === 'function' ? getTrackNormalizedKey(t.artist, t.title) : `${t.artist} - ${t.title}`)).filter(Boolean)
     };
 
+    const refreshBtn = document.getElementById('btn-refresh-favorites-recs');
+    if (refreshBtn && forceRefresh) refreshBtn.classList.add('is-refreshing');
     let recs = [];
     try {
       const port = state.serverPort || 38472;
@@ -2209,6 +2206,8 @@ window.HomeCache = HomeCache;
       }
     } catch (err) {
       console.error('Failed to fetch favorites recommendations', err);
+    } finally {
+      if (refreshBtn && forceRefresh) refreshBtn.classList.remove('is-refreshing');
     }
 
     favoritesRecsCached = recs;
@@ -4860,13 +4859,9 @@ window.HomeCache = HomeCache;
     const frag = document.createDocumentFragment();
     recs.forEach((track, idx) => {
       const row = createTrackRow(track, idx, currentCanonicalId, 'playlist-rec', recs, listEl);
-      const actions = row.querySelector('.track-row-actions');
-      if (actions) {
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'btn-add-rec-to-pl';
-        addBtn.title = 'Add to playlist';
-        addBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.0205 3.25C12.4347 3.25005 12.7705 3.58582 12.7705 4V11.25H20C20.4142 11.25 20.75 11.5858 20.75 12C20.75 12.4142 20.4142 12.75 20 12.75H12.7705V20C12.7705 20.4142 12.4347 20.75 12.0205 20.75C11.6063 20.75 11.2705 20.4142 11.2705 20V12.75H4C3.58579 12.75 3.25 12.4142 3.25 12C3.25 11.5858 3.58579 11.25 4 11.25H11.2705V4C11.2705 3.58579 11.6063 3.25 12.0205 3.25Z"/></svg>';
+      const addBtn = row.querySelector('.btn-row-add-playlist');
+      if (addBtn) {
+        addBtn.title = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
         addBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           e.preventDefault();
@@ -4884,7 +4879,6 @@ window.HomeCache = HomeCache;
             sec.classList.add('hidden');
           }
         });
-        actions.appendChild(addBtn);
       }
       frag.appendChild(row);
     });
@@ -4933,6 +4927,8 @@ window.HomeCache = HomeCache;
       keys: pl.tracks.map(t => t && (typeof getTrackNormalizedKey === 'function' ? getTrackNormalizedKey(t.artist, t.title) : `${t.artist} - ${t.title}`)).filter(Boolean)
     };
 
+    const refreshBtn = document.getElementById('btn-refresh-playlist-recs');
+    if (refreshBtn && forceRefresh) refreshBtn.classList.add('is-refreshing');
     let recs = [];
     try {
       const port = state.serverPort || 38472;
@@ -4959,6 +4955,8 @@ window.HomeCache = HomeCache;
       }
     } catch (err) {
       console.error('Failed to fetch playlist recommendations', err);
+    } finally {
+      if (refreshBtn && forceRefresh) refreshBtn.classList.remove('is-refreshing');
     }
 
     playlistRecsCache.set(pl.id, recs);

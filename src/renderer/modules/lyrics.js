@@ -5515,6 +5515,26 @@ window.updateLyricsBadge = updateLyricsBadge;
     }, delay);
   }
 
+  var _zalandoTvkFontPromise = null;
+  function ensureZalandoTvkTitleFont() {
+    if (!document.getElementById('riff-font-zalando')) {
+      const link = document.createElement('link');
+      link.id = 'riff-font-zalando';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Zalando+Sans+Expanded:wght@400;500;600&display=swap';
+      document.head.appendChild(link);
+    }
+    if (!document.fonts || typeof document.fonts.load !== 'function') return;
+    if (_zalandoTvkFontPromise) return;
+    _zalandoTvkFontPromise = Promise.allSettled([
+      document.fonts.load('400 24px "Zalando Sans Expanded"'),
+      document.fonts.load('500 24px "Zalando Sans Expanded"'),
+      document.fonts.load('600 28px "Zalando Sans Expanded"')
+    ]).then(() => {
+      if (state.isTvKaraokeOpen) updateTvkTitleMarquee(true);
+    }).catch(() => {});
+  }
+
   function _bindTvkMarqueeObservers(titleEl) {
     if (typeof ResizeObserver === 'function' && _tvkMarqueeObservedEl !== titleEl) {
       if (_tvkMarqueeRo) {
@@ -5528,9 +5548,15 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
     if (!_tvkMarqueeFontsBound && document.fonts && typeof document.fonts.ready === 'object') {
       _tvkMarqueeFontsBound = true;
+      ensureZalandoTvkTitleFont();
       document.fonts.ready.then(() => {
         if (state.isTvKaraokeOpen) updateTvkTitleMarquee(true);
       }).catch(() => {});
+      if (typeof document.fonts.addEventListener === 'function') {
+        document.fonts.addEventListener('loadingdone', () => {
+          if (state.isTvKaraokeOpen) updateTvkTitleMarquee(true);
+        });
+      }
     }
     if (!_tvkMarqueeHoverBound && titleEl) {
       _tvkMarqueeHoverBound = true;
@@ -5595,7 +5621,9 @@ window.updateLyricsBadge = updateLyricsBadge;
       if (boxW <= 20) return;
       const curText = inner.textContent || '';
       const reduced = _isTvkMarqueeReduced();
-      const key = `${curText}|${boxW}|${reduced ? 1 : 0}`;
+      const cs = getComputedStyle(titleEl);
+      const fontSig = `${cs.fontFamily}|${cs.fontWeight}|${cs.fontSize}`;
+      const key = `${curText}|${boxW}|${reduced ? 1 : 0}|${fontSig}`;
       if (!force && key === _tvkMarqueeLastKey && (_tvkMarqueeTarget === inner || !titleEl.classList.contains('is-marquee'))) {
         return;
       }
@@ -5876,6 +5904,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (btnPlaybarKaraoke) btnPlaybarKaraoke.classList.toggle('active', state.isTvKaraokeOpen);
 
     ensureTvkBraccatoView();
+    ensureZalandoTvkTitleFont();
     updateTvKaraokeMeta();
     syncTvBanner();
     syncTvLayout();
