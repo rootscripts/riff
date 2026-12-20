@@ -521,7 +521,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       </button>
       <div class="top-nav-history-controls">
         <button type="button" class="top-nav-arrow-btn" id="btn-nav-back" title="Go back" aria-label="Go back" disabled>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.16485 11.6296L14.7953 5.1999C15.2091 4.79869 16 5.04189 16 5.5703L16 18.4297C16 18.9581 15.2091 19.2013 14.7953 18.8001L8.16485 12.3704C7.94505 12.1573 7.94505 11.8427 8.16485 11.6296Z"/></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <button type="button" class="top-nav-arrow-btn" id="btn-nav-forward" title="Go forward" aria-label="Go forward" disabled>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M15.8351 11.6296L9.20467 5.1999C8.79094 4.79869 8 5.04189 8 5.5703L8 18.4297C8 18.9581 8.79094 19.2013 9.20467 18.8001L15.8351 12.3704C16.055 12.1573 16.0549 11.8427 15.8351 11.6296Z"/></svg>
@@ -1112,8 +1112,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
       <section class="content-view" id="view-playlist-detail">
         <div class="playlist-detail-header" id="playlist-detail-header">
           <div class="hero-fx" id="playlist-hero-fx"></div>
-          <button class="btn-icon-pill" id="btn-back-playlists" title="Back">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          <button class="btn-icon-pill btn-back-view" id="btn-back-playlists" title="Back" aria-label="Back" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
           </button>
           <div class="playlist-cover-wrapper" id="playlist-detail-cover"></div>
           <div class="playlist-meta">
@@ -1187,8 +1187,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
       <section class="content-view" id="view-album">
         <div class="hero-fx" id="album-hero-fx"></div>
-        <button class="btn-icon-pill" id="btn-back-album" title="Back">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.16485 11.6296L14.7953 5.1999C15.2091 4.79869 16 5.04189 16 5.5703L16 18.4297C16 18.9581 15.2091 19.2013 14.7953 18.8001L8.16485 12.3704C7.94505 12.1573 7.94505 11.8427 8.16485 11.6296Z"/></svg>
+        <button class="btn-icon-pill btn-back-view" id="btn-back-album" title="Back" aria-label="Back" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <div class="album-layout">
           <div class="album-side">
@@ -1234,7 +1234,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <div class="artist-compact-header" id="artist-hero">
           <div class="artist-compact-topbar">
             <button type="button" class="btn-back-artist" id="btn-back-artist" title="Back" aria-label="Back">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L9 12L15 19"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
           </div>
           <div class="artist-compact-body">
@@ -1326,8 +1326,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         
         <div class="artist-category-detail hidden" id="artist-category-detail">
           <div class="artist-category-header">
-            <button class="btn-icon-pill btn-back-artist-cat" id="btn-back-artist-cat" title="Back to artist">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <button class="btn-icon-pill btn-back-artist-cat" id="btn-back-artist-cat" title="Back to artist" aria-label="Back to artist" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <div class="artist-category-info">
               <h1 class="artist-category-title" id="artist-category-title">Albums</h1>
@@ -4260,8 +4260,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   <div class="modal-backdrop hidden" id="spotify-import-modal">
     <div class="dialog-card">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-        <button type="button" class="btn-icon-pill btn-cpm-back" id="btn-spotify-back" title="Back" aria-label="Back" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: none; background: transparent; color: var(--md-sys-color-on-surface); cursor: pointer;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        <button type="button" class="btn-icon-pill btn-cpm-back" id="btn-spotify-back" title="Back" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <h3 style="margin: 0;">Import from Spotify</h3>
       </div>
@@ -4378,8 +4378,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   <div class="modal-backdrop hidden" id="apple-import-modal">
     <div class="dialog-card">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-        <button type="button" class="btn-icon-pill btn-cpm-back" id="btn-apple-back" title="Back" aria-label="Back" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: none; background: transparent; color: var(--md-sys-color-on-surface); cursor: pointer;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        <button type="button" class="btn-icon-pill btn-cpm-back" id="btn-apple-back" title="Back" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <h3 style="margin: 0;">Import from Apple Music</h3>
       </div>
@@ -4464,8 +4464,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
   <div class="modal-backdrop hidden" id="link-import-modal">
     <div class="dialog-card">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-        <button type="button" class="btn-icon-pill btn-cpm-back" id="btn-link-back" title="Back" aria-label="Back" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: none; background: transparent; color: var(--md-sys-color-on-surface); cursor: pointer;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        <button type="button" class="btn-icon-pill btn-cpm-back" id="btn-link-back" title="Back" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <h3 id="link-import-title" style="margin: 0;">Import from link</h3>
       </div>

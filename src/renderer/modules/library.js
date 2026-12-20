@@ -2601,8 +2601,8 @@ window.HomeCache = HomeCache;
         }
         el.localTracksList.style.display = '';
         el.localTracksList.classList.remove('aimp-local-grid');
-        el.localTracksList.style.paddingTop = '0px';
-        el.localTracksList.style.paddingBottom = '0px';
+        el.localTracksList.style.removeProperty('padding-top');
+        el.localTracksList.style.removeProperty('padding-bottom');
         el.localTracksList.innerHTML = `
           <div class="empty-hint" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
             <span>No local tracks in library yet.</span>
@@ -2621,8 +2621,8 @@ window.HomeCache = HomeCache;
       } else if (isAimpMode && aimpGridEl) {
         el.localTracksList.style.display = 'none';
         el.localTracksList.classList.remove('aimp-local-grid');
-        el.localTracksList.style.paddingTop = '0px';
-        el.localTracksList.style.paddingBottom = '0px';
+        el.localTracksList.style.removeProperty('padding-top');
+        el.localTracksList.style.removeProperty('padding-bottom');
         el.localTracksList._virtualTracks = null;
         el.localTracksList._lastStartIndex = -1;
         el.localTracksList._lastEndIndex = -1;
@@ -4848,8 +4848,8 @@ window.HomeCache = HomeCache;
     if (listEl._renderedRecs === recs && listEl.children.length > 0) return;
     listEl._renderedRecs = recs;
     listEl.innerHTML = '';
-    listEl.style.paddingTop = '0px';
-    listEl.style.paddingBottom = '0px';
+    listEl.style.removeProperty('padding-top');
+    listEl.style.removeProperty('padding-bottom');
     if (!Array.isArray(recs) || recs.length === 0) {
       if (sec) sec.classList.add('hidden');
       return;
@@ -5445,8 +5445,8 @@ window.HomeCache = HomeCache;
         el.playlistTracksList._virtualTracks = null;
         el.playlistTracksList._lastStartIndex = -1;
         el.playlistTracksList._lastEndIndex = -1;
-        el.playlistTracksList.style.setProperty('padding-top', '0px', 'important');
-        el.playlistTracksList.style.setProperty('padding-bottom', '0px', 'important');
+        el.playlistTracksList.style.removeProperty('padding-top');
+        el.playlistTracksList.style.removeProperty('padding-bottom');
         el.playlistTracksList.innerHTML = '<div class="view-loading-spinner-wrap"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
       } else {
         renderTracks(el.playlistTracksList, filtered, 'playlist');

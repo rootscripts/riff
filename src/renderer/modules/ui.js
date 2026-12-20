@@ -16399,8 +16399,8 @@ function bindCoverHoldZoom(wrapEl) {
         catEl.className = 'sp-category-detail hidden';
         catEl.innerHTML = `
           <div class="artist-category-header">
-            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" aria-label="Back">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" title="Back" aria-label="Back">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <div class="artist-category-info">
               <h2 class="artist-category-title" id="sp-category-title"></h2>

@@ -34895,3 +34895,268 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     transition: none !important;
   }
 }
+
+html body :is(#favorites-hero-title, #playlist-detail-title, #local-hero-title, #view-album #album-detail-title) {
+  font-family: 'Unbounded', 'Google Sans', var(--font-family) !important;
+  font-weight: var(--fw-semibold, 600) !important;
+  letter-spacing: -0.02em !important;
+}
+
+html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .hero-fx,
+html body #view-album > #album-hero-fx {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary-container)) 36%, var(--md-sys-color-surface-container-solid)) 0%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary-container)) 14%, transparent) 62%,
+    var(--page-solid, var(--md-sys-color-background-solid)) 100%
+  ) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .playlist-actions :is(#btn-play-favorites, #btn-play-playlist, #btn-play-local),
+html body #view-album .album-actions-bar #btn-play-album {
+  height: 44px !important;
+  min-height: 44px !important;
+  min-width: 136px !important;
+  padding: 0 24px !important;
+  border-radius: 12px !important;
+  background: var(--md-sys-color-on-surface-solid) !important;
+  color: var(--md-sys-color-background-solid) !important;
+  font-weight: var(--fw-medium, 500) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .playlist-actions :is(#btn-shuffle-favorites, #btn-favorites-more, #btn-play-playlist-shuffle, #btn-playlist-more, #btn-shuffle-local),
+html body #view-album .album-actions-bar :is(#btn-shuffle-album, #btn-album-more) {
+  height: 44px !important;
+  min-height: 44px !important;
+  min-width: 46px !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 14%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .playlist-actions :is(#btn-shuffle-favorites, #btn-favorites-more, #btn-play-playlist-shuffle, #btn-playlist-more, #btn-shuffle-local),
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .album-actions-bar :is(#btn-shuffle-album, #btn-album-more) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 10%, transparent) !important;
+}
+
+html body #view-album #album-tracks-list {
+  padding: 6px !important;
+  border-radius: 12px !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-album #album-tracks-list:empty {
+  padding: 0 !important;
+}
+
+html body .track-playing-indicator,
+html body #view-artist .tracks-list .track-playing-indicator,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list) .track-playing-indicator {
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 20%, transparent) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), height 280ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, background-color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .track-playing-indicator,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .tracks-list .track-playing-indicator,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list) .track-playing-indicator {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 11%, transparent) !important;
+}
+
+html body .tracks-list:not(.has-indicator) > .track-row.playing {
+  border-radius: 10px !important;
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 20%, transparent) !important;
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .tracks-list:not(.has-indicator) > .track-row.playing {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 11%, transparent) !important;
+}
+
+html body #np-queue-panel .np-queue-row.playing,
+html body:not(.perf) #np-queue-panel.open .np-queue-row.playing,
+html body #np-queue-panel.open .np-queue-row.playing {
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 20%, transparent) !important;
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #np-queue-panel .np-queue-row.playing,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]):not(.perf) #np-queue-panel.open .np-queue-row.playing,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #np-queue-panel.open .np-queue-row.playing {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 11%, transparent) !important;
+}
+
+html body :is(
+  #btn-nav-back,
+  #btn-back-playlists,
+  #btn-back-album,
+  #btn-back-artist,
+  #btn-back-artist-cat,
+  #btn-back-sp-cat,
+  #btn-spotify-back,
+  #btn-apple-back,
+  #btn-link-back,
+  .btn-back-artist,
+  .btn-back-artist-cat,
+  .btn-cpm-back
+) {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 16%, transparent) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms ease, opacity 150ms ease !important;
+}
+
+html body :is(#btn-back-artist, .btn-back-artist) {
+  background: color-mix(in srgb, var(--tvk-ambient-dark, var(--md-sys-color-surface-container-highest-solid)) 58%, rgba(255, 255, 255, 0.14)) !important;
+  color: #ffffff !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(
+  #btn-nav-back,
+  #btn-back-playlists,
+  #btn-back-album,
+  #btn-back-artist-cat,
+  #btn-back-sp-cat,
+  #btn-spotify-back,
+  #btn-apple-back,
+  #btn-link-back,
+  .btn-back-artist-cat,
+  .btn-cpm-back
+) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 10%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body :is(
+  #btn-nav-back,
+  #btn-back-playlists,
+  #btn-back-album,
+  #btn-back-artist,
+  #btn-back-artist-cat,
+  #btn-back-sp-cat,
+  #btn-spotify-back,
+  #btn-apple-back,
+  #btn-link-back,
+  .btn-back-artist,
+  .btn-back-artist-cat,
+  .btn-cpm-back
+):hover:not(:disabled):not(.disabled) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 22%, transparent) !important;
+}
+
+html body :is(#btn-back-artist, .btn-back-artist):hover {
+  background: color-mix(in srgb, var(--tvk-ambient-dark, var(--md-sys-color-surface-container-highest-solid)) 70%, rgba(255, 255, 255, 0.18)) !important;
+}
+
+html body :is(
+  #btn-nav-back,
+  #btn-back-playlists,
+  #btn-back-album,
+  #btn-back-artist,
+  #btn-back-artist-cat,
+  #btn-back-sp-cat,
+  #btn-spotify-back,
+  #btn-apple-back,
+  #btn-link-back,
+  .btn-back-artist,
+  .btn-back-artist-cat,
+  .btn-cpm-back
+):active:not(:disabled):not(.disabled) {
+  transform: scale(0.92) !important;
+}
+
+html body #btn-nav-back:disabled,
+html body #btn-nav-back.disabled {
+  opacity: 0.32 !important;
+}
+
+html body :is(
+  #btn-nav-back,
+  #btn-back-playlists,
+  #btn-back-album,
+  #btn-back-artist,
+  #btn-back-artist-cat,
+  #btn-back-sp-cat,
+  #btn-spotify-back,
+  #btn-apple-back,
+  #btn-link-back,
+  .btn-back-artist,
+  .btn-back-artist-cat,
+  .btn-cpm-back
+) svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  transform: translateX(-0.5px) !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+html body:is(.disable-animations, .perf, .force-reduced-motion) :is(
+  .track-playing-indicator,
+  .track-row.playing,
+  #np-queue-panel .np-queue-row.playing,
+  #btn-nav-back,
+  #btn-back-playlists,
+  #btn-back-album,
+  #btn-back-artist,
+  #btn-back-artist-cat,
+  #btn-back-sp-cat,
+  #btn-spotify-back,
+  #btn-apple-back,
+  #btn-link-back
+) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body :is(
+    .track-playing-indicator,
+    .track-row.playing,
+    #np-queue-panel .np-queue-row.playing,
+    #btn-nav-back,
+    #btn-back-playlists,
+    #btn-back-album,
+    #btn-back-artist,
+    #btn-back-artist-cat,
+    #btn-back-sp-cat,
+    #btn-spotify-back,
+    #btn-apple-back,
+    #btn-link-back
+  ) {
+    transition: none !important;
+  }
+}
