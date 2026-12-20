@@ -35160,3 +35160,41 @@ html body:is(.disable-animations, .perf, .force-reduced-motion) :is(
     transition: none !important;
   }
 }
+
+html body #album-tracks-list .track-row .track-row-title-row {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+html body #album-tracks-list .track-row .track-row-title {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+html body #album-tracks-list .track-row .explicit-badge {
+  flex-shrink: 0 !important;
+  align-self: center !important;
+}
+
+html body #album-tracks-list .track-row .album-feat-artist {
+  flex: 0 2 auto !important;
+  min-width: 0 !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: var(--fw-regular, 400) !important;
+  line-height: 1.2 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  opacity: 0.58 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body #album-tracks-list .track-row .album-feat-artist:hover {
+  opacity: 0.88 !important;
+}
+

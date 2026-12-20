@@ -4454,10 +4454,30 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const rowThumb = getTrackThumbUrl(track);
       const isAlbum = context === 'album' && !(state.currentAlbum && (state.currentAlbum.type === 'Daily Mix' || String(state.currentAlbum.id || '').startsWith('daily-mix') || String(state.currentAlbum.id || '').startsWith('dm_')));
       const index = (isAlbum && track.no) ? (Number(track.no) - 1) : idx;
-      const albumArtist = (track.albumArtist || '').trim().toLowerCase();
-      const trackArtist = (track.artist || '').trim().toLowerCase();
-      const showArtist = true;
+      const albumArtist = (track.albumArtist || (state.currentAlbum && state.currentAlbum.artist) || '').trim();
+      const extractArtistNames = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s) return [];
+        if (typeof splitArtistTokens === 'function') {
+          return splitArtistTokens(s)
+            .filter(tok => tok && tok.type === 'artist' && tok.value && tok.value.toLowerCase() !== 'unknown artist')
+            .map(tok => tok.value.trim());
+        }
+        return s.split(/[,;&\/]|feat\.?|ft\.?/i).map(p => p.trim()).filter(Boolean);
+      };
+      let albumFeatArtist = '';
+      if (isAlbum) {
+        const trackNames = extractArtistNames(track.artist);
+        if (trackNames.length >= 2) {
+          const normName = (n) => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+          const albumSet = new Set(extractArtistNames(albumArtist).map(normName));
+          const featured = trackNames.filter(n => !albumSet.has(normName(n)));
+          albumFeatArtist = featured.length > 0 ? featured.join(', ') : trackNames.join(', ');
+        }
+      }
+      const showArtist = !isAlbum;
       const explicitTag = isTrackExplicit(track) ? '<span class="explicit-badge" title="Explicit">E</span>' : '';
+      const sourceBadgeHtml = getTrackSourceBadgeHtml(track);
       const isUnavail = context === 'playlist' && Boolean(track.isUnavailable || track._gaveUp);
       const unavailBadgeHtml = isUnavail
         ? `<span class="track-unavail-wrap"><span class="track-unavail-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span class="track-unavail-tip">${escapeHtml(t('Track was removed from the platform, so a cover or remix may play'))}</span></span>`
@@ -4482,6 +4502,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const tableColsHtml = (context === 'favorites' || context === 'playlist')
         ? `<span class="track-row-col-album" title="${escapeHtml(albumStr)}">${escapeHtml(albumStr)}</span><span class="track-row-col-plays">${escapeHtml(playsStr)}</span><span class="track-row-col-date">${escapeHtml(dateAddedStr)}</span>`
         : '';
+      const albumFeatHtml = (isAlbum && albumFeatArtist)
+        ? `<span class="track-row-artist album-feat-artist" title="${escapeHtml(albumFeatArtist)}">${escapeHtml(albumFeatArtist)}</span>`
+        : '';
 
       row.innerHTML = `
       ${context !== 'artist' ? `<div class="track-row-num">
@@ -4505,9 +4528,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       <div class="track-row-info">
       <div class="track-row-title-row">
         <span class="track-row-title">${(context === 'favorites' || context === 'playlist') && isTrackPinned(track) ? '<svg class="track-pin-mark" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg>' : ''}${titleContent}</span>
+        ${isAlbum ? `${explicitTag}${sourceBadgeHtml}${albumFeatHtml}` : ''}
         ${unavailBadgeHtml}
       </div>
-      <div class="track-row-artist-wrap">${explicitTag}${getTrackSourceBadgeHtml(track)}${showArtist ? `<span class="track-row-artist" title="view artist profile">${escapeHtml(track.artist || 'unknown artist')}</span>` : ''}</div>
+      ${!isAlbum ? `<div class="track-row-artist-wrap">${explicitTag}${sourceBadgeHtml}${showArtist ? `<span class="track-row-artist" title="view artist profile">${escapeHtml(track.artist || 'unknown artist')}</span>` : ''}</div>` : ''}
       </div>
       ${tableColsHtml}
       <div class="track-row-actions">
@@ -4533,7 +4557,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       `;
 
         const artistEl = row.querySelector('.track-row-artist');
-        if (artistEl) renderClickableArtists(artistEl, track.artist, track);
+        if (artistEl) renderClickableArtists(artistEl, isAlbum ? albumFeatArtist : track.artist, track);
         if (typeof updateTextFade === 'function') {
           if (artistEl) updateTextFade(artistEl);
           const rowTitleEl = row.querySelector('.track-row-title');
