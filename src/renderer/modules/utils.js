@@ -2491,3 +2491,180 @@ function getLyricsGradientTightness() {
   return Number.isFinite(v) && v >= 0.05 && v <= 0.6 ? v : 0.22;
 }
 window.getLyricsGradientTightness = getLyricsGradientTightness;
+
+var _riffPreblurCache = new Map();
+var _riffPreblurInflight = new Map();
+var _riffPreblurFailCache = new Map();
+var _RIFF_PREBLUR_MAX_ENTRIES = 16;
+var _RIFF_PREBLUR_FAIL_TTL_MS = 180000;
+
+function _riffPreblurTouch(key, entry) {
+  _riffPreblurCache.delete(key);
+  _riffPreblurCache.set(key, entry);
+  while (_riffPreblurCache.size > _RIFF_PREBLUR_MAX_ENTRIES) {
+    const oldestKey = _riffPreblurCache.keys().next().value;
+    const oldest = _riffPreblurCache.get(oldestKey);
+    _riffPreblurCache.delete(oldestKey);
+    if (oldest && oldest.isBlob && oldest.url) {
+      try { URL.revokeObjectURL(oldest.url); } catch (_) {}
+    }
+  }
+}
+
+function clampArtworkHiResUrl(rawUrl, maxDim = 1200) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (!/(?:googleusercontent\.com|ggpht\.com|ytimg\.com)/i.test(s)) return s;
+  const lim = Math.max(480, Math.round(Number(maxDim) || 1200));
+  let out = s.replace(/=w(\d+)-h(\d+)/i, (m, w, h) => {
+    const nw = parseInt(w, 10);
+    const nh = parseInt(h, 10);
+    if (nw > lim || nh > lim) {
+      if (nw >= nh) return `=w${lim}-h${Math.max(1, Math.round(nh * (lim / nw)))}`;
+      return `=w${Math.max(1, Math.round(nw * (lim / nh)))}-h${lim}`;
+    }
+    return m;
+  });
+  out = out.replace(/=s(\d+)/i, (m, sz) => {
+    const n = parseInt(sz, 10);
+    return n > lim ? `=s${lim}` : m;
+  });
+  return out;
+}
+window.clampArtworkHiResUrl = clampArtworkHiResUrl;
+
+function _renderPreblurredCanvas(img, opts) {
+  const natW = img.naturalWidth || 0;
+  const natH = img.naturalHeight || 0;
+  if (natW <= 0 || natH <= 0) return Promise.resolve(null);
+  const maxW = Math.max(96, Math.min(256, Math.round(Number(opts.width) || 160)));
+  const scale = maxW / Math.max(natW, natH, 1);
+  const outW = Math.max(32, Math.round(natW > natH ? maxW : natW * scale));
+  const outH = Math.max(32, Math.round(natH >= natW ? maxW : natH * scale));
+  const refWidth = Math.max(320, Number(opts.refWidth) || 1280);
+  const rawBlur = Math.max(0, Number(opts.blurPx) || 36);
+  const scaledBlur = rawBlur > 0 ? Math.max(1.5, rawBlur * (Math.max(outW, outH) / refWidth)) : 0;
+  const sat = Number.isFinite(Number(opts.saturate)) ? Number(opts.saturate) : 1;
+  const bright = Number.isFinite(Number(opts.brightness)) ? Number(opts.brightness) : 1;
+  const pad = Math.max(4, Math.ceil(scaledBlur * 2.2));
+
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = outW + pad * 2;
+  srcCanvas.height = outH + pad * 2;
+  const sCtx = srcCanvas.getContext('2d');
+  if (!sCtx) return Promise.resolve(null);
+  sCtx.imageSmoothingEnabled = true;
+  sCtx.drawImage(img, 0, 0, natW, natH, pad, pad, outW, outH);
+  sCtx.drawImage(srcCanvas, pad, pad, outW, 1, pad, 0, outW, pad);
+  sCtx.drawImage(srcCanvas, pad, pad + outH - 1, outW, 1, pad, pad + outH, outW, pad);
+  sCtx.drawImage(srcCanvas, pad, 0, 1, outH + pad * 2, 0, 0, pad, outH + pad * 2);
+  sCtx.drawImage(srcCanvas, pad + outW - 1, 0, 1, outH + pad * 2, pad + outW, 0, pad, outH + pad * 2);
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outW;
+  outCanvas.height = outH;
+  const oCtx = outCanvas.getContext('2d');
+  if (!oCtx) return Promise.resolve(null);
+  oCtx.imageSmoothingEnabled = true;
+  const filters = [];
+  if (scaledBlur > 0) filters.push(`blur(${scaledBlur.toFixed(2)}px)`);
+  if (sat !== 1) filters.push(`saturate(${sat})`);
+  if (bright !== 1) filters.push(`brightness(${bright})`);
+  if (filters.length) oCtx.filter = filters.join(' ');
+  oCtx.drawImage(srcCanvas, -pad, -pad);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (entry) => {
+      if (settled) return;
+      settled = true;
+      resolve(entry || null);
+    };
+    try {
+      oCtx.getImageData(0, 0, 1, 1);
+    } catch (_) {
+      finish(null);
+      return;
+    }
+    if (typeof outCanvas.toBlob === 'function') {
+      try {
+        outCanvas.toBlob((blob) => {
+          if (blob) {
+            try {
+              const objUrl = URL.createObjectURL(blob);
+              finish({ url: objUrl, isBlob: true });
+              return;
+            } catch (_) {}
+          }
+          try {
+            finish({ url: outCanvas.toDataURL('image/jpeg', 0.86), isBlob: false });
+          } catch (_) {
+            finish(null);
+          }
+        }, 'image/jpeg', 0.86);
+        return;
+      } catch (_) {}
+    }
+    try {
+      finish({ url: outCanvas.toDataURL('image/jpeg', 0.86), isBlob: false });
+    } catch (_) {
+      finish(null);
+    }
+  });
+}
+
+function getPreblurredArtworkUrl(rawSrc, opts = {}) {
+  const src = String(rawSrc || '').trim();
+  if (!src || src.startsWith('data:image/svg')) return Promise.resolve(null);
+  const keyTag = String(opts.keyTag || `${opts.width || 160}_${opts.blurPx || 36}_${opts.saturate || 1}_${opts.brightness || 1}`);
+  const cacheKey = `${keyTag}\u0000${src}`;
+  if (_riffPreblurCache.has(cacheKey)) {
+    const hit = _riffPreblurCache.get(cacheKey);
+    _riffPreblurTouch(cacheKey, hit);
+    return Promise.resolve(hit.url);
+  }
+  const failTs = _riffPreblurFailCache.get(cacheKey);
+  if (failTs && (Date.now() - failTs < _RIFF_PREBLUR_FAIL_TTL_MS)) {
+    return Promise.resolve(null);
+  }
+  if (_riffPreblurInflight.has(cacheKey)) {
+    return _riffPreblurInflight.get(cacheKey);
+  }
+  const job = new Promise((resolve) => {
+    const img = new Image();
+    if (!src.startsWith('data:') && !src.startsWith('blob:') && !src.startsWith('file:')) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.decoding = 'async';
+    let done = false;
+    const finish = (entry) => {
+      if (done) return;
+      done = true;
+      img.onload = null;
+      img.onerror = null;
+      if (entry && entry.url) {
+        _riffPreblurFailCache.delete(cacheKey);
+        _riffPreblurTouch(cacheKey, entry);
+        resolve(entry.url);
+      } else {
+        if (_riffPreblurFailCache.size > 48) {
+          const oldest = _riffPreblurFailCache.keys().next().value;
+          _riffPreblurFailCache.delete(oldest);
+        }
+        _riffPreblurFailCache.set(cacheKey, Date.now());
+        resolve(null);
+      }
+    };
+    img.onload = () => {
+      _renderPreblurredCanvas(img, opts).then(finish).catch(() => finish(null));
+    };
+    img.onerror = () => finish(null);
+    img.src = src;
+  }).finally(() => {
+    _riffPreblurInflight.delete(cacheKey);
+  });
+  _riffPreblurInflight.set(cacheKey, job);
+  return job;
+}
+window.getPreblurredArtworkUrl = getPreblurredArtworkUrl;
+

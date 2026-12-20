@@ -2,30 +2,34 @@ const http = require('http');
 const https = require('https');
 const keepAliveHttpAgent = new http.Agent({
   keepAlive: true,
-  keepAliveMsecs: 30000,
-  maxSockets: 32,
-  maxFreeSockets: 6
+  keepAliveMsecs: 15000,
+  maxSockets: 24,
+  maxFreeSockets: 6,
+  timeout: 25000
 });
 const keepAliveHttpsAgent = new https.Agent({
   keepAlive: true,
-  keepAliveMsecs: 30000,
-  maxSockets: 32,
-  maxFreeSockets: 10,
+  keepAliveMsecs: 15000,
+  maxSockets: 24,
+  maxFreeSockets: 8,
+  timeout: 25000,
   autoSelectFamily: true,
   autoSelectFamilyAttemptTimeout: 250
 });
 const keepAliveHttpsAgentV4 = new https.Agent({
   keepAlive: true,
-  keepAliveMsecs: 30000,
-  maxSockets: 32,
-  maxFreeSockets: 10,
+  keepAliveMsecs: 15000,
+  maxSockets: 24,
+  maxFreeSockets: 8,
+  timeout: 25000,
   family: 4
 });
 const keepAliveHttpsAgentV6 = new https.Agent({
   keepAlive: true,
-  keepAliveMsecs: 30000,
-  maxSockets: 32,
-  maxFreeSockets: 8,
+  keepAliveMsecs: 15000,
+  maxSockets: 24,
+  maxFreeSockets: 6,
+  timeout: 25000,
   family: 6
 });
 const activeChildProcesses = new Set();
@@ -1396,6 +1400,8 @@ function normalizeSoundCloudUrl(rawUrl) {
 const GV_UA = {
   VISIONOS: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
   ANDROID_VR: 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+  ANDROID_MUSIC: 'com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
+  ANDROID_KIDS: 'com.google.android.apps.youtube.kids/9.40.2 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
   TV: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36',
   ANDROID: 'com.google.android.youtube/19.44.38 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
   ANDROID_TESTSUITE: 'com.google.android.youtube/1.9 (Linux; U; Android 11; en_US) gzip',
@@ -1407,6 +1413,8 @@ function getUa(parsed) {
   const c = (parsed && parsed.searchParams ? parsed.searchParams.get('c') || '' : '').toUpperCase();
   if (c === 'VISIONOS') return GV_UA.VISIONOS;
   if (c === 'ANDROID_VR') return GV_UA.ANDROID_VR;
+  if (c === 'ANDROID_MUSIC') return GV_UA.ANDROID_MUSIC;
+  if (c === 'ANDROID_KIDS') return GV_UA.ANDROID_KIDS;
   if (c.startsWith('TVHTML5')) return GV_UA.TV;
   if (c === 'ANDROID_TESTSUITE') return GV_UA.ANDROID_TESTSUITE;
   if (c.startsWith('ANDROID')) return GV_UA.ANDROID;
@@ -1415,6 +1423,46 @@ function getUa(parsed) {
   return GV_UA.VISIONOS;
 }
 const googleVideoUserAgent = getUa;
+
+const STREAM_COOLDOWN_MS = 3 * 60 * 1000;
+const SESSION_REFRESH_COOLDOWN_MS = 30 * 1000;
+let ytBotCooldownUntil = 0;
+let opusBlockedUntil = 0;
+let lastVisitorForceRefreshTs = 0;
+
+function resetStreamCooldowns() {
+  ytBotCooldownUntil = 0;
+  opusBlockedUntil = 0;
+}
+
+function isOpusStreamUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  return /(?:[?&]|%3F|%26)(?:itag(?:=|%3D)(?:249|250|251)|mime(?:=|%3D)audio(?:%2F|\/)webm)/i.test(rawUrl);
+}
+
+function linkAbortSignal(parentSignal, timeoutMs) {
+  const ctrl = new AbortController();
+  let timer = null;
+  const onParentAbort = () => ctrl.abort(parentSignal && parentSignal.reason);
+  if (parentSignal) {
+    if (parentSignal.aborted) {
+      ctrl.abort(parentSignal.reason);
+    } else {
+      parentSignal.addEventListener('abort', onParentAbort, { once: true });
+    }
+  }
+  if (timeoutMs > 0) {
+    timer = setTimeout(() => ctrl.abort(new Error('timeout')), timeoutMs);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+  }
+  return {
+    signal: ctrl.signal,
+    cleanup: () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+    }
+  };
+}
 
 function isStrictYtVideoId(id) {
   const s = String(id || '').trim();
@@ -1441,7 +1489,7 @@ function isStreamCacheExpired(cached) {
     if (m && m[1]) {
       const expSec = parseInt(m[1], 10);
       if (Number.isFinite(expSec) && expSec > 0) {
-        return Date.now() >= expSec * 1000;
+        return Date.now() >= (expSec - 60) * 1000;
       }
     }
   }
@@ -1460,28 +1508,39 @@ function evictStreamCache(rawUrl) {
   }
 }
 
-function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3) {
+function verifyStreamPlayableStatus(streamUrl, userAgent, redirectsLeft = 3, signal = null) {
   return new Promise((resolve) => {
-    if (!streamUrl || typeof streamUrl !== 'string') return resolve(false);
-    if (streamUrl.includes('.m3u8')) return resolve(true);
+    if (!streamUrl || typeof streamUrl !== 'string') return resolve({ ok: false, status: 0 });
+    if (signal && signal.aborted) return resolve({ ok: false, status: 0 });
+    if (streamUrl.includes('.m3u8')) return resolve({ ok: true, status: 200 });
     let settled = false;
-    const done = (ok) => {
+    let activeReq = null;
+    const onAbort = () => {
+      if (activeReq) { try { activeReq.destroy(); } catch (_) {} }
+      done({ ok: false, status: 0 });
+    };
+    const done = (result) => {
       if (settled) return;
       settled = true;
-      resolve(ok);
+      if (signal) signal.removeEventListener('abort', onAbort);
+      resolve(result);
     };
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
     try {
       const parsed = new URL(streamUrl);
       const isGv = (parsed.hostname || '').toLowerCase().endsWith('googlevideo.com');
       const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
-      if (isGv && cParam === 'IOS') return done(false);
+      if (isGv && cParam === 'IOS') return done({ ok: false, status: 403 });
       const ua = userAgent || (isGv ? getUa(parsed) : GV_UA.WEB);
       if (serverActiveProxy) {
+        const link = linkAbortSignal(signal, 2200);
         riffFetch(streamUrl, {
           method: 'GET',
           headers: { 'Range': 'bytes=0-1023', 'User-Agent': ua, 'Accept': '*/*' },
-          signal: AbortSignal.timeout(2200)
-        }).then((r) => done(r.status === 200 || r.status === 206)).catch(() => done(false));
+          signal: link.signal
+        }).then((r) => done({ ok: r.status === 200 || r.status === 206, status: r.status || 0 }))
+          .catch(() => done({ ok: false, status: 0 }))
+          .finally(() => link.cleanup());
         return;
       }
       const ipMatch = streamUrl.match(/[?&]ip=([^&]+)/i);
@@ -1505,22 +1564,24 @@ function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3) {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
           res.resume();
           const nextUrl = new URL(res.headers.location, streamUrl).toString();
-          return verifyStreamPlayable(nextUrl, ua, redirectsLeft - 1).then(done);
+          return verifyStreamPlayableStatus(nextUrl, ua, redirectsLeft - 1, signal).then(done);
         }
-        if (res.statusCode === 200 || res.statusCode === 206) {
-          res.destroy();
-          return done(true);
-        }
+        const status = res.statusCode || 0;
         res.destroy();
-        return done(false);
+        return done({ ok: status === 200 || status === 206, status });
       });
-      req.on('timeout', () => { req.destroy(); done(false); });
-      req.on('error', () => done(false));
+      activeReq = req;
+      req.on('timeout', () => { req.destroy(); done({ ok: false, status: 0 }); });
+      req.on('error', () => done({ ok: false, status: 0 }));
       req.end();
     } catch (_) {
-      done(false);
+      done({ ok: false, status: 0 });
     }
   });
+}
+
+function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3, signal = null) {
+  return verifyStreamPlayableStatus(streamUrl, userAgent, redirectsLeft, signal).then(r => Boolean(r && r.ok));
 }
 const verifyGoogleVideoStream = verifyStreamPlayable;
 
@@ -1561,8 +1622,11 @@ let cachedYtVisitorData = '';
 let cachedYtVisitorTs = 0;
 let ytVisitorInflight = null;
 async function getYtVisitorData(force = false) {
-  if (!force && cachedYtVisitorData && (Date.now() - cachedYtVisitorTs < 25 * 60 * 1000)) return cachedYtVisitorData;
+  const canForce = force && (Date.now() - lastVisitorForceRefreshTs >= SESSION_REFRESH_COOLDOWN_MS);
+  if (!canForce && cachedYtVisitorData && (Date.now() - cachedYtVisitorTs < 25 * 60 * 1000)) return cachedYtVisitorData;
+  if (force && !canForce && cachedYtVisitorData) return cachedYtVisitorData;
   if (ytVisitorInflight) return ytVisitorInflight;
+  if (canForce) lastVisitorForceRefreshTs = Date.now();
   ytVisitorInflight = (async () => {
     const urls = [
       'https://www.youtube.com/watch?bpctr=9999999999&has_verified=1&v=dQw4w9WgXcQ',
@@ -1618,12 +1682,17 @@ const TV_EMB_CLIENT = {
   embedded: true
 };
 
-async function getVr(videoId, quality = 'medium') {
+async function getVr(videoId, quality = 'medium', signal = null) {
   const vid = extractYtIdFromAny(videoId);
   if (!vid) return null;
+  if (signal && signal.aborted) return null;
+  const now = Date.now();
+  const skipColdVis = now < ytBotCooldownUntil;
+  const preferAacOnly = now < opusBlockedUntil;
   let vd = await getYtVisitorData(false);
+  if (signal && signal.aborted) return null;
 
-  const extractAudio = (data) => {
+  const extractAudioCandidates = (data) => {
     if (data.playabilityStatus && data.playabilityStatus.status !== 'OK') {
       throw new Error('playability: ' + (data.playabilityStatus.status || 'UNPLAYABLE') + ' ' + (data.playabilityStatus.reason || ''));
     }
@@ -1632,29 +1701,59 @@ async function getVr(videoId, quality = 'medium') {
     const allFormats = [...adaptive, ...muxed];
     const audioFormats = allFormats.filter(f => f && f.url && !f.signatureCipher && !f.cipher && typeof f.mimeType === 'string' && f.mimeType.startsWith('audio/'));
     if (audioFormats.length > 0) {
-      let pool = audioFormats;
+      const m4a = audioFormats.filter(f => f.mimeType.includes('mp4') || f.mimeType.includes('m4a'));
+      const webm = audioFormats.filter(f => f.mimeType.includes('webm') || f.mimeType.includes('opus'));
+      m4a.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+      webm.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+      const allSorted = [...audioFormats].sort((a, b) => quality === 'low' ? ((a.bitrate || 0) - (b.bitrate || 0)) : ((b.bitrate || 0) - (a.bitrate || 0)));
+      let ordered;
       if (quality === 'low') {
-        pool.sort((a, b) => (a.bitrate || 0) - (b.bitrate || 0));
+        ordered = allSorted;
+      } else if (preferAacOnly) {
+        ordered = [...m4a, ...webm, ...allSorted];
       } else if (quality === 'high' || quality === 'max') {
-        pool.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+        ordered = [...allSorted, ...m4a];
       } else {
-        const m4a = audioFormats.filter(f => f.mimeType.includes('mp4') || f.mimeType.includes('m4a'));
-        const webm = audioFormats.filter(f => f.mimeType.includes('webm') || f.mimeType.includes('opus'));
-        pool = m4a.length > 0 ? m4a : webm.length > 0 ? webm : audioFormats;
-        pool.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+        ordered = [...m4a, ...webm, ...allSorted];
       }
-      if (pool[0].contentLength) rememberYtContentLength(pool[0].url, pool[0].contentLength);
-      return pool[0].url;
+      const seen = new Set();
+      const out = [];
+      for (const f of ordered) {
+        if (!f || !f.url || seen.has(f.url)) continue;
+        seen.add(f.url);
+        if (f.contentLength) rememberYtContentLength(f.url, f.contentLength);
+        out.push(f.url);
+        if (out.length >= 2) break;
+      }
+      if (out.length > 0) return out;
     }
     const itag18 = muxed.find(f => f && f.itag === 18 && f.url && !f.signatureCipher && !f.cipher);
     if (itag18) {
       if (itag18.contentLength) rememberYtContentLength(itag18.url, itag18.contentLength);
-      return itag18.url;
+      return [itag18.url];
     }
     throw new Error('no audio formats');
   };
 
+  const verifyCandidates = async (candidates, userAgent, clientName) => {
+    let lastStatus = 0;
+    for (const chosenUrl of candidates) {
+      if (signal && signal.aborted) throw new Error('aborted');
+      const opusUrl = isOpusStreamUrl(chosenUrl);
+      if (opusUrl && Date.now() < opusBlockedUntil && candidates.length > 1) continue;
+      const check = await verifyStreamPlayableStatus(chosenUrl, userAgent, 3, signal);
+      if (check.ok) return chosenUrl;
+      lastStatus = check.status;
+      if ((check.status === 403 || check.status === 404) && opusUrl) {
+        opusBlockedUntil = Date.now() + STREAM_COOLDOWN_MS;
+        try { logger.log('warn', `opus 403 cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+      }
+    }
+    throw new Error(`${clientName} ${lastStatus || 403}`);
+  };
+
   const queryClient = async (c, curVd, opts = {}) => {
+    if (signal && signal.aborted) throw new Error('aborted');
     const useV6 = Boolean(opts && opts.family === 6);
     const clientPayload = {
       clientName: c.clientName,
@@ -1692,76 +1791,94 @@ async function getVr(videoId, quality = 'medium') {
 
     if (serverActiveProxy) {
       const targetUrl = 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false';
-      const fetchOpts = { method: 'POST', headers: reqHeaders, body: bodyPayload };
-      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        fetchOpts.signal = AbortSignal.timeout(2200);
+      const link = linkAbortSignal(signal, 2400);
+      try {
+        const res = await riffFetch(targetUrl, { method: 'POST', headers: reqHeaders, body: bodyPayload, signal: link.signal });
+        if (!res.ok) throw new Error('status ' + res.status);
+        const data = await res.json();
+        const candidates = extractAudioCandidates(data);
+        return await verifyCandidates(candidates, c.userAgent, c.clientName);
+      } finally {
+        link.cleanup();
       }
-      const res = await riffFetch(targetUrl, fetchOpts);
-      if (!res.ok) throw new Error('status ' + res.status);
-      const data = await res.json();
-      const chosenUrl = extractAudio(data);
-      const ok = await verifyStreamPlayable(chosenUrl, c.userAgent);
-      if (!ok) throw new Error(c.clientName + ' 403');
-      return chosenUrl;
     }
 
     return new Promise((resolve, reject) => {
-      const req = https.request({
+      let settled = false;
+      let req = null;
+      const onAbort = () => {
+        if (req) { try { req.destroy(); } catch (_) {} }
+        if (!settled) { settled = true; reject(new Error('aborted')); }
+      };
+      const doneResolve = (val) => {
+        if (settled) return;
+        settled = true;
+        if (signal) signal.removeEventListener('abort', onAbort);
+        resolve(val);
+      };
+      const doneReject = (err) => {
+        if (settled) return;
+        settled = true;
+        if (signal) signal.removeEventListener('abort', onAbort);
+        reject(err);
+      };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      req = https.request({
         hostname: 'www.youtube.com',
         path: '/youtubei/v1/player?prettyPrint=false',
         method: 'POST',
         agent: useV6 ? keepAliveHttpsAgentV6 : keepAliveHttpsAgent,
         ...(useV6 ? { family: 6 } : {}),
-        timeout: 2200,
+        timeout: 2400,
         headers: reqHeaders
       }, (res) => {
         let raw = '';
         res.setEncoding('utf8');
         res.on('data', chunk => { raw += chunk; });
         res.on('end', async () => {
-          if (res.statusCode !== 200) return reject(new Error('status ' + res.statusCode));
+          if (res.statusCode !== 200) return doneReject(new Error('status ' + res.statusCode));
           try {
             const data = JSON.parse(raw);
-            const chosenUrl = extractAudio(data);
-            const ok = await verifyStreamPlayable(chosenUrl, c.userAgent);
-            if (!ok) return reject(new Error(c.clientName + ' 403'));
-            resolve(chosenUrl);
+            const candidates = extractAudioCandidates(data);
+            const chosenUrl = await verifyCandidates(candidates, c.userAgent, c.clientName);
+            doneResolve(chosenUrl);
           } catch (e) {
-            reject(e);
+            doneReject(e);
           }
         });
       });
-      req.on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
-      req.on('error', reject);
+      req.on('timeout', () => { req.destroy(); doneReject(new Error('timeout')); });
+      req.on('error', doneReject);
       req.write(bodyPayload);
       req.end();
     });
   };
 
   let ageGate = false;
-  try {
-    const u = await queryClient(VIS_CLIENT, vd);
-    if (u) return u;
-  } catch (e) {
-    const msg = String(e && e.message || '');
-    if (/age/i.test(msg)) {
-      ageGate = true;
-    } else if (/not a bot|LOGIN_REQUIRED/i.test(msg)) {
-      vd = await getYtVisitorData(true);
-      try {
-        const u2 = await queryClient(VIS_CLIENT, vd);
-        if (u2) return u2;
-      } catch (_) {}
-    } else if (!serverActiveProxy && /playability|UNPLAYABLE|403|status 403|timeout|country|available/i.test(msg)) {
-      try {
-        const u6 = await queryClient(VIS_CLIENT, vd, { family: 6 });
-        if (u6) return u6;
-      } catch (_) {}
+  if (!skipColdVis) {
+    try {
+      const u = await queryClient(VIS_CLIENT, vd);
+      if (u) return u;
+    } catch (e) {
+      if (signal && signal.aborted) return null;
+      const msg = String(e && e.message || '');
+      if (/age/i.test(msg)) {
+        ageGate = true;
+      } else if (/not a bot|LOGIN_REQUIRED/i.test(msg)) {
+        ytBotCooldownUntil = Date.now() + STREAM_COOLDOWN_MS;
+        try { logger.log('warn', `yt LOGIN_REQUIRED cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+        vd = await getYtVisitorData(true);
+      } else if (!serverActiveProxy && /playability|UNPLAYABLE|403|status 403|timeout|country|available/i.test(msg)) {
+        try {
+          const u6 = await queryClient(VIS_CLIENT, vd, { family: 6 });
+          if (u6) return u6;
+        } catch (_) {}
+      }
     }
   }
 
   const authHeaders = getYtAuthHeaders('https://www.youtube.com');
-  if (authHeaders) {
+  if (authHeaders && !(signal && signal.aborted)) {
     try {
       const u = await queryClient({
         clientId: '7',
@@ -1775,6 +1892,7 @@ async function getVr(videoId, quality = 'medium') {
   }
 
   for (const c of (ageGate ? [TV_EMB_CLIENT, VR_CLIENT] : [VR_CLIENT, TV_EMB_CLIENT])) {
+    if (signal && signal.aborted) return null;
     try {
       const u = await queryClient(c, vd);
       if (u) return u;
@@ -3602,32 +3720,83 @@ const YTM_SONGS_PARAMS = 'EgWKAQIIAWoMEA4QChADEAQQCRAF';
 let ytmFailUntil = 0;
 let ytmFailCount = 0;
 
-async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 2) {
+const ytmSearchInflight = new Map();
+
+function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 1) {
+  const dedupeKey = `${params || ''}\u0000${query}`;
+  if (attempt === 0 && ytmSearchInflight.has(dedupeKey)) {
+    return ytmSearchInflight.get(dedupeKey);
+  }
+  const reqPromise = ytmSearchRequestInner(query, params, attempt, timeoutMs, maxRetries);
+  if (attempt === 0) {
+    ytmSearchInflight.set(dedupeKey, reqPromise);
+    reqPromise.finally(() => {
+      if (ytmSearchInflight.get(dedupeKey) === reqPromise) {
+        ytmSearchInflight.delete(dedupeKey);
+      }
+    });
+  }
+  return reqPromise;
+}
+
+async function ytmSearchRequestInner(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 1) {
   const reqBody = {
     context: { client: { clientName: 'WEB_REMIX', clientVersion: YTM_CLIENT_VERSION, hl: 'en', gl: 'US' } },
     query
   };
   if (params) reqBody.params = params;
   const body = JSON.stringify(reqBody);
+  const isTransient = (err) => /ECONNRESET|socket hang up|EPIPE|ETIMEDOUT|fetch failed|network|aborted due to timeout/i.test(String((err && err.message) || err || ''));
 
   if (typeof global.riffSessionFetch === 'function') {
-    return global.riffSessionFetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Origin': 'https://music.youtube.com',
-        'Referer': 'https://music.youtube.com/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-      },
-      body,
-      signal: AbortSignal.timeout(timeoutMs)
-    }).then(r => {
-      if (!r.ok) throw new Error('status ' + r.status);
-      return r.json();
-    });
+    let lastErr = null;
+    const tries = Math.max(1, maxRetries + 1);
+    for (let i = 0; i < tries; i++) {
+      try {
+        const r = await global.riffSessionFetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Origin': 'https://music.youtube.com',
+            'Referer': 'https://music.youtube.com/',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          },
+          body,
+          signal: AbortSignal.timeout(timeoutMs)
+        });
+        if (!r.ok) throw new Error('status ' + r.status);
+        return await r.json();
+      } catch (err) {
+        lastErr = err;
+        if (i + 1 < tries && isTransient(err)) {
+          await new Promise((res) => {
+            const t = setTimeout(res, 150 * (i + 1));
+            if (t && typeof t.unref === 'function') t.unref();
+          });
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr || new Error('ytmusic search failed');
   }
 
   return new Promise((resolve, reject) => {
+    let settled = false;
+    let timedOut = false;
+    let retryTimer = null;
+    const finishResolve = (val) => {
+      if (settled) return;
+      settled = true;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      resolve(val);
+    };
+    const finishReject = (err) => {
+      if (settled) return;
+      settled = true;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      reject(err);
+    };
     const doSessionFallback = () => {
       if (typeof global.riffSessionFetch === 'function') {
         return global.riffSessionFetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
@@ -3640,7 +3809,7 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
           },
           body,
           signal: AbortSignal.timeout(7000)
-        }).then(r => r.json()).then(resolve).catch(reject);
+        }).then(r => r.json()).then(finishResolve).catch(finishReject);
       }
       return false;
     };
@@ -3656,7 +3825,7 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
         'Content-Length': Buffer.byteLength(body),
         'Origin': 'https://music.youtube.com',
         'Referer': 'https://music.youtube.com/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
       }
     }, (res) => {
       if (res.statusCode < 200 || res.statusCode >= 300) {
@@ -3665,49 +3834,57 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
         if (typeof global.riffSessionFetch === 'function') {
           return doSessionFallback();
         }
-        return reject(new Error(`ytmusic status ${res.statusCode}`));
+        return finishReject(new Error(`ytmusic status ${res.statusCode}`));
       }
       let raw = '';
       res.setEncoding('utf8');
       res.on('data', chunk => { raw += chunk; });
       res.on('end', () => {
         try {
-          resolve(JSON.parse(raw));
+          finishResolve(JSON.parse(raw));
         } catch (err) {
           try { logger.log('warn', `ytmusic search parse error: ${err.message}`); } catch (_) {}
           if (typeof global.riffSessionFetch === 'function') {
             return doSessionFallback();
           }
-          reject(err);
+          finishReject(err);
         }
       });
     });
     let retryStarted = false;
     const retryOrReject = (err) => {
-      if (retryStarted) return;
+      if (retryStarted || settled) return;
       retryStarted = true;
       if (attempt < maxRetries) {
-        return resolve(ytmSearchRequest(query, params, attempt + 1, timeoutMs, maxRetries));
+        const delayMs = 150 * (attempt + 1);
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          ytmSearchRequestInner(query, params, attempt + 1, timeoutMs, maxRetries).then(finishResolve, finishReject);
+        }, delayMs);
+        if (retryTimer && typeof retryTimer.unref === 'function') retryTimer.unref();
+        return;
       }
       if (typeof global.riffSessionFetch === 'function') {
         return doSessionFallback();
       }
       try { logger.log('warn', `ytmusic search error: ${err.message}`); } catch (_) {}
-      reject(err);
+      finishReject(err);
     };
     req.on('timeout', () => {
+      timedOut = true;
       req.destroy();
       retryOrReject(new Error('The operation was aborted due to timeout'));
     });
     req.on('error', (err) => {
-      if (/ECONNRESET|socket hang up|EPIPE|ETIMEDOUT/i.test(err && err.message || '')) {
+      if (timedOut) return;
+      if (isTransient(err)) {
         return retryOrReject(err);
       }
       if (typeof global.riffSessionFetch === 'function') {
         return doSessionFallback();
       }
       try { logger.log('warn', `ytmusic search error: ${err.message}`); } catch (_) {}
-      reject(err);
+      finishReject(err);
     });
     req.write(body);
     req.end();
@@ -6864,7 +7041,9 @@ function buildIntactSearchQueries(artist, title, fallbackQuery = '') {
 }
 
 async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube', title = '', artist = '', duration = 0, thumbnail = '', timeoutSec = 20) {
-  const deadlineAt = Date.now() + timeoutSec * 1000;
+  const resolveStartMs = Date.now();
+  const reqAbortCtrl = new AbortController();
+  const deadlineAt = resolveStartMs + timeoutSec * 1000;
   let timedOut = false;
   let inflightWaiters = 0;
   let releaseInflightOnTimeout = null;
@@ -6876,7 +7055,10 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   };
   const deadlineTimer = setTimeout(() => {
     timedOut = true;
-    if (inflightWaiters <= 0) stopActiveYtDlps();
+    if (inflightWaiters <= 0) {
+      try { reqAbortCtrl.abort(new Error('timeout')); } catch (_) {}
+      stopActiveYtDlps();
+    }
     if (typeof releaseInflightOnTimeout === 'function') releaseInflightOnTimeout();
     if (!res.writableEnded) {
       res.writeHead(504, { 'Content-Type': 'application/json' });
@@ -6889,7 +7071,10 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   });
   res.once('close', () => {
     clearTimeout(deadlineTimer);
-    if (!res.writableEnded && inflightWaiters <= 0) stopActiveYtDlps();
+    if (!res.writableEnded && inflightWaiters <= 0) {
+      try { reqAbortCtrl.abort(new Error('aborted')); } catch (_) {}
+      stopActiveYtDlps();
+    }
   });
   const runYtDlp = (args, limit, extraOpts = {}) => {
     const remaining = deadlineAt - Date.now();
@@ -7233,14 +7418,22 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       if (!vid) return null;
       let s = null;
       if (!forceYtDlp) {
+        if (forceReset || bust) resetStreamCooldowns();
         try {
-          s = await getVr(vid, quality);
-          if (s) return s;
+          s = await getVr(vid, quality, reqAbortCtrl.signal);
+          if (s) {
+            try { logger.log('info', `stream resolved id=${vid} route=innertube ms=${Date.now() - resolveStartMs}`); } catch (_) {}
+            return s;
+          }
         } catch (_) {}
       }
+      if (reqAbortCtrl.signal.aborted) return null;
       try {
         s = await resolveYtCandidateStreamDlp(vid);
-        if (s) return s;
+        if (s) {
+          try { logger.log('info', `stream resolved id=${vid} route=yt-dlp ms=${Date.now() - resolveStartMs}`); } catch (_) {}
+          return s;
+        }
       } catch (_) {}
       return null;
     };
@@ -8897,17 +9090,32 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
   });
 
   const getChunk = async (pos, end, state) => {
+    let lastStatus = 0;
     for (let attempt = 0; attempt < 2; attempt++) {
+      let sawHardReject = false;
       for (const useQuery of [false, true]) {
         if (aborted) throw new Error('aborted');
         let out;
         try { out = await fetchChunk(pos, end, useQuery, state.url); } catch (e) { continue; }
         if (out.redirect) { state.url = out.redirect; try { out = await fetchChunk(pos, end, useQuery, state.url); } catch (e) { continue; } }
         if (out.pr && (out.pr.statusCode === 206 || out.pr.statusCode === 200)) return out.pr;
-        if (out.pr) out.pr.resume();
+        if (out.pr) {
+          lastStatus = out.pr.statusCode || 0;
+          out.pr.resume();
+          if (lastStatus === 403 || lastStatus === 404 || lastStatus === 410) {
+            sawHardReject = true;
+          }
+        }
+      }
+      if (sawHardReject && (lastStatus === 403 || lastStatus === 404 || lastStatus === 410)) {
+        if (lastStatus === 403 && isOpusStreamUrl(state.url)) {
+          opusBlockedUntil = Date.now() + STREAM_COOLDOWN_MS;
+          try { logger.log('warn', `opus chunk 403 cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+        }
+        break;
       }
     }
-    throw new Error('chunk refused');
+    throw new Error('chunk refused' + (lastStatus ? ` (${lastStatus})` : ''));
   };
 
   const state = { url: targetUrl };

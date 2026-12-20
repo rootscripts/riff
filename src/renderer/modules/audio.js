@@ -1832,13 +1832,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (!state.queue || state.queueIndex < 0) return;
     pruneRamPrefetchForQueue();
     preloadNextTrackStream();
-    const secondIdx = getSmartPeekNextIndex(2);
-    const secondNext = (secondIdx >= 0 && secondIdx < state.queue.length) ? state.queue[secondIdx] : null;
-    if (secondNext && !secondNext._preloadedStreamUrl && secondNext.platform !== 'local' && !isStaticTikTokTrack(secondNext)) {
-      if (typeof enqueueStreamPrefetch === 'function') {
-        enqueueStreamPrefetch(secondNext);
-      }
-    }
   }
 
   var cfTailAudio = null;

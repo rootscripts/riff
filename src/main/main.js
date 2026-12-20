@@ -108,17 +108,10 @@ app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-speech-api');
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256 --expose-gc');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512');
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
 
-function performAppMemoryTrim() {
-  try {
-    if (global.gc) global.gc();
-  } catch (_) {}
-}
-
-const _memTrimInterval = setInterval(performAppMemoryTrim, 60000);
-if (_memTrimInterval && typeof _memTrimInterval.unref === 'function') _memTrimInterval.unref();
+function performAppMemoryTrim() {}
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;

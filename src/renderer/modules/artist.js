@@ -559,7 +559,7 @@
       const sub = [album.type || 'Album', album.artist || ''].filter(Boolean).join(' · ');
       return `
         <div class="search-album-card" data-album-idx="${idx}" role="button" tabindex="0">
-          ${album.cover ? `<img class="search-album-cover" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title || '')}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="color:var(--md-sys-color-outline);"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg></div>'}
+          ${album.cover ? `<img class="search-album-cover" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title || '')}" loading="lazy" decoding="async" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="color:var(--md-sys-color-outline);"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg></div>'}
           <div class="search-album-info">
             <span class="search-album-title" title="${escapeHtml(album.title || '')}">${escapeHtml(album.title || '')}</span>
             <span class="search-album-sub" title="${escapeHtml(sub)}">${escapeHtml(sub)}</span>
@@ -1299,20 +1299,33 @@ function syncArtistOverflowFades(root) {
   if (!host) return;
   if (!window._artistOverflowResizeBound) {
     window._artistOverflowResizeBound = true;
+    let resizeRaf = 0;
     window.addEventListener('resize', () => {
-      const va = document.getElementById('view-artist');
-      if (va && va.classList.contains('active')) syncArtistOverflowFades(va);
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        const va = document.getElementById('view-artist');
+        if (va && va.classList.contains('active')) syncArtistOverflowFades(va);
+      });
     }, { passive: true });
   }
-  requestAnimationFrame(() => {
+  if (host._overflowFadeRaf) return;
+  host._overflowFadeRaf = requestAnimationFrame(() => {
+    host._overflowFadeRaf = 0;
     const sel = '#artist-profile-name, .artist-fans-line, .track-row-title, .track-title-text, .track-row-artist, .search-album-title, .search-album-sub, .search-album-artist, .hd-artist-name, .hd-artist-sub';
     const nodes = host.querySelectorAll(sel);
-    nodes.forEach((node) => {
-      const isOver = node.scrollWidth > (node.clientWidth + 1);
-      node.classList.toggle('is-overflowing', isOver);
-      node.classList.toggle('fade-end', isOver);
-      node.classList.toggle('fade-overflow', isOver);
-    });
+    const flags = new Array(nodes.length);
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      flags[i] = node.scrollWidth > (node.clientWidth + 1);
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      const isOver = flags[i];
+      if (node.classList.contains('is-overflowing') !== isOver) node.classList.toggle('is-overflowing', isOver);
+      if (node.classList.contains('fade-end') !== isOver) node.classList.toggle('fade-end', isOver);
+      if (node.classList.contains('fade-overflow') !== isOver) node.classList.toggle('fade-overflow', isOver);
+    }
   });
 }
 
@@ -1844,7 +1857,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       const sub = alb.year ? `${escapeHtml(alb.artist || cleanName)} · ${escapeHtml(alb.year)}` : escapeHtml(alb.artist || cleanName);
       return `
         <div class="search-album-card" role="button" tabindex="0" title="${escapeHtml(alb.title || '')}">
-          <div class="search-album-cover-box">${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="color:var(--md-sys-color-outline);"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg></div>'}</div>
+          <div class="search-album-cover-box">${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" decoding="async" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="color:var(--md-sys-color-outline);"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg></div>'}</div>
           <div class="search-album-info">
             <span class="search-album-title" title="${escapeHtml(alb.title || '')}">${escapeHtml(alb.title || '')}</span>
             <span class="search-album-sub" title="${sub}">${sub}</span>
@@ -2299,6 +2312,41 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   var artistHeroBgSrc = '';
   var artistHeroBgToken = 0;
 
+  function _getArtistHeroBlurOpts(isBright) {
+    const isLight = Boolean(
+      document.body.classList.contains('light') ||
+      document.body.classList.contains('theme-light') ||
+      document.body.getAttribute('data-theme') === 'light'
+    );
+    if (isLight) {
+      return { width: 160, blurPx: 36, refWidth: 1280, saturate: 1.12, brightness: 1, keyTag: 'art-l' };
+    }
+    if (isBright) {
+      return { width: 160, blurPx: 36, refWidth: 1280, saturate: 1.12, brightness: 0.46, keyTag: 'art-db' };
+    }
+    return { width: 160, blurPx: 36, refWidth: 1280, saturate: 1.18, brightness: 0.58, keyTag: 'art-d' };
+  }
+
+  function _refreshArtistHeroPreblurForTone(backdrop, src, isBright, tok, myArtistToken) {
+    if (!backdrop || !src || typeof window.getPreblurredArtworkUrl !== 'function') return;
+    const activeLayer = backdrop.querySelector('.artist-hero-bg-layer.active');
+    if (!activeLayer || !activeLayer.classList.contains('is-preblurred')) return;
+    const blurImg = activeLayer.querySelector('.artist-hero-bg-blur');
+    if (!blurImg) return;
+    const opts = _getArtistHeroBlurOpts(isBright);
+    if (activeLayer.dataset.preblurKey === opts.keyTag) return;
+    window.getPreblurredArtworkUrl(src, opts).then((blurUrl) => {
+      if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+      if (!blurUrl) {
+        activeLayer.classList.remove('is-preblurred');
+        blurImg.src = src;
+        return;
+      }
+      activeLayer.dataset.preblurKey = opts.keyTag;
+      blurImg.src = blurUrl;
+    }).catch(() => {});
+  }
+
   function applyArtistHeroAmbientTone(hero, backdrop, hexColor, luminance) {
     if (typeof window.applyTvkMutedTone === 'function') {
       if (backdrop) window.applyTvkMutedTone(backdrop, hexColor);
@@ -2307,6 +2355,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const isBright = Boolean(Number.isFinite(luminance) && luminance > 0.48);
     if (backdrop) backdrop.classList.toggle('is-bright-banner', isBright);
     if (hero) hero.classList.toggle('is-bright-banner', isBright);
+    return isBright;
   }
 
   function resetArtistHeroBackdrop(hero) {
@@ -2320,6 +2369,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       backdrop.style.removeProperty('--tvk-hero-rgb');
       backdrop.style.removeProperty('--tvk-hero-tone');
       backdrop.style.removeProperty('--tvk-hero-end');
+      backdrop.querySelectorAll('.artist-hero-bg-layer').forEach(layer => {
+        layer.classList.remove('is-preblurred');
+        delete layer.dataset.preblurKey;
+      });
       backdrop.querySelectorAll('.artist-hero-bg-sharp, .artist-hero-bg-blur').forEach(img => {
         img.onload = null;
         img.onerror = null;
@@ -2340,14 +2393,17 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   function syncArtistHeroBackdrop(hero, primarySrc, fallbacks, myArtistToken) {
     const backdrop = document.getElementById('artist-hero-backdrop');
     if (!hero || !backdrop) return;
+    const clampFn = typeof window.clampArtworkHiResUrl === 'function' ? window.clampArtworkHiResUrl : (u) => u;
     const candidates = [primarySrc, ...(Array.isArray(fallbacks) ? fallbacks : [])]
-      .map(u => String(u || '').trim())
+      .map(u => clampFn(String(u || '').trim(), 1280))
       .filter((u, idx, arr) => u && arr.indexOf(u) === idx);
     if (!candidates.length) {
       resetArtistHeroBackdrop(hero);
       return;
     }
     if (candidates[0] === artistHeroBgSrc && !backdrop.classList.contains('is-empty')) {
+      const curIsBright = backdrop.classList.contains('is-bright-banner');
+      _refreshArtistHeroPreblurForTone(backdrop, candidates[0], curIsBright, artistHeroBgToken, myArtistToken);
       return;
     }
     const tok = ++artistHeroBgToken;
@@ -2369,8 +2425,12 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         return;
       }
       artistHeroBgSrc = src;
-      const commitSwap = () => {
+      const initialBlurOpts = _getArtistHeroBlurOpts(backdrop.classList.contains('is-bright-banner'));
+      const commitSwap = (usePreblur, preblurKey) => {
         if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+        nextLayer.classList.toggle('is-preblurred', Boolean(usePreblur));
+        if (usePreblur && preblurKey) nextLayer.dataset.preblurKey = preblurKey;
+        else delete nextLayer.dataset.preblurKey;
         const safeBanner = src.replace(/"/g, '\\"');
         hero.style.setProperty('--artist-banner-url', `url("${safeBanner}")`);
         hero.classList.add('has-artist-banner');
@@ -2388,21 +2448,77 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         if (analyzer) {
           analyzer(src).then(res => {
             if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
-            applyArtistHeroAmbientTone(hero, backdrop, res && (res.accent || res.primary), res && res.luminance);
+            const isBright = applyArtistHeroAmbientTone(hero, backdrop, res && (res.accent || res.primary), res && res.luminance);
+            _refreshArtistHeroPreblurForTone(backdrop, src, isBright, tok, myArtistToken);
           }).catch(() => {});
         }
       };
-      sharpImg.onload = commitSwap;
+
+      let sharpReady = false;
+      let blurReady = false;
+      let usingPreblur = false;
+      let chosenKey = '';
+      let swapped = false;
+      const tryFinish = () => {
+        if (swapped || !sharpReady || !blurReady) return;
+        swapped = true;
+        commitSwap(usingPreblur, chosenKey);
+      };
+
+      sharpImg.onload = () => {
+        sharpReady = true;
+        tryFinish();
+      };
       sharpImg.onerror = () => {
         if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
         idx++;
         loadCandidate();
       };
       sharpImg.src = src;
-      blurImg.src = src;
-      if (sharpImg.complete && sharpImg.naturalWidth > 0) {
-        commitSwap();
+      if (sharpImg.complete && sharpImg.naturalWidth > 0) sharpReady = true;
+
+      const preblurFn = typeof window.getPreblurredArtworkUrl === 'function' ? window.getPreblurredArtworkUrl : null;
+      if (!preblurFn) {
+        usingPreblur = false;
+        blurImg.src = src;
+        blurReady = true;
+        tryFinish();
+        return;
       }
+      preblurFn(src, initialBlurOpts).then((blurUrl) => {
+        if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+        if (!blurUrl) {
+          usingPreblur = false;
+          blurImg.src = src;
+          blurReady = true;
+          tryFinish();
+          return;
+        }
+        usingPreblur = true;
+        chosenKey = initialBlurOpts.keyTag;
+        blurImg.onload = () => {
+          blurReady = true;
+          tryFinish();
+        };
+        blurImg.onerror = () => {
+          usingPreblur = false;
+          chosenKey = '';
+          blurImg.src = src;
+          blurReady = true;
+          tryFinish();
+        };
+        blurImg.src = blurUrl;
+        if (blurImg.complete && blurImg.naturalWidth > 0) {
+          blurReady = true;
+          tryFinish();
+        }
+      }).catch(() => {
+        if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
+        usingPreblur = false;
+        blurImg.src = src;
+        blurReady = true;
+        tryFinish();
+      });
     };
     loadCandidate();
   }

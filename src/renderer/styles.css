@@ -1739,7 +1739,6 @@ body.perf .my-wave-ambient-light {
   flex-direction: column;
   align-items: center;
   transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease, filter 220ms ease;
-  will-change: transform, opacity;
 }
 
 .my-wave-track-cover-wrap {
@@ -2585,9 +2584,12 @@ body:is(.disable-animations, .perf, .force-reduced-motion) #view-artist #artist-
   display: block;
   object-fit: cover;
   object-position: center top;
+  image-rendering: auto;
   filter: blur(36px) saturate(1.18) brightness(0.58);
   -webkit-filter: blur(36px) saturate(1.18) brightness(0.58);
-  transform: scale(1.06) translateZ(0);
+  transform: scale(1.06) translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  contain: strict;
   transform-origin: center top;
   z-index: 1;
   -webkit-mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%);
@@ -2605,6 +2607,16 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-ba
 body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-blur {
   filter: blur(36px) saturate(1.12);
   -webkit-filter: blur(36px) saturate(1.12);
+}
+#view-artist #artist-hero-backdrop .artist-hero-bg-layer.is-preblurred .artist-hero-bg-blur,
+#view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-layer.is-preblurred .artist-hero-bg-blur,
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop .artist-hero-bg-layer.is-preblurred .artist-hero-bg-blur,
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist #artist-hero-backdrop.is-bright-banner .artist-hero-bg-layer.is-preblurred .artist-hero-bg-blur {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+#view-artist :is(.track-row, .search-album-card, .fav-artist-card) {
+  contain: layout style;
 }
 #view-artist #artist-hero-backdrop .artist-hero-bg-scrim {
   position: absolute;
@@ -6864,8 +6876,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
 .full-width { width: 100%; }
 
 .btn-icon-pill, .pill-btn, button[class*="pill"] {
-  will-change: border-radius, transform;
-  transform: translateZ(0);
+  will-change: auto;
 }
 
 button:not(select):not(.m3-dropdown-trigger):not(.m3-dropdown-option):not(.btn-play-pause) {
@@ -12724,7 +12735,7 @@ body.no-progress-bg .scrubber-rail {
 .ct-actions { display: flex; gap: 8px; }
 .plugins-warn { color: var(--md-sys-color-error); }
 
-.m3c-wrap { position: relative; width: 72px; height: 72px; aspect-ratio: 1 / 1; flex: none; display: flex; align-items: center; justify-content: center; overflow: visible !important; will-change: transform; }
+.m3c-wrap { position: relative; width: 72px; height: 72px; aspect-ratio: 1 / 1; flex: none; display: flex; align-items: center; justify-content: center; overflow: visible !important; }
 .m3c-wrap > img { width: 100%; height: 100%; border-radius: var(--md-shape-corner-medium, 12px); object-fit: cover; display: block; }
 .m3c-canvas { display: none; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%); pointer-events: none; }
 body.m3-cover-on .m3c-wrap > img { visibility: hidden; }
@@ -24180,7 +24191,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         border-radius: 10px !important;
         transform-origin: top center !important;
         transform: translate3d(0, -6px, 0) scale(0.97) !important;
-        will-change: transform, opacity !important;
+        will-change: auto !important;
         backface-visibility: hidden !important;
         contain: none !important;
         transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 180ms, z-index 0s linear 180ms !important;
@@ -33737,7 +33748,7 @@ html body #np-queue-panel .np-queue-clip {
   min-width: 0 !important;
   min-height: 0 !important;
   overflow: hidden !important;
-  contain: layout !important;
+  contain: layout paint !important;
   box-sizing: border-box !important;
 }
 
@@ -33751,7 +33762,8 @@ html body #np-queue-panel .np-queue-inner {
   flex-direction: column !important;
   flex-shrink: 0 !important;
   box-sizing: border-box !important;
-  transform: translateX(18px);
+  backface-visibility: hidden;
+  transform: translate3d(18px, 0, 0);
   opacity: 0;
   transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
@@ -34738,6 +34750,8 @@ html body.perf #playbar .playbar-fill-bar {
   opacity: 0;
   transition: opacity 420ms ease;
   will-change: opacity;
+  backface-visibility: hidden !important;
+  contain: strict !important;
   overflow: hidden !important;
 }
 
@@ -34753,9 +34767,12 @@ html body.perf #playbar .playbar-fill-bar {
   display: block !important;
   object-fit: cover !important;
   object-position: center top !important;
+  image-rendering: auto !important;
   filter: blur(18px) saturate(1.16) brightness(0.56) !important;
   -webkit-filter: blur(18px) saturate(1.16) brightness(0.56) !important;
-  transform: scale(1.06) translateZ(0) !important;
+  transform: scale(1.06) translate3d(0, 0, 0) !important;
+  backface-visibility: hidden !important;
+  contain: strict !important;
   transform-origin: center top !important;
   z-index: 0 !important;
   border: none !important;
@@ -34770,15 +34787,31 @@ html body.perf #playbar .playbar-fill-bar {
   display: block !important;
   object-fit: cover !important;
   object-position: center top !important;
+  image-rendering: auto !important;
   filter: blur(40px) saturate(1.2) brightness(0.46) !important;
   -webkit-filter: blur(40px) saturate(1.2) brightness(0.46) !important;
-  transform: scale(1.06) translateZ(0) !important;
+  transform: scale(1.06) translate3d(0, 0, 0) !important;
+  backface-visibility: hidden !important;
+  contain: strict !important;
   transform-origin: center top !important;
   z-index: 1 !important;
   -webkit-mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%) !important;
   mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%) !important;
   border: none !important;
   box-shadow: none !important;
+}
+
+#tv-karaoke #tvk-hero-art .tvk-hero-layer.is-preblurred .tvk-hero-img-sharp,
+#tv-karaoke #tvk-hero-art .tvk-hero-layer.is-preblurred .tvk-hero-img-blur {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+#tv-karaoke.tvk-hero-covers-bg #tvk-ambient-bg,
+#tv-karaoke.tvk-hero-covers-bg .tvk-ambient-blob {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
 }
 
 #tv-karaoke #tvk-hero-art .tvk-hero-scrim {
