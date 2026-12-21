@@ -84,7 +84,7 @@
   --md-shape-corner-full: 9999px;
 
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Unbounded", var(--font-ui);
   --font-tvk-title: "Unbounded", var(--font-ui);
   --font-family: var(--font-ui);
   --font-tvk: var(--font-tvk-title);
@@ -31952,10 +31952,8 @@ html body :is(.setting-name, .nav-item-label, .theme-mode-btn, .m3-dropdown-trig
   letter-spacing: -0.006em;
 }
 
-html body :is(h1, h2, h3, h4, .settings-section-title, .settings-nav-account-name, .artist-category-title, .artist-section-title, .playlist-recs-title, .sb-float-popover-title, .unified-library-title, .section-title, .my-wave-title, .dialog-header h3, .modal-title),
-html body :is(#sp-home, #view-discover, .sp-section, .sp-sec-head, .hd-sec-head) h2,
-html body :is(#sp-home, #view-discover, .sp-section, .sp-sec-head, .hd-sec-head) h2 span {
-  font-family: var(--font-display) !important;
+html body :is(h1, h2, h3, h4, .settings-section-title, .settings-nav-account-name, .sb-float-popover-title, .unified-library-title, .section-title, .my-wave-title, .dialog-header h3, .modal-title) {
+  font-family: var(--font-ui) !important;
   font-weight: var(--fw-semibold, 600) !important;
   font-variation-settings: 'wght' 600;
   letter-spacing: -0.02em;
@@ -35274,11 +35272,42 @@ html body #main-content #view-album:not(.is-daily-mix) #album-tracks-list .track
 
 
 
-html body :is(.hd-sec-title, .sp-section h2, .sp-section h2 span, #sp-home h2, #sp-home h2 span, #view-discover h2, #view-discover h2 span, .sp-section-title, .home-pane-label) {
+html body :is(
+  .artist-title,
+  #artist-profile-name,
+  .artist-section-title,
+  .artist-category-title,
+  #account-nickname-input.tg-account-name-input,
+  .playlist-recs-title,
+  .hd-sec-title,
+  .hd-sec-title span,
+  #sp-home h2,
+  #sp-home h2 span,
+  #view-discover h2,
+  #view-discover h2 span,
+  .sp-section h2,
+  .sp-section h2 span,
+  .sp-sec-head h2,
+  .sp-sec-head h2 span,
+  .hd-sec-head h2,
+  .hd-sec-head h2 span,
+  .sp-section-title,
+  .home-pane-label,
+  .supermix-title-line,
+  .riff-recap-badge,
+  .account-recap-card-title,
+  #np-queue-panel .np-queue-title-main,
+  #favorites-hero-title,
+  #playlist-detail-title,
+  #local-hero-title,
+  #view-album #album-detail-title
+),
+html body.sidebar-expanded #sidebar .sb-collapse-btn {
   font-family: var(--font-display) !important;
-  font-weight: var(--fw-semibold, 600) !important;
-  font-size: calc(20px * var(--font-scale, 1)) !important;
-  letter-spacing: -0.02em !important;
+}
+
+html body :is(.hd-sec-title, .sp-section h2, .sp-section h2 span, #sp-home h2, #sp-home h2 span, #view-discover h2, #view-discover h2 span, .sp-section-title, .home-pane-label) {
+  font-size: calc(18.5px * var(--font-scale, 1)) !important;
 }
 
 html body:not(.mini) .playbar-left #playbar-title {
