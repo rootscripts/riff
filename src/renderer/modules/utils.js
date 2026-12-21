@@ -1180,6 +1180,196 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
     return false;
   }
+  var explicitResolvedMap = window.explicitResolvedMap || new Map();
+  window.explicitResolvedMap = explicitResolvedMap;
+
+  function _isExplicitMotionReduced() {
+    const cls = document.body && document.body.classList;
+    if (cls && (cls.contains('disable-animations') || cls.contains('force-reduced-motion') || cls.contains('perf'))) return true;
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function _isTrackLocalForExplicit(track) {
+    if (!track) return false;
+    return Boolean(track.platform === 'local' || track.source === 'local' || String(track.id || '').startsWith('local_') || String(track.url || '').startsWith('file:'));
+  }
+
+  function _getExplicitTrackKey(track) {
+    if (!track) return '';
+    const canId = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(track) : '') || '';
+    return String(canId || track.id || ((track.artist || '') + '::' + (track.title || ''))).trim();
+  }
+
+  function _setExplicitResolvedCache(key, val) {
+    if (!key) return;
+    if (explicitResolvedMap.size > 500 && !explicitResolvedMap.has(key)) {
+      const oldest = explicitResolvedMap.keys().next().value;
+      if (oldest !== undefined) explicitResolvedMap.delete(oldest);
+    }
+    explicitResolvedMap.set(key, Boolean(val));
+    if (val && typeof explicitTrackCache !== 'undefined' && explicitTrackCache) {
+      explicitTrackCache.add(key);
+    }
+  }
+
+  function getTrackExplicitState(track, opts) {
+    if (!track) return 'false';
+    const key = _getExplicitTrackKey(track);
+    if (isTrackExplicit(track)) {
+      if (key) _setExplicitResolvedCache(key, true);
+      return 'true';
+    }
+    if (key && explicitResolvedMap.has(key)) {
+      return explicitResolvedMap.get(key) ? 'true' : 'false';
+    }
+    if (_isTrackLocalForExplicit(track) || track._explicitResolved === true) {
+      if (key) _setExplicitResolvedCache(key, false);
+      return 'false';
+    }
+    if (track.isExplicit === false || track.explicit === false || track.explicit_lyrics === false || track.explicit_content_lyrics === 0) {
+      if (key) _setExplicitResolvedCache(key, false);
+      return 'false';
+    }
+    if (typeof lyricsSessionCache !== 'undefined' && lyricsSessionCache && typeof lyricsSessionCache.get === 'function') {
+      const source = (typeof localStorage !== 'undefined' && localStorage.getItem('riff_lyrics_source')) || 'auto';
+      const lKey = `${track.id || `${track.artist || ''}:${track.title || ''}`}:${source}`;
+      const cached = lyricsSessionCache.get(lKey);
+      if (cached) {
+        const exp = Boolean(cached.isExplicit || (typeof isLyricsExplicit === 'function' && isLyricsExplicit(cached.lyrics)));
+        if (key) _setExplicitResolvedCache(key, exp);
+        track.isExplicit = exp;
+        track._explicitResolved = true;
+        return exp ? 'true' : 'false';
+      }
+    }
+    const allowPending = Boolean(opts && opts.allowPending);
+    const isCurrent = Boolean(typeof state !== 'undefined' && state && state.currentTrack && (track === state.currentTrack || (track.id && state.currentTrack.id && String(track.id) === String(state.currentTrack.id))));
+    const isLoadingCurrent = Boolean(isCurrent && typeof state !== 'undefined' && state && (state.isLoadingLyrics || !state.lyricsLoaded));
+    if (track._explicitPending === true || isLoadingCurrent || allowPending) {
+      return 'pending';
+    }
+    return 'false';
+  }
+
+  function createExplicitBadgeNode(track, opts) {
+    const expState = getTrackExplicitState(track, opts);
+    if (expState === 'true') {
+      const badge = document.createElement('span');
+      badge.className = 'explicit-badge';
+      badge.title = 'Explicit';
+      badge.textContent = 'E';
+      return badge;
+    }
+    if (expState === 'pending') {
+      const slot = document.createElement('span');
+      slot.className = 'riff-explicit-slot';
+      slot.dataset.explicitKey = _getExplicitTrackKey(track);
+      if (typeof state !== 'undefined' && state && state.loadToken != null) {
+        slot.dataset.explicitToken = String(state.loadToken);
+      }
+      slot.setAttribute('aria-hidden', 'true');
+      const skel = document.createElement('span');
+      skel.className = 'riff-explicit-skel';
+      slot.appendChild(skel);
+      return slot;
+    }
+    return null;
+  }
+
+  function getExplicitBadgeHtml(track, opts) {
+    const expState = getTrackExplicitState(track, opts);
+    if (expState === 'true') {
+      return '<span class="explicit-badge" title="Explicit">E</span>';
+    }
+    if (expState === 'pending') {
+      const key = _getExplicitTrackKey(track).replace(/"/g, '&quot;');
+      const tok = (typeof state !== 'undefined' && state && state.loadToken != null) ? String(state.loadToken) : '';
+      return `<span class="riff-explicit-slot" data-explicit-key="${key}" data-explicit-token="${tok}" aria-hidden="true"><span class="riff-explicit-skel"></span></span>`;
+    }
+    return '';
+  }
+
+  function resolveTrackExplicitState(track, isExp, token) {
+    if (!track) return;
+    const key = _getExplicitTrackKey(track);
+    const resolved = Boolean(isExp);
+    if (token !== undefined && typeof state !== 'undefined' && state && token !== state.loadToken) return;
+    if (typeof state !== 'undefined' && state && state.currentTrack && track.id && state.currentTrack.id && String(track.id) !== String(state.currentTrack.id)) return;
+    track.isExplicit = resolved;
+    track._explicitResolved = true;
+    track._explicitPending = false;
+    if (key) _setExplicitResolvedCache(key, resolved);
+    const reduced = _isExplicitMotionReduced();
+    const escKey = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') ? CSS.escape(key) : key.replace(/["\\]/g, '\\$&');
+    const slots = key ? document.querySelectorAll(`.riff-explicit-slot[data-explicit-key="${escKey}"]`) : [];
+    slots.forEach((slot) => {
+      if (token !== undefined && slot.dataset.explicitToken && slot.dataset.explicitToken !== String(token)) return;
+      if (slot.dataset.resolved === '1') return;
+      slot.dataset.resolved = '1';
+      if (resolved) {
+        let badge = slot.querySelector('.explicit-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = reduced ? 'explicit-badge is-instant' : 'explicit-badge';
+          badge.title = 'Explicit';
+          badge.textContent = 'E';
+          slot.appendChild(badge);
+        }
+        slot.classList.add('is-resolved');
+        if (reduced) {
+          const skel = slot.querySelector('.riff-explicit-skel');
+          if (skel) skel.remove();
+          badge.classList.add('is-instant');
+        } else {
+          requestAnimationFrame(() => {
+            if (!slot.isConnected) return;
+            badge.classList.add('is-revealing');
+          });
+          setTimeout(() => {
+            if (!slot.isConnected) return;
+            const skel = slot.querySelector('.riff-explicit-skel');
+            if (skel) skel.remove();
+          }, 230);
+        }
+      } else {
+        if (reduced) {
+          slot.remove();
+        } else {
+          slot.classList.add('is-collapsing');
+          setTimeout(() => {
+            if (slot.isConnected) slot.remove();
+          }, 200);
+        }
+      }
+    });
+    if (resolved) {
+      const patchContainer = (container) => {
+        if (!container || container.querySelector('.explicit-badge') || container.querySelector('.riff-explicit-slot')) return;
+        const badge = document.createElement('span');
+        badge.className = reduced ? 'explicit-badge is-instant' : 'explicit-badge riff-explicit-fade-in';
+        badge.title = 'Explicit';
+        badge.textContent = 'E';
+        container.prepend(badge);
+        if (!reduced) {
+          requestAnimationFrame(() => {
+            if (badge.isConnected) badge.classList.add('is-revealing');
+          });
+        }
+      };
+      const pbIn = document.querySelector('#playbar-artist > .riff-slot-in') || document.getElementById('playbar-artist');
+      const rpIn = document.querySelector('#right-panel-artist > .riff-slot-in') || document.getElementById('right-panel-artist');
+      const tvkIn = document.querySelector('#tv-karaoke-artist > .riff-slot-in') || document.getElementById('tv-karaoke-artist');
+      patchContainer(pbIn);
+      patchContainer(rpIn);
+      patchContainer(tvkIn);
+      patchContainer(document.querySelector('.track-row.playing .track-row-artist-wrap'));
+    }
+  }
+
+  window.getTrackExplicitState = getTrackExplicitState;
+  window.createExplicitBadgeNode = createExplicitBadgeNode;
+  window.getExplicitBadgeHtml = getExplicitBadgeHtml;
+  window.resolveTrackExplicitState = resolveTrackExplicitState;
   window.isTrackExplicit = isTrackExplicit;
 
   var isShareInProgress = false;

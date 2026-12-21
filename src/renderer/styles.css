@@ -34627,10 +34627,193 @@ html body.perf #playbar .playbar-fill-bar {
   }
 }
 
+@keyframes riffTonalShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.riff-explicit-slot {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px !important;
+  margin-right: 6px !important;
+  margin-left: 0 !important;
+  flex-shrink: 0 !important;
+  vertical-align: middle !important;
+  overflow: hidden !important;
+  opacity: 1;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), min-width 180ms cubic-bezier(0.22, 1, 0.36, 1), margin-right 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.tv-karaoke-artist .riff-explicit-slot {
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  margin-right: 8px !important;
+}
+
+.riff-explicit-slot.is-collapsing {
+  opacity: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  margin-right: 0 !important;
+  pointer-events: none !important;
+}
+
+.riff-explicit-skel {
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 14%, transparent) !important;
+  opacity: 1;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#tv-karaoke .riff-explicit-skel {
+  background: color-mix(in srgb, var(--tvk-fg, var(--md-sys-color-on-surface-solid)) 16%, transparent) !important;
+}
+
+.riff-explicit-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--md-sys-color-on-surface-solid) 24%, transparent) 50%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: riffTonalShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+#tv-karaoke .riff-explicit-skel::after {
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--tvk-fg, var(--md-sys-color-on-surface-solid)) 28%, transparent) 50%, transparent 100%);
+}
+
+.riff-explicit-slot.is-resolved .riff-explicit-skel {
+  opacity: 0 !important;
+}
+
+.riff-explicit-slot > .explicit-badge,
+.tv-karaoke-artist .riff-explicit-slot > .explicit-badge {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.riff-explicit-slot > .explicit-badge.is-revealing,
+.tv-karaoke-artist .riff-explicit-slot > .explicit-badge.is-revealing {
+  opacity: 1 !important;
+}
+
+.riff-explicit-slot > .explicit-badge.is-instant,
+.tv-karaoke-artist .riff-explicit-slot > .explicit-badge.is-instant {
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+.explicit-badge.riff-explicit-fade-in {
+  opacity: 0 !important;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.explicit-badge.riff-explicit-fade-in.is-revealing {
+  opacity: 1 !important;
+}
+
+body.hide-explicit-badges .riff-explicit-slot {
+  display: none !important;
+}
+
+.riff-artist-avatar-slot {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  flex: 0 0 auto !important;
+  margin: 0 6px 0 0;
+  padding: 0 !important;
+  pointer-events: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  opacity: 1;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), min-width 180ms cubic-bezier(0.22, 1, 0.36, 1), margin-right 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.riff-artist-avatar-slot.is-collapsing {
+  opacity: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  margin-right: 0 !important;
+}
+
+.riff-artist-avatar-skel {
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 14%, transparent) !important;
+  opacity: 1;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#tv-karaoke .riff-artist-avatar-skel {
+  background: color-mix(in srgb, var(--tvk-fg, var(--md-sys-color-on-surface-solid)) 16%, transparent) !important;
+}
+
+.riff-artist-avatar-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--md-sys-color-on-surface-solid) 24%, transparent) 50%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: riffTonalShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+#tv-karaoke .riff-artist-avatar-skel::after {
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--tvk-fg, var(--md-sys-color-on-surface-solid)) 28%, transparent) 50%, transparent 100%);
+}
+
+.riff-artist-avatar-slot.is-resolved .riff-artist-avatar-skel {
+  opacity: 0 !important;
+}
+
 .riff-artist-avatar {
   display: block !important;
-  width: 18px;
-  height: 18px;
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1 / 1 !important;
   margin: 0 !important;
   border-radius: 50% !important;
@@ -34642,25 +34825,44 @@ html body.perf #playbar .playbar-fill-bar {
   outline: none !important;
   box-shadow: none !important;
   transform: none;
-  transition: opacity 180ms ease;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.riff-artist-avatar-slot > .riff-artist-avatar {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 .riff-artist-avatar.is-loaded {
   opacity: 1;
 }
 
+.riff-artist-avatar.is-instant {
+  opacity: 1;
+  transition: none !important;
+}
+
 #album-detail-artist {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 7px !important;
+  gap: 0 !important;
   vertical-align: middle !important;
   overflow: visible !important;
+}
+
+#album-detail-artist > .riff-artist-avatar-slot {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  margin-right: 7px;
 }
 
 #album-detail-artist > .riff-artist-avatar {
   width: 20px !important;
   height: 20px !important;
-  margin: 0 !important;
+  margin: 0 7px 0 0 !important;
   transform: none !important;
 }
 
@@ -34668,12 +34870,19 @@ html body.perf #playbar .playbar-fill-bar {
 .playbar-artist-row {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 0 !important;
   min-height: 20px !important;
   max-width: 100% !important;
   width: 100% !important;
   min-width: 0 !important;
   overflow: visible !important;
+}
+
+#playbar #playbar-artist-row > .riff-artist-avatar-slot {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 6px;
 }
 
 #playbar #playbar-artist-row > .riff-artist-avatar,
@@ -34682,7 +34891,7 @@ html body.perf #playbar .playbar-fill-bar {
   height: 18px !important;
   flex: 0 0 auto !important;
   aspect-ratio: 1 / 1 !important;
-  margin: 0 !important;
+  margin: 0 6px 0 0 !important;
   transform: none !important;
 }
 
@@ -34696,12 +34905,19 @@ html body.perf #playbar .playbar-fill-bar {
 #tv-karaoke .tv-karaoke-artist-row {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 7px !important;
+  gap: 0 !important;
   min-height: 24px !important;
   max-width: 100% !important;
   width: 100% !important;
   min-width: 0 !important;
   overflow: visible !important;
+}
+
+#tv-karaoke #tv-karaoke-artist-row > .riff-artist-avatar-slot {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  margin-right: 7px;
 }
 
 #tv-karaoke #tv-karaoke-artist-row > .riff-artist-avatar {
@@ -34713,7 +34929,7 @@ html body.perf #playbar .playbar-fill-bar {
   aspect-ratio: 1 / 1 !important;
   border-radius: 50% !important;
   object-fit: cover !important;
-  margin: 0 !important;
+  margin: 0 7px 0 0 !important;
   transform: none !important;
 }
 
@@ -34932,21 +35148,62 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-img-blur {
 }
 
 html body.disable-animations .riff-artist-avatar,
+html body.disable-animations .riff-artist-avatar-slot,
+html body.disable-animations .riff-artist-avatar-skel,
+html body.disable-animations .riff-explicit-slot,
+html body.disable-animations .riff-explicit-skel,
+html body.disable-animations .riff-explicit-slot > .explicit-badge,
+html body.disable-animations .explicit-badge.riff-explicit-fade-in,
 html body.disable-animations #tv-karaoke #tvk-hero-art,
 html body.disable-animations #tv-karaoke #tvk-hero-art .tvk-hero-layer,
 html body.force-reduced-motion .riff-artist-avatar,
+html body.force-reduced-motion .riff-artist-avatar-slot,
+html body.force-reduced-motion .riff-artist-avatar-skel,
+html body.force-reduced-motion .riff-explicit-slot,
+html body.force-reduced-motion .riff-explicit-skel,
+html body.force-reduced-motion .riff-explicit-slot > .explicit-badge,
+html body.force-reduced-motion .explicit-badge.riff-explicit-fade-in,
 html body.force-reduced-motion #tv-karaoke #tvk-hero-art,
 html body.force-reduced-motion #tv-karaoke #tvk-hero-art .tvk-hero-layer,
 html body.perf .riff-artist-avatar,
+html body.perf .riff-artist-avatar-slot,
+html body.perf .riff-artist-avatar-skel,
+html body.perf .riff-explicit-slot,
+html body.perf .riff-explicit-skel,
+html body.perf .riff-explicit-slot > .explicit-badge,
+html body.perf .explicit-badge.riff-explicit-fade-in,
 html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   transition: none !important;
 }
 
+html body.disable-animations .riff-artist-avatar-skel::after,
+html body.disable-animations .riff-explicit-skel::after,
+html body.force-reduced-motion .riff-artist-avatar-skel::after,
+html body.force-reduced-motion .riff-explicit-skel::after,
+html body.perf .riff-artist-avatar-skel::after,
+html body.perf .riff-explicit-skel::after {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .riff-artist-avatar,
+  .riff-artist-avatar-slot,
+  .riff-artist-avatar-skel,
+  .riff-explicit-slot,
+  .riff-explicit-skel,
+  .riff-explicit-slot > .explicit-badge,
+  .explicit-badge.riff-explicit-fade-in,
   #tv-karaoke #tvk-hero-art,
   #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     transition: none !important;
+  }
+  .riff-artist-avatar-skel::after,
+  .riff-explicit-skel::after {
+    animation: none !important;
+    opacity: 0 !important;
+    transform: none !important;
   }
 }
 

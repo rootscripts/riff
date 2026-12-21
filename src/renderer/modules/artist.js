@@ -1370,8 +1370,15 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 }
 
   var _artistAvatarCache = new Map();
+  var _artistAvatarLoadedUrls = new Set();
   var _artistAvatarInFlight = new Map();
   var _artistAvatarSeq = 0;
+
+  function _isAvatarMotionReduced() {
+    const cls = document.body && document.body.classList;
+    if (cls && (cls.contains('disable-animations') || cls.contains('force-reduced-motion') || cls.contains('perf'))) return true;
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
 
   function _normArtistAvatarKey(name) {
     return String(stripYoutubeTopic(name) || '').trim().toLowerCase();
@@ -1440,8 +1447,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         _cacheArtistAvatar(primary, url);
         return url;
       })
-      .catch(() => {
-        _cacheArtistAvatar(primary, '');
+      .catch(err => {
+        const isAbort = Boolean(err && err.name === 'AbortError');
+        if (!isAbort) _cacheArtistAvatar(primary, '');
         return '';
       })
       .finally(() => {
@@ -1483,38 +1491,126 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     return null;
   }
 
+  function _clearAvatarNodes(hostEl, siblingRow) {
+    if (siblingRow) {
+      hostEl.querySelectorAll('.riff-artist-avatar, .riff-artist-avatar-slot').forEach(n => n.remove());
+      siblingRow.querySelectorAll(':scope > .riff-artist-avatar, :scope > .riff-artist-avatar-slot').forEach(n => n.remove());
+    } else {
+      hostEl.querySelectorAll(':scope > .riff-artist-avatar, :scope > .riff-artist-avatar-slot').forEach(n => n.remove());
+    }
+  }
+
+  function _getAvatarGapPx(hostEl, siblingRow) {
+    if (hostEl.id === 'tv-karaoke-artist' || (siblingRow && siblingRow.id === 'tv-karaoke-artist-row')) return 7;
+    if (hostEl.id === 'album-detail-artist') return 7;
+    return 6;
+  }
+
   function applyArtistAvatar(hostEl, rawArtist, hintTrack = null, sizePx = 18, opts = null) {
     if (!hostEl) return;
     const siblingRow = (opts && opts.siblingRow) || _ensureArtistAvatarSiblingRow(hostEl);
     const guardEl = siblingRow || hostEl;
-    if (siblingRow) {
-      hostEl.querySelectorAll('.riff-artist-avatar').forEach(n => n.remove());
-      siblingRow.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
-    } else {
-      hostEl.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
-    }
+    const isPlayerHost = hostEl.id === 'playbar-artist' || hostEl.id === 'tv-karaoke-artist';
     const isLocal = Boolean(hintTrack && (hintTrack.platform === 'local' || hintTrack.source === 'local' || String(hintTrack.id || '').startsWith('local_') || String(hintTrack.url || '').startsWith('file:')));
-    if (isLocal) {
+    const trackId = hintTrack && hintTrack.id != null ? String(hintTrack.id) : '';
+    const gapPx = _getAvatarGapPx(hostEl, siblingRow);
+    const reduced = _isAvatarMotionReduced();
+
+    const collapseExisting = () => {
+      const existingSlot = siblingRow
+        ? siblingRow.querySelector(':scope > .riff-artist-avatar-slot')
+        : hostEl.querySelector(':scope > .riff-artist-avatar-slot');
+      if (existingSlot && !reduced && !existingSlot.classList.contains('is-collapsing')) {
+        guardEl._riffAvatarToken = ++_artistAvatarSeq;
+        guardEl._riffAvatarKey = '';
+        guardEl._riffAvatarPending = false;
+        existingSlot.classList.add('is-collapsing');
+        setTimeout(() => { if (existingSlot.isConnected) existingSlot.remove(); }, 200);
+        return;
+      }
+      _clearAvatarNodes(hostEl, siblingRow);
       guardEl._riffAvatarToken = ++_artistAvatarSeq;
+      guardEl._riffAvatarKey = '';
+      guardEl._riffAvatarPending = false;
+    };
+
+    if (isLocal) {
+      collapseExisting();
       return;
     }
     const primary = getPrimaryArtistName(rawArtist);
     if (!primary) {
-      guardEl._riffAvatarToken = ++_artistAvatarSeq;
+      collapseExisting();
       return;
     }
     const key = _normArtistAvatarKey(primary);
+    const existingSlot = siblingRow
+      ? siblingRow.querySelector(':scope > .riff-artist-avatar-slot')
+      : hostEl.querySelector(':scope > .riff-artist-avatar-slot');
+    if (guardEl._riffAvatarKey === key && existingSlot && existingSlot.isConnected && !existingSlot.classList.contains('is-collapsing')) {
+      guardEl._riffAvatarTrackId = trackId;
+      return;
+    }
+
+    _clearAvatarNodes(hostEl, siblingRow);
     const token = ++_artistAvatarSeq;
     guardEl._riffAvatarToken = token;
+    guardEl._riffAvatarKey = key;
+    guardEl._riffAvatarTrackId = trackId;
+    guardEl._riffAvatarPending = false;
 
-    const mountImg = (url) => {
-      if (!url || !hostEl.isConnected || guardEl._riffAvatarToken !== token) return;
-      if (siblingRow && !siblingRow.isConnected) return;
+    const isStillActive = () => {
+      if (!hostEl.isConnected || guardEl._riffAvatarToken !== token || guardEl._riffAvatarKey !== key) return false;
+      if (siblingRow && !siblingRow.isConnected) return false;
+      if (isPlayerHost && guardEl._riffAvatarTrackId && state.currentTrack && state.currentTrack.id != null && String(state.currentTrack.id) !== guardEl._riffAvatarTrackId) return false;
+      return true;
+    };
+
+    const makeSlot = (withSkel) => {
+      const slot = document.createElement('span');
+      slot.className = 'riff-artist-avatar-slot';
+      slot.dataset.artistKey = key;
+      slot.setAttribute('aria-hidden', 'true');
+      slot.style.setProperty('width', sizePx + 'px', 'important');
+      slot.style.setProperty('min-width', sizePx + 'px', 'important');
+      slot.style.setProperty('height', sizePx + 'px', 'important');
+      slot.style.setProperty('margin-right', gapPx + 'px', 'important');
+      slot.style.setProperty('border-radius', '50%', 'important');
+      slot.style.setProperty('aspect-ratio', '1 / 1', 'important');
+      slot.style.setProperty('flex', '0 0 auto', 'important');
+      if (withSkel) {
+        const skel = document.createElement('span');
+        skel.className = 'riff-artist-avatar-skel';
+        skel.setAttribute('aria-hidden', 'true');
+        slot.appendChild(skel);
+      }
       if (siblingRow) {
-        hostEl.querySelectorAll('.riff-artist-avatar').forEach(n => n.remove());
-        siblingRow.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+        siblingRow.insertBefore(slot, hostEl);
       } else {
-        hostEl.querySelectorAll(':scope > .riff-artist-avatar').forEach(n => n.remove());
+        hostEl.prepend(slot);
+      }
+      return slot;
+    };
+
+    const collapseSlot = (slot) => {
+      if (!slot || !slot.isConnected) return;
+      if (guardEl._riffAvatarToken === token) {
+        guardEl._riffAvatarPending = false;
+        guardEl._riffAvatarKey = '';
+      }
+      if (reduced) {
+        slot.remove();
+        return;
+      }
+      if (slot.classList.contains('is-collapsing')) return;
+      slot.classList.add('is-collapsing');
+      setTimeout(() => { if (slot.isConnected) slot.remove(); }, 200);
+    };
+
+    const mountImgIntoSlot = (slot, url, isInstantCacheHit) => {
+      if (!isStillActive() || !slot.isConnected) {
+        if (slot && slot.isConnected && guardEl._riffAvatarToken !== token) slot.remove();
+        return;
       }
       const img = document.createElement('img');
       img.className = 'riff-artist-avatar';
@@ -1523,56 +1619,80 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       img.referrerPolicy = 'no-referrer';
       img.setAttribute('aria-hidden', 'true');
       img.dataset.artistKey = key;
-      img.style.setProperty('flex', '0 0 auto', 'important');
-      img.style.setProperty('aspect-ratio', '1 / 1', 'important');
-      img.style.setProperty('width', sizePx + 'px', 'important');
-      img.style.setProperty('height', sizePx + 'px', 'important');
       img.style.setProperty('border-radius', '50%', 'important');
+      img.style.setProperty('aspect-ratio', '1 / 1', 'important');
       img.style.setProperty('object-fit', 'cover', 'important');
-      img.style.setProperty('display', 'none', 'important');
-      if (siblingRow) {
-        img.style.setProperty('margin', '0', 'important');
-        img.style.setProperty('transform', 'none', 'important');
-      }
-      const reveal = () => {
-        if (!img.isConnected || guardEl._riffAvatarToken !== token || img.dataset.artistKey !== key) {
-          img.remove();
+
+      const reveal = (forceInstant) => {
+        if (!img.isConnected || !isStillActive()) {
+          if (img.isConnected) img.remove();
           return;
         }
         if (img.naturalWidth > 0) {
-          img.style.setProperty('display', 'block', 'important');
-          requestAnimationFrame(() => {
-            if (img.isConnected && guardEl._riffAvatarToken === token && img.dataset.artistKey === key) {
-              img.classList.add('is-loaded');
-            }
-          });
+          _artistAvatarLoadedUrls.add(url);
+          guardEl._riffAvatarPending = false;
+          if (forceInstant || reduced) {
+            img.classList.add('is-instant', 'is-loaded');
+            slot.classList.add('is-resolved');
+            const skel = slot.querySelector('.riff-artist-avatar-skel');
+            if (skel) skel.remove();
+          } else {
+            slot.classList.add('is-resolved');
+            requestAnimationFrame(() => {
+              if (img.isConnected && isStillActive()) {
+                img.classList.add('is-loaded');
+              }
+            });
+            setTimeout(() => {
+              if (slot.isConnected) {
+                const skel = slot.querySelector('.riff-artist-avatar-skel');
+                if (skel) skel.remove();
+              }
+            }, 230);
+          }
         } else {
           img.remove();
+          collapseSlot(slot);
         }
       };
-      img.onload = reveal;
+
+      img.onload = () => reveal(isInstantCacheHit && _artistAvatarLoadedUrls.has(url));
       img.onerror = () => {
         _cacheArtistAvatar(primary, '');
         img.remove();
+        if (isStillActive()) collapseSlot(slot);
       };
       img.src = url;
-      if (siblingRow) {
-        siblingRow.insertBefore(img, hostEl);
-      } else {
-        hostEl.prepend(img);
-      }
+      slot.appendChild(img);
       if (img.complete && img.naturalWidth > 0) {
-        reveal();
+        reveal(isInstantCacheHit);
       }
     };
 
     const syncHit = _getCachedArtistAvatarSync(primary, hintTrack);
     if (syncHit !== undefined) {
-      if (syncHit) mountImg(syncHit);
+      if (syncHit) {
+        const slot = makeSlot(false);
+        mountImgIntoSlot(slot, syncHit, true);
+      } else {
+        guardEl._riffAvatarKey = '';
+      }
       return;
     }
+
+    guardEl._riffAvatarPending = true;
+    const pendingSlot = makeSlot(true);
     fetchArtistAvatarUrl(primary, hintTrack).then(url => {
-      if (url) mountImg(url);
+      if (!isStillActive() || !pendingSlot.isConnected) {
+        if (pendingSlot.isConnected && guardEl._riffAvatarToken !== token) pendingSlot.remove();
+        return;
+      }
+      guardEl._riffAvatarPending = false;
+      if (url) {
+        mountImgIntoSlot(pendingSlot, url, false);
+      } else {
+        collapseSlot(pendingSlot);
+      }
     });
   }
 

@@ -1701,6 +1701,8 @@ window.updateLyricsBadge = updateLyricsBadge;
 
   async function loadSyncedLyrics(title, artist, token, forcedLyrics = null, candidateMeta = null) {
     showLyricsWarnToast(null);
+    const startTrack = state.currentTrack;
+    const startTrackId = startTrack && startTrack.id != null ? String(startTrack.id) : '';
     state.isLoadingLyrics = true;
     state.lyricsLoaded = false;
     if (typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
@@ -1809,12 +1811,16 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
 
       if (token !== state.loadToken || (state.currentTrack && (state.currentTrack.title || '') !== title)) return;
+      if (state.currentTrack && startTrackId && state.currentTrack.id != null && String(state.currentTrack.id) !== startTrackId) return;
 
       if (data && data.isCustom && (!data.lyrics || !data.lyrics.trim())) {
         state.syncedLyrics = [];
         state.lyricsProvider = '';
         state.isLoadingLyrics = false;
         state.lyricsLoaded = true;
+        if (typeof window.resolveTrackExplicitState === 'function' && state.currentTrack) {
+          window.resolveTrackExplicitState(state.currentTrack, Boolean((typeof isTrackExplicit === 'function' && isTrackExplicit(state.currentTrack)) || data.isExplicit), token);
+        }
         if (el.lyricsStatus) el.lyricsStatus.textContent = 'Custom';
         if (el.lyricsContainer) {
           el.lyricsContainer.innerHTML = '';
@@ -1828,7 +1834,13 @@ window.updateLyricsBadge = updateLyricsBadge;
         return;
       }
 
-      if (data && (data.isExplicit || (typeof isLyricsExplicit === 'function' && isLyricsExplicit(data.lyrics))) && state.currentTrack) {
+      const resolvedExplicit = Boolean(
+        (state.currentTrack && typeof isTrackExplicit === 'function' && isTrackExplicit(state.currentTrack)) ||
+        (data && (data.isExplicit || (typeof isLyricsExplicit === 'function' && isLyricsExplicit(data.lyrics))))
+      );
+      if (state.currentTrack && typeof window.resolveTrackExplicitState === 'function') {
+        window.resolveTrackExplicitState(state.currentTrack, resolvedExplicit, token);
+      } else if (resolvedExplicit && state.currentTrack) {
         state.currentTrack.isExplicit = true;
         const canId = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(state.currentTrack) : '') || state.currentTrack.id;
         if (canId && explicitTrackCache) explicitTrackCache.add(canId);
@@ -2096,6 +2108,9 @@ window.updateLyricsBadge = updateLyricsBadge;
         state.lyricsProvider = '';
         state.isLoadingLyrics = false;
         state.lyricsLoaded = true;
+        if (state.currentTrack && (!startTrackId || String(state.currentTrack.id || '') === startTrackId) && typeof window.resolveTrackExplicitState === 'function') {
+          window.resolveTrackExplicitState(state.currentTrack, Boolean(typeof isTrackExplicit === 'function' && isTrackExplicit(state.currentTrack)), token);
+        }
         if (el.lyricsStatus) el.lyricsStatus.textContent = '';
         if (el.lyricsContainer) {
           el.lyricsContainer.innerHTML = '';
@@ -5692,7 +5707,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const skipText = Boolean(opts && opts.skipText);
     const curTrack = state.currentTrack;
     const isExp = typeof isTrackExplicit === 'function' && isTrackExplicit(curTrack);
-    const trackKey = curTrack ? `${curTrack.id || ''}:${curTrack.title || ''}:${curTrack.artist || ''}:${isExp ? '1' : '0'}` : '';
+    const trackKey = curTrack ? `${curTrack.id || ''}:${curTrack.title || ''}:${curTrack.artist || ''}` : '';
     const isNew = trackKey !== lastTvMetaTrackKey;
     lastTvMetaTrackKey = trackKey;
 
@@ -5733,13 +5748,10 @@ window.updateLyricsBadge = updateLyricsBadge;
         }
         el.tvKaraokeArtist._slotKey = undefined;
         renderClickableArtists(el.tvKaraokeArtist, artistText, curTrack);
-        if (isExp) {
-          const badge = document.createElement('span');
-          badge.className = 'explicit-badge';
-          badge.title = 'Explicit';
-          badge.textContent = 'E';
-          el.tvKaraokeArtist.prepend(badge);
-        }
+        const expNode = typeof window.createExplicitBadgeNode === 'function'
+          ? window.createExplicitBadgeNode(curTrack)
+          : (isExp ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+        if (expNode) el.tvKaraokeArtist.prepend(expNode);
         if (typeof window.applyArtistAvatar === 'function') {
           window.applyArtistAvatar(el.tvKaraokeArtist, artistText, curTrack, 22);
         }
