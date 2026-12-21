@@ -1206,10 +1206,45 @@ window.HomeCache = HomeCache;
   }
 
 
-  function isTrackFavorited(track) {
-    if (!track) return false;
-    return (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
+  var _favIdxCache = null;
+  function buildFavoritesIndex(list) {
+    const canonSet = new Set();
+    const idSet = new Set();
+    const normSet = new Set();
+    const arr = Array.isArray(list) ? list : [];
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      if (!f) continue;
+      const cid = getTrackCanonicalId(f);
+      if (cid) canonSet.add(cid);
+      if (f.id) idSet.add(String(f.id));
+      const nk = getNormalizedFavTrackKey(f);
+      if (nk) normSet.add(nk);
+    }
+    return { canonSet, idSet, normSet };
   }
+  window.buildFavoritesIndex = buildFavoritesIndex;
+  function isTrackFavorited(track, prebuiltIndex = null) {
+    if (!track) return false;
+    const favs = state.favorites || [];
+    if (favs.length === 0) return false;
+    let idx = prebuiltIndex;
+    if (!idx) {
+      const first = favs[0];
+      const last = favs[favs.length - 1];
+      if (!_favIdxCache || _favIdxCache.ref !== favs || _favIdxCache.len !== favs.length || _favIdxCache.first !== first || _favIdxCache.last !== last) {
+        const built = buildFavoritesIndex(favs);
+        _favIdxCache = { ref: favs, len: favs.length, first, last, ...built };
+      }
+      idx = _favIdxCache;
+    }
+    const cid = getTrackCanonicalId(track);
+    if (cid && idx.canonSet.has(cid)) return true;
+    if (track.id && idx.idSet.has(String(track.id))) return true;
+    const nk = getNormalizedFavTrackKey(track);
+    return Boolean(nk && idx.normSet.has(nk));
+  }
+  window.invalidateFavoritesIndex = () => { _favIdxCache = null; };
 
   function toggleFavorite(track) {
     if (typeof toggleFavoriteTrack === 'function') toggleFavoriteTrack(track);
@@ -1884,13 +1919,17 @@ window.HomeCache = HomeCache;
   var lastColResizeAt = 0;
 
   function applyTableColWidths(cfg) {
-    const root = document.documentElement;
-    if (!root || !cfg) return;
-    root.style.setProperty('--col-title', `${Number(cfg.title) || TABLE_COL_DEFAULTS.title}fr`);
-    root.style.setProperty('--col-album', `${Number(cfg.album) || TABLE_COL_DEFAULTS.album}fr`);
-    root.style.setProperty('--col-plays', `${Number(cfg.plays) || TABLE_COL_DEFAULTS.plays}fr`);
-    root.style.setProperty('--col-date', `${Number(cfg.date) || TABLE_COL_DEFAULTS.date}fr`);
-    root.style.setProperty('--col-dur', `${Math.round(Number(cfg.dur) || TABLE_COL_DEFAULTS.dur)}px`);
+    if (!cfg) return;
+    const targets = [document.getElementById('view-favorites'), document.getElementById('view-playlist-detail')];
+    for (let i = 0; i < targets.length; i++) {
+      const node = targets[i];
+      if (!node) continue;
+      node.style.setProperty('--col-title', `${Number(cfg.title) || TABLE_COL_DEFAULTS.title}fr`);
+      node.style.setProperty('--col-album', `${Number(cfg.album) || TABLE_COL_DEFAULTS.album}fr`);
+      node.style.setProperty('--col-plays', `${Number(cfg.plays) || TABLE_COL_DEFAULTS.plays}fr`);
+      node.style.setProperty('--col-date', `${Number(cfg.date) || TABLE_COL_DEFAULTS.date}fr`);
+      node.style.setProperty('--col-dur', `${Math.round(Number(cfg.dur) || TABLE_COL_DEFAULTS.dur)}px`);
+    }
   }
 
   function loadTableColWidths() {
@@ -1920,13 +1959,15 @@ window.HomeCache = HomeCache;
 
   function resetTableColWidths() {
     tableColState = { ...TABLE_COL_DEFAULTS };
-    const root = document.documentElement;
-    if (root) {
-      root.style.removeProperty('--col-title');
-      root.style.removeProperty('--col-album');
-      root.style.removeProperty('--col-plays');
-      root.style.removeProperty('--col-date');
-      root.style.removeProperty('--col-dur');
+    const targets = [document.documentElement, document.getElementById('view-favorites'), document.getElementById('view-playlist-detail')];
+    for (let i = 0; i < targets.length; i++) {
+      const node = targets[i];
+      if (!node) continue;
+      node.style.removeProperty('--col-title');
+      node.style.removeProperty('--col-album');
+      node.style.removeProperty('--col-plays');
+      node.style.removeProperty('--col-date');
+      node.style.removeProperty('--col-dur');
     }
     try {
       localStorage.removeItem(TABLE_COL_STORAGE_KEY);
@@ -2001,12 +2042,23 @@ window.HomeCache = HomeCache;
       if (col === 'dur') {
         const durEl = head.querySelector('.sp-th-dur');
         const startW = durEl ? durEl.getBoundingClientRect().width : tableColState.dur;
+        let colMoveRaf = 0;
+        let pendingDurW = startW;
+        const applyColDur = () => {
+          colMoveRaf = 0;
+          const favView = document.getElementById('view-favorites');
+          const plView = document.getElementById('view-playlist-detail');
+          if (favView) favView.style.setProperty('--col-dur', `${pendingDurW}px`);
+          if (plView) plView.style.setProperty('--col-dur', `${pendingDurW}px`);
+        };
         const onMove = (ev) => {
           const nextW = Math.round(Math.max(TABLE_COL_MINS.dur, Math.min(TABLE_COL_MAXS.dur, startW + (ev.clientX - startX))));
           tableColState.dur = nextW;
-          document.documentElement.style.setProperty('--col-dur', `${nextW}px`);
+          pendingDurW = nextW;
+          if (!colMoveRaf) colMoveRaf = requestAnimationFrame(applyColDur);
         };
         const onUp = () => {
+          if (colMoveRaf) { cancelAnimationFrame(colMoveRaf); colMoveRaf = 0; applyColDur(); }
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           window.removeEventListener('pointercancel', onUp);
@@ -2015,7 +2067,7 @@ window.HomeCache = HomeCache;
           lastColResizeAt = Date.now();
           saveTableColWidths();
         };
-        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointermove', onMove, { passive: true });
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', onUp);
         return;
@@ -2050,6 +2102,17 @@ window.HomeCache = HomeCache;
 
       const partnerKey = colIdx < visibleCols.length - 1 ? visibleCols[colIdx + 1] : visibleCols[0];
 
+      let flexMoveRaf = 0;
+      const applyFlexCols = () => {
+        flexMoveRaf = 0;
+        const favView = document.getElementById('view-favorites');
+        const plView = document.getElementById('view-playlist-detail');
+        visibleCols.forEach(k => {
+          const val = `${tableColState[k]}fr`;
+          if (favView) favView.style.setProperty(`--col-${k}`, val);
+          if (plView) plView.style.setProperty(`--col-${k}`, val);
+        });
+      };
       const onMove = (ev) => {
         const dx = ev.clientX - startX;
         const minA = TABLE_COL_MINS[col] || 64;
@@ -2067,11 +2130,12 @@ window.HomeCache = HomeCache;
         visibleCols.forEach(k => {
           const fr = Number(((nextWidths[k] / totalVisW) * sumFr).toFixed(4));
           tableColState[k] = Math.max(0.2, fr);
-          document.documentElement.style.setProperty(`--col-${k}`, `${tableColState[k]}fr`);
         });
+        if (!flexMoveRaf) flexMoveRaf = requestAnimationFrame(applyFlexCols);
       };
 
       const onUp = () => {
+        if (flexMoveRaf) { cancelAnimationFrame(flexMoveRaf); flexMoveRaf = 0; applyFlexCols(); }
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
@@ -2081,7 +2145,7 @@ window.HomeCache = HomeCache;
         saveTableColWidths();
       };
 
-      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     });
@@ -5429,14 +5493,12 @@ window.HomeCache = HomeCache;
           if (el.viewPlaylistDetail) el.viewPlaylistDetail.style.setProperty('--playlist-accent-color', domColor);
           if (plHeroFx) plHeroFx.style.setProperty('--playlist-accent-color', domColor);
           if (headerEl) headerEl.style.setProperty('--playlist-accent-color', domColor);
-          document.documentElement.style.setProperty('--playlist-accent-color', domColor);
         }
       });
     } else {
       if (el.viewPlaylistDetail) el.viewPlaylistDetail.style.removeProperty('--playlist-accent-color');
       if (plHeroFx) plHeroFx.style.removeProperty('--playlist-accent-color');
       if (headerEl) headerEl.style.setProperty('--playlist-accent-color', 'var(--md-sys-color-primary)');
-      document.documentElement.style.removeProperty('--playlist-accent-color');
     }
     if (el.playlistTracksList) {
       if (isPreview && pl._loadingTracks) {
@@ -9175,13 +9237,15 @@ window.HomeCache = HomeCache;
     }
 
     function syncThemedCoverAssets(force = false) {
-      const cs = getComputedStyle(document.documentElement);
-      const primary = cs.getPropertyValue('--md-sys-color-primary').trim() || (state && state.themeAccent) || '#5247d1';
+      const inlinePrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
       const rawStoredInt = localStorage.getItem('riff_theme_intensity');
       const intensity = (typeof state !== 'undefined' && state && typeof state.themeIntensity === 'number' && !Number.isNaN(state.themeIntensity))
         ? state.themeIntensity
         : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
       const isZeroBody = document.body && document.body.classList.contains('intensity-zero');
+      const quickSig = `${inlinePrimary || (state && state.themeAccent) || ''}|${intensity}|${isZeroBody ? 1 : 0}`;
+      if (!force && quickSig === lastTintSig) return;
+      const primary = inlinePrimary || (state && state.themeAccent) || '#5247d1';
       const sig = `${primary}|${intensity}|${isZeroBody ? 1 : 0}`;
       if (!force && sig === lastTintSig) return;
       lastTintSig = sig;
@@ -9192,9 +9256,16 @@ window.HomeCache = HomeCache;
     }
 
     window.syncThemedCoverAssets = syncThemedCoverAssets;
+    let lastObservedPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
+    let lastObservedZero = document.documentElement.classList.contains('intensity-zero');
     const obs = new MutationObserver(() => {
+      const curPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
+      const curZero = document.documentElement.classList.contains('intensity-zero');
+      if (curPrimary === lastObservedPrimary && curZero === lastObservedZero) return;
+      lastObservedPrimary = curPrimary;
+      lastObservedZero = curZero;
       if (tintDebounce) clearTimeout(tintDebounce);
-      tintDebounce = setTimeout(() => syncThemedCoverAssets(false), 60);
+      tintDebounce = setTimeout(() => syncThemedCoverAssets(false), 120);
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
     setTimeout(() => syncThemedCoverAssets(true), 80);
