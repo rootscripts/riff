@@ -955,6 +955,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       : ((typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN && typeof REVERSE_TO_EN === 'object') ? REVERSE_TO_EN : {});
     document.querySelectorAll(selStr).forEach(elNode => {
       if (isI18nFixed(elNode)) return;
+      if (elNode.matches && elNode.matches('.setting-item > div:not([class]), button.btn-pill-primary, button.btn-outline-pill, button.btn-text, button.btn-text-error, button.theme-mode-btn') && elNode.children.length > 0) return;
       if (!elNode.dataset.i18nEn) {
         const raw = elNode.textContent.trim();
         elNode.dataset.i18nEn = rev[raw] || raw;
@@ -2571,7 +2572,7 @@ var AUTO_I18N_SELECTORS = [
   '.setting-name',
   '.setting-hint',
   '.setting-item-top div > span:not(.setting-name):not(.riff-beta-badge)',
-  '.setting-item > div:not([class]):not(:has(*))',
+  '.setting-item > div:not([class])',
   '.setting-hints > span',
   '.customizer-box > div:first-child',
   '.settings-section-title',
@@ -2583,8 +2584,8 @@ var AUTO_I18N_SELECTORS = [
   '.btn-outline-pill > span',
   '.custom-lyrics-tip > span',
   '.empty-hint',
-  'button.btn-pill-primary:not(:has(*))',
-  'button.btn-outline-pill:not(:has(*))',
+  'button.btn-pill-primary',
+  'button.btn-outline-pill',
   '.btn-icon-pill[title]',
   '.btn-icon[title]',
   'button.ct-action',

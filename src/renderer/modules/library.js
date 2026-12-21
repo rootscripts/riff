@@ -76,6 +76,7 @@ window.HomeCache = HomeCache;
     const favorites = backfillAddedAt(state.favorites, true);
     if (favChanged || favorites !== state.favorites) {
       state.favorites = favorites;
+      if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
     }
     let playlistsChanged = false;
@@ -1206,9 +1207,51 @@ window.HomeCache = HomeCache;
   }
 
 
+  var _favIdxCache = null;
+  function buildFavoritesIndex(list) {
+    const canonSet = new Set();
+    const idSet = new Set();
+    const normSet = new Set();
+    const arr = Array.isArray(list) ? list : [];
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      if (!f) continue;
+      const cid = getTrackCanonicalId(f);
+      if (cid) canonSet.add(cid);
+      if (f.id) idSet.add(String(f.id));
+      const nk = getNormalizedFavTrackKey(f);
+      if (nk) normSet.add(nk);
+    }
+    return { canonSet, idSet, normSet };
+  }
+  function invalidateFavoritesIndex() {
+    _favIdxCache = null;
+  }
+  function addTrackToFavoritesIndex(track) {
+    if (!track || !_favIdxCache || _favIdxCache.ref !== state.favorites) return;
+    const cid = getTrackCanonicalId(track);
+    if (cid) _favIdxCache.canonSet.add(cid);
+    if (track.id) _favIdxCache.idSet.add(String(track.id));
+    const nk = getNormalizedFavTrackKey(track);
+    if (nk) _favIdxCache.normSet.add(nk);
+    _favIdxCache.len = state.favorites.length;
+  }
+  window.buildFavoritesIndex = buildFavoritesIndex;
+  window.invalidateFavoritesIndex = invalidateFavoritesIndex;
+  window.addTrackToFavoritesIndex = addTrackToFavoritesIndex;
+
   function isTrackFavorited(track) {
     if (!track) return false;
-    return (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
+    const favs = state.favorites || [];
+    if (favs.length === 0) return false;
+    if (!_favIdxCache || _favIdxCache.ref !== favs || _favIdxCache.len !== favs.length) {
+      _favIdxCache = { ref: favs, len: favs.length, ...buildFavoritesIndex(favs) };
+    }
+    const cid = getTrackCanonicalId(track);
+    if (cid && _favIdxCache.canonSet.has(cid)) return true;
+    if (track.id && _favIdxCache.idSet.has(String(track.id))) return true;
+    const nk = getNormalizedFavTrackKey(track);
+    return Boolean(nk && _favIdxCache.normSet.has(nk));
   }
 
   function toggleFavorite(track) {
@@ -1547,8 +1590,11 @@ window.HomeCache = HomeCache;
 
     if (exists) {
       state.favorites = (state.favorites || []).filter(f => !isSameFavoriteTrack(f, track));
+      invalidateFavoritesIndex();
     } else {
-      state.favorites.unshift(stampAddedAt(track));
+      const stamped = stampAddedAt(track);
+      state.favorites.unshift(stamped);
+      addTrackToFavoritesIndex(stamped);
     }
 
     localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
@@ -4287,6 +4333,7 @@ window.HomeCache = HomeCache;
       const [moved] = displayed.splice(fromIdx, 1);
       displayed.splice(toIdx, 0, moved);
       state.favorites = displayed.slice();
+      invalidateFavoritesIndex();
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       el.favoritesTracksList._lastStartIndex = -1;
       el.favoritesTracksList._lastEndIndex = -1;
@@ -9175,13 +9222,15 @@ window.HomeCache = HomeCache;
     }
 
     function syncThemedCoverAssets(force = false) {
-      const cs = getComputedStyle(document.documentElement);
-      const primary = cs.getPropertyValue('--md-sys-color-primary').trim() || (state && state.themeAccent) || '#5247d1';
+      const inlinePrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
       const rawStoredInt = localStorage.getItem('riff_theme_intensity');
       const intensity = (typeof state !== 'undefined' && state && typeof state.themeIntensity === 'number' && !Number.isNaN(state.themeIntensity))
         ? state.themeIntensity
         : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
       const isZeroBody = document.body && document.body.classList.contains('intensity-zero');
+      const quickSig = `${inlinePrimary || (state && state.themeAccent) || ''}|${intensity}|${isZeroBody ? 1 : 0}`;
+      if (!force && quickSig === lastTintSig) return;
+      const primary = inlinePrimary || (state && state.themeAccent) || '#5247d1';
       const sig = `${primary}|${intensity}|${isZeroBody ? 1 : 0}`;
       if (!force && sig === lastTintSig) return;
       lastTintSig = sig;
@@ -9192,9 +9241,16 @@ window.HomeCache = HomeCache;
     }
 
     window.syncThemedCoverAssets = syncThemedCoverAssets;
+    let lastObservedPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
+    let lastObservedZero = document.documentElement.classList.contains('intensity-zero');
     const obs = new MutationObserver(() => {
+      const curPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
+      const curZero = document.documentElement.classList.contains('intensity-zero');
+      if (curPrimary === lastObservedPrimary && curZero === lastObservedZero) return;
+      lastObservedPrimary = curPrimary;
+      lastObservedZero = curZero;
       if (tintDebounce) clearTimeout(tintDebounce);
-      tintDebounce = setTimeout(() => syncThemedCoverAssets(false), 60);
+      tintDebounce = setTimeout(() => syncThemedCoverAssets(false), 120);
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
     setTimeout(() => syncThemedCoverAssets(true), 80);

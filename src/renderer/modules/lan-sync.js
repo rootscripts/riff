@@ -125,6 +125,7 @@
         if (keys.length === 0) continue;
         if (keys.some((k) => favKeySet.has(k))) continue;
         state.favorites.push(normalized);
+        if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
         for (const k of keys) favKeySet.add(k);
         addedTracks++;
         favChanged = true;

@@ -5027,7 +5027,7 @@ body.perf .playbar .time-label { transition: none !important; }
   min-height: 48px !important;
   padding: 10px 16px !important;
 }
-.setting-item:has(.setting-hint, .setting-desc, details, input[type="text"], .proxy-manager-box) {
+.setting-item.has-detail-row {
   min-height: 60px !important;
   padding: 14px 18px !important;
 }
@@ -8037,7 +8037,7 @@ html {
   cursor: pointer !important;
 }
 
-.preset-chip:has(.preset-actions) {
+.preset-chip.has-preset-actions {
   padding-right: 4px;
 }
 
@@ -10263,20 +10263,18 @@ body.highlight-buttons .btn-pill-primary { background: var(--md-sys-color-primar
 .audio-panel .hq-label { font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
 .audio-menu-card.connected-editor .settings-body { padding: 8px 10px 14px; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; }
 .audio-menu-card.connected-editor .audio-panel { padding: 2px 4px 8px; overflow: visible; box-sizing: border-box; }
-.audio-menu-card.connected-editor .setting-item:has(.effect-switch-btn):has(.pill-range),
-.audio-menu-card.connected-editor .setting-item:has(.effect-switch-btn):has(.sl),
-.audio-panel .setting-item:has(.effect-switch-btn):has(.pill-range),
-.audio-panel .setting-item:has(.effect-switch-btn):has(.sl) {
+.audio-menu-card.connected-editor .setting-item.has-effect-switch.has-effect-slider,
+.audio-panel .setting-item.has-effect-switch.has-effect-slider {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   row-gap: 10px;
 }
-.audio-menu-card.connected-editor .setting-item:has(.effect-switch-btn) > .sl,
-.audio-menu-card.connected-editor .setting-item:has(.effect-switch-btn) > .pill-range,
-.audio-panel .setting-item:has(.effect-switch-btn) > .sl,
-.audio-panel .setting-item:has(.effect-switch-btn) > .pill-range {
+.audio-menu-card.connected-editor .setting-item.has-effect-switch > .sl,
+.audio-menu-card.connected-editor .setting-item.has-effect-switch > .pill-range,
+.audio-panel .setting-item.has-effect-switch > .sl,
+.audio-panel .setting-item.has-effect-switch > .pill-range {
   flex: 0 0 100%;
   width: 100%;
   position: relative;
@@ -10396,7 +10394,7 @@ body.has-video-bg :is(.lyrics-header-actions, .right-panel .lyrics-header-action
 .ct-head .setting-hint { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); line-height: 1.45; margin-top: 4px; max-width: 560px; }
 .ct-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .ct-actions button, .btn-outline-pill, .btn-pill-primary { white-space: nowrap; flex-shrink: 0; }
-#plugins-list .ct-card, .ct-card:not(:has(.ct-preview)) { grid-template-columns: minmax(0, 1fr) auto auto !important; padding: 14px 18px !important; gap: 14px !important; }
+#plugins-list .ct-card, .ct-card.no-ct-preview { grid-template-columns: minmax(0, 1fr) auto auto !important; padding: 14px 18px !important; gap: 14px !important; }
 .ct-list { display: flex; flex-direction: column; gap: 5px; }
 .ct-card { display: grid; grid-template-columns: minmax(180px, 240px) 1fr auto auto; align-items: center; gap: 16px; padding: 12px 16px 12px 12px; background: var(--md-sys-color-surface-container-high); }
 .ct-preview { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: #000; pointer-events: none; }
@@ -11534,13 +11532,13 @@ body.perf .home-ambient-layer { filter: none; opacity: 0.3; }
 #section-jump-back { display: none !important; }
 
 body.home-spotify .home-ambient,
-#view-discover:has(#search-results-container:not(.hidden)) .home-ambient,
+#view-discover.has-search-results .home-ambient,
 #view-discover:not(.active) .home-ambient,
 .home-ambient.ambient-hidden {
   display: none !important;
 }
 
-#view-discover:has(#search-results-container:not(.hidden)) {
+#view-discover.has-search-results {
   height: auto !important;
   overflow: visible !important;
 }
@@ -17262,7 +17260,7 @@ body.perf .tg-pat-meme.switching {
   visibility: visible;
 }
 
-.track-row-title:has(.track-unavail-wrap) {
+.track-row-title.has-unavail-wrap {
   -webkit-mask-image: none !important;
   mask-image: none !important;
   overflow: visible !important;
@@ -17285,12 +17283,12 @@ body.perf .tg-pat-meme.switching {
   text-overflow: clip !important;
 }
 
-.track-row-title:has(.track-unavail-wrap:hover),
-.track-row-info:has(.track-unavail-wrap:hover) {
+.track-row.has-unavail-hover .track-row-title,
+.track-row.has-unavail-hover .track-row-info {
   overflow: visible !important;
 }
 
-.track-row:has(.track-unavail-wrap:hover) {
+.track-row.has-unavail-hover {
   z-index: 30 !important;
 }
 
@@ -22878,7 +22876,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
 
       
-      .setting-item:has(#btn-classic-track-rows) {
+      .riff-hidden-row {
         display: none !important;
       }
       #setting-art-font-row .setting-item-top div span:nth-child(2) {
@@ -23324,9 +23322,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         font-weight: 600 !important;
       }
       
-      .tvk-row:has(#tvk-anim),
-      .tvk-row:has(#tvk-anim-group),
-      .tvk-row:has(#tvk-speed) {
+      .tvk-row.riff-hidden-row {
         display: none !important;
       }
 
@@ -24317,7 +24313,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background-color: transparent !important;
         color: var(--md-sys-color-on-primary, #ffffff) !important;
       }
-      .hq-presets-chips:has(.speed-pill-sliding-indicator.ready) .hq-preset-chip.active {
+      .hq-presets-chips.pill-ready .hq-preset-chip.active {
         background: transparent !important;
         background-image: none !important;
         color: var(--md-sys-color-on-primary, #ffffff) !important;
@@ -24351,8 +24347,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         cursor: grabbing !important;
       }
       
-      #setting-art-font-row,
-      .setting-item:has(#btn-art-font) {
+      #setting-art-font-row {
         display: none !important;
       }
 
@@ -25837,7 +25832,7 @@ body.perf .comm-save-lib-btn {
   transition: opacity 0.25s ease !important;
 }
 
-.tv-karaoke.tv-idle .tvk-center-controls:not(:has(.is-editing)):not(:hover):not(:focus-within) {
+.tv-karaoke.tv-idle .tvk-center-controls:not(.has-editing):not(:hover):not(:focus-within) {
   opacity: 0 !important;
   pointer-events: none !important;
 }

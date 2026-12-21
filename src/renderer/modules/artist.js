@@ -673,6 +673,7 @@
               album._tracks.forEach(tr => {
                 if (tr && !state.favorites.some(f => isSameTrack(f, tr))) {
                   state.favorites.unshift(typeof stampAddedAt === 'function' ? stampAddedAt(tr) : tr);
+                  if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
                   favAdded = true;
                 }
               });

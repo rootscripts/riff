@@ -860,6 +860,7 @@
         for (const track of foundLikes) {
           if (!state.favorites.some(f => isSameTrack(f, track))) {
             state.favorites.push(stampAddedAt(track));
+            if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
             addedFav = true;
           }
         }
@@ -1015,6 +1016,7 @@
         const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
         const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
         state.favorites.push(...newFavs.map(stampAddedAt));
+        if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
         localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
         if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
         if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
@@ -1455,6 +1457,7 @@
           for (const track of foundLikes) {
             if (!state.favorites.some(f => isSameTrack(f, track))) {
               state.favorites.push(stampAddedAt(track));
+              if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
               addedFav = true;
             }
           }
@@ -1517,6 +1520,7 @@
         const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
         const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
         state.favorites.push(...newFavs.map(stampAddedAt));
+        if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
         localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
         if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
         if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
@@ -2082,6 +2086,7 @@
       const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
       const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
       state.favorites.push(...newFavs.map(stampAddedAt));
+      if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
       if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
@@ -2606,6 +2611,7 @@
             : state.favorites.some(f => isSameTrack(f, track));
           if (!alreadyFav) {
             state.favorites.push(stampAddedAt(track));
+            if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
             addedFav = true;
           }
           importedCount++;

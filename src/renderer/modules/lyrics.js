@@ -2731,7 +2731,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     '.setting-name',
     '.setting-hint',
     '.setting-item-top div > span:not(.setting-name):not(.riff-beta-badge)',
-    '.setting-item > div:not([class]):not(:has(*))',
+    '.setting-item > div:not([class])',
     '.setting-hints > span',
     '.customizer-box > div:first-child',
     '.settings-section-title',
@@ -2743,11 +2743,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     '.btn-outline-pill > span',
     '.custom-lyrics-tip > span',
     '.empty-hint',
-    'button.btn-pill-primary:not(:has(*))',
-    'button.btn-outline-pill:not(:has(*))',
-    'button.btn-text:not(:has(*))',
-    'button.btn-text-error:not(:has(*))',
-    'button.theme-mode-btn:not(:has(*))',
+    'button.btn-pill-primary',
+    'button.btn-outline-pill',
+    'button.btn-text',
+    'button.btn-text-error',
+    'button.theme-mode-btn',
     '.settings-nav-btn > span',
     '.sb-horiz-tab',
     '.np-queue-tab',
@@ -3567,7 +3567,11 @@ window.updateLyricsBadge = updateLyricsBadge;
     const input = document.getElementById('tvk-offset-input');
     if (!tvkOffsetEditing) return;
     tvkOffsetEditing = false;
-    if (wrap) wrap.classList.remove('is-editing');
+    if (wrap) {
+      wrap.classList.remove('is-editing');
+      const cc = document.getElementById('tvk-center-controls');
+      if (cc) cc.classList.remove('has-editing');
+    }
     if (input) input.classList.add('hidden');
     if (readout) readout.classList.remove('hidden');
     updateTvkOffsetUI();
@@ -3587,7 +3591,11 @@ window.updateLyricsBadge = updateLyricsBadge;
         setCurrentTrackLyricsOffset(parsed);
       }
     }
-    if (wrap) wrap.classList.remove('is-editing');
+    if (wrap) {
+      wrap.classList.remove('is-editing');
+      const cc = document.getElementById('tvk-center-controls');
+      if (cc) cc.classList.remove('has-editing');
+    }
     if (input) input.classList.add('hidden');
     if (readout) readout.classList.remove('hidden');
     updateTvkOffsetUI();
@@ -3601,6 +3609,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!wrap || !readout || !input) return;
     tvkOffsetEditing = true;
     wrap.classList.add('is-editing');
+    const cc = document.getElementById('tvk-center-controls');
+    if (cc) cc.classList.add('has-editing');
     readout.classList.add('hidden');
     input.value = formatLyricsOffsetInputValue(getCurrentTrackLyricsOffset());
     input.classList.remove('hidden');
