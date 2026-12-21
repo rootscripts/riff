@@ -1675,18 +1675,20 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (typeof state !== 'undefined' && state) {
       state.riffFont = f;
     }
+    let stack = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
     if (f === 'google') {
       ensureGoogleFontLoaded();
-      document.documentElement.style.setProperty('--font-family', "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif");
+      stack = "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
     } else if (f === 'sf') {
       ensureSfFontLoaded();
-      document.documentElement.style.setProperty('--font-family', SF_FONT_STACK);
+      stack = SF_FONT_STACK;
     } else if (f === 'system') {
-      document.documentElement.style.setProperty('--font-family', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+      stack = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     } else {
       ensureInterFontLoaded();
-      document.documentElement.style.setProperty('--font-family', '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif');
     }
+    document.documentElement.style.setProperty('--font-ui', stack);
+    document.documentElement.style.setProperty('--font-family', stack);
     const fontOptGoogle = document.getElementById('font-opt-google');
     const fontOptSf = document.getElementById('font-opt-sf');
     const fontOptSystem = document.getElementById('font-opt-system');
