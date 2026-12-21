@@ -2981,7 +2981,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (!ambient) return;
     const isDiscoverActive = state.currentView === 'discover' && el.viewDiscover && el.viewDiscover.classList.contains('active');
     const isSearchShowing = el.searchResultsContainer && !el.searchResultsContainer.classList.contains('hidden');
-    if (el.viewDiscover) el.viewDiscover.classList.toggle('has-search-results', Boolean(isSearchShowing));
     const isDiscoverEmptyShowing = el.discoverEmpty && !el.discoverEmpty.classList.contains('hidden');
     const hasModes = typeof availableModes === 'function' ? availableModes().length > 0 : true;
     const isAmbientEnabled = getAdv('my_wave_ambient', true);
@@ -3218,18 +3217,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     refreshLikedCoverTint();
     refreshLocalCoverTint();
-    let _tintObsTimer = 0;
-    let _lastObsPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || '';
     new MutationObserver(() => {
-      const curPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || '';
-      if (curPrimary === _lastObsPrimary) return;
-      _lastObsPrimary = curPrimary;
-      if (_tintObsTimer) clearTimeout(_tintObsTimer);
-      _tintObsTimer = setTimeout(() => {
-        _tintObsTimer = 0;
-        refreshLikedCoverTint();
-        refreshLocalCoverTint();
-      }, 120);
+      refreshLikedCoverTint();
+      refreshLocalCoverTint();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
 

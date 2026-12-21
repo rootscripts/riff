@@ -826,11 +826,13 @@
         if (state.currentView === 'album' && currentAlbumRunId === runId) {
           if (albumView) albumView.style.setProperty('--playlist-accent-color', domColor);
           if (albumHeroFx) albumHeroFx.style.setProperty('--playlist-accent-color', domColor);
+          document.documentElement.style.setProperty('--playlist-accent-color', domColor);
         }
       });
     } else {
       if (albumView) albumView.style.removeProperty('--playlist-accent-color');
       if (albumHeroFx) albumHeroFx.style.removeProperty('--playlist-accent-color');
+      document.documentElement.style.removeProperty('--playlist-accent-color');
     }
 
     const listEl = document.getElementById('album-tracks-list');

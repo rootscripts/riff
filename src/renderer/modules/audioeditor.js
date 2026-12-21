@@ -238,7 +238,6 @@
       if (state.activePresetId === p.id) chip.classList.add('active');
 
       const isCustom = p.id.startsWith('custom_');
-      if (isCustom) chip.classList.add('has-preset-actions');
       chip.dataset.isCustom = isCustom ? 'true' : 'false';
       chip.dataset.presetId = p.id;
 

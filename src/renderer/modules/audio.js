@@ -407,86 +407,53 @@ window.getReliableTrackDuration = getReliableTrackDuration;
 window.isTrackDurationCompatible = isTrackDurationCompatible;
 window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
-  var _lastDiscordRpcSig = '';
-  var _lastDiscordRpcSentAt = 0;
-  var _discordRpcTimer = 0;
-  var _pendingDiscordRpc = null;
   function sendDiscordRpcUpdate(track, isPlaying) {
     if (!window.electronAPI || !window.electronAPI.discordRpcUpdate) return;
     if (!state.discordRpcEnabled) return;
     if (!track || !isPlaying) {
-      if (_discordRpcTimer) { clearTimeout(_discordRpcTimer); _discordRpcTimer = 0; }
-      _pendingDiscordRpc = null;
-      if (_lastDiscordRpcSig === 'CLEARED') return;
-      _lastDiscordRpcSig = 'CLEARED';
-      _lastDiscordRpcSentAt = performance.now();
       if (window.electronAPI.discordRpcClear) window.electronAPI.discordRpcClear();
       return;
     }
-    const emitPayload = () => {
-      track.artist = stripYoutubeTopic(track.artist);
-      applyTrackRenames(track);
-      const customArt = typeof getTrackArt === 'function' ? getTrackArt(track) : null;
-      const isHttpUrl = (u) => typeof u === 'string' && (u.startsWith('http://') || u.startsWith('https://')) && !u.includes('127.0.0.1');
-      let rpcThumb = '';
-      if (customArt && isHttpUrl(customArt.cover)) rpcThumb = customArt.cover;
-      else if (isHttpUrl(track.thumbnail)) rpcThumb = track.thumbnail;
-      else if (isHttpUrl(track.cover)) rpcThumb = track.cover;
-      const shareUrl = buildRiffShareUrl(track, '', '', 500);
-      const curSec = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
-      const isLocalTrack = !!(track.isLocal || track.local || track.source === 'local' || track.platform === 'local' || track.filePath || (typeof track.id === 'string' && track.id.startsWith('local_')));
-      const rawTrackUrl = String(track.url || track.webpage_url || '');
-      let detectedSource = track.source || track.platform || '';
-      if (isLocalTrack) {
-        detectedSource = 'local';
-      } else if (!detectedSource) {
-        if (rawTrackUrl.includes('soundcloud.com') || (typeof track.id === 'string' && track.id.startsWith('sc_'))) {
-          detectedSource = 'soundcloud';
-        } else if (rawTrackUrl.includes('music.youtube.com') || track.isYtMusic) {
-          detectedSource = 'ytmusic';
-        } else if (rawTrackUrl.includes('youtube.com') || rawTrackUrl.includes('youtu.be') || state.platform === 'youtube' || state.platform === 'ytmusic') {
-          detectedSource = state.platform === 'ytmusic' ? 'ytmusic' : 'youtube';
-        } else {
-          detectedSource = state.platform || 'youtube';
-        }
+    track.artist = stripYoutubeTopic(track.artist);
+    applyTrackRenames(track);
+    const customArt = typeof getTrackArt === 'function' ? getTrackArt(track) : null;
+    const isHttpUrl = (u) => typeof u === 'string' && (u.startsWith('http://') || u.startsWith('https://')) && !u.includes('127.0.0.1');
+    let rpcThumb = '';
+    if (customArt && isHttpUrl(customArt.cover)) rpcThumb = customArt.cover;
+    else if (isHttpUrl(track.thumbnail)) rpcThumb = track.thumbnail;
+    else if (isHttpUrl(track.cover)) rpcThumb = track.cover;
+    const shareUrl = buildRiffShareUrl(track, '', '', 500);
+    const curSec = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+    const isLocalTrack = !!(track.isLocal || track.local || track.source === 'local' || track.platform === 'local' || track.filePath || (typeof track.id === 'string' && track.id.startsWith('local_')));
+    const rawTrackUrl = String(track.url || track.webpage_url || '');
+    let detectedSource = track.source || track.platform || '';
+    if (isLocalTrack) {
+      detectedSource = 'local';
+    } else if (!detectedSource) {
+      if (rawTrackUrl.includes('soundcloud.com') || (typeof track.id === 'string' && track.id.startsWith('sc_'))) {
+        detectedSource = 'soundcloud';
+      } else if (rawTrackUrl.includes('music.youtube.com') || track.isYtMusic) {
+        detectedSource = 'ytmusic';
+      } else if (rawTrackUrl.includes('youtube.com') || rawTrackUrl.includes('youtu.be') || state.platform === 'youtube' || state.platform === 'ytmusic') {
+        detectedSource = state.platform === 'ytmusic' ? 'ytmusic' : 'youtube';
+      } else {
+        detectedSource = state.platform || 'youtube';
       }
-      const startTimestamp = Math.floor(Date.now() / 1000 - curSec);
-      const sig = `${track.id || ''}|${track.title || ''}|${track.artist || ''}|${detectedSource}|${rpcThumb}|${Math.floor(startTimestamp / 2)}`;
-      if (sig === _lastDiscordRpcSig) return;
-      _lastDiscordRpcSig = sig;
-      _lastDiscordRpcSentAt = performance.now();
-      window.electronAPI.discordRpcUpdate({
-        title: track.title || 'Unknown Track',
-        artist: track.artist || 'Unknown Artist',
-        artistInStatus: localStorage.getItem('riff_discord_artist_status') !== '0',
-        showSourceIcon: localStorage.getItem('riff_discord_rpc_source_icon') !== '0',
-        duration: track.duration || 0,
-        thumbnail: rpcThumb,
-        url: shareUrl,
-        trackUrl: rawTrackUrl,
-        isLocal: isLocalTrack,
-        source: detectedSource,
-        platform: detectedSource,
-        startTimestamp
-      });
-    };
-    const now = performance.now();
-    const wait = 1000 - (now - _lastDiscordRpcSentAt);
-    const trackKey = `${track.id || ''}|${track.title || ''}`;
-    if (wait > 0 && _lastDiscordRpcSig && _lastDiscordRpcSig !== 'CLEARED' && _lastDiscordRpcSig.startsWith(trackKey + '|')) {
-      _pendingDiscordRpc = emitPayload;
-      if (!_discordRpcTimer) {
-        _discordRpcTimer = setTimeout(() => {
-          _discordRpcTimer = 0;
-          const fn = _pendingDiscordRpc;
-          _pendingDiscordRpc = null;
-          if (fn) fn();
-        }, wait);
-      }
-      return;
     }
-    if (_discordRpcTimer) { clearTimeout(_discordRpcTimer); _discordRpcTimer = 0; _pendingDiscordRpc = null; }
-    emitPayload();
+    window.electronAPI.discordRpcUpdate({
+      title: track.title || 'Unknown Track',
+      artist: track.artist || 'Unknown Artist',
+      artistInStatus: localStorage.getItem('riff_discord_artist_status') !== '0',
+      showSourceIcon: localStorage.getItem('riff_discord_rpc_source_icon') !== '0',
+      duration: track.duration || 0,
+      thumbnail: rpcThumb,
+      url: shareUrl,
+      trackUrl: rawTrackUrl,
+      isLocal: isLocalTrack,
+      source: detectedSource,
+      platform: detectedSource,
+      startTimestamp: Math.floor(Date.now() / 1000 - curSec)
+    });
   }
 
   function sendStateToServer(currentWordText = '', wordIndex = -1, lineIndex = -1) {
@@ -1916,15 +1883,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
 
-  var _lastPlaybackSaveTimer = 0;
-  var _lastPlaybackDirty = false;
-  function _writeLastPlaybackStateNow() {
-    if (_lastPlaybackSaveTimer) {
-      clearTimeout(_lastPlaybackSaveTimer);
-      _lastPlaybackSaveTimer = 0;
-    }
+  function saveLastPlaybackState() {
     if (!state.currentTrack) return;
-    _lastPlaybackDirty = false;
     try {
       localStorage.setItem('riff_last_playback_state', JSON.stringify({
         track: state.currentTrack,
@@ -1934,34 +1894,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }));
     } catch (_) {}
   }
-  function saveLastPlaybackState(immediate = false) {
-    if (!state.currentTrack) return;
-    if (immediate) {
-      _writeLastPlaybackStateNow();
-      return;
-    }
-    _lastPlaybackDirty = true;
-    if (_lastPlaybackSaveTimer) clearTimeout(_lastPlaybackSaveTimer);
-    _lastPlaybackSaveTimer = setTimeout(_writeLastPlaybackStateNow, 350);
-  }
-  window.addEventListener('beforeunload', () => {
-    if (window._historySaveTimer) {
-      clearTimeout(window._historySaveTimer);
-      window._historySaveTimer = 0;
-      try { localStorage.setItem('devsize_history', JSON.stringify(state.history)); } catch (_) {}
-    }
-    if (_lastPlaybackDirty) _writeLastPlaybackStateNow();
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      if (window._historySaveTimer) {
-        clearTimeout(window._historySaveTimer);
-        window._historySaveTimer = 0;
-        try { localStorage.setItem('devsize_history', JSON.stringify(state.history)); } catch (_) {}
-      }
-      if (_lastPlaybackDirty) _writeLastPlaybackStateNow();
-    }
-  });
 
 
   async function playTrack(track, queueList = null, startIndex = -1, context = null) {
@@ -2081,7 +2013,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     state.isPlaying = false;
     updatePlayPauseButton(false, true);
-    requestAnimationFrame(() => { if (currentToken === state.loadToken) sendStateToServer(); });
+    sendStateToServer();
 
     state.isLoadingLyrics = true;
     state.lyricsLoaded = false;
@@ -2160,10 +2092,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     state.audioDurationStale = true;
     state.currentTrack = track;
-    saveLastPlaybackState(false);
-    setTimeout(() => {
-      if (state.currentTrack === track) emitPluginEvent('trackchange', track);
-    }, 0);
+    saveLastPlaybackState();
+    emitPluginEvent('trackchange', track);
     if (context !== null) state.currentTrackContext = context;
     if (startIndex !== -1) state.currentTrackIndexInContext = startIndex;
     else if (state.queueIndex >= 0) state.currentTrackIndexInContext = state.queueIndex;
@@ -2260,11 +2190,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     state.history = state.history.filter(t => !isSameTrack(t, track));
     state.history.unshift(track);
     if (state.history.length > 100) state.history.pop();
-    if (window._historySaveTimer) clearTimeout(window._historySaveTimer);
-    window._historySaveTimer = setTimeout(() => {
-      window._historySaveTimer = 0;
-      try { localStorage.setItem('devsize_history', JSON.stringify(state.history)); } catch (_) {}
-    }, 400);
+    localStorage.setItem('devsize_history', JSON.stringify(state.history));
     updateHistoryBadge();
     if (state.currentView === 'history') renderHistoryView();
 
@@ -5174,6 +5100,24 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (!el.queueTracksList) return;
     renderTracks(el.queueTracksList, state.queue, 'queue');
 
+    el.queueTracksList.querySelectorAll('.track-row').forEach((row, idx) => {
+      const actions = row.querySelector('.track-row-actions');
+      if (actions && !actions.querySelector('.btn-remove-from-queue')) {
+        const btnRem = document.createElement('button');
+        btnRem.type = 'button';
+        btnRem.className = 'btn-icon-pill btn-remove-from-queue delete-btn';
+        btnRem.title = typeof t === 'function' ? t('Remove from queue') : 'Remove from queue';
+        btnRem.setAttribute('aria-label', 'Remove from queue');
+        btnRem.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+        btnRem.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetIdx = typeof row.dataset.trackIndex !== 'undefined' ? parseInt(row.dataset.trackIndex, 10) : idx;
+          removeTrackFromQueue(Number.isNaN(targetIdx) ? idx : targetIdx, row);
+        });
+        actions.appendChild(btnRem);
+      }
+    });
+
     if (!el.queueTracksList._sortEnabled) {
       el.queueTracksList._sortEnabled = true;
       const sortFn = (typeof enableTrackSort === 'function')
@@ -5398,11 +5342,19 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           if (item.code === prevLang) return;
 
           localStorage.setItem('riff_ui_lang', item.code);
-          if (typeof window.flushAsync === 'function') window.flushAsync();
+          if (window.electronAPI && window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
+            window.__RIFF_STORAGE_MAP__['riff_ui_lang'] = item.code;
+            window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
+          }
           const result = await runWithI18nLoadingOverlay(() => applyI18n(item.code));
           if (item.code !== 'en' && (!result || result.ok === false)) {
             localStorage.setItem('riff_ui_lang', prevLang);
-            if (typeof window.flushAsync === 'function') window.flushAsync();
+            if (window.__RIFF_STORAGE_MAP__) {
+              window.__RIFF_STORAGE_MAP__['riff_ui_lang'] = prevLang;
+              if (window.electronAPI && window.electronAPI.storageSaveBatch) {
+                window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
+              }
+            }
             if (uiLangMenu) {
               uiLangMenu.querySelectorAll('.m3-dropdown-option').forEach(o => {
                 o.classList.toggle('selected', o.dataset.value === prevLang);

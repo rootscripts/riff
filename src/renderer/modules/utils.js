@@ -955,7 +955,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       : ((typeof REVERSE_TO_EN !== 'undefined' && REVERSE_TO_EN && typeof REVERSE_TO_EN === 'object') ? REVERSE_TO_EN : {});
     document.querySelectorAll(selStr).forEach(elNode => {
       if (isI18nFixed(elNode)) return;
-      if (elNode.matches && elNode.matches('.setting-item > div:not([class]), button.btn-pill-primary, button.btn-outline-pill, button.btn-text, button.btn-text-error, button.theme-mode-btn') && elNode.children.length > 0) return;
       if (!elNode.dataset.i18nEn) {
         const raw = elNode.textContent.trim();
         elNode.dataset.i18nEn = rev[raw] || raw;
@@ -2572,7 +2571,7 @@ var AUTO_I18N_SELECTORS = [
   '.setting-name',
   '.setting-hint',
   '.setting-item-top div > span:not(.setting-name):not(.riff-beta-badge)',
-  '.setting-item > div:not([class])',
+  '.setting-item > div:not([class]):not(:has(*))',
   '.setting-hints > span',
   '.customizer-box > div:first-child',
   '.settings-section-title',
@@ -2584,8 +2583,8 @@ var AUTO_I18N_SELECTORS = [
   '.btn-outline-pill > span',
   '.custom-lyrics-tip > span',
   '.empty-hint',
-  'button.btn-pill-primary',
-  'button.btn-outline-pill',
+  'button.btn-pill-primary:not(:has(*))',
+  'button.btn-outline-pill:not(:has(*))',
   '.btn-icon-pill[title]',
   '.btn-icon[title]',
   'button.ct-action',
@@ -2723,28 +2722,6 @@ function clampArtworkHiResUrl(rawUrl, maxDim = 1200) {
   return out;
 }
 window.clampArtworkHiResUrl = clampArtworkHiResUrl;
-
-function downsizeArtworkUrl(rawUrl, maxDim = 160) {
-  const s = String(rawUrl || '').trim();
-  if (!s) return '';
-  if (!/(?:googleusercontent\.com|ggpht\.com)/i.test(s)) return s;
-  const lim = Math.max(64, Math.min(640, Math.round(Number(maxDim) || 160)));
-  let out = s.replace(/=w(\d+)-h(\d+)/i, (m, w, h) => {
-    const nw = parseInt(w, 10);
-    const nh = parseInt(h, 10);
-    if (nw > lim || nh > lim) {
-      if (nw >= nh) return `=w${lim}-h${Math.max(1, Math.round(nh * (lim / nw)))}`;
-      return `=w${Math.max(1, Math.round(nw * (lim / nh)))}-h${lim}`;
-    }
-    return m;
-  });
-  out = out.replace(/=s(\d+)/i, (m, sz) => {
-    const n = parseInt(sz, 10);
-    return n > lim ? `=s${lim}` : m;
-  });
-  return out;
-}
-window.downsizeArtworkUrl = downsizeArtworkUrl;
 
 function _renderPreblurredCanvas(img, opts) {
   const natW = img.naturalWidth || 0;
