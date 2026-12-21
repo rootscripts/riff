@@ -85,7 +85,7 @@
 
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-tvk-title: "Zalando Sans Expanded", var(--font-ui);
+  --font-tvk-title: "Unbounded", var(--font-ui);
   --font-family: var(--font-ui);
   --font-tvk: var(--font-tvk-title);
   --transition-fast: 60ms cubic-bezier(0.2, 0, 0, 1);

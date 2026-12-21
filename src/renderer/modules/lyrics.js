@@ -5517,19 +5517,19 @@ window.updateLyricsBadge = updateLyricsBadge;
 
   var _zalandoTvkFontPromise = null;
   function ensureZalandoTvkTitleFont() {
-    if (!document.getElementById('riff-font-zalando')) {
+    if (!document.getElementById('riff-font-unbounded')) {
       const link = document.createElement('link');
-      link.id = 'riff-font-zalando';
+      link.id = 'riff-font-unbounded';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Zalando+Sans+Expanded:wght@400;500;600&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&display=swap';
       document.head.appendChild(link);
     }
     if (!document.fonts || typeof document.fonts.load !== 'function') return;
     if (_zalandoTvkFontPromise) return;
     _zalandoTvkFontPromise = Promise.allSettled([
-      document.fonts.load('400 24px "Zalando Sans Expanded"'),
-      document.fonts.load('500 24px "Zalando Sans Expanded"'),
-      document.fonts.load('600 28px "Zalando Sans Expanded"'),
+      document.fonts.load('400 24px "Unbounded"'),
+      document.fonts.load('500 24px "Unbounded"'),
+      document.fonts.load('600 28px "Unbounded"'),
       document.fonts.load('600 28px "Inter"')
     ]).then(() => {
       if (state.isTvKaraokeOpen) updateTvkTitleMarquee(true);
