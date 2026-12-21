@@ -5529,7 +5529,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     _zalandoTvkFontPromise = Promise.allSettled([
       document.fonts.load('400 24px "Zalando Sans Expanded"'),
       document.fonts.load('500 24px "Zalando Sans Expanded"'),
-      document.fonts.load('600 28px "Zalando Sans Expanded"')
+      document.fonts.load('600 28px "Zalando Sans Expanded"'),
+      document.fonts.load('600 28px "Inter"')
     ]).then(() => {
       if (state.isTvKaraokeOpen) updateTvkTitleMarquee(true);
     }).catch(() => {});
@@ -5583,6 +5584,10 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!state.isTvKaraokeOpen || !tv || tv.classList.contains('hidden')) {
       stopTvkTitleMarquee(true);
       return;
+    }
+    const tvkTitleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
+    if (tvkTitleEl && document.fonts && typeof document.fonts.load === 'function' && !_zalandoTvkFontPromise) {
+      ensureZalandoTvkTitleFont();
     }
     if (_tvkMarqueeRaf) {
       cancelAnimationFrame(_tvkMarqueeRaf);
@@ -6194,7 +6199,7 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   var TVK_DEFAULTS = {
-    font: 'Google Sans',
+    font: 'Inter',
     align: 'center',
     size: 100,
     weight: 500,
@@ -6208,16 +6213,18 @@ window.updateLyricsBadge = updateLyricsBadge;
   window.SF_FONT_STACK = SF_FONT_STACK;
 
   var TVK_FONTS = {
-    'Google Sans': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
-    'google-sans': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
-    "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif": "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
+    'Inter': '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+    'inter': '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+    'Google Sans': "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, sans-serif",
+    'google-sans': "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, sans-serif",
+    "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif": "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, sans-serif",
     'SF Pro': SF_FONT_STACK,
     'sf': SF_FONT_STACK,
     [SF_FONT_STACK]: SF_FONT_STACK,
     'System': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     'system': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    'inherit': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif",
-    'default': "'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif"
+    'inherit': '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+    'default': '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
   };
 
   function getTvk() {
@@ -6225,16 +6232,17 @@ window.updateLyricsBadge = updateLyricsBadge;
       const raw = localStorage.getItem('riff_tvk');
       if (raw) {
         const parsed = JSON.parse(raw);
-        let font = parsed.font || 'Google Sans';
+        let font = parsed.font || 'Inter';
         if (font === 'sf' || font === SF_FONT_STACK || font === 'SF Pro') font = 'SF Pro';
         else if (font === 'system' || font === 'System') font = 'System';
-        else font = 'Google Sans';
+        else if (font === 'Google Sans' || font === 'google-sans') font = 'Google Sans';
+        else font = 'Inter';
 
         return {
           font,
           align: ['left', 'center', 'right'].includes(parsed.align) ? parsed.align : TVK_DEFAULTS.align,
           size: Number(parsed.size) || TVK_DEFAULTS.size,
-          weight: (parsed.weight !== undefined && !isNaN(Number(parsed.weight))) ? Number(parsed.weight) : TVK_DEFAULTS.weight,
+          weight: (parsed.weight !== undefined && !isNaN(Number(parsed.weight))) ? Math.min(600, Math.max(400, Number(parsed.weight))) : TVK_DEFAULTS.weight,
           gap: (parsed.gap !== undefined && !isNaN(Number(parsed.gap))) ? Number(parsed.gap) : TVK_DEFAULTS.gap,
           anim: parsed.anim || TVK_DEFAULTS.anim,
           speed: Number(parsed.speed) || TVK_DEFAULTS.speed,
@@ -6431,13 +6439,13 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!tv) return;
     applyTvkFxPreset(getTvkFxPreset(), false);
     const s = getTvk();
-    const font = TVK_FONTS[s.font] || TVK_FONTS['Google Sans'];
+    const font = TVK_FONTS[s.font] || TVK_FONTS['Inter'];
     if (s.font === 'SF Pro' || (typeof font === 'string' && font.includes('SF Pro'))) {
       ensureSfFontLoaded();
     }
     const align = ['left', 'center', 'right'].includes(s.align) ? s.align : 'center';
     const scale = (Number(s.size) || 100) / 100;
-    const weight = Number(s.weight) || 500;
+    const weight = Math.min(600, Math.max(400, Number(s.weight) || 500));
     const gap = (s.gap !== undefined && !isNaN(Number(s.gap))) ? Number(s.gap) : 16;
     const speed = Number(s.speed) || 900;
     const anim = ['smooth', 'slide', 'fade', 'pop'].includes(s.anim) ? s.anim : 'slide';
@@ -6483,7 +6491,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const valGap = document.getElementById('val-tvk-gap');
     const valSpeed = document.getElementById('val-tvk-speed');
 
-    const fontVal = s.font || 'Google Sans';
+    const fontVal = s.font || 'Inter';
     if (selFont) {
       selFont.value = fontVal;
     }
@@ -6601,6 +6609,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const valSpeed = document.getElementById('val-tvk-speed');
 
     const allowedTvkFonts = [
+      { id: 'Inter', label: 'Inter' },
       { id: 'Google Sans', label: 'Google Sans' },
       { id: 'SF Pro', label: 'SF Pro' },
       { id: 'System', label: 'System' }
@@ -6757,10 +6766,10 @@ window.updateLyricsBadge = updateLyricsBadge;
     const onTvkInput = () => {
       const current = getTvk();
       const tvk = {
-        font: (selFont && selFont.value) || current.font || 'Google Sans',
+        font: (selFont && selFont.value) || current.font || 'Inter',
         align: current.align || 'center',
         size: Number(sliderSize && sliderSize.value) || 100,
-        weight: Number(sliderWeight && sliderWeight.value) || 500,
+        weight: Math.min(600, Math.max(400, Number(sliderWeight && sliderWeight.value) || 500)),
         gap: (sliderGap && sliderGap.value !== undefined) ? Number(sliderGap.value) : 16,
         anim: current.anim || 'slide',
         speed: Number(sliderSpeed && sliderSpeed.value) || 900

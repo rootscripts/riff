@@ -92,6 +92,7 @@ if (process.platform === 'linux') {
 if (process.platform === 'win32') {
   enabledFeatures.push('HardwareMediaKeyHandling', 'MediaSessionService');
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,MediaRouter,OptimizationGuideModelDownloading,Translate');
+  app.commandLine.appendSwitch('disable-lcd-text');
 }
 
 if (enabledFeatures.length > 0) {

@@ -1641,11 +1641,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   window.SF_FONT_STACK = SF_FONT_STACK;
 
   function ensureInterFontLoaded() {
-    if (!document.getElementById('riff-font-inter')) {
+    if (!document.getElementById('font-inter') && !document.getElementById('riff-font-inter')) {
       const link = document.createElement('link');
       link.id = 'riff-font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..600&display=swap';
+      document.head.appendChild(link);
+    }
+  }
+
+  function ensureGoogleFontLoaded() {
+    if (!document.getElementById('font-google-sans')) {
+      const link = document.createElement('link');
+      link.id = 'font-google-sans';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Google+Sans+Text:wght@400;500;600&display=swap';
       document.head.appendChild(link);
     }
   }
@@ -1661,20 +1671,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function applyFont(font) {
-    const f = (typeof font === 'string' && font) ? font : (localStorage.getItem('riff_font') || 'google');
+    const f = (typeof font === 'string' && font) ? font : (localStorage.getItem('riff_font') || 'inter');
     if (typeof state !== 'undefined' && state) {
       state.riffFont = f;
     }
-    if (f === 'inter') {
-      ensureInterFontLoaded();
-      document.documentElement.style.setProperty('--font-family', "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
+    if (f === 'google') {
+      ensureGoogleFontLoaded();
+      document.documentElement.style.setProperty('--font-family', "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif");
     } else if (f === 'sf') {
       ensureSfFontLoaded();
       document.documentElement.style.setProperty('--font-family', SF_FONT_STACK);
     } else if (f === 'system') {
       document.documentElement.style.setProperty('--font-family', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
     } else {
-      document.documentElement.style.removeProperty('--font-family');
+      ensureInterFontLoaded();
+      document.documentElement.style.setProperty('--font-family', '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif');
     }
     const fontOptGoogle = document.getElementById('font-opt-google');
     const fontOptSf = document.getElementById('font-opt-sf');
@@ -1683,7 +1694,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
     if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
     if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
-    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter');
+    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter' || (f !== 'google' && f !== 'sf' && f !== 'system'));
   }
   window.applyFont = applyFont;
 
@@ -1861,12 +1872,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   function applyAppFontWeight(weight) {
     let w = parseInt(weight, 10);
     if (!Number.isFinite(w)) w = 400;
-    w = Math.min(700, Math.max(300, Math.round(w / 25) * 25));
+    w = Math.min(600, Math.max(400, Math.round(w / 100) * 100));
     const root = document.documentElement;
     root.style.setProperty('--app-font-weight', String(w));
-    root.style.setProperty('--app-font-weight-medium', String(Math.min(800, w + 100)));
-    root.style.setProperty('--app-font-weight-semibold', String(Math.min(850, w + 200)));
-    root.style.setProperty('--app-font-weight-bold', String(Math.min(900, w + 300)));
+    root.style.setProperty('--app-font-weight-medium', '500');
+    root.style.setProperty('--app-font-weight-semibold', '600');
+    root.style.setProperty('--app-font-weight-bold', '600');
     const sl = document.getElementById('slider-font-weight');
     const vl = document.getElementById('val-font-weight');
     if (sl && String(sl.value) !== String(w)) sl.value = String(w);
@@ -1898,7 +1909,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     fontOptInter.className = 'theme-mode-btn';
     fontOptInter.id = 'font-opt-inter';
     fontOptInter.dataset.font = 'inter';
-    fontOptInter.innerHTML = '<span style="font-weight:700;margin-right:6px;">I</span>Inter';
+    fontOptInter.innerHTML = '<span style="font-weight:600;margin-right:6px;">I</span>Inter';
     fontToggleContainer.appendChild(fontOptInter);
   }
 
@@ -1930,14 +1941,14 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     };
   }
   if (fontOptInter) {
-    fontOptInter.innerHTML = '<span style="font-weight:700;margin-right:6px;">I</span>Inter';
+    fontOptInter.innerHTML = '<span style="font-weight:600;margin-right:6px;">I</span>Inter';
     fontOptInter.onclick = () => {
       localStorage.setItem('riff_font', 'inter');
       applyFont('inter');
       if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
     };
   }
-  applyFont(localStorage.getItem('riff_font') || 'google');
+  applyFont(localStorage.getItem('riff_font') || 'inter');
 
   var classicItem = document.getElementById('btn-classic-track-rows')?.closest('.setting-item');
   if (classicItem) classicItem.remove();
