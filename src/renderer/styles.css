@@ -159,10 +159,6 @@ button, .chip-btn, .mix-card, .track-row, .rail-icon-btn, .theme-mode-btn,
 .theme-swatch, .format-chip, .quality-chip, .hq-preset-chip {
   touch-action: manipulation;
   transform-origin: center;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  image-rendering: -webkit-optimize-contrast;
   transition: background-color var(--transition-hover-out), color var(--transition-hover-out), transform 0.12s cubic-bezier(0.2, 0, 0, 1), border-radius 0.15s cubic-bezier(0.2, 0, 0, 1), opacity var(--transition-fast), filter var(--transition-fast);
 }
 
@@ -4237,8 +4233,6 @@ body.perf .lyric-gap-bars .gap-bar {
   gap: 16px;
   z-index: 9999 !important;
   border: none;
-  transform: translateZ(0);
-  will-change: transform;
   transition: background-color var(--transition-emphasized), transform var(--transition-emphasized);
   overflow: visible !important;
 }
@@ -4957,8 +4951,6 @@ body.perf .playbar .time-label { transition: none !important; }
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  transform: translateZ(0);
-  will-change: opacity;
   transition: opacity 250ms cubic-bezier(0.2, 0, 0, 1), visibility 0s 250ms;
 }
 .modal-backdrop.visible {
@@ -4996,7 +4988,6 @@ body.perf .playbar .time-label { transition: none !important; }
   transform-origin: center center;
   transform: scale(0.96);
   opacity: 0;
-  will-change: transform, opacity;
   transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1), background-color var(--transition-emphasized);
 }
 .modal-backdrop.visible .settings-card,
@@ -6797,7 +6788,7 @@ html body #view-settings .settings-section.dropdown-parent-open,
 #view-settings .m3-dropdown-menu.visible {
   visibility: visible !important;
   opacity: 1 !important;
-  transform: translateY(0) scale(1) !important;
+  transform: none !important;
   pointer-events: auto !important;
   z-index: 99999 !important;
   contain: none !important;
@@ -6805,7 +6796,7 @@ html body #view-settings .settings-section.dropdown-parent-open,
   background-color: #202020 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  will-change: transform, opacity;
+  will-change: auto;
   transition: opacity 130ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
 }
 body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown.open .m3-dropdown-menu,
@@ -8740,11 +8731,9 @@ body.perf .tvk-ambient-blob {
   cursor: pointer;
   filter: none;
   will-change: auto;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 .tv-karaoke-content .lyric-line.active {
-  will-change: transform, opacity;
+  will-change: auto;
 }
 .tv-karaoke-content .lyric-translation {
   font-size: 0.55em;
@@ -15623,9 +15612,9 @@ body.perf .riff-orbit-item,
 }
 .search-history-panel.open {
   opacity: 1;
-  transform: scale(1) translateZ(0);
+  transform: none;
   pointer-events: auto;
-  will-change: transform, opacity;
+  will-change: auto;
 }
 body.perf .search-history-panel {
   transition: none !important;
@@ -21085,10 +21074,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         clip-path: none !important;
         animation: none !important;
         transform-origin: center center !important;
-        will-change: transform, opacity !important;
+        will-change: auto !important;
         transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1) !important;
         opacity: 1 !important;
-        transform: scale(1) !important;
+        transform: none !important;
       }
       .audio-menu-card.connected-editor.connected-entering {
         opacity: 0 !important;
@@ -24203,11 +24192,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .m3-dropdown-menu.visible,
       .riff-ctx-menu.open,
       .riff-ctx-menu.visible {
-        transform: translate3d(0, 0, 0) scale(1) !important;
-        transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s, z-index 0s linear 0s !important;
+        transform: none !important;
         opacity: 1 !important;
         visibility: visible !important;
-        will-change: transform, opacity !important;
+        will-change: auto !important;
         transition: opacity 150ms ease, transform 170ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
       }
       #rail-drawer,
@@ -24231,9 +24219,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       body.sidebar-expanded:not(.mini) .rail-drawer.open,
       body.classic-sidebar:not(.mini) .rail-drawer.open,
       body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer.open {
-        transform: translate3d(0, 0, 0) !important;
+        transform: none !important;
         opacity: 1 !important;
-        will-change: transform, opacity !important;
+        will-change: auto !important;
       }
       .rail-drawer-section,
       .rail-drawer-section.section-switching-in,
@@ -24385,10 +24373,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .sp-chart-country-wrap.open .sp-chart-country-menu,
       .sp-chart-country-menu.open,
       .sp-chart-country-menu.visible {
-        transform: scale(1) !important;
+        transform: none !important;
         opacity: 1 !important;
         visibility: visible !important;
-        will-change: transform, opacity !important;
+        will-change: auto !important;
         transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
       }
       .m3-dropdown-menu *,
@@ -25182,10 +25170,10 @@ html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-top-mo
 .rp-dropdown-menu.open {
   opacity: 1 !important;
   pointer-events: auto !important;
-  transform: translateY(0) scale(1) !important;
+  transform: none !important;
   backdrop-filter: blur(20px) !important;
   -webkit-backdrop-filter: blur(20px) !important;
-  will-change: transform, opacity !important;
+  will-change: auto !important;
 }
 
 .tvk-dropdown-item,
@@ -31824,10 +31812,10 @@ html body.sidebar-expanded:not(.mini) .rail-drawer.open,
 html body.classic-sidebar:not(.mini) .rail-drawer.open,
 html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer.open {
   opacity: 1 !important;
-  transform: translate3d(0, 0, 0) !important;
+  transform: none !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  will-change: transform, opacity !important;
+  will-change: auto !important;
 }
 
 html body.perf :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inline-presets-sheet),
@@ -34229,7 +34217,7 @@ html body .m3-dropdown.open .m3-dropdown-trigger .m3-dropdown-arrow {
 
 html body .m3-dropdown-menu {
   transform-origin: top center !important;
-  will-change: transform, opacity !important;
+  will-change: auto !important;
   contain: none !important;
   transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 180ms, z-index 0s linear 180ms !important;
 }

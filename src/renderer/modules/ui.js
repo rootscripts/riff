@@ -398,16 +398,17 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   injectM3Shapes();
 
 
-  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '105');
+  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '100');
   applyScale(savedScale);
 
   function applyScale(scalePercent) {
-    const factor = (scalePercent / 100) * 0.90;
+    const pct = Number.isFinite(Number(scalePercent)) ? Number(scalePercent) : 100;
+    const factor = pct === 100 ? 1 : Math.max(0.75, Math.min(1.5, pct / 100));
     document.documentElement.style.setProperty('--app-scale', factor.toString());
     if (window.electronAPI && window.electronAPI.setZoomFactor) {
       window.electronAPI.setZoomFactor(factor);
     } else {
-      document.body.style.zoom = factor;
+      document.body.style.zoom = factor === 1 ? '' : factor;
     }
   }
 
