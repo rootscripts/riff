@@ -36148,7 +36148,6 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 html body .track-row .track-row-artist-wrap {
   display: flex !important;
   align-items: center !important;
-  gap: 6px !important;
   max-width: 100% !important;
   min-width: 0 !important;
 }
@@ -36159,10 +36158,9 @@ html body #view-artist .track-row-title,
 html body #view-artist .track-title-text,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row :is(.track-row-title, .track-title-text) {
   font-family: var(--font-ui) !important;
-  font-size: 15px !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
   font-weight: 500 !important;
-  line-height: 1.25 !important;
-  letter-spacing: -0.008em !important;
+  line-height: 1.3 !important;
   color: var(--md-sys-color-on-surface-solid, #e8e8e8) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
@@ -36177,40 +36175,14 @@ html body .track-row .track-row-artist,
 html body #view-artist .track-row-artist,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row .track-row-artist {
   font-family: var(--font-ui) !important;
-  font-size: 13px !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
   font-weight: 400 !important;
-  line-height: 1.25 !important;
+  line-height: 1.3 !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface-variant-solid, #9a9a9a) 88%, transparent) !important;
   opacity: 1 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
-}
-
-html body .explicit-badge,
-html body:is(.theme-dark, .dark, [data-theme="dark"]) .explicit-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 26%, transparent) !important;
-  color: var(--md-sys-color-background-solid, #121212) !important;
-  font-family: var(--font-ui) !important;
-  font-size: 9.5px !important;
-  font-weight: 700 !important;
-  line-height: 1 !important;
-  width: 15px !important;
-  height: 15px !important;
-  min-width: 15px !important;
-  min-height: 15px !important;
-  border-radius: 3.5px !important;
-  padding: 0 !important;
-  margin-right: 0 !important;
-  flex-shrink: 0 !important;
-}
-
-html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .explicit-badge {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 24%, transparent) !important;
-  color: var(--md-sys-color-background-solid, #fafafa) !important;
 }
 
 html body .track-row .track-row-duration,
@@ -36222,7 +36194,7 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
   min-width: 38px !important;
   text-align: right !important;
   font-family: var(--font-ui) !important;
-  font-size: 13px !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
   font-weight: 400 !important;
   font-variant-numeric: tabular-nums !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface-variant-solid, #9a9a9a) 82%, transparent) !important;
