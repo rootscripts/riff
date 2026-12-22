@@ -4941,9 +4941,9 @@ body.perf .playbar .time-label { transition: none !important; }
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35698,6 +35698,9 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
   align-items: center !important;
   justify-content: center !important;
   background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   color: var(--md-sys-color-on-surface-variant) !important;
   padding: 0 !important;
   border-radius: 0 !important;
@@ -35848,30 +35851,52 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
   line-height: 1;
 }
 
+#blocked-manager-modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.56) !important;
+}
+
 .blocked-manager-card {
   width: min(460px, 92vw) !important;
   max-height: 78vh !important;
   background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   border-radius: 20px !important;
   padding: 20px !important;
   gap: 14px !important;
 }
 
 .blocked-modal-close-btn {
-  width: 30px;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  padding: 0;
-  transition: color 140ms ease;
+  width: 30px !important;
+  height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  transition: color 140ms ease !important;
 }
 
-.blocked-modal-close-btn:hover {
-  color: var(--md-sys-color-on-surface);
-  background: transparent;
+.blocked-modal-close-btn:hover,
+.blocked-modal-close-btn:focus-visible,
+.blocked-modal-close-btn:active {
+  color: var(--md-sys-color-on-surface) !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
 }
 
 .blocked-manager-list {
@@ -35890,6 +35915,9 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   border-radius: 12px;
   background: var(--md-sys-color-surface-container);
 }
@@ -35917,21 +35945,32 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
 }
 
 .blocked-manager-remove {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
-  transition: background-color 140ms ease, color 140ms ease;
+  width: 28px !important;
+  height: 28px !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
 }
 
-.blocked-manager-remove:hover {
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
+.blocked-manager-remove:hover,
+.blocked-manager-remove:focus-visible,
+.blocked-manager-remove:active {
+  background: var(--md-sys-color-surface-container-highest) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
 }
 
 .blocked-empty-state {
@@ -35939,6 +35978,9 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
   text-align: center;
   font-size: calc(13px * var(--font-scale, 1));
   color: var(--md-sys-color-outline);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   border-radius: 12px;
   background: var(--md-sys-color-surface-container);
 }
