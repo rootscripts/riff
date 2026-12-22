@@ -8578,20 +8578,6 @@ function bindCoverHoldZoom(wrapEl) {
     }
   });
 
-  [
-    { btn: fontOptGoogle, key: 'google' },
-    { btn: fontOptSf, key: 'sf' },
-    { btn: fontOptSystem, key: 'system' },
-    { btn: fontOptInter, key: 'inter' }
-  ].forEach(({ btn, key }) => {
-    if (btn) {
-      btn.addEventListener('click', () => {
-        localStorage.setItem('riff_font', key);
-        applyFont(key);
-        requestAnimationFrame(syncAllThemeToggleIndicators);
-      });
-    }
-  });
   applyFont(state.riffFont);
   requestAnimationFrame(syncAllThemeToggleIndicators);
 

@@ -624,6 +624,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
 
   var resumeAudioOnce = () => {
+    if (typeof initAudioContext !== 'function') return;
     initAudioContext();
     document.removeEventListener('click', resumeAudioOnce);
     document.removeEventListener('keydown', resumeAudioOnce);
