@@ -57,6 +57,7 @@
   .settings-nav-account-meta {
     display: flex !important;
     flex-direction: column !important;
+    flex: 1 1 auto !important;
     min-width: 0 !important;
     line-height: 1.15 !important;
     text-align: left !important;
@@ -67,8 +68,6 @@
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: clip !important;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
-    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
   }
   .settings-nav-account-sub {
     font-size: calc(11px * var(--font-scale, 1)) !important;
@@ -1352,6 +1351,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <input type="text" id="settings-search-input" placeholder="Search settings..." data-i18n-attr="placeholder" autocomplete="off">
             <button type="button" class="search-clear-btn hidden" id="settings-search-clear" title="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg></button>
           </div>
+              <div class="settings-nav-group-label" data-group="appearance" data-i18n>Appearance</div>
               <button class="settings-nav-btn" data-cat="interface">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M6.5 13C8.62132 13 9.68181 13.0002 10.3408 13.6592C10.9998 14.3182 11 15.3787 11 17.5C11 19.6213 10.9998 20.6818 10.3408 21.3408C9.68181 21.9998 8.62132 22 6.5 22C4.37868 22 3.31819 21.9998 2.65918 21.3408C2.00017 20.6818 2 19.6213 2 17.5C2 15.3787 2.00017 14.3182 2.65918 13.6592C3.31819 13.0002 4.37868 13 6.5 13Z"/><path fill="currentColor" d="M17.5 13C19.6213 13 20.6818 13.0002 21.3408 13.6592C21.9998 14.3182 22 15.3787 22 17.5C22 19.6213 21.9998 20.6818 21.3408 21.3408C20.6818 21.9998 19.6213 22 17.5 22C15.3787 22 14.3182 21.9998 13.6592 21.3408C13.0002 20.6818 13 19.6213 13 17.5C13 15.3787 13.0002 14.3182 13.6592 13.6592C14.3182 13.0002 15.3787 13 17.5 13Z"/><path fill="currentColor" d="M6.5 2C8.62132 2 9.68181 2.00017 10.3408 2.65918C10.9998 3.31819 11 4.37868 11 6.5C11 8.62132 10.9998 9.68181 10.3408 10.3408C9.68181 10.9998 8.62132 11 6.5 11C4.37868 11 3.31819 10.9998 2.65918 10.3408C2.00017 9.68181 2 8.62132 2 6.5C2 4.37868 2.00017 3.31819 2.65918 2.65918C3.31819 2.00017 4.37868 2 6.5 2Z"/><path fill="currentColor" d="M17.5 2C19.6213 2 20.6818 2.00017 21.3408 2.65918C21.9998 3.31819 22 4.37868 22 6.5C22 8.62132 21.9998 9.68181 21.3408 10.3408C20.6818 10.9998 19.6213 11 17.5 11C15.3787 11 14.3182 10.9998 13.6592 10.3408C13.0002 9.68181 13 8.62132 13 6.5C13 4.37868 13.0002 3.31819 13.6592 2.65918C14.3182 2.00017 15.3787 2 17.5 2Z"/></svg>
                 <span data-i18n>Interface</span>
@@ -1364,14 +1364,25 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z"/><path fill="currentColor" fill-rule="evenodd" d="M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z" clip-rule="evenodd"/></svg>
                 <span data-i18n>Banners</span>
               </button>
+              <button class="settings-nav-btn" data-cat="custom-themes">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z" clip-rule="evenodd"/><path fill="currentColor" d="M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z"/><path fill="currentColor" d="M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z"/></svg>
+                <span data-i18n>Custom themes</span>
+              </button>
+              <div class="settings-nav-group-label" data-group="playback" data-i18n>Playback</div>
               <button class="settings-nav-btn" data-cat="tracks">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>
                 <span data-i18n>Tracks</span>
               </button>
+              <div class="settings-nav-group-label" data-group="integrations" data-i18n>Integrations</div>
               <button class="settings-nav-btn" data-cat="integrations">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M15.729 3.88393C17.1633 2.44404 19.2614 2.4138 20.4229 3.57978C21.5865 4.74795 21.5552 6.85919 20.1199 8.30006L17.6961 10.7333C17.4037 11.0268 17.4047 11.5016 17.6981 11.794C17.9916 12.0863 18.4665 12.0854 18.7588 11.7919L21.1826 9.35866C23.0939 7.43995 23.3339 4.37662 21.4856 2.52117C19.6351 0.66352 16.5786 0.905633 14.6663 2.82533L9.81866 7.69179C7.90736 9.6105 7.66741 12.6739 9.51567 14.5293C9.808 14.8228 10.2829 14.8237 10.5763 14.5314C10.8698 14.239 10.8707 13.7642 10.5784 13.4707C9.41473 12.3025 9.44608 10.1913 10.8814 8.75039L15.729 3.88393Z"/><path fill="currentColor" d="M14.4856 9.47071C14.1933 9.17725 13.7184 9.17633 13.4249 9.46865C13.1315 9.76098 13.1305 10.2359 13.4229 10.5293C14.5865 11.6975 14.5552 13.8087 13.1199 15.2496L8.27226 20.1161C6.83794 21.556 4.73986 21.5862 3.57839 20.4202C2.41473 19.2521 2.44607 17.1408 3.88138 15.6999L6.30522 13.2667C6.59755 12.9732 6.59663 12.4983 6.30317 12.206C6.00971 11.9137 5.53483 11.9146 5.24251 12.2081L2.81867 14.6413C0.907364 16.56 0.667404 19.6234 2.51568 21.4788C4.36615 23.3365 7.4227 23.0944 9.33498 21.1747L14.1826 16.3082C16.0939 14.3895 16.3339 11.3262 14.4856 9.47071Z"/></svg>
                 <span data-i18n>Integrations</span>
               </button>
+              <button class="settings-nav-btn" data-cat="plugins">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M6.5 13C8.62132 13 9.68181 13.0002 10.3408 13.6592C10.9998 14.3182 11 15.3787 11 17.5C11 19.6213 10.9998 20.6818 10.3408 21.3408C9.68181 21.9998 8.62132 22 6.5 22C4.37868 22 3.31819 21.9998 2.65918 21.3408C2.00017 20.6818 2 19.6213 2 17.5C2 15.3787 2.00017 14.3182 2.65918 13.6592C3.31819 13.0002 4.37868 13 6.5 13Z"/><path fill="currentColor" d="M17.5 13C19.6213 13 20.6818 13.0002 21.3408 13.6592C21.9998 14.3182 22 15.3787 22 17.5C22 19.6213 21.9998 20.6818 21.3408 21.3408C20.6818 21.9998 19.6213 22 17.5 22C15.3787 22 14.3182 21.9998 13.6592 21.3408C13.0002 20.6818 13 19.6213 13 17.5C13 15.3787 13.0002 14.3182 13.6592 13.6592C14.3182 13.0002 15.3787 13 17.5 13Z"/><path fill="currentColor" d="M6.5 2C8.62132 2 9.68181 2.00017 10.3408 2.65918C10.9998 3.31819 11 4.37868 11 6.5C11 8.62132 10.9998 9.68181 10.3408 10.3408C9.68181 10.9998 8.62132 11 6.5 11C4.37868 11 3.31819 10.9998 2.65918 10.3408C2.00017 9.68181 2 8.62132 2 6.5C2 4.37868 2.00017 3.31819 2.65918 2.65918C3.31819 2.00017 4.37868 2 6.5 2Z"/><path fill="currentColor" d="M17.5 2C19.6213 2 20.6818 2.00017 21.3408 2.65918C21.9998 3.31819 22 4.37868 22 6.5C22 8.62132 21.9998 9.68181 21.3408 10.3408C20.6818 10.9998 19.6213 11 17.5 11C15.3787 11 14.3182 10.9998 13.6592 10.3408C13.0002 9.68181 13 8.62132 13 6.5C13 4.37868 13.0002 3.31819 13.6592 2.65918C14.3182 2.00017 15.3787 2 17.5 2Z"/></svg>
+                <span data-i18n>Plugins</span>
+              </button>
+              <div class="settings-nav-group-label" data-group="app" data-i18n>App</div>
               <button class="settings-nav-btn" data-cat="storage">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M20 18C20 20.2091 16.4183 22 12 22C7.58172 22 4 20.2091 4 18V13.974C4.50221 14.5906 5.21495 15.1029 6.00774 15.4992C7.58004 16.2854 9.69967 16.75 12 16.75C14.3003 16.75 16.42 16.2854 17.9923 15.4992C18.7851 15.1029 19.4978 14.5906 20 13.974V18Z"/><path fill="currentColor" d="M12 10.75C14.3003 10.75 16.42 10.2854 17.9923 9.49925C18.7851 9.10285 19.4978 8.59059 20 7.97397V12C20 12.5 18.2143 13.5911 17.3214 14.1576C15.9983 14.8192 14.118 15.25 12 15.25C9.88205 15.25 8.00168 14.8192 6.67856 14.1576C5.5 13.5683 4 12.5 4 12V7.97397C4.50221 8.59059 5.21495 9.10285 6.00774 9.49925C7.58004 10.2854 9.69967 10.75 12 10.75Z"/><path fill="currentColor" d="M17.3214 8.15761C15.9983 8.81917 14.118 9.25 12 9.25C9.88205 9.25 8.00168 8.81917 6.67856 8.15761C6.16384 7.95596 5.00637 7.31492 4.2015 6.27935C4.06454 6.10313 4.00576 5.87853 4.03988 5.65798C4.06283 5.50969 4.0948 5.35695 4.13578 5.26226C4.82815 3.40554 8.0858 2 12 2C15.9142 2 19.1718 3.40554 19.8642 5.26226C19.9052 5.35695 19.9372 5.50969 19.9601 5.65798C19.9942 5.87853 19.9355 6.10313 19.7985 6.27935C18.9936 7.31492 17.8362 7.95596 17.3214 8.15761Z"/></svg>
                 <span data-i18n>Storage</span>
@@ -1384,19 +1395,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" clip-rule="evenodd"/></svg>
                 <span data-i18n>About</span>
               </button>
-              <button class="settings-nav-btn" data-cat="custom-themes">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z" clip-rule="evenodd"/><path fill="currentColor" d="M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z"/><path fill="currentColor" d="M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z"/></svg>
-                <span data-i18n>Custom themes</span>
-              </button>
-              <button class="settings-nav-btn" data-cat="plugins">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M6.5 13C8.62132 13 9.68181 13.0002 10.3408 13.6592C10.9998 14.3182 11 15.3787 11 17.5C11 19.6213 10.9998 20.6818 10.3408 21.3408C9.68181 21.9998 8.62132 22 6.5 22C4.37868 22 3.31819 21.9998 2.65918 21.3408C2.00017 20.6818 2 19.6213 2 17.5C2 15.3787 2.00017 14.3182 2.65918 13.6592C3.31819 13.0002 4.37868 13 6.5 13Z"/><path fill="currentColor" d="M17.5 13C19.6213 13 20.6818 13.0002 21.3408 13.6592C21.9998 14.3182 22 15.3787 22 17.5C22 19.6213 21.9998 20.6818 21.3408 21.3408C20.6818 21.9998 19.6213 22 17.5 22C15.3787 22 14.3182 21.9998 13.6592 21.3408C13.0002 20.6818 13 19.6213 13 17.5C13 15.3787 13.0002 14.3182 13.6592 13.6592C14.3182 13.0002 15.3787 13 17.5 13Z"/><path fill="currentColor" d="M6.5 2C8.62132 2 9.68181 2.00017 10.3408 2.65918C10.9998 3.31819 11 4.37868 11 6.5C11 8.62132 10.9998 9.68181 10.3408 10.3408C9.68181 10.9998 8.62132 11 6.5 11C4.37868 11 3.31819 10.9998 2.65918 10.3408C2.00017 9.68181 2 8.62132 2 6.5C2 4.37868 2.00017 3.31819 2.65918 2.65918C3.31819 2.00017 4.37868 2 6.5 2Z"/><path fill="currentColor" d="M17.5 2C19.6213 2 20.6818 2.00017 21.3408 2.65918C21.9998 3.31819 22 4.37868 22 6.5C22 8.62132 21.9998 9.68181 21.3408 10.3408C20.6818 10.9998 19.6213 11 17.5 11C15.3787 11 14.3182 10.9998 13.6592 10.3408C13.0002 9.68181 13 8.62132 13 6.5C13 4.37868 13.0002 3.31819 13.6592 2.65918C14.3182 2.00017 15.3787 2 17.5 2Z"/></svg>
-                <span data-i18n>Plugins</span>
-              </button>
-              <button class="settings-nav-btn" data-cat="marketplace">
-                <svg class="mkt-riff-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"></svg>
-                <span data-i18n>Marketplace</span>
-              </button>
-              <div style="flex: 1 1 auto; min-height: 12px;"></div>
+              <div class="settings-nav-spacer" style="flex: 1 1 auto; min-height: 12px;"></div>
               <button class="settings-nav-btn settings-account-nav-btn" data-cat="account" id="settings-nav-account" type="button">
                 <img id="settings-nav-avatar" class="settings-nav-avatar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%232b2d31'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%23949ba4'/%3E%3Cpath d='M12 56c0-11 9-18 20-18s20 7 20 18' fill='%23949ba4'/%3E%3C/svg%3E" alt="" draggable="false" />
                 <div class="settings-nav-account-meta">
@@ -1411,20 +1410,20 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <div class="settings-pane">
               <div class="settings-section" data-cat="interface">
                 <div class="m3-group">
-            <div class="setting-item" id="setting-ui-lang-row">
-              <div class="setting-item-top">
+            <div class="setting-item setting-item-inline" id="setting-ui-lang-row">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name" data-i18n>Interface language</span>
-              </div>
-              <div class="m3-dropdown" id="ui-lang-dropdown">
-                <button class="m3-dropdown-trigger" id="ui-lang-trigger" type="button">
-                  <span id="ui-lang-label">🇺🇸 English (en)</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="ui-lang-menu">
-                  <div class="m3-dropdown-search-wrap">
-                    <input type="text" class="m3-dropdown-search" id="ui-lang-search" placeholder="Search language..." data-i18n-attr="placeholder" autocomplete="off">
+                <div class="m3-dropdown setting-inline-dropdown" id="ui-lang-dropdown">
+                  <button class="m3-dropdown-trigger" id="ui-lang-trigger" type="button">
+                    <span id="ui-lang-label">🇺🇸 English (en)</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="ui-lang-menu">
+                    <div class="m3-dropdown-search-wrap">
+                      <input type="text" class="m3-dropdown-search" id="ui-lang-search" placeholder="Search language..." data-i18n-attr="placeholder" autocomplete="off">
+                    </div>
+                    <div class="m3-dropdown-list" id="ui-lang-list"></div>
                   </div>
-                  <div class="m3-dropdown-list" id="ui-lang-list"></div>
                 </div>
               </div>
             </div>
@@ -1492,14 +1491,23 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
 
             <div class="setting-item" id="setting-interface-font">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name" data-i18n>Interface font</span>
-              </div>
-              <div class="theme-mode-toggle" id="font-toggle">
-                <button type="button" class="theme-mode-btn active" id="font-opt-inter" data-font="inter">Inter</button>
-                <button type="button" class="theme-mode-btn" id="font-opt-google" data-font="google">Google Sans</button>
-                <button type="button" class="theme-mode-btn" id="font-opt-sf" data-font="sf">SF Pro</button>
-                <button type="button" class="theme-mode-btn" id="font-opt-system" data-font="system">System</button>
+                <div class="m3-dropdown setting-inline-dropdown" id="interface-font-dropdown">
+                  <button class="m3-dropdown-trigger" id="interface-font-trigger" type="button">
+                    <span class="font-dd-option-row">
+                      <span class="font-dd-option-icon" id="interface-font-icon"><span class="font-dd-glyph font-dd-glyph-inter">I</span></span>
+                      <span id="interface-font-label">Inter</span>
+                    </span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="interface-font-menu">
+                    <button class="m3-dropdown-option selected" data-value="inter" type="button">Inter</button>
+                    <button class="m3-dropdown-option" data-value="google" type="button">Google Sans</button>
+                    <button class="m3-dropdown-option" data-value="sf" type="button">SF Pro</button>
+                    <button class="m3-dropdown-option" data-value="system" type="button">System</button>
+                  </div>
+                </div>
               </div>
               <div class="setting-subitem" id="setting-font-weight-wrap" style="margin-top: 12px; width: 100%; display: flex; flex-direction: column; gap: 6px;">
                 <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
@@ -1766,15 +1774,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
             <div class="setting-item">
               <div class="setting-item-top">
-                <span class="setting-name">Corner radius</span>
-                <span class="setting-value" id="val-corner-radius">Default</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-corner-radius" min="0" max="32" step="4" value="16">
-              <div class="setting-hints"><span>Sharp</span><span>16px</span><span>Round</span></div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top">
                 <span class="setting-name">Interface opacity</span>
                 <div class="setting-top-actions">
                   <span class="setting-value" id="val-ui-alpha">100%</span>
@@ -1867,16 +1866,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Show explicit tag [E] on tracks</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Displays [E] badge next to tracks with explicit content</span>
-                </div>
-                <button class="effect-switch-btn active" id="toggle-explicit-tag"><span class="thumb"></span></button>
-              </div>
-            </div>
-
             <div class="setting-item" style="display: none;">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -1885,60 +1874,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
                 <button class="effect-switch-btn active" id="btn-tvk-visualizer-setting"><span class="thumb"></span></button>
               </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Visualizer with lyrics</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show wave visualizer at the bottom even when track has lyrics</span>
-                </div>
-                <button class="effect-switch-btn active" id="btn-tvk-visualizer-lyrics-setting"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Visualizer opacity</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Adjust transparency of the TV karaoke visualizer</span>
-                </div>
-                <span class="setting-val" id="val-tvk-vis-opacity-setting" style="font-size: calc(13px * var(--font-scale, 1)); font-weight: 500; min-width: 42px; text-align: right;">85%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-tvk-vis-opacity-setting" min="10" max="100" step="5" value="85" style="width: 100%; margin-top: 8px;">
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Background blur</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Blur of the ambient background in fullscreen karaoke</span>
-                </div>
-                <span class="setting-val" id="val-tvk-bg-blur-setting" style="font-size: calc(13px * var(--font-scale, 1)); font-weight: 500; min-width: 42px; text-align: right;">22px</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-tvk-bg-blur-setting" min="0" max="60" step="2" value="22" style="width: 100%; margin-top: 8px;">
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Visualizer smoothness</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Higher = calmer, slower bars</span>
-                </div>
-                <span class="setting-val" id="val-viz-smooth" style="font-size: calc(13px * var(--font-scale, 1)); font-weight: 500; min-width: 42px; text-align: right;">0%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-viz-smooth" min="0" max="95" step="1" value="0" style="width: 100%; margin-top: 8px;">
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Visualizer sensitivity</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Higher = taller bars</span>
-                </div>
-                <span class="setting-val" id="val-viz-sens" style="font-size: calc(13px * var(--font-scale, 1)); font-weight: 500; min-width: 42px; text-align: right;">100%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-viz-sens" min="0" max="300" step="5" value="100" style="width: 100%; margin-top: 8px;">
             </div>
 
             <div class="setting-item">
@@ -1993,23 +1928,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <div class="settings-section" data-cat="plugins">
                 <div class="ct-head"><div><div class="settings-section-title">Plugins</div><div class="setting-hint"><span class="plugins-warn">Plugins are JavaScript files with full access to Riff.</span> Only add plugins you trust. They live in the plugins folder: delete a file and the plugin is gone. Ctrl+Shift+R turns every plugin off.</div></div><div class="ct-actions"><button class="btn-outline-pill" id="btn-plugins-folder">Open folder</button><button class="btn-outline-pill" id="btn-plugins-reload">Reload list</button><button class="btn-pill-primary" id="btn-add-plugin">Add</button></div></div>
                 <div class="ct-list m3-group" id="plugins-list"></div>
-              </div>
-
-              <div class="settings-section cat-hidden" data-cat="marketplace">
-                <div class="mkt-view">
-                  <div class="mkt-header">
-                    <div class="mkt-title-group">
-                      <span class="mkt-title-icon" aria-hidden="true"></span>
-                      <h2 class="mkt-title" data-i18n>Marketplace</h2>
-                    </div>
-                    <div class="mkt-tabs" id="mkt-tabs" data-active="themes" role="tablist">
-                      <div class="mkt-tab-pill" id="mkt-tab-pill"></div>
-                      <button type="button" class="mkt-tab active" data-mkt-tab="themes" role="tab" aria-selected="true" data-i18n>Themes</button>
-                      <button type="button" class="mkt-tab" data-mkt-tab="plugins" role="tab" aria-selected="false" data-i18n>Plugins</button>
-                    </div>
-                  </div>
-                  <div class="mkt-grid" id="mkt-grid"></div>
-                </div>
               </div>
 
               <div class="settings-section cat-hidden" data-cat="account" id="settings-section-account">
@@ -2230,18 +2148,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </div>
 
             <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Mesh gradient brightness</span>
-                <div class="setting-top-actions">
-                  <button type="button" class="btn-outline-pill" id="btn-configure-mesh">Configure</button>
-                  <span class="setting-value" id="val-mesh-brightness">100%</span>
-                </div>
-              </div>
-              <input type="range" class="pill-range" id="slider-mesh-brightness" min="0" max="100" step="5" value="100">
-              <div class="setting-hints"><span>Off</span><span>Subtle</span><span>Full</span></div>
-            </div>
-
-            <div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Highlight buttons</span>
@@ -2277,26 +2183,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Uses a blurred version of the current track cover as the app background</span>
                 </div>
                 <button class="effect-switch-btn" data-adv="cover_bg"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Playlist & Now Playing banners</span>
-                  <span class="setting-hint" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show artwork backdrop banners in Now playing and playlists</span>
-                </div>
-                <button class="effect-switch-btn active" data-adv="banners"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Now Playing cover banner</span>
-                  <span class="setting-hint" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show artwork backdrop banner for currently playing track</span>
-                </div>
-                <button class="effect-switch-btn" data-adv="track_banners" id="btn-toggle-track-banners"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -2449,25 +2335,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 
             <div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name">Show My files tab</span>
-                <button class="effect-switch-btn active" id="btn-show-local"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Show Albums tab</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Display saved albums in the sidebar and album page</span>
-                </div>
-                <button type="button" class="effect-switch-btn" id="btn-show-albums"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Like all album tracks when saving album</span>
                   <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Automatically add all tracks of an album to favorites when saving it</span>
@@ -2476,46 +2343,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name" data-i18n>Show recommendations in playlists</span>
-                <button type="button" class="effect-switch-btn active" id="btn-show-playlist-recs"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name" data-i18n>Playlist header in Liked Songs</span>
-                <button type="button" class="effect-switch-btn active" id="btn-fav-header-setting"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name" data-i18n>Show recommendations in Liked Songs</span>
-                <button type="button" class="effect-switch-btn active" id="btn-show-fav-recs"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name" data-i18n>Show track numbers in lists</span>
-                <button type="button" class="effect-switch-btn active" id="btn-show-track-numbers"><span class="thumb"></span></button>
-              </div>
-            </div>
-
             <div class="setting-item" id="setting-blocked-manager">
-              <div class="setting-item-top" style="align-items: flex-start; flex-direction: column; gap: 4px; width: 100%;">
-                <span class="setting-name">Blocked artists & tracks</span>
-                <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Blocked items are hidden from recommendations and auto-skipped</span>
-                <div id="blocked-items-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%;"></div>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name">Smooth preset transitions</span>
-                <button class="effect-switch-btn active" id="btn-smooth-presets"><span class="thumb"></span></button>
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 14px; width: 100%;">
+                <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                  <span class="setting-name" data-i18n>Blocked artists & tracks</span>
+                  <span class="setting-hint" id="blocked-items-summary" data-i18n>Blocked items are hidden from recommendations and auto-skipped</span>
+                </div>
+                <button type="button" class="btn-outline-pill" id="btn-manage-blocked" data-i18n>Manage</button>
               </div>
             </div>
 
@@ -2540,16 +2374,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Progress bar knob</span>
                 <button class="effect-switch-btn" id="btn-progress-knob"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Progress bar background</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show the uncompleted track rail in the playbar</span>
-                </div>
-                <button class="effect-switch-btn" id="btn-progress-bg"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -2635,30 +2459,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 
-            <div class="setting-item" id="setting-lyrics-ease-row">
-              <div class="setting-item-top">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Lyrics animation</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">How the active line moves</span>
-                </div>
-              </div>
-              <div class="m3-dropdown" id="lyrics-ease-dropdown">
-                <button class="m3-dropdown-trigger" id="lyrics-ease-trigger" type="button">
-                  <span id="lyrics-ease-label">Ease in-out</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="lyrics-ease-menu">
-                  <button class="m3-dropdown-option selected" data-value="inout" type="button">Ease in-out (Cubic)</button>
-                  <button class="m3-dropdown-option" data-value="quad" type="button">Smooth (Quad)</button>
-                  <button class="m3-dropdown-option" data-value="sine" type="button">Gentle (Sine)</button>
-                  <button class="m3-dropdown-option" data-value="out" type="button">Ease out (Quart)</button>
-                  <button class="m3-dropdown-option" data-value="outsine" type="button">Soft ease out</button>
-                  <button class="m3-dropdown-option" data-value="expo" type="button">Snappy (Expo)</button>
-                  <button class="m3-dropdown-option" data-value="linear" type="button">Linear</button>
-                </div>
-              </div>
-            </div>
-
             <div class="setting-item" id="setting-lyrics-speed-row">
               <div class="setting-item-top">
                 <span class="setting-name">Lyrics animation speed</span>
@@ -2666,77 +2466,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
               <input type="range" class="pill-range" id="slider-lyrics-speed" min="5" max="25" step="1" value="10">
               <div class="setting-hints"><span>0.5x (Slow)</span><span>1.0x (Normal)</span><span>2.5x (Fast)</span></div>
-            </div>
-
-            <div class="setting-item" id="setting-lyrics-source-row">
-              <div class="setting-item-top">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Lyrics source</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Preferred lyrics provider with automatic fallback</span>
-                </div>
-              </div>
-              <div class="m3-dropdown" id="lyrics-source-dropdown">
-                <button class="m3-dropdown-trigger" id="lyrics-source-trigger" type="button">
-                  <span id="lyrics-source-label">Auto</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="lyrics-source-menu">
-                  <button class="m3-dropdown-option selected" data-value="auto" type="button">Auto</button>
-                  <button class="m3-dropdown-option" data-value="lrclib" type="button">LRCLIB</button>
-                  <button class="m3-dropdown-option" data-value="musixmatch" type="button">Musixmatch</button>
-                  <button class="m3-dropdown-option" data-value="kugou" type="button">Kugou LRC</button>
-                  <button class="m3-dropdown-option" data-value="netease" type="button">NetEase</button>
-                  <button class="m3-dropdown-option" data-value="genius" type="button">Genius</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-word-source-row">
-              <div class="setting-item-top">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Word-by-word source</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Source for karaoke word timings</span>
-                </div>
-              </div>
-              <div class="m3-dropdown" id="word-source-dropdown">
-                <button class="m3-dropdown-trigger" id="word-source-trigger" type="button">
-                  <span id="word-source-label">Auto</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="word-source-menu">
-                  <button class="m3-dropdown-option selected" data-value="auto" type="button">Auto</button>
-                  <button class="m3-dropdown-option" data-value="netease" type="button">NetEase</button>
-                  <button class="m3-dropdown-option" data-value="estimate" type="button">Estimate only (current)</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-lyrics-wordstyle-row">
-              <div class="setting-item-top">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Word mode style</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">How the active line is highlighted in Word mode</span>
-                </div>
-              </div>
-              <div class="m3-dropdown" id="lyrics-wordstyle-dropdown">
-                <button class="m3-dropdown-trigger" id="lyrics-wordstyle-trigger" type="button">
-                  <span id="lyrics-wordstyle-label">Gradient</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="lyrics-wordstyle-menu">
-                  <button class="m3-dropdown-option selected" data-value="gradient" type="button">Gradient</button>
-                  <button class="m3-dropdown-option" data-value="words" type="button">Words</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-lyrics-tightness-row">
-              <div class="setting-item-top">
-                <span class="setting-name">Gradient tightness</span>
-                <span class="setting-value" id="val-lyrics-tightness">2%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-lyrics-tightness" min="2" max="24" step="2" value="2">
-              <div class="setting-hints"><span>2% (Sharp)</span><span>Default</span><span>24% (Soft)</span></div>
             </div>
                 </div>
               </div>
@@ -3261,106 +2990,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   <div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Online lyrics lookup</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Fetch synced and plain lyrics from network providers</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="online_lyrics"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Karaoke word highlighting</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Highlight individual words in synchronized lyrics</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="karaoke_words"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Auto-scroll synced lyrics</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Smoothly follow the active lyric line during playback</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="lyrics_autoscroll"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Background mesh gradient</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show dynamic ambient color gradients behind interface panels</span>
-                      </div>
-                      <button class="effect-switch-btn" data-adv="mesh_gradient"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Mesh follows theme intensity</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Low intensity makes the gradient colors grayer</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="mesh_follow_intensity"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Mesh color from current cover</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Off: uses the accent color of the theme</span>
-                      </div>
-                      <button class="effect-switch-btn" data-adv="mesh_cover_color"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Lower interface opacity for backgrounds</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Sets interface opacity to 50% when you add a background. You can change it afterwards.</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="ui_alpha_auto"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Clip effects to panels</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Off: blur and gradients can spread outside their panel</span>
-                      </div>
-                      <button class="effect-switch-btn" data-adv="clip_fx"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Albums</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Shows albums in search results</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="albums"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Ambient light on home page</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Display colored glow behind the recommendation card</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="my_wave_ambient"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Gradients & glow on Playlists, Artists, and Albums</span>
                         <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show ambient color gradients and cover glow on playlist, artist, and album headers</span>
                       </div>
@@ -3408,26 +3037,6 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         <span class="setting-name">Riff Home</span>
                       </div>
                       <button type="button" class="effect-switch-btn" id="btn-toggle-riff-home"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Reduce motion</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Replace spring animations with simple fades</span>
-                      </div>
-                      <button class="effect-switch-btn" data-adv="reduce_motion"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-
-                  <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name" data-i18n>Connected audio editor</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show audio controls connected to bottombar instead of modal</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="connected_audio"><span class="thumb"></span></button>
                     </div>
                   </div>
 
@@ -3832,6 +3441,20 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
         <button class="btn-outline-pill" id="btn-cancel-cache">Cancel</button>
         <button class="btn-pill-primary" id="btn-confirm-clear-cache">Clear Selected</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="blocked-manager-modal">
+    <div class="settings-card blocked-manager-card">
+      <div class="settings-card-header">
+        <div class="settings-title-group">
+          <h3 data-i18n>Blocked artists & tracks</h3>
+        </div>
+        <button type="button" class="blocked-modal-close-btn" id="btn-close-blocked-modal" title="Close" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="blocked-manager-list" id="blocked-manager-list"></div>
     </div>
   </div>
 

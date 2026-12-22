@@ -470,14 +470,18 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
     document.documentElement.style.setProperty('--font-ui', stack);
     document.documentElement.style.setProperty('--font-family', stack);
+    const normF = (f === 'google' || f === 'sf' || f === 'system') ? f : 'inter';
+    if (typeof window.syncInterfaceFontDropdownUI === 'function') {
+      window.syncInterfaceFontDropdownUI(normF);
+    }
     const fontOptGoogle = document.getElementById('font-opt-google');
     const fontOptSf = document.getElementById('font-opt-sf');
     const fontOptSystem = document.getElementById('font-opt-system');
     const fontOptInter = document.getElementById('font-opt-inter');
-    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
-    if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
-    if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
-    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter' || (f !== 'google' && f !== 'sf' && f !== 'system'));
+    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', normF === 'google');
+    if (fontOptSf) fontOptSf.classList.toggle('active', normF === 'sf');
+    if (fontOptSystem) fontOptSystem.classList.toggle('active', normF === 'system');
+    if (fontOptInter) fontOptInter.classList.toggle('active', normF === 'inter');
   }
 
   Object.assign(state, {
@@ -583,7 +587,8 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       closeWrap.id = 'btn-close-settings-modal';
       closeWrap.className = 'settings-modal-close-btn';
       closeWrap.title = 'Close Settings (Esc)';
-      closeWrap.innerHTML = `<span class="settings-close-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span class="settings-close-esc">ESC</span>`;
+      closeWrap.setAttribute('aria-label', 'Close Settings');
+      closeWrap.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
       closeWrap.addEventListener('click', () => closeSettingsModal());
       sv.appendChild(closeWrap);
     }
@@ -7838,7 +7843,6 @@ function bindCoverHoldZoom(wrapEl) {
 
   var wheelTracks = audioCard ? audioCard.querySelectorAll('.preset-wheel, .buffer-wheel, .carousel-track, .audio-presets-wheel, [data-carousel]') : [];
   wheelTracks.forEach(tr => attachWheelStepCarousel(tr));
-  if (el.presetsContainer) attachWheelStepCarousel(el.presetsContainer, '.preset-chip');
 
 
   function syncSleepTimerButtons(value) {
@@ -9788,36 +9792,50 @@ function bindCoverHoldZoom(wrapEl) {
     const nav = document.getElementById('settings-nav');
     if (!nav) return;
     const searchBox = nav.querySelector('.settings-search-box');
-    if (searchBox && nav.firstElementChild !== searchBox) {
-      nav.insertBefore(searchBox, nav.firstElementChild);
-    }
-    const order = ['interface', 'theme', 'banners', 'tracks', 'integrations', 'storage', 'about', 'advanced', 'custom-themes', 'plugins', 'marketplace'];
     const buttons = Array.from(nav.querySelectorAll('.settings-nav-btn'));
     if (!buttons.length) return;
     const btnMap = new Map();
     buttons.forEach(b => {
       if (b.dataset.cat) btnMap.set(b.dataset.cat, b);
     });
-    order.forEach(cat => {
-      const b = btnMap.get(cat);
-      if (b) nav.appendChild(b);
+    const groups = [
+      { key: 'appearance', label: 'Appearance', cats: ['interface', 'theme', 'banners', 'custom-themes'] },
+      { key: 'playback', label: 'Playback', cats: ['tracks'] },
+      { key: 'integrations', label: 'Integrations', cats: ['integrations', 'plugins'] },
+      { key: 'app', label: 'App', cats: ['storage', 'advanced', 'about'] }
+    ];
+    nav.querySelectorAll('.settings-nav-group-label').forEach(lbl => lbl.remove());
+    const oldSpacer = nav.querySelector('.settings-nav-spacer') || nav.querySelector('div[style*="flex"]');
+    const frag = document.createDocumentFragment();
+    if (searchBox) frag.appendChild(searchBox);
+    groups.forEach(grp => {
+      const matched = grp.cats.map(c => btnMap.get(c)).filter(Boolean);
+      if (!matched.length) return;
+      const lbl = document.createElement('div');
+      lbl.className = 'settings-nav-group-label';
+      lbl.dataset.group = grp.key;
+      lbl.setAttribute('data-i18n', '');
+      lbl.textContent = grp.label;
+      frag.appendChild(lbl);
+      matched.forEach(b => frag.appendChild(b));
     });
-    let spacer = nav.querySelector('div[style*="flex"]') || nav.querySelector('.settings-nav-spacer');
+    let spacer = oldSpacer;
     if (!spacer) {
       spacer = document.createElement('div');
       spacer.className = 'settings-nav-spacer';
       spacer.style.cssText = 'flex: 1 1 auto; min-height: 12px;';
+    } else {
+      spacer.className = 'settings-nav-spacer';
     }
-    nav.appendChild(spacer);
+    frag.appendChild(spacer);
     const accountBtn = btnMap.get('account') || nav.querySelector('#settings-nav-account');
-    if (accountBtn) {
-      nav.appendChild(accountBtn);
-    }
+    if (accountBtn) frag.appendChild(accountBtn);
+    nav.appendChild(frag);
   }
   window.reorderSettingsNav = reorderSettingsNav;
 
   function showSettingsCategory(cat) {
-    if (cat === 'appearance' || cat === 'overview' || !cat || cat === 'home') cat = 'interface';
+    if (cat === 'appearance' || cat === 'overview' || cat === 'marketplace' || !cat || cat === 'home') cat = 'interface';
     try { localStorage.setItem('riff_settings_cat', cat); } catch (e) {}
     reorderSettingsNav();
     const viewSettings = el.viewSettings || document.getElementById('view-settings');
@@ -9848,7 +9866,6 @@ function bindCoverHoldZoom(wrapEl) {
     const pane = document.querySelector('#view-settings .settings-pane'); if (pane) pane.scrollTop = 0;
     if (cat === 'custom-themes' && typeof renderThemeCards === 'function' && !document.getElementById('custom-themes-list')?.children.length) renderThemeCards();
     if (cat === 'plugins' && typeof reloadPluginsList === 'function') reloadPluginsList();
-    if (cat === 'marketplace' && typeof mktLoad === 'function') mktLoad();
     if (cat === 'account') {
       if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
       if (typeof renderAccountRecapsArchive === 'function') renderAccountRecapsArchive();
@@ -9864,6 +9881,41 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
   window.showSettingsCategory = showSettingsCategory;
+
+  (function wireBlockedManagerModal() {
+    const btnOpen = document.getElementById('btn-manage-blocked');
+    const modal = document.getElementById('blocked-manager-modal');
+    const btnClose = document.getElementById('btn-close-blocked-modal');
+    if (!modal) return;
+    const openBlocked = () => {
+      if (typeof renderBlockedItemsSettings === 'function') renderBlockedItemsSettings();
+      if (typeof openModal === 'function') {
+        openModal(modal);
+      } else {
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => modal.classList.add('visible'));
+      }
+    };
+    const closeBlocked = () => {
+      if (typeof closeModal === 'function') {
+        closeModal(modal);
+      } else {
+        modal.classList.remove('visible');
+        setTimeout(() => modal.classList.add('hidden'), 180);
+      }
+    };
+    if (btnOpen) btnOpen.addEventListener('click', openBlocked);
+    if (btnClose) btnClose.addEventListener('click', closeBlocked);
+    modal.addEventListener('mousedown', (e) => {
+      if (e.target === modal) closeBlocked();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('visible')) {
+        e.stopPropagation();
+        closeBlocked();
+      }
+    }, true);
+  })();
 
   var settingsSearchInput = document.getElementById('settings-search-input');
   var settingsSearchClear = document.getElementById('settings-search-clear');

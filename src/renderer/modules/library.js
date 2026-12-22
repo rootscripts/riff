@@ -7605,37 +7605,76 @@ window.HomeCache = HomeCache;
   }
 
   function renderBlockedItemsSettings() {
-    const container = document.getElementById('blocked-items-list');
-    if (!container) return;
     const artists = getBlockedArtists();
     const tracks = getBlockedTracks();
-    if (artists.length === 0 && tracks.length === 0) {
-      container.innerHTML = '<span style="font-size:12px;color:var(--md-sys-color-outline);padding:4px 0;">No blocked artists or tracks</span>';
+    const total = artists.length + tracks.length;
+    const countSub = document.getElementById('blocked-items-summary');
+    if (countSub) {
+      countSub.textContent = total === 0
+        ? 'Blocked items are hidden from recommendations and auto-skipped'
+        : `${total} blocked (${artists.length} artist${artists.length === 1 ? '' : 's'}, ${tracks.length} track${tracks.length === 1 ? '' : 's'})`;
+    }
+    const container = document.getElementById('blocked-manager-list') || document.getElementById('blocked-items-list');
+    if (!container) return;
+    if (total === 0) {
+      container.innerHTML = '<div class="blocked-empty-state">No blocked artists or tracks</div>';
       return;
     }
     container.innerHTML = '';
     artists.forEach(a => {
-      const pill = document.createElement('div');
-      pill.className = 'blocked-item-pill';
-      pill.innerHTML = `<span><strong>${escapeHtml(a)}</strong> <span style="opacity:0.75;font-size:11px;">(Artist)</span></span><span class="pill-del">✕</span>`;
-      pill.title = `Click to unblock ${a}`;
-      pill.addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'blocked-manager-row';
+      const meta = document.createElement('div');
+      meta.className = 'blocked-manager-meta';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'blocked-manager-title';
+      nameEl.textContent = a;
+      const typeEl = document.createElement('span');
+      typeEl.className = 'blocked-manager-type';
+      typeEl.textContent = 'Artist';
+      meta.appendChild(nameEl);
+      meta.appendChild(typeEl);
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'blocked-manager-remove';
+      rmBtn.title = `Unblock ${a}`;
+      rmBtn.setAttribute('aria-label', `Unblock ${a}`);
+      rmBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+      rmBtn.addEventListener('click', () => {
         toggleBlockArtist(a);
       });
-      container.appendChild(pill);
+      row.appendChild(meta);
+      row.appendChild(rmBtn);
+      container.appendChild(row);
     });
     tracks.forEach(t => {
-      const pill = document.createElement('div');
-      pill.className = 'blocked-item-pill';
-      const label = t.title ? `${t.title}${t.artist ? ' · ' + t.artist : ''}` : (t.key || 'Track');
-      pill.innerHTML = `<span>${escapeHtml(label)} <span style="opacity:0.75;font-size:11px;">(Track)</span></span><span class="pill-del">✕</span>`;
-      pill.title = `Click to unblock ${t.title || 'track'}`;
-      pill.addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'blocked-manager-row';
+      const meta = document.createElement('div');
+      meta.className = 'blocked-manager-meta';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'blocked-manager-title';
+      nameEl.textContent = t.title ? `${t.title}${t.artist ? ' · ' + t.artist : ''}` : (t.key || 'Track');
+      const typeEl = document.createElement('span');
+      typeEl.className = 'blocked-manager-type';
+      typeEl.textContent = 'Track';
+      meta.appendChild(nameEl);
+      meta.appendChild(typeEl);
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'blocked-manager-remove';
+      rmBtn.title = `Unblock ${t.title || 'track'}`;
+      rmBtn.setAttribute('aria-label', `Unblock ${t.title || 'track'}`);
+      rmBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+      rmBtn.addEventListener('click', () => {
         toggleBlockTrack(t);
       });
-      container.appendChild(pill);
+      row.appendChild(meta);
+      row.appendChild(rmBtn);
+      container.appendChild(row);
     });
   }
+  window.renderBlockedItemsSettings = renderBlockedItemsSettings;
 
   function getWaveAvoid() {
     const skips = getWaveSkips();

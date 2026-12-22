@@ -232,72 +232,69 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-outline-variant', '#CAC4D0');
       }
     } else {
-      const B = (v) => Math.max(0, Math.min(24, Math.round(v * (0.35 + br * 0.95))));
+      const brDelta = (br - 0.20) * 14;
+      const DL = (v) => Math.max(0, Math.min(34, Math.round((v + brDelta) * 10) / 10));
       if (isMonochrome) {
-        
-
         const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
-        const monoPriL = Math.min(100, Math.round(50 + monoBr * 50));
-        const monoPriHex = hslToHex(0, 0, monoPriL);
+        const monoPriL = Math.min(92, Math.round(52 + monoBr * 40));
+        const monoPriHex = hslToHex(240, 6, monoPriL);
         setToken('--md-sys-color-primary', monoPriHex);
-        setToken('--md-sys-color-on-primary', '#121212');
-        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, B(24)));
+        setToken('--md-sys-color-on-primary', '#101012');
+        setSurfaceToken('--md-sys-color-primary-container', hslToHex(240, 6, DL(20)));
         setToken('--md-sys-color-on-primary-container', monoPriHex);
-        setToken('--md-sys-color-secondary', hslToHex(0, 0, Math.max(40, monoPriL - 12)));
-        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, B(24)));
+        setToken('--md-sys-color-secondary', hslToHex(240, 5, Math.max(46, monoPriL - 14)));
+        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(240, 6, DL(18)));
         setToken('--md-sys-color-on-secondary-container', monoPriHex);
-        setToken('--md-sys-color-tertiary', hslToHex(0, 0, Math.max(40, monoPriL - 12)));
-        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, B(24)));
-        setToken('--md-sys-color-background', hslToHex(0, 0, B(7)));
-        setToken('--md-sys-color-surface', hslToHex(0, 0, B(7)));
-        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, B(7)));
-        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, B(19)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, B(5)));
-        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, B(10)));
-        setToken('--md-sys-color-surface-container', hslToHex(0, 0, B(13)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, B(16)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, B(20)));
-        setToken('--md-sys-color-on-surface', '#FFFFFF');
-        setToken('--md-sys-color-on-surface-variant', '#CFCFCF');
-        setToken('--md-sys-color-outline', '#8A8A8A');
-        setSurfaceToken('--md-sys-color-outline-variant', '#3A3A3A');
-        setToken('--md-sys-color-error', '#8A8A8A');
-        setToken('--md-sys-color-on-error', '#121212');
+        setToken('--md-sys-color-tertiary', hslToHex(240, 5, Math.max(46, monoPriL - 14)));
+        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(240, 6, DL(18)));
+        setToken('--md-sys-color-background', hslToHex(240, 6, DL(6.5)));
+        setToken('--md-sys-color-surface', hslToHex(240, 6, DL(6.5)));
+        setToken('--md-sys-color-surface-dim', hslToHex(240, 6, DL(6.5)));
+        setToken('--md-sys-color-surface-bright', hslToHex(240, 6, DL(22.5)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(240, 6, DL(5.5)));
+        setToken('--md-sys-color-surface-container-low', hslToHex(240, 6, DL(9)));
+        setToken('--md-sys-color-surface-container', hslToHex(240, 6, DL(12)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(240, 6, DL(16)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(240, 6, DL(20)));
+        setToken('--md-sys-color-on-surface', '#e4e4e8');
+        setToken('--md-sys-color-on-surface-variant', '#a6a6b0');
+        setToken('--md-sys-color-outline', '#767680');
+        setSurfaceToken('--md-sys-color-outline-variant', '#2c2c32');
+        setToken('--md-sys-color-error', '#e0a09c');
+        setToken('--md-sys-color-on-error', '#181010');
       } else {
-        
-
         const sat = Math.min(100, Math.round(60 * intensityFactor * style.priSatScale));
         const satMed = Math.min(100, Math.round(50 * intensityFactor * style.priSatScale));
         const satLow = Math.min(100, Math.round(15 * intensityFactor * style.contSatScale));
         const satLow2 = Math.min(100, Math.round(30 * intensityFactor * style.contSatScale));
-        const priHex = hslToHex(h, sat, 75);
+        const priHex = hslToHex(h, sat, 72);
         const priRgb = hexToRgb(priHex);
-        
-
-        const SB = (v) => applyBgIntensity ? Math.max(Math.round(intensityFactor * 4), B(v)) : B(v);
+        const darkHue = applyBgIntensity ? h : 240;
+        const darkSat = applyBgIntensity ? surfSat : 6;
+        const DLB = (v) => applyBgIntensity ? Math.min(34, Math.max(Math.round(intensityFactor * 4), DL(v))) : DL(v);
 
         setToken('--md-sys-color-primary', priHex);
-        setToken('--md-sys-color-on-primary', hslToHex(h, satMed, 20));
+        setToken('--md-sys-color-on-primary', hslToHex(h, satMed, 18));
         setToken('--md-sys-color-primary-container', `rgba(${priRgb.r}, ${priRgb.g}, ${priRgb.b}, 0.18)`);
         setToken('--md-sys-color-on-primary-container', priHex);
-        setToken('--md-sys-color-secondary', hslToHex(hSec, satLow2, 75));
-        setToken('--md-sys-color-secondary-container', hslToHex(hSec, satLow, 22));
-        setToken('--md-sys-color-on-secondary-container', hslToHex(hSec, satLow2, 85));
-        setToken('--md-sys-color-tertiary', hslToHex(hTert, satLow2, 75));
-        setToken('--md-sys-color-tertiary-container', hslToHex(hTert, satLow, 22));
-        setToken('--md-sys-color-background', hslToHex(h, surfSat, SB(7)));
-        setToken('--md-sys-color-surface', hslToHex(h, surfSat, SB(8)));
-        setToken('--md-sys-color-surface-dim', hslToHex(h, surfSat, SB(7)));
-        setToken('--md-sys-color-surface-bright', hslToHex(h, surfSat, SB(24)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(h, surfSat, SB(5)));
-        setToken('--md-sys-color-surface-container-low', hslToHex(h, surfSat, SB(10)));
-        setToken('--md-sys-color-surface-container', hslToHex(h, surfSat, SB(13)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(h, surfSat, SB(16)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(h, surfSat, SB(20)));
-        setToken('--md-sys-color-on-surface', '#e2e2e9');
-        setToken('--md-sys-color-on-surface-variant', '#c4c6d0');
-        setToken('--md-sys-color-outline', '#8e9099');
-        setToken('--md-sys-color-outline-variant', '#282a33');
+        setToken('--md-sys-color-secondary', hslToHex(hSec, satLow2, 72));
+        setToken('--md-sys-color-secondary-container', hslToHex(hSec, satLow, 20));
+        setToken('--md-sys-color-on-secondary-container', hslToHex(hSec, satLow2, 84));
+        setToken('--md-sys-color-tertiary', hslToHex(hTert, satLow2, 72));
+        setToken('--md-sys-color-tertiary-container', hslToHex(hTert, satLow, 20));
+        setToken('--md-sys-color-background', hslToHex(darkHue, darkSat, DLB(6.5)));
+        setToken('--md-sys-color-surface', hslToHex(darkHue, darkSat, DLB(6.5)));
+        setToken('--md-sys-color-surface-dim', hslToHex(darkHue, darkSat, DLB(6.5)));
+        setToken('--md-sys-color-surface-bright', hslToHex(darkHue, darkSat, DLB(22.5)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(darkHue, darkSat, DLB(5.5)));
+        setToken('--md-sys-color-surface-container-low', hslToHex(darkHue, darkSat, DLB(9)));
+        setToken('--md-sys-color-surface-container', hslToHex(darkHue, darkSat, DLB(12)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(darkHue, darkSat, DLB(16)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(darkHue, darkSat, DLB(20)));
+        setToken('--md-sys-color-on-surface', '#e4e4e8');
+        setToken('--md-sys-color-on-surface-variant', '#a6a6b0');
+        setToken('--md-sys-color-outline', '#767680');
+        setToken('--md-sys-color-outline-variant', '#2c2c32');
       }
     }
   }
@@ -1689,14 +1686,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
     document.documentElement.style.setProperty('--font-ui', stack);
     document.documentElement.style.setProperty('--font-family', stack);
+    const normF = (f === 'google' || f === 'sf' || f === 'system') ? f : 'inter';
+    if (typeof window.syncInterfaceFontDropdownUI === 'function') {
+      window.syncInterfaceFontDropdownUI(normF);
+    }
     const fontOptGoogle = document.getElementById('font-opt-google');
     const fontOptSf = document.getElementById('font-opt-sf');
     const fontOptSystem = document.getElementById('font-opt-system');
     const fontOptInter = document.getElementById('font-opt-inter');
-    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
-    if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
-    if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
-    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter' || (f !== 'google' && f !== 'sf' && f !== 'system'));
+    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', normF === 'google');
+    if (fontOptSf) fontOptSf.classList.toggle('active', normF === 'sf');
+    if (fontOptSystem) fontOptSystem.classList.toggle('active', normF === 'system');
+    if (fontOptInter) fontOptInter.classList.toggle('active', normF === 'inter');
   }
   window.applyFont = applyFont;
 
@@ -1900,57 +1901,102 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     sliderFontWeight.addEventListener('change', onFontWeight);
   }
 
-  var fontOptGoogle = document.getElementById('font-opt-google');
-  var fontOptSf = document.getElementById('font-opt-sf');
-  var fontOptSystem = document.getElementById('font-opt-system');
-  var fontToggleContainer = document.getElementById('font-toggle');
-  var fontOptInter = document.getElementById('font-opt-inter');
-  if (fontToggleContainer && !fontOptInter) {
-    fontOptInter = document.createElement('button');
-    fontOptInter.type = 'button';
-    fontOptInter.className = 'theme-mode-btn';
-    fontOptInter.id = 'font-opt-inter';
-    fontOptInter.dataset.font = 'inter';
-    fontOptInter.innerHTML = '<span style="font-weight:600;margin-right:6px;">I</span>Inter';
-    fontToggleContainer.appendChild(fontOptInter);
+  var FONT_DROPDOWN_META = {
+    inter: {
+      label: 'Inter',
+      icon: '<span class="font-dd-glyph font-dd-glyph-inter">I</span>'
+    },
+    google: {
+      label: 'Google Sans',
+      icon: '<svg class="font-dd-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0.9"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>'
+    },
+    sf: {
+      label: 'SF Pro',
+      icon: '<svg class="font-dd-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0.8"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>'
+    },
+    system: {
+      label: 'System',
+      icon: '<svg class="font-dd-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>'
+    }
+  };
+  function syncInterfaceFontDropdownUI(fontKey) {
+    const key = FONT_DROPDOWN_META[fontKey] ? fontKey : 'inter';
+    const meta = FONT_DROPDOWN_META[key];
+    const iconEl = document.getElementById('interface-font-icon');
+    const labelEl = document.getElementById('interface-font-label');
+    if (iconEl) iconEl.innerHTML = meta.icon;
+    if (labelEl) labelEl.textContent = meta.label;
+    const menu = document.getElementById('interface-font-menu');
+    if (menu) {
+      menu.querySelectorAll('.m3-dropdown-option').forEach((opt) => {
+        opt.classList.toggle('selected', opt.dataset.value === key);
+      });
+    }
   }
-
-  var googleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>';
-  var appleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>';
-  var systemIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>';
-  if (fontOptGoogle) {
-    fontOptGoogle.innerHTML = googleIconSvg + 'Google Sans';
-    fontOptGoogle.onclick = () => {
-      localStorage.setItem('riff_font', 'google');
-      applyFont('google');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
-  if (fontOptSf) {
-    fontOptSf.innerHTML = appleIconSvg + 'SF Pro';
-    fontOptSf.onclick = () => {
-      localStorage.setItem('riff_font', 'sf');
-      applyFont('sf');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
-  if (fontOptSystem) {
-    fontOptSystem.innerHTML = systemIconSvg + 'System';
-    fontOptSystem.onclick = () => {
-      localStorage.setItem('riff_font', 'system');
-      applyFont('system');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
-  if (fontOptInter) {
-    fontOptInter.innerHTML = '<span style="font-weight:600;margin-right:6px;">I</span>Inter';
-    fontOptInter.onclick = () => {
-      localStorage.setItem('riff_font', 'inter');
-      applyFont('inter');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
+  window.syncInterfaceFontDropdownUI = syncInterfaceFontDropdownUI;
+  var interfaceFontDropdown = document.getElementById('interface-font-dropdown');
+  var interfaceFontTrigger = document.getElementById('interface-font-trigger');
+  var interfaceFontMenu = document.getElementById('interface-font-menu');
+  if (interfaceFontDropdown && interfaceFontTrigger && interfaceFontMenu) {
+    interfaceFontMenu.querySelectorAll('.m3-dropdown-option').forEach((opt) => {
+      const val = opt.dataset.value;
+      const meta = FONT_DROPDOWN_META[val];
+      if (meta) {
+        opt.innerHTML = '<span class="font-dd-option-row"><span class="font-dd-option-icon">' + meta.icon + '</span><span>' + meta.label + '</span></span>';
+      }
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        interfaceFontDropdown.classList.remove('open');
+        const row = interfaceFontDropdown.closest('.setting-item');
+        if (row) row.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+        const grp = interfaceFontDropdown.closest('.m3-group');
+        if (grp) grp.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+        const sec = interfaceFontDropdown.closest('.settings-section');
+        if (sec) sec.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+        localStorage.setItem('riff_font', val);
+        applyFont(val);
+        syncInterfaceFontDropdownUI(val);
+      });
+    });
+    interfaceFontTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !interfaceFontDropdown.classList.contains('open');
+      document.querySelectorAll('.m3-dropdown.open').forEach((d) => {
+        if (d !== interfaceFontDropdown) {
+          d.classList.remove('open');
+          const r = d.closest('.setting-item');
+          if (r) r.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+          const g = d.closest('.m3-group');
+          if (g) g.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+          const s = d.closest('.settings-section');
+          if (s) s.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+        }
+      });
+      interfaceFontDropdown.classList.toggle('open', willOpen);
+      const row = interfaceFontDropdown.closest('.setting-item');
+      if (row) row.classList.toggle('is-dropdown-open', willOpen);
+      if (row) row.classList.toggle('dropdown-parent-open', willOpen);
+      const grp = interfaceFontDropdown.closest('.m3-group');
+      if (grp) grp.classList.toggle('is-dropdown-open', willOpen);
+      if (grp) grp.classList.toggle('dropdown-parent-open', willOpen);
+      const sec = interfaceFontDropdown.closest('.settings-section');
+      if (sec) sec.classList.toggle('is-dropdown-open', willOpen);
+      if (sec) sec.classList.toggle('dropdown-parent-open', willOpen);
+    });
+    document.addEventListener('click', () => {
+      if (interfaceFontDropdown.classList.contains('open')) {
+        interfaceFontDropdown.classList.remove('open');
+        const row = interfaceFontDropdown.closest('.setting-item');
+        if (row) row.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+        const grp = interfaceFontDropdown.closest('.m3-group');
+        if (grp) grp.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+        const sec = interfaceFontDropdown.closest('.settings-section');
+        if (sec) sec.classList.remove('is-dropdown-open', 'dropdown-parent-open');
+      }
+    });
   }
   applyFont(localStorage.getItem('riff_font') || 'inter');
+  syncInterfaceFontDropdownUI(localStorage.getItem('riff_font') || 'inter');
 
   var classicItem = document.getElementById('btn-classic-track-rows')?.closest('.setting-item');
   if (classicItem) classicItem.remove();
@@ -2633,15 +2679,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
   }
 
-  var btnSmooth = document.getElementById('btn-smooth-presets');
-  if (btnSmooth) {
-    btnSmooth.classList.toggle('active', localStorage.getItem('riff_smooth_presets') !== 'false');
-    btnSmooth.addEventListener('click', () => {
-      const v = !btnSmooth.classList.contains('active');
-      btnSmooth.classList.toggle('active', v);
-      localStorage.setItem('riff_smooth_presets', String(v));
-    });
-  }
+  localStorage.setItem('riff_smooth_presets', 'true');
   var sidebarEl = document.getElementById('sidebar') || (el && el.sidebar);
   if (sidebarEl) {
     sidebarEl.classList.add('no-nav-anim');

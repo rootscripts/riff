@@ -39,24 +39,24 @@
   --mesh-blur: 0px;
   --ui-alpha: 100%;
   --text-alpha: 100%;
-  --md-sys-color-background-solid: #121214;
-  --md-sys-color-background: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
-  --md-sys-color-surface-solid: #121214;
-  --md-sys-color-surface: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
-  --md-sys-color-surface-dim-solid: #121214;
-  --md-sys-color-surface-dim: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
-  --md-sys-color-surface-bright-solid: #38383A;
-  --md-sys-color-surface-bright: color-mix(in srgb, #38383A var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-lowest-solid: #0D0E0F;
-  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0D0E0F var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-low-solid: #1A1B1E;
-  --md-sys-color-surface-container-low: color-mix(in srgb, #1A1B1E var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-solid: #1E1F22;
-  --md-sys-color-surface-container: color-mix(in srgb, #1E1F22 var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-high-solid: #28292C;
-  --md-sys-color-surface-container-high: color-mix(in srgb, #28292C var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-highest-solid: #333438;
-  --md-sys-color-surface-container-highest: color-mix(in srgb, #333438 var(--ui-alpha), transparent);
+  --md-sys-color-background-solid: #101012;
+  --md-sys-color-background: color-mix(in srgb, #101012 var(--ui-alpha), transparent);
+  --md-sys-color-surface-solid: #101012;
+  --md-sys-color-surface: color-mix(in srgb, #101012 var(--ui-alpha), transparent);
+  --md-sys-color-surface-dim-solid: #101012;
+  --md-sys-color-surface-dim: color-mix(in srgb, #101012 var(--ui-alpha), transparent);
+  --md-sys-color-surface-bright-solid: #36363d;
+  --md-sys-color-surface-bright: color-mix(in srgb, #36363d var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-lowest-solid: #0d0d0f;
+  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0d0d0f var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-low-solid: #161618;
+  --md-sys-color-surface-container-low: color-mix(in srgb, #161618 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-solid: #1d1d20;
+  --md-sys-color-surface-container: color-mix(in srgb, #1d1d20 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-high-solid: #26262b;
+  --md-sys-color-surface-container-high: color-mix(in srgb, #26262b var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-highest-solid: #303036;
+  --md-sys-color-surface-container-highest: color-mix(in srgb, #303036 var(--ui-alpha), transparent);
 
   --md-sys-color-primary: #5247d1;
   --md-sys-color-on-primary: #ffffff;
@@ -68,12 +68,12 @@
   --md-sys-color-error: #F2B8B5;
   --md-sys-color-on-error: #601410;
 
-  --md-sys-color-on-surface-solid: #E6E6E8;
-  --md-sys-color-on-surface: color-mix(in srgb, #E6E6E8 var(--text-alpha), transparent);
-  --md-sys-color-on-surface-variant-solid: #CAC4D0;
-  --md-sys-color-on-surface-variant: color-mix(in srgb, #CAC4D0 var(--text-alpha), transparent);
-  --md-sys-color-outline: #938F99;
-  --md-sys-color-outline-variant: #49454F;
+  --md-sys-color-on-surface-solid: #e4e4e8;
+  --md-sys-color-on-surface: color-mix(in srgb, #e4e4e8 var(--text-alpha), transparent);
+  --md-sys-color-on-surface-variant-solid: #a6a6b0;
+  --md-sys-color-on-surface-variant: color-mix(in srgb, #a6a6b0 var(--text-alpha), transparent);
+  --md-sys-color-outline: #767680;
+  --md-sys-color-outline-variant: #2c2c32;
 
   --md-shape-corner-none: 0px;
   --md-shape-corner-xs: 4px;
@@ -5443,7 +5443,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface-variant);
 }
 .pill-text-input {
-  background: var(--md-sys-color-surface-container);
+  background: var(--md-sys-color-surface-container-high);
   border: none;
   border-radius: var(--md-shape-corner-m);
   padding: 12px 16px;
@@ -6729,8 +6729,8 @@ body.perf .splash-dot::after {
   box-shadow: none !important;
   border: none !important;
   outline: none !important;
-  background: #202020 !important;
-  background-color: #202020 !important;
+  background: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   will-change: auto;
@@ -6752,8 +6752,8 @@ body.perf .splash-dot::after {
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .m3-dropdown-menu {
-  background: #f2f2f2 !important;
-  background-color: #f2f2f2 !important;
+  background: var(--md-sys-color-surface-container-high-solid, #efefef) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #efefef) !important;
 }
 
 html body #view-settings .setting-item.is-dropdown-open,
@@ -9733,8 +9733,7 @@ body.mini #btn-mini-lyrics {
 .keycap svg { width: 16px; height: 16px; }
 
 .settings-layout { display: flex; gap: 20px; align-items: flex-start; }
-.settings-nav { position: sticky; top: 0; flex: 0 0 200px; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; background: var(--md-sys-color-surface-container-low); border-radius: 24px; padding: 8px; box-sizing: border-box; }
-.settings-nav::-webkit-scrollbar { display: none; }
+.settings-nav { position: sticky; top: 0; flex: 0 0 228px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 120px); overflow-y: auto; background: var(--md-sys-color-surface-container-lowest); border-radius: 20px; padding: 12px 10px; box-sizing: border-box; }
 @keyframes m3-sidebar-tab-jelly {
   0% { transform: scale(1); }
   100% { transform: scale(1); }
@@ -9872,10 +9871,10 @@ body.mini #btn-mini-lyrics {
   position: relative;
   width: min(1180px, 96vw);
   height: min(780px, 90vh);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  border-radius: 28px;
+  border-radius: 24px;
   padding: 0 !important;
   display: flex;
   flex-direction: column;
@@ -10749,7 +10748,7 @@ input[type="checkbox"].m3-checkbox:checked::before,
 #link-import-modal .dialog-card,
 #spotify-import-modal .dialog-card,
 #apple-import-modal .dialog-card {
-  background: #181818 !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: none !important;
@@ -10759,12 +10758,12 @@ input[type="checkbox"].m3-checkbox:checked::before,
   font-size: calc(14px * var(--font-scale, 1)) !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
-  color: var(--md-sys-color-on-surface, #ffffff) !important;
+  color: var(--md-sys-color-on-surface, #e4e4e8) !important;
 }
 
 body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .dialog-card {
-  background: #ffffff !important;
-  color: #141414 !important;
+  background: var(--md-sys-color-surface-container-low-solid, #ffffff) !important;
+  color: var(--md-sys-color-on-surface-solid, #141414) !important;
 }
 
 #create-playlist-modal .dialog-label,
@@ -12141,12 +12140,12 @@ body.cover-bg-on[data-theme="light"] #cover-bg {
 .presets-chips-container {
   flex: 1 1 auto;
   min-height: 0;
+  max-height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  scrollbar-width: none;
   scroll-behavior: smooth;
 }
-.presets-chips-container::-webkit-scrollbar { display: none; }
 .presets-chips-container.fade-top { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px); mask-image: linear-gradient(to bottom, transparent 0, #000 28px); }
 .presets-chips-container.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); }
 .presets-chips-container.fade-top.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
@@ -15618,7 +15617,7 @@ body.perf .search-history-panel {
   transition: none !important;
 }
 body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
@@ -16560,7 +16559,7 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
@@ -16583,15 +16582,15 @@ body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #aud
   will-change: auto !important;
 }
 #view-settings .settings-view {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
 #view-settings .settings-nav {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) calc(min(var(--ui-alpha, 75%), 75%) * 0.55), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
 }
 #view-settings .setting-item {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1E1F22) calc(min(var(--ui-alpha, 75%), 75%) * 0.65), transparent) !important;
+  background: transparent !important;
 }
 :root {
   --panel-blur: 24px;
@@ -26158,7 +26157,7 @@ body.perf .tvk-provider-tooltip {
   padding: 0 !important;
   margin: 0 !important;
   border-radius: 8px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) calc(var(--ui-alpha, 1) * 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 100%), transparent) !important;
   color: var(--md-sys-color-on-surface) !important;
   border: none !important;
   outline: none !important;
@@ -28001,7 +28000,7 @@ body.classic-sidebar:not(.mini) .playbar {
 body.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
 body.ui-translucent:not(.perf):not(.no-panel-blur):not(.classic-sidebar):not(.mini) .playbar,
 body.ui-translucent.classic-sidebar:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #1e1f24) min(var(--ui-alpha, 70%), 70%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #161618) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(18px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   box-shadow: none !important;
@@ -32335,7 +32334,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .lan-sync-acc-icon[data-lan-
   outline: none;
   box-shadow: none;
   background: var(--md-sys-color-surface-container);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) calc(var(--ui-alpha, 1) * 100%), transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 100%), transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   color: var(--md-sys-color-on-surface);
@@ -32807,7 +32806,7 @@ body.perf .lan-sync-action-btn .lan-btn-label {
   outline: none;
   box-shadow: none;
   background: var(--md-sys-color-surface-container);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) calc(var(--ui-alpha, 1) * 100%), transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 100%), transparent);
 }
 
 .lan-sync-acc-top {
@@ -35577,4 +35576,403 @@ html body #tv-karaoke #tv-karaoke-title .tvk-title-inner {
   font-family: var(--font-tvk-title) !important;
   font-weight: var(--fw-semibold, 600) !important;
   font-variation-settings: 'wght' 600 !important;
+}
+
+body:not(.ui-translucent) #view-settings .settings-view,
+body:not(.ui-translucent) #rail-drawer.open,
+body:not(.ui-translucent) .rail-drawer.open,
+body:not(.ui-translucent) .audio-menu-card,
+body:not(.ui-translucent) #audio-menu,
+body:not(.ui-translucent) .m3-dropdown-menu,
+body:not(.ui-translucent) .riff-ctx-menu,
+body:not(.ui-translucent) .search-history-panel,
+body:not(.ui-translucent) .modal-card,
+body:not(.ui-translucent) .dialog-card,
+body:not(.ui-translucent) .settings-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body:not(.ui-translucent) #view-settings .settings-view {
+  background: var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) !important;
+}
+
+body:not(.ui-translucent) #view-settings .settings-nav {
+  background: var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) !important;
+}
+
+body:not(.ui-translucent) #view-settings .settings-pane {
+  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+}
+
+body:not(.ui-translucent) :is(#rail-drawer.open, .rail-drawer.open, #sb-inline-presets-sheet.open, .sb-inline-presets-sheet.open) {
+  background: var(--md-sys-color-surface-container-solid, #1d1d20) !important;
+}
+
+body:not(.ui-translucent) :is(.audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .search-history-panel.open, .riff-ctx-menu.open, .lyrics-action-sheet, .lyrics-panel-sheet) {
+  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+}
+
+body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu) {
+  background: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+}
+
+#view-settings .settings-layout {
+  position: relative !important;
+}
+
+#view-settings .settings-layout::before,
+#view-settings .settings-layout::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 216px !important;
+  width: 16px !important;
+  height: 16px !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+}
+
+#view-settings .settings-layout::before {
+  top: 0 !important;
+  background: radial-gradient(circle at 0 100%, transparent 16px, color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161618) var(--ui-alpha, 100%), transparent) 16.5px) !important;
+}
+
+#view-settings .settings-layout::after {
+  bottom: 0 !important;
+  background: radial-gradient(circle at 0 0, transparent 16px, color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161618) var(--ui-alpha, 100%), transparent) 16.5px) !important;
+}
+
+#view-settings .settings-nav {
+  flex: 0 0 232px !important;
+  width: 232px !important;
+  padding: 16px 10px 14px 10px !important;
+  gap: 2px !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
+}
+
+.settings-nav-group-label {
+  padding: 14px 12px 6px 12px !important;
+  font-size: calc(11px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--md-sys-color-outline) !important;
+  flex-shrink: 0 !important;
+  user-select: none !important;
+}
+
+#view-settings .settings-nav .settings-search-box {
+  background: var(--md-sys-color-surface-container-high) !important;
+  margin: 0 0 4px 0 !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+}
+
+#view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account) {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+}
+
+#view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+#view-settings #settings-nav-account.settings-account-nav-btn {
+  padding: 0 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 12px !important;
+}
+
+#view-settings .settings-pane {
+  position: relative !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161618) var(--ui-alpha, 100%), transparent) !important;
+  padding: 28px 54px 36px 28px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+#view-settings .settings-modal-close-btn {
+  position: absolute !important;
+  top: 18px !important;
+  right: 20px !important;
+  width: 30px !important;
+  height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  transition: color 140ms ease, opacity 140ms ease !important;
+}
+
+#view-settings .settings-modal-close-btn:hover {
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface) !important;
+  opacity: 1 !important;
+}
+
+#view-settings .m3-group {
+  background: var(--md-sys-color-surface-container) !important;
+  border-radius: 16px !important;
+  padding: 6px 16px !important;
+  gap: 2px !important;
+  margin-bottom: 14px !important;
+}
+
+#view-settings .m3-group > .setting-item {
+  background: transparent !important;
+  border-radius: 10px !important;
+  padding: 12px 4px !important;
+  min-height: 46px !important;
+}
+
+#view-settings .m3-group > .setting-item:hover {
+  background: transparent !important;
+}
+
+#view-settings :is(.btn-pill-primary, .btn-outline-pill, .acc-btn, .apple-storage-btn, #btn-manage-blocked, #btn-acc-lan-merge, #btn-acc-export-rfacc, #btn-acc-import-rfacc, #btn-reset-account-avatar) {
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface-solid, #e4e4e8) !important;
+  border-radius: 10px !important;
+  height: 34px !important;
+  padding: 0 14px !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+#view-settings :is(.btn-pill-primary, .btn-outline-pill, .acc-btn, .apple-storage-btn, #btn-manage-blocked, #btn-acc-lan-merge, #btn-acc-export-rfacc, #btn-acc-import-rfacc, #btn-reset-account-avatar):hover {
+  background: var(--md-sys-color-surface-container-highest) !important;
+  color: var(--md-sys-color-on-surface-solid, #e4e4e8) !important;
+  opacity: 1 !important;
+}
+
+#view-settings .pill-text-input,
+#view-settings .m3-dropdown-trigger,
+#view-settings .m3-dropdown-search,
+#view-settings .theme-mode-toggle,
+#view-settings .cache-limit-seg {
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border-radius: 10px !important;
+}
+
+#view-settings .m3-dropdown-trigger:hover,
+#view-settings .pill-text-input:focus {
+  background: var(--md-sys-color-surface-container-highest) !important;
+}
+
+#view-settings .m3-dropdown-menu {
+  background: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+  border-radius: 12px !important;
+}
+
+body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-menu {
+  background: var(--md-sys-color-surface-container-high-solid, #efefef) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #efefef) !important;
+}
+
+#view-settings .m3-dropdown-list {
+  max-height: 240px !important;
+  overflow-y: auto !important;
+}
+
+#view-settings .setting-item-top-inline {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+#view-settings .setting-inline-dropdown {
+  width: 224px !important;
+  max-width: 56% !important;
+  flex-shrink: 0 !important;
+}
+
+#view-settings #ui-lang-menu {
+  left: auto !important;
+  right: 0 !important;
+  min-width: 248px !important;
+}
+
+#view-settings #interface-font-menu {
+  left: auto !important;
+  right: 0 !important;
+  min-width: 210px !important;
+}
+
+.font-dd-option-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.font-dd-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+.font-dd-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.font-dd-glyph-inter {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.blocked-manager-card {
+  width: min(460px, 92vw) !important;
+  max-height: 78vh !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+  border-radius: 20px !important;
+  padding: 20px !important;
+  gap: 14px !important;
+}
+
+.blocked-modal-close-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 0;
+  transition: color 140ms ease;
+}
+
+.blocked-modal-close-btn:hover {
+  color: var(--md-sys-color-on-surface);
+  background: transparent;
+}
+
+.blocked-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 54vh;
+  min-height: 0;
+  padding-right: 4px;
+}
+
+.blocked-manager-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.blocked-manager-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.blocked-manager-title {
+  font-size: calc(13.5px * var(--font-scale, 1));
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.blocked-manager-type {
+  font-size: calc(11.5px * var(--font-scale, 1));
+  color: var(--md-sys-color-outline);
+}
+
+.blocked-manager-remove {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.blocked-manager-remove:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.blocked-empty-state {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--md-sys-color-outline);
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container);
+}
+
+:is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal, #mesh-customizer-modal) .pill-text-input {
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+:is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal, #mesh-customizer-modal) .pill-text-input:focus {
+  background: var(--md-sys-color-surface-container-highest) !important;
+}
+
+#drawer-section-presets {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+#presets-container.presets-chips-container {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  padding-right: 4px !important;
+}
+
+#view-settings .effect-switch-btn.active {
+  background: var(--md-sys-color-primary) !important;
+}
+
+#view-settings #setting-account-lan-sync .lan-sync-ip-pill {
+  background: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+}
+
+#view-settings #btn-acc-logout {
+  color: var(--md-sys-color-error, #e0a09c) !important;
 }

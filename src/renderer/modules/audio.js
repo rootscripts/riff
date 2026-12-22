@@ -5333,6 +5333,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           e.stopPropagation();
           const prevLang = localStorage.getItem('riff_ui_lang') || 'en';
           if (uiLangDropdown) uiLangDropdown.classList.remove('open');
+          if (typeof syncUiLangOpenState === 'function') syncUiLangOpenState(false);
           uiLangMenu.querySelectorAll('.m3-dropdown-option').forEach(o => o.classList.remove('selected'));
           btn.classList.add('selected');
           if (uiLangLabel) {
@@ -5391,6 +5392,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (e.key === 'Escape') {
           e.stopPropagation();
           uiLangDropdown.classList.remove('open');
+          syncUiLangOpenState(false);
         } else if (e.key === 'Enter') {
           e.preventDefault();
           const firstVisible = uiLangList ? uiLangList.querySelector('.m3-dropdown-option:not([style*="display: none"])') : null;
@@ -5399,9 +5401,22 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       });
     }
 
+    const syncUiLangOpenState = (open) => {
+      const row = uiLangDropdown.closest('.setting-item');
+      const grp = uiLangDropdown.closest('.m3-group');
+      const sec = uiLangDropdown.closest('.settings-section');
+      if (row) row.classList.toggle('is-dropdown-open', open);
+      if (row) row.classList.toggle('dropdown-parent-open', open);
+      if (grp) grp.classList.toggle('is-dropdown-open', open);
+      if (grp) grp.classList.toggle('dropdown-parent-open', open);
+      if (sec) sec.classList.toggle('is-dropdown-open', open);
+      if (sec) sec.classList.toggle('dropdown-parent-open', open);
+    };
+
     uiLangTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
       const isOpen = uiLangDropdown.classList.toggle('open');
+      syncUiLangOpenState(isOpen);
       if (isOpen && uiLangSearch) {
         uiLangSearch.value = '';
         if (uiLangList) {
@@ -5413,6 +5428,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     document.addEventListener('click', () => {
       uiLangDropdown.classList.remove('open');
+      syncUiLangOpenState(false);
     });
   }
 
