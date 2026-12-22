@@ -172,32 +172,32 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     if (mode === 'light') {
       const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
-      const LB = (v) => Math.max(0, Math.min(100, Math.round(v + (br - 0.5) * 8 + (monoBr - 0.5) * 6)));
+      const LB = (v) => Math.max(0, Math.min(100, Math.round(v + (br - 0.5) * 18 + (monoBr - 0.5) * 14)));
       if (isMonochrome) {
-        const ML = (v) => Math.max(76, Math.min(100, Math.round(v - 8 + monoBr * 10 + (br - 0.2) * 4)));
+        const ML = (v) => Math.max(68, Math.min(100, Math.round(v - 18 + monoBr * 20 + (br - 0.2) * 10)));
         const monoPriL = Math.max(0, Math.min(68, Math.round(56 - monoBr * 46)));
         const monoPriHex = hslToHex(0, 0, monoPriL);
         setToken('--md-sys-color-primary', monoPriHex);
         setToken('--md-sys-color-on-primary', '#FFFFFF');
-        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, ML(89)));
+        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, ML(90)));
         setToken('--md-sys-color-on-primary-container', '#111111');
         setToken('--md-sys-color-secondary', hslToHex(0, 0, Math.min(72, monoPriL + 16)));
-        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, ML(89)));
+        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, ML(90)));
         setToken('--md-sys-color-on-secondary-container', '#111111');
         setToken('--md-sys-color-tertiary', hslToHex(0, 0, Math.min(72, monoPriL + 16)));
-        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, ML(89)));
-        setToken('--md-sys-color-background', hslToHex(0, 0, ML(91)));
-        setToken('--md-sys-color-surface', hslToHex(0, 0, ML(96)));
-        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, ML(88)));
-        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, 100));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, ML(91)));
-        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, ML(96)));
-        setToken('--md-sys-color-surface-container', hslToHex(0, 0, 100));
-        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, ML(93)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, ML(88)));
-        setToken('--md-sys-color-on-surface', '#16171A');
-        setToken('--md-sys-color-on-surface-variant', '#4E515B');
-        setToken('--md-sys-color-outline', '#7A7E8A');
+        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, ML(90)));
+        setToken('--md-sys-color-background', hslToHex(0, 0, ML(100)));
+        setToken('--md-sys-color-surface', hslToHex(0, 0, ML(99)));
+        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, ML(89)));
+        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, ML(100)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, Math.min(100, ML(100) + 1)));
+        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, ML(97)));
+        setToken('--md-sys-color-surface-container', hslToHex(0, 0, ML(95)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, ML(92)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, ML(89)));
+        setToken('--md-sys-color-on-surface', '#111111');
+        setToken('--md-sys-color-on-surface-variant', '#444444');
+        setToken('--md-sys-color-outline', '#777777');
         setSurfaceToken('--md-sys-color-outline-variant', hslToHex(0, 0, ML(84)));
         setToken('--md-sys-color-error', '#777777');
         setToken('--md-sys-color-on-error', '#FFFFFF');
@@ -217,24 +217,25 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-on-secondary-container', hslToHex(hSec, satLow2, 15));
         setToken('--md-sys-color-tertiary', hslToHex(hTert, satLow, 45));
         setToken('--md-sys-color-tertiary-container', hslToHex(hTert, satLow, LB(90)));
-        setToken('--md-sys-color-background', hslToHex(h, surfSat, LB(91)));
-        setToken('--md-sys-color-surface', hslToHex(h, surfSat, LB(96)));
-        setToken('--md-sys-color-surface-dim', hslToHex(h, surfSat, LB(88)));
-        setToken('--md-sys-color-surface-bright', hslToHex(h, surfSat, 100));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(h, surfSat, LB(91)));
+        setToken('--md-sys-color-background', hslToHex(h, surfSat, LB(99)));
+        setToken('--md-sys-color-surface', hslToHex(h, surfSat, LB(98)));
+        setToken('--md-sys-color-surface-dim', hslToHex(h, surfSat, LB(87)));
+        setToken('--md-sys-color-surface-bright', hslToHex(h, surfSat, LB(98)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(h, surfSat, LB(100)));
         setToken('--md-sys-color-surface-container-low', hslToHex(h, surfSat, LB(96)));
-        setToken('--md-sys-color-surface-container', hslToHex(h, surfSat, 100));
-        setToken('--md-sys-color-surface-container-high', hslToHex(h, surfSat, LB(93)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(h, surfSat, LB(88)));
-        setToken('--md-sys-color-on-surface', '#16171A');
-        setToken('--md-sys-color-on-surface-variant', '#4E515B');
-        setToken('--md-sys-color-outline', '#7A7E8A');
-        setToken('--md-sys-color-outline-variant', '#D5D8E1');
+        setToken('--md-sys-color-surface-container', hslToHex(h, surfSat, LB(94)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(h, surfSat, LB(92)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(h, surfSat, LB(90)));
+        setToken('--md-sys-color-on-surface', '#1C1B1F');
+        setToken('--md-sys-color-on-surface-variant', '#49454F');
+        setToken('--md-sys-color-outline', '#79747E');
+        setToken('--md-sys-color-outline-variant', '#CAC4D0');
       }
     } else {
-      const brShift = Math.round((br - 0.2) * 8);
-      const B = (v) => Math.max(2, Math.min(36, Math.round(v + brShift)));
+      const B = (v) => Math.max(0, Math.min(24, Math.round(v * (0.35 + br * 0.95))));
       if (isMonochrome) {
+        
+
         const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
         const monoPriL = Math.min(100, Math.round(50 + monoBr * 50));
         const monoPriHex = hslToHex(0, 0, monoPriL);
@@ -247,28 +248,31 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-on-secondary-container', monoPriHex);
         setToken('--md-sys-color-tertiary', hslToHex(0, 0, Math.max(40, monoPriL - 12)));
         setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, B(24)));
-        setToken('--md-sys-color-background', hslToHex(0, 0, B(6)));
-        setToken('--md-sys-color-surface', hslToHex(0, 0, B(6)));
-        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, B(6)));
-        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, B(28)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, B(6)));
+        setToken('--md-sys-color-background', hslToHex(0, 0, B(7)));
+        setToken('--md-sys-color-surface', hslToHex(0, 0, B(7)));
+        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, B(7)));
+        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, B(19)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, B(5)));
         setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, B(10)));
-        setToken('--md-sys-color-surface-container', hslToHex(0, 0, B(14)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, B(18)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, B(23)));
+        setToken('--md-sys-color-surface-container', hslToHex(0, 0, B(13)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, B(16)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, B(20)));
         setToken('--md-sys-color-on-surface', '#FFFFFF');
-        setToken('--md-sys-color-on-surface-variant', '#C7CAD4');
-        setToken('--md-sys-color-outline', '#8B8F9C');
-        setSurfaceToken('--md-sys-color-outline-variant', '#2E313B');
+        setToken('--md-sys-color-on-surface-variant', '#CFCFCF');
+        setToken('--md-sys-color-outline', '#8A8A8A');
+        setSurfaceToken('--md-sys-color-outline-variant', '#3A3A3A');
         setToken('--md-sys-color-error', '#8A8A8A');
         setToken('--md-sys-color-on-error', '#121212');
       } else {
+        
+
         const sat = Math.min(100, Math.round(60 * intensityFactor * style.priSatScale));
         const satMed = Math.min(100, Math.round(50 * intensityFactor * style.priSatScale));
         const satLow = Math.min(100, Math.round(15 * intensityFactor * style.contSatScale));
         const satLow2 = Math.min(100, Math.round(30 * intensityFactor * style.contSatScale));
         const priHex = hslToHex(h, sat, 75);
         const priRgb = hexToRgb(priHex);
+        
 
         const SB = (v) => applyBgIntensity ? Math.max(Math.round(intensityFactor * 4), B(v)) : B(v);
 
@@ -281,19 +285,19 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-on-secondary-container', hslToHex(hSec, satLow2, 85));
         setToken('--md-sys-color-tertiary', hslToHex(hTert, satLow2, 75));
         setToken('--md-sys-color-tertiary-container', hslToHex(hTert, satLow, 22));
-        setToken('--md-sys-color-background', hslToHex(h, surfSat, SB(6)));
-        setToken('--md-sys-color-surface', hslToHex(h, surfSat, SB(6)));
-        setToken('--md-sys-color-surface-dim', hslToHex(h, surfSat, SB(6)));
-        setToken('--md-sys-color-surface-bright', hslToHex(h, surfSat, SB(28)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(h, surfSat, SB(6)));
+        setToken('--md-sys-color-background', hslToHex(h, surfSat, SB(7)));
+        setToken('--md-sys-color-surface', hslToHex(h, surfSat, SB(8)));
+        setToken('--md-sys-color-surface-dim', hslToHex(h, surfSat, SB(7)));
+        setToken('--md-sys-color-surface-bright', hslToHex(h, surfSat, SB(24)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(h, surfSat, SB(5)));
         setToken('--md-sys-color-surface-container-low', hslToHex(h, surfSat, SB(10)));
-        setToken('--md-sys-color-surface-container', hslToHex(h, surfSat, SB(14)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(h, surfSat, SB(18)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(h, surfSat, SB(23)));
-        setToken('--md-sys-color-on-surface', '#ECEDF2');
-        setToken('--md-sys-color-on-surface-variant', '#B4B8C5');
-        setToken('--md-sys-color-outline', '#8B8F9C');
-        setToken('--md-sys-color-outline-variant', '#2E313B');
+        setToken('--md-sys-color-surface-container', hslToHex(h, surfSat, SB(13)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(h, surfSat, SB(16)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(h, surfSat, SB(20)));
+        setToken('--md-sys-color-on-surface', '#e2e2e9');
+        setToken('--md-sys-color-on-surface-variant', '#c4c6d0');
+        setToken('--md-sys-color-outline', '#8e9099');
+        setToken('--md-sys-color-outline-variant', '#282a33');
       }
     }
   }
@@ -1911,71 +1915,42 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     fontToggleContainer.appendChild(fontOptInter);
   }
 
-  var interIconSvg = '<svg class="ui-font-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="7" y1="4" x2="17" y2="4"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="7" y1="20" x2="17" y2="20"/></svg>';
-  var googleIconSvg = '<svg class="ui-font-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>';
-  var appleIconSvg = '<svg class="ui-font-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>';
-  var systemIconSvg = '<svg class="ui-font-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>';
-  var UI_FONT_META = {
-    inter: { label: 'Inter', icon: interIconSvg },
-    google: { label: 'Google Sans', icon: googleIconSvg },
-    sf: { label: 'SF Pro', icon: appleIconSvg },
-    system: { label: 'System', icon: systemIconSvg }
-  };
-  function syncUiFontDropdown(fontKey) {
-    const k = UI_FONT_META[fontKey] ? fontKey : 'inter';
-    const meta = UI_FONT_META[k];
-    const lbl = document.getElementById('ui-font-label');
-    if (lbl) lbl.innerHTML = `<span class="ui-font-mark">${meta.icon}</span><span>${meta.label}</span>`;
-    document.querySelectorAll('#ui-font-menu .ui-font-opt').forEach(btn => {
-      const active = btn.dataset.font === k;
-      btn.classList.toggle('selected', active);
-      btn.classList.toggle('active', active);
-    });
-  }
-  window.syncUiFontDropdown = syncUiFontDropdown;
-  if (fontOptInter) {
-    fontOptInter.innerHTML = `<span class="ui-font-mark">${interIconSvg}</span><span>Inter</span>`;
-    fontOptInter.onclick = () => {
-      localStorage.setItem('riff_font', 'inter');
-      applyFont('inter');
-      syncUiFontDropdown('inter');
-      document.getElementById('ui-font-dropdown')?.classList.remove('open');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
+  var googleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>';
+  var appleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>';
+  var systemIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>';
   if (fontOptGoogle) {
-    fontOptGoogle.innerHTML = `<span class="ui-font-mark">${googleIconSvg}</span><span>Google Sans</span>`;
+    fontOptGoogle.innerHTML = googleIconSvg + 'Google Sans';
     fontOptGoogle.onclick = () => {
       localStorage.setItem('riff_font', 'google');
       applyFont('google');
-      syncUiFontDropdown('google');
-      document.getElementById('ui-font-dropdown')?.classList.remove('open');
       if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
     };
   }
   if (fontOptSf) {
-    fontOptSf.innerHTML = `<span class="ui-font-mark">${appleIconSvg}</span><span>SF Pro</span>`;
+    fontOptSf.innerHTML = appleIconSvg + 'SF Pro';
     fontOptSf.onclick = () => {
       localStorage.setItem('riff_font', 'sf');
       applyFont('sf');
-      syncUiFontDropdown('sf');
-      document.getElementById('ui-font-dropdown')?.classList.remove('open');
       if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
     };
   }
   if (fontOptSystem) {
-    fontOptSystem.innerHTML = `<span class="ui-font-mark">${systemIconSvg}</span><span>System</span>`;
+    fontOptSystem.innerHTML = systemIconSvg + 'System';
     fontOptSystem.onclick = () => {
       localStorage.setItem('riff_font', 'system');
       applyFont('system');
-      syncUiFontDropdown('system');
-      document.getElementById('ui-font-dropdown')?.classList.remove('open');
       if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
     };
   }
-  const initFontKey = localStorage.getItem('riff_font') || 'inter';
-  applyFont(initFontKey);
-  syncUiFontDropdown(initFontKey);
+  if (fontOptInter) {
+    fontOptInter.innerHTML = '<span style="font-weight:600;margin-right:6px;">I</span>Inter';
+    fontOptInter.onclick = () => {
+      localStorage.setItem('riff_font', 'inter');
+      applyFont('inter');
+      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
+    };
+  }
+  applyFont(localStorage.getItem('riff_font') || 'inter');
 
   var classicItem = document.getElementById('btn-classic-track-rows')?.closest('.setting-item');
   if (classicItem) classicItem.remove();
@@ -2067,7 +2042,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     syncBgVideoPlayback();
   }
 
-  function currentUiAlpha() { const s = document.getElementById('slider-ui-alpha'); return s ? Number(s.value) : Number(localStorage.getItem('riff_ui_alpha') || 100); }
+  function currentUiAlpha() { return Number(document.getElementById('slider-ui-alpha').value); }
   function setUiAlphaViaSlider(v) { const s = document.getElementById('slider-ui-alpha'); if (!s) return; s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }
   function backgroundActive() { return !!localStorage.getItem('riff_bg_url') || getAdv('cover_bg', false); }
   function onBackgroundChanged(kind, enabled) {

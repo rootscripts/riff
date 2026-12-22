@@ -375,6 +375,12 @@
       localStorage.setItem('riff_link_speed_pitch', '0');
     }
     if (activeTweenRaf) { cancelAnimationFrame(activeTweenRaf); activeTweenRaf = null; }
+    if (localStorage.getItem('riff_smooth_presets') === 'false') {
+      state.audioSettings = { ...normalized.settings };
+      syncSettingsSlidersToState();
+      applyAudioSettings();
+      return;
+    }
     const fromAudio = JSON.parse(JSON.stringify(state.audioSettings));
     const toAudio = JSON.parse(JSON.stringify(normalized.settings));
     tweenSettings(fromAudio, toAudio, 400, (cur) => {

@@ -39,24 +39,24 @@
   --mesh-blur: 0px;
   --ui-alpha: 100%;
   --text-alpha: 100%;
-  --md-sys-color-background-solid: #0E0F12;
-  --md-sys-color-background: color-mix(in srgb, #0E0F12 var(--ui-alpha), transparent);
-  --md-sys-color-surface-solid: #0E0F12;
-  --md-sys-color-surface: color-mix(in srgb, #0E0F12 var(--ui-alpha), transparent);
-  --md-sys-color-surface-dim-solid: #0E0F12;
-  --md-sys-color-surface-dim: color-mix(in srgb, #0E0F12 var(--ui-alpha), transparent);
-  --md-sys-color-surface-bright-solid: #3F434F;
-  --md-sys-color-surface-bright: color-mix(in srgb, #3F434F var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-lowest-solid: #0E0F12;
-  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0E0F12 var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-low-solid: #16171B;
-  --md-sys-color-surface-container-low: color-mix(in srgb, #16171B var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-solid: #1F2127;
-  --md-sys-color-surface-container: color-mix(in srgb, #1F2127 var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-high-solid: #292B33;
-  --md-sys-color-surface-container-high: color-mix(in srgb, #292B33 var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-highest-solid: #343741;
-  --md-sys-color-surface-container-highest: color-mix(in srgb, #343741 var(--ui-alpha), transparent);
+  --md-sys-color-background-solid: #121214;
+  --md-sys-color-background: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
+  --md-sys-color-surface-solid: #121214;
+  --md-sys-color-surface: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
+  --md-sys-color-surface-dim-solid: #121214;
+  --md-sys-color-surface-dim: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
+  --md-sys-color-surface-bright-solid: #38383A;
+  --md-sys-color-surface-bright: color-mix(in srgb, #38383A var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-lowest-solid: #0D0E0F;
+  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0D0E0F var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-low-solid: #1A1B1E;
+  --md-sys-color-surface-container-low: color-mix(in srgb, #1A1B1E var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-solid: #1E1F22;
+  --md-sys-color-surface-container: color-mix(in srgb, #1E1F22 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-high-solid: #28292C;
+  --md-sys-color-surface-container-high: color-mix(in srgb, #28292C var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-highest-solid: #333438;
+  --md-sys-color-surface-container-highest: color-mix(in srgb, #333438 var(--ui-alpha), transparent);
 
   --md-sys-color-primary: #5247d1;
   --md-sys-color-on-primary: #ffffff;
@@ -9872,7 +9872,7 @@ body.mini #btn-mini-lyrics {
   position: relative;
   width: min(1180px, 96vw);
   height: min(780px, 90vh);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #16171B) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   border-radius: 28px;
@@ -14060,7 +14060,7 @@ body.perf .btn-proxy-remove {
   padding: 0;
   overflow: hidden;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 75%), transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   will-change: auto;
@@ -14758,24 +14758,24 @@ body.perf .ota-btn-ignore {
 }
 
 :root {
-  --page-solid: var(--md-sys-color-background-solid, #0E0F12);
+  --page-solid: var(--md-sys-color-background-solid, #121214);
   --page-bg: color-mix(in srgb, var(--page-solid) var(--ui-alpha, 100%), #000000);
-  --panel-bg: var(--md-sys-color-surface-container-lowest);
+  --panel-bg: color-mix(in srgb, var(--page-bg) 97%, white 3%);
   --bar-editor-bg: var(--panel-bg);
 }
 body.theme-light,
 body.light,
 body[data-theme="light"] {
-  --page-solid: var(--md-sys-color-background-solid, #E6E8EE);
+  --page-solid: var(--md-sys-color-background-solid, #FAFAFC);
   --page-bg: color-mix(in srgb, var(--page-solid) var(--ui-alpha, 100%), #FFFFFF);
-  --panel-bg: var(--md-sys-color-surface-container-lowest);
+  --panel-bg: color-mix(in srgb, var(--page-bg) 96.5%, black 3.5%);
   --bar-editor-bg: var(--panel-bg);
 }
 body.cover-bg-on,
 body.has-video-bg,
 body.has-custom-bg {
-  --page-bg: color-mix(in srgb, var(--page-solid) var(--ui-alpha, 100%), transparent);
-  --panel-bg: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, var(--page-solid)) var(--ui-alpha, 100%), transparent);
+  --page-bg: color-mix(in srgb, var(--page-solid) var(--ui-alpha, 50%), transparent);
+  --panel-bg: color-mix(in srgb, color-mix(in srgb, var(--page-solid) 96%, white 4%) calc(var(--ui-alpha, 50%) + 3%), transparent);
   --bar-editor-bg: var(--panel-bg);
 }
 
@@ -14895,7 +14895,7 @@ body:not(.classic-sidebar):not(.mini) .rail-drawer {
   top: 44px !important;
   bottom: 96px !important;
   height: auto !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   border: none !important;
@@ -15135,7 +15135,7 @@ body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   height: 100% !important;
   max-height: 100% !important;
   border-radius: 10px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
@@ -15596,7 +15596,7 @@ body.perf .riff-orbit-item,
   z-index: 900;
   box-shadow: none !important;
   border: none !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #292B33) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 85%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   opacity: 0;
@@ -15618,7 +15618,7 @@ body.perf .search-history-panel {
   transition: none !important;
 }
 body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
@@ -16560,7 +16560,7 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   box-shadow: none !important;
@@ -16583,15 +16583,15 @@ body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #aud
   will-change: auto !important;
 }
 #view-settings .settings-view {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #16171B) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
 #view-settings .settings-nav {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0E0F12) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) calc(min(var(--ui-alpha, 75%), 75%) * 0.55), transparent) !important;
 }
 #view-settings .setting-item {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1F2127) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1E1F22) calc(min(var(--ui-alpha, 75%), 75%) * 0.65), transparent) !important;
 }
 :root {
   --panel-blur: 24px;
@@ -20338,7 +20338,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 100% !important;
         max-height: 100% !important;
         border-radius: 10px !important;
-        background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+        background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
         backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         box-shadow: none !important;
@@ -28001,7 +28001,7 @@ body.classic-sidebar:not(.mini) .playbar {
 body.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
 body.ui-translucent:not(.perf):not(.no-panel-blur):not(.classic-sidebar):not(.mini) .playbar,
 body.ui-translucent.classic-sidebar:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #292B33) min(var(--ui-alpha, 70%), 70%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #1e1f24) min(var(--ui-alpha, 70%), 70%), transparent) !important;
   backdrop-filter: blur(18px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   box-shadow: none !important;
@@ -30836,7 +30836,7 @@ html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded) 
       transparent 22px,
       transparent 44px
     ),
-    color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 100%), transparent) !important;
+    color-mix(in srgb, var(--md-sys-color-surface-container) var(--ui-alpha, 85%), transparent) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -31186,7 +31186,7 @@ body.perf .tvk-fx-item .tvk-fx-check {
   max-width: calc(100vw - 96px) !important;
   height: min(620px, calc(100vh - 176px)) !important;
   max-height: calc(100vh - 176px) !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   color: var(--md-sys-color-on-surface) !important;
@@ -31223,19 +31223,19 @@ body.perf .tvk-fx-item .tvk-fx-check {
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .sb-float-popover {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
 }
 
 body.perf .sb-float-popover,
 body.no-panel-blur .sb-float-popover {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 96%), transparent) !important;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]).perf .sb-float-popover,
 body:is(.light, .theme-light, [data-theme="light"]).no-panel-blur .sb-float-popover {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 96%), transparent) !important;
 }
 
 body.perf .sb-float-popover,
@@ -31786,7 +31786,7 @@ html body:not(.classic-sidebar):not(.mini) .rail-drawer,
 html body.sidebar-expanded:not(.mini) .rail-drawer,
 html body.classic-sidebar:not(.mini) .rail-drawer,
 html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 82%), transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   will-change: auto !important;
@@ -31817,7 +31817,7 @@ html body.perf :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inl
 html body.no-panel-blur :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inline-presets-sheet) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 96%), transparent) !important;
 }
 
 html body.perf :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inline-presets-sheet) {
@@ -35577,427 +35577,4 @@ html body #tv-karaoke #tv-karaoke-title .tvk-title-inner {
   font-family: var(--font-tvk-title) !important;
   font-weight: var(--fw-semibold, 600) !important;
   font-variation-settings: 'wght' 600 !important;
-}
-
-:root {
-  --settings-seam-radius: 22px;
-  --settings-surface-l0: var(--md-sys-color-surface-container-lowest-solid, #0E0F12);
-  --settings-surface-l1: var(--md-sys-color-surface-container-low-solid, #16171B);
-  --settings-surface-l2: var(--md-sys-color-surface-container-solid, #1F2127);
-  --settings-surface-l3: var(--md-sys-color-surface-container-high-solid, #292B33);
-  --settings-surface-l3-hover: var(--md-sys-color-surface-container-highest-solid, #343741);
-  --settings-hairline: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent);
-}
-
-body.ui-translucent {
-  --settings-surface-l0: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0E0F12) var(--ui-alpha, 100%), transparent);
-  --settings-surface-l1: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #16171B) var(--ui-alpha, 100%), transparent);
-  --settings-surface-l2: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #1F2127) var(--ui-alpha, 100%), transparent);
-  --settings-surface-l3: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #292B33) var(--ui-alpha, 100%), transparent);
-  --settings-surface-l3-hover: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #343741) var(--ui-alpha, 100%), transparent);
-}
-
-.dialog-card,
-.modal-content,
-#audio-settings-modal .dialog-card,
-#blocked-manager-modal .dialog-card {
-  background: var(--settings-surface-l1) !important;
-  color: var(--md-sys-color-on-surface) !important;
-  border: 1px solid var(--settings-hairline) !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
-}
-
-body:not(.ui-translucent) :is(.dialog-card, .modal-content, #view-settings .settings-view, #view-settings .settings-nav, #view-settings .settings-pane) {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-:is(input[type="text"], input[type="search"], input[type="password"], input[type="number"], textarea, .pill-text-input, .view-search-box, .search-box, .m3-dropdown-search, .m3-dropdown-trigger, #view-settings .settings-nav .settings-search-box) {
-  background: var(--settings-surface-l3) !important;
-  color: var(--md-sys-color-on-surface) !important;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent) !important;
-}
-
-:is(input[type="text"], input[type="search"], input[type="password"], input[type="number"], textarea, .pill-text-input, .view-search-box, .search-box, .m3-dropdown-search, .m3-dropdown-trigger, #view-settings .settings-nav .settings-search-box):is(:hover, :focus, :focus-within) {
-  background: var(--settings-surface-l3-hover) !important;
-  border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent) !important;
-}
-
-:is(.btn-outline-pill, .preset-chip, .chip-btn, .hq-preset-chip, .format-chip, .quality-chip) {
-  background: var(--settings-surface-l3) !important;
-  color: var(--md-sys-color-on-surface) !important;
-  border: 1px solid var(--settings-hairline) !important;
-}
-
-:is(.btn-outline-pill, .preset-chip, .chip-btn, .hq-preset-chip, .format-chip, .quality-chip):hover {
-  background: var(--settings-surface-l3-hover) !important;
-}
-
-.preset-chip.active,
-.hq-preset-chip.active {
-  background: var(--md-sys-color-primary-container) !important;
-  color: var(--md-sys-color-on-primary-container) !important;
-}
-
-#view-settings .settings-view {
-  background: var(--settings-surface-l0) !important;
-  border: 1px solid var(--settings-hairline) !important;
-  border-radius: 26px !important;
-  overflow: hidden !important;
-}
-
-#view-settings .settings-layout {
-  position: relative !important;
-  background: var(--settings-surface-l0) !important;
-}
-
-#view-settings .settings-nav {
-  background: var(--settings-surface-l0) !important;
-  flex: 0 0 224px !important;
-  padding: 16px 10px 14px 12px !important;
-  gap: 2px !important;
-}
-
-.settings-nav-group-label {
-  font-size: calc(11px * var(--font-scale, 1));
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--md-sys-color-outline);
-  padding: 12px 12px 4px 12px;
-  flex-shrink: 0;
-  user-select: none;
-}
-
-#view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account) {
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 7px 12px !important;
-  border-radius: 10px !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-}
-
-#view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account):hover:not(.active) {
-  background: var(--settings-surface-l2) !important;
-  color: var(--md-sys-color-on-surface) !important;
-}
-
-#view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account).active {
-  background: var(--settings-surface-l3) !important;
-  color: var(--md-sys-color-on-surface) !important;
-}
-
-#view-settings .settings-pane {
-  position: relative !important;
-  background: var(--settings-surface-l1) !important;
-  border-radius: var(--settings-seam-radius) 0 0 var(--settings-seam-radius) !important;
-  margin: 0 !important;
-  padding: 44px 28px 32px 26px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  min-height: 0 !important;
-}
-
-#view-settings .settings-layout::before,
-#view-settings .settings-layout::after {
-  content: "";
-  position: absolute;
-  left: calc(224px - var(--settings-seam-radius));
-  width: var(--settings-seam-radius);
-  height: var(--settings-seam-radius);
-  pointer-events: none;
-  z-index: 6;
-}
-
-#view-settings .settings-layout::before {
-  top: 0;
-  background: radial-gradient(circle var(--settings-seam-radius) at 0 100%, transparent calc(var(--settings-seam-radius) - 0.5px), var(--settings-surface-l0) var(--settings-seam-radius));
-}
-
-#view-settings .settings-layout::after {
-  bottom: 0;
-  background: radial-gradient(circle var(--settings-seam-radius) at 0 0, transparent calc(var(--settings-seam-radius) - 0.5px), var(--settings-surface-l0) var(--settings-seam-radius));
-}
-
-#view-settings .settings-modal-close-btn,
-.blocked-modal-close-btn {
-  position: absolute !important;
-  top: 14px !important;
-  right: 16px !important;
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 8px !important;
-  border: none !important;
-  background: transparent !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 0 !important;
-  cursor: pointer !important;
-  z-index: 40 !important;
-  transition: color 140ms ease, background-color 140ms ease !important;
-}
-
-#view-settings .settings-modal-close-btn:hover,
-.blocked-modal-close-btn:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent) !important;
-  color: var(--md-sys-color-on-surface) !important;
-}
-
-#view-settings .m3-group {
-  background: var(--settings-surface-l2) !important;
-  border-radius: 16px !important;
-  padding: 4px !important;
-  gap: 0 !important;
-  border: 1px solid var(--settings-hairline) !important;
-  overflow: visible !important;
-}
-
-#view-settings .m3-group > .setting-item,
-#view-settings .settings-pane .setting-item {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 12px 14px !important;
-  margin: 0 !important;
-  box-shadow: none !important;
-  position: relative !important;
-}
-
-#view-settings .m3-group > .setting-item + .setting-item::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 14px;
-  right: 14px;
-  height: 1px;
-  background: var(--settings-hairline);
-  pointer-events: none;
-}
-
-#view-settings .m3-group > .setting-item:first-child {
-  border-top-left-radius: 12px !important;
-  border-top-right-radius: 12px !important;
-}
-
-#view-settings .m3-group > .setting-item:last-child {
-  border-bottom-left-radius: 12px !important;
-  border-bottom-right-radius: 12px !important;
-}
-
-#view-settings .setting-row-inline {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  width: 100% !important;
-}
-
-#view-settings .m3-dropdown-inline {
-  position: relative !important;
-  width: auto !important;
-  min-width: 184px !important;
-  max-width: 240px !important;
-  flex: 0 0 auto !important;
-}
-
-#view-settings .m3-dropdown-inline .m3-dropdown-trigger {
-  height: 36px !important;
-  padding: 0 12px !important;
-  border-radius: 10px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  width: 100% !important;
-  font-size: calc(13px * var(--font-scale, 1)) !important;
-  font-weight: 500 !important;
-}
-
-#view-settings .m3-dropdown-inline .m3-dropdown-menu {
-  position: absolute !important;
-  top: calc(100% + 6px) !important;
-  right: 0 !important;
-  left: auto !important;
-  min-width: 232px !important;
-  max-height: 280px !important;
-  background: var(--settings-surface-l2) !important;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 11%, transparent) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42) !important;
-  padding: 6px !important;
-  z-index: 900 !important;
-  overflow: hidden !important;
-}
-
-#view-settings .m3-dropdown-inline.open .m3-dropdown-menu {
-  display: flex !important;
-  flex-direction: column !important;
-  opacity: 1 !important;
-  pointer-events: auto !important;
-  transform: none !important;
-}
-
-#view-settings .m3-dropdown-inline .m3-dropdown-list {
-  overflow-y: auto !important;
-  max-height: 210px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-}
-
-#view-settings .m3-dropdown-option {
-  border-radius: 9px !important;
-  padding: 8px 10px !important;
-  background: transparent !important;
-  color: var(--md-sys-color-on-surface) !important;
-}
-
-#view-settings .m3-dropdown-option:hover,
-#view-settings .m3-dropdown-option.selected,
-#view-settings .m3-dropdown-option.active {
-  background: var(--settings-surface-l3) !important;
-}
-
-.ui-font-trigger-content,
-.ui-font-opt {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 9px !important;
-  width: 100%;
-}
-
-.ui-font-mark {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 20px !important;
-  height: 20px !important;
-  flex-shrink: 0 !important;
-  color: var(--md-sys-color-on-surface) !important;
-}
-
-.ui-font-svg {
-  width: 16px !important;
-  height: 16px !important;
-  display: block !important;
-}
-
-#blocked-manager-modal .blocked-manager-card {
-  position: relative;
-  width: min(480px, 92vw);
-  max-height: min(560px, 82vh);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px;
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.blocked-manager-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 28px;
-}
-
-.blocked-manager-head h3 {
-  margin: 0;
-  font-size: calc(17px * var(--font-scale, 1));
-  font-weight: 600;
-}
-
-.blocked-manager-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: 400px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 4px;
-}
-
-.blocked-manager-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--settings-surface-l2);
-  border: 1px solid var(--settings-hairline);
-}
-
-.blocked-manager-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.blocked-manager-name {
-  font-size: calc(13.5px * var(--font-scale, 1));
-  font-weight: 500;
-  color: var(--md-sys-color-on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
-}
-
-.blocked-manager-type {
-  font-size: calc(11.5px * var(--font-scale, 1));
-  color: var(--md-sys-color-outline);
-}
-
-.blocked-manager-remove {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: none;
-  background: var(--settings-surface-l3);
-  color: var(--md-sys-color-on-surface-variant);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.blocked-manager-remove:hover {
-  background: var(--settings-surface-l3-hover);
-  color: var(--md-sys-color-on-surface);
-}
-
-.blocked-empty-state {
-  padding: 28px 16px;
-  text-align: center;
-  font-size: calc(13px * var(--font-scale, 1));
-  color: var(--md-sys-color-outline);
-  background: var(--settings-surface-l2);
-  border-radius: 14px;
-}
-
-#drawer-section-presets {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  overflow: hidden !important;
-}
-
-#presets-container,
-.presets-chips-container {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  max-height: 100% !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: contain !important;
-  scrollbar-width: thin !important;
-  padding-bottom: 18px !important;
 }
