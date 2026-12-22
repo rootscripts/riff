@@ -4301,11 +4301,11 @@ body:not(.bar-viz-behind) #visualizer-container {
   border: none;
   cursor: pointer;
   z-index: 10;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
+  filter: none;
   transition: filter 0.3s ease;
 }
 .artwork-wrapper:hover {
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+  filter: none;
 }
 body:not(.m3-cover-on) .artwork-wrapper {
   width: 72px;
@@ -12289,7 +12289,7 @@ body.cover-bg-on[data-theme="light"] #cover-bg {
   padding: 0 !important;
   overflow: visible !important;
   z-index: 26 !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: none !important;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -12489,7 +12489,7 @@ body.perf .tv-karaoke .tvk-panel { transition: none !important; }
   -webkit-backdrop-filter: none !important;
   border: none !important;
   z-index: 250 !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: none !important;
 }
 #tvk-font-menu .m3-dropdown-option {
   border-radius: 8px !important;
@@ -16234,7 +16234,7 @@ body.perf .sb-home-banner-Action {
   z-index: 20 !important;
   pointer-events: none !important;
   background: var(--md-sys-color-surface-container-highest) !important;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.35) !important;
+  box-shadow: none !important;
 }
 .sb-lib-cover {
   width: 60px !important;
@@ -17712,7 +17712,7 @@ body[data-icon-pack^="material"] svg[stroke="currentColor"] {
   font-weight: 600 !important;
   pointer-events: none !important;
   white-space: nowrap !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: none !important;
 }
 #lyrics-warn-badge.hidden {
   display: none !important;
@@ -17786,7 +17786,7 @@ body[data-icon-pack^="material"] svg[stroke="currentColor"] {
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: none !important;
   z-index: 10500 !important;
   white-space: nowrap !important;
   pointer-events: auto !important;
@@ -21291,7 +21291,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       body[data-theme="light"] .audio-menu-card {
         background: color-mix(in srgb, var(--md-sys-color-surface-container-high, #f2f2f7) 94%, white) !important;
         color: var(--md-sys-color-on-surface, #1c1b1f) !important;
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.15) !important;
+        box-shadow: none !important;
       }
       body.light .audio-menu-card .setting-item,
       body.theme-light .audio-menu-card .setting-item,
@@ -22730,7 +22730,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: var(--md-sys-color-surface-container-high, #28292c) !important;
         border-radius: 999px !important;
         padding-right: 8px !important;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+        box-shadow: none !important;
       }
       .sb-lib-search-wrap.sb-search-open #btn-sb-lib-search,
       .sb-lib-search-wrap:focus-within #btn-sb-lib-search {
@@ -23140,7 +23140,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         --drawer-bg: #181818 !important;
         border: none !important;
         outline: none !important;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+        box-shadow: none !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         color: #ffffff !important;
@@ -23173,7 +23173,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         outline: none !important;
         color: #ffffff !important;
         border-radius: 8px !important;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+        box-shadow: none !important;
       }
       #tvk-font-menu .m3-dropdown-option {
         color: rgba(255, 255, 255, 0.85) !important;
@@ -36316,7 +36316,7 @@ html body:not(.ui-translucent) .m3-dropdown-menu {
   -webkit-backdrop-filter: none !important;
   border: none !important;
   outline: none !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
+  box-shadow: none !important;
   transform-origin: top center !important;
   transform: translate3d(0, -6px, 0) scale(0.98) !important;
   opacity: 0 !important;
@@ -36333,7 +36333,7 @@ html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-set
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .sp-chart-country-menu {
   background: var(--md-sys-color-surface-container-high-solid, #f1f1f1) !important;
   background-color: var(--md-sys-color-surface-container-high-solid, #f1f1f1) !important;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14) !important;
+  box-shadow: none !important;
 }
 
 html body .m3-dropdown.flip-up > .m3-dropdown-menu,
@@ -36527,8 +36527,9 @@ html body .apple-storage-tooltip {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) 72%, transparent) !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   opacity: 0;
   transform: translate3d(0, 4px, 0) scale(0.97);
   transition: opacity 140ms ease, transform 140ms ease !important;
@@ -36553,43 +36554,35 @@ html body .apple-storage-tooltip {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) 72%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   transform: translateX(-50%) rotate(45deg);
   pointer-events: none;
 }
 
 #riff-unified-tooltip[data-placement="top"] .riff-ut-bubble::after {
-  bottom: -5px;
+  bottom: -4px;
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
 }
 
 #riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble::after {
-  top: -5px;
+  top: -4px;
   clip-path: polygon(0 0, 100% 0, 0 100%);
-  border-left: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip .riff-ut-bubble {
   color: var(--md-sys-color-on-surface-solid, #181818) !important;
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 78%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent) !important;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip .riff-ut-bubble::after {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 78%, transparent);
-}
-
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip[data-placement="top"] .riff-ut-bubble::after {
-  border-right-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
-  border-bottom-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
-}
-
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble::after {
-  border-left-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
-  border-top-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
+  border: none !important;
+  box-shadow: none !important;
 }
 
 html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#riff-unified-tooltip .riff-ut-bubble, .m3-dropdown-menu, .m3-dropdown-arrow, .m3-dropdown-option .riff-dd-opt-text) {
