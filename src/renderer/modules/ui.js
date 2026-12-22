@@ -8076,7 +8076,10 @@ function bindCoverHoldZoom(wrapEl) {
   if (el.sliderBrightness) {
     el.sliderBrightness.addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10);
+      state.themeBrightness = val;
       if (el.valBrightness) el.valBrightness.textContent = val + '%';
+      localStorage.setItem('riff_theme_brightness', val.toString());
+      updateThemeFromState();
     });
     el.sliderBrightness.addEventListener('change', (e) => {
       const val = parseInt(e.target.value, 10);

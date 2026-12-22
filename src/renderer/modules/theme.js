@@ -232,8 +232,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-outline-variant', '#CAC4D0');
       }
     } else {
-      const brDelta = (br - 0.20) * 10;
-      const DL = (v) => Math.max(0, Math.min(28, Math.round((v + brDelta) * 10) / 10));
+      const brScale = br <= 0.2 ? (0.35 + (br / 0.2) * 0.65) : (1.0 + ((br - 0.2) / 0.8) * 0.9);
+      const DL = (v) => Math.max(0, Math.min(28, Math.round(v * brScale * 10) / 10));
       if (isMonochrome) {
         const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
         const monoPriL = Math.min(90, Math.round(52 + monoBr * 38));
