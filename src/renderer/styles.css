@@ -39,24 +39,24 @@
   --mesh-blur: 0px;
   --ui-alpha: 100%;
   --text-alpha: 100%;
-  --md-sys-color-background-solid: #101012;
-  --md-sys-color-background: color-mix(in srgb, #101012 var(--ui-alpha), transparent);
-  --md-sys-color-surface-solid: #101012;
-  --md-sys-color-surface: color-mix(in srgb, #101012 var(--ui-alpha), transparent);
-  --md-sys-color-surface-dim-solid: #101012;
-  --md-sys-color-surface-dim: color-mix(in srgb, #101012 var(--ui-alpha), transparent);
-  --md-sys-color-surface-bright-solid: #36363d;
-  --md-sys-color-surface-bright: color-mix(in srgb, #36363d var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-lowest-solid: #0d0d0f;
-  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0d0d0f var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-low-solid: #161618;
-  --md-sys-color-surface-container-low: color-mix(in srgb, #161618 var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-solid: #1d1d20;
-  --md-sys-color-surface-container: color-mix(in srgb, #1d1d20 var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-high-solid: #26262b;
-  --md-sys-color-surface-container-high: color-mix(in srgb, #26262b var(--ui-alpha), transparent);
-  --md-sys-color-surface-container-highest-solid: #303036;
-  --md-sys-color-surface-container-highest: color-mix(in srgb, #303036 var(--ui-alpha), transparent);
+  --md-sys-color-background-solid: #121212;
+  --md-sys-color-background: color-mix(in srgb, #121212 var(--ui-alpha), transparent);
+  --md-sys-color-surface-solid: #121212;
+  --md-sys-color-surface: color-mix(in srgb, #121212 var(--ui-alpha), transparent);
+  --md-sys-color-surface-dim-solid: #121212;
+  --md-sys-color-surface-dim: color-mix(in srgb, #121212 var(--ui-alpha), transparent);
+  --md-sys-color-surface-bright-solid: #303030;
+  --md-sys-color-surface-bright: color-mix(in srgb, #303030 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-lowest-solid: #0f0f0f;
+  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0f0f0f var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-low-solid: #161616;
+  --md-sys-color-surface-container-low: color-mix(in srgb, #161616 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-solid: #1b1b1b;
+  --md-sys-color-surface-container: color-mix(in srgb, #1b1b1b var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-high-solid: #232323;
+  --md-sys-color-surface-container-high: color-mix(in srgb, #232323 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-highest-solid: #2a2a2a;
+  --md-sys-color-surface-container-highest: color-mix(in srgb, #2a2a2a var(--ui-alpha), transparent);
 
   --md-sys-color-primary: #5247d1;
   --md-sys-color-on-primary: #ffffff;
@@ -68,12 +68,12 @@
   --md-sys-color-error: #F2B8B5;
   --md-sys-color-on-error: #601410;
 
-  --md-sys-color-on-surface-solid: #e4e4e8;
-  --md-sys-color-on-surface: color-mix(in srgb, #e4e4e8 var(--text-alpha), transparent);
-  --md-sys-color-on-surface-variant-solid: #a6a6b0;
-  --md-sys-color-on-surface-variant: color-mix(in srgb, #a6a6b0 var(--text-alpha), transparent);
-  --md-sys-color-outline: #767680;
-  --md-sys-color-outline-variant: #2c2c32;
+  --md-sys-color-on-surface-solid: #e2e2e2;
+  --md-sys-color-on-surface: color-mix(in srgb, #e2e2e2 var(--text-alpha), transparent);
+  --md-sys-color-on-surface-variant-solid: #a0a0a0;
+  --md-sys-color-on-surface-variant: color-mix(in srgb, #a0a0a0 var(--text-alpha), transparent);
+  --md-sys-color-outline: #707070;
+  --md-sys-color-outline-variant: #2a2a2a;
 
   --md-shape-corner-none: 0px;
   --md-shape-corner-xs: 4px;
@@ -6729,8 +6729,8 @@ body.perf .splash-dot::after {
   box-shadow: none !important;
   border: none !important;
   outline: none !important;
-  background: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
-  background-color: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+  background: var(--md-sys-color-surface-container-high-solid, #232323) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #232323) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   will-change: auto;
@@ -9871,7 +9871,7 @@ body.mini #btn-mini-lyrics {
   position: relative;
   width: min(1180px, 96vw);
   height: min(780px, 90vh);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   border-radius: 24px;
@@ -10748,7 +10748,7 @@ input[type="checkbox"].m3-checkbox:checked::before,
 #link-import-modal .dialog-card,
 #spotify-import-modal .dialog-card,
 #apple-import-modal .dialog-card {
-  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: none !important;
@@ -10758,7 +10758,7 @@ input[type="checkbox"].m3-checkbox:checked::before,
   font-size: calc(14px * var(--font-scale, 1)) !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
-  color: var(--md-sys-color-on-surface, #e4e4e8) !important;
+  color: var(--md-sys-color-on-surface, #e2e2e2) !important;
 }
 
 body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .dialog-card {
@@ -12483,7 +12483,7 @@ body.perf .tv-karaoke .tvk-panel { transition: none !important; }
   border-radius: 12px !important;
   padding: 4px !important;
   margin-top: 4px !important;
-  background: #26262b !important;
+  background: #232323 !important;
   color: #ffffff !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -16582,12 +16582,12 @@ body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #aud
   will-change: auto !important;
 }
 #view-settings .settings-view {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
 #view-settings .settings-nav {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) var(--ui-alpha, 100%), transparent) !important;
 }
 #view-settings .setting-item {
   background: transparent !important;
@@ -28000,7 +28000,7 @@ body.classic-sidebar:not(.mini) .playbar {
 body.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
 body.ui-translucent:not(.perf):not(.no-panel-blur):not(.classic-sidebar):not(.mini) .playbar,
 body.ui-translucent.classic-sidebar:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #161618) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #161616) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(18px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   box-shadow: none !important;
@@ -35594,27 +35594,27 @@ body:not(.ui-translucent) .settings-card {
 }
 
 body:not(.ui-translucent) #view-settings .settings-view {
-  background: var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) !important;
+  background: var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) !important;
 }
 
 body:not(.ui-translucent) #view-settings .settings-nav {
-  background: var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) !important;
+  background: var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) !important;
 }
 
 body:not(.ui-translucent) #view-settings .settings-pane {
-  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
 }
 
 body:not(.ui-translucent) :is(#rail-drawer.open, .rail-drawer.open, #sb-inline-presets-sheet.open, .sb-inline-presets-sheet.open) {
-  background: var(--md-sys-color-surface-container-solid, #1d1d20) !important;
+  background: var(--md-sys-color-surface-container-solid, #1b1b1b) !important;
 }
 
 body:not(.ui-translucent) :is(.audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .search-history-panel.open, .riff-ctx-menu.open, .lyrics-action-sheet, .lyrics-panel-sheet) {
-  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
 }
 
 body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu) {
-  background: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+  background: var(--md-sys-color-surface-container-high-solid, #232323) !important;
 }
 
 #view-settings .settings-layout {
@@ -35623,23 +35623,8 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
 
 #view-settings .settings-layout::before,
 #view-settings .settings-layout::after {
-  content: '' !important;
-  position: absolute !important;
-  left: 216px !important;
-  width: 16px !important;
-  height: 16px !important;
-  pointer-events: none !important;
-  z-index: 4 !important;
-}
-
-#view-settings .settings-layout::before {
-  top: 0 !important;
-  background: radial-gradient(circle at 0 100%, transparent 16px, color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161618) var(--ui-alpha, 100%), transparent) 16.5px) !important;
-}
-
-#view-settings .settings-layout::after {
-  bottom: 0 !important;
-  background: radial-gradient(circle at 0 0, transparent 16px, color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161618) var(--ui-alpha, 100%), transparent) 16.5px) !important;
+  display: none !important;
+  content: none !important;
 }
 
 #view-settings .settings-nav {
@@ -35647,7 +35632,7 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
   width: 232px !important;
   padding: 16px 10px 14px 10px !important;
   gap: 2px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0d0d0f) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) var(--ui-alpha, 100%), transparent) !important;
 }
 
 .settings-nav-group-label {
@@ -35690,10 +35675,10 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
 
 #view-settings .settings-pane {
   position: relative !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161618) var(--ui-alpha, 100%), transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #161616) var(--ui-alpha, 100%), transparent) !important;
   padding: 28px 54px 36px 28px !important;
   margin: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 20px 0 0 20px !important;
 }
 
 #view-settings .settings-modal-close-btn {
@@ -35739,7 +35724,7 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
 
 #view-settings :is(.btn-pill-primary, .btn-outline-pill, .acc-btn, .apple-storage-btn, #btn-manage-blocked, #btn-acc-lan-merge, #btn-acc-export-rfacc, #btn-acc-import-rfacc, #btn-reset-account-avatar) {
   background: var(--md-sys-color-surface-container-high) !important;
-  color: var(--md-sys-color-on-surface-solid, #e4e4e8) !important;
+  color: var(--md-sys-color-on-surface-solid, #e2e2e2) !important;
   border-radius: 10px !important;
   height: 34px !important;
   padding: 0 14px !important;
@@ -35750,7 +35735,7 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
 
 #view-settings :is(.btn-pill-primary, .btn-outline-pill, .acc-btn, .apple-storage-btn, #btn-manage-blocked, #btn-acc-lan-merge, #btn-acc-export-rfacc, #btn-acc-import-rfacc, #btn-reset-account-avatar):hover {
   background: var(--md-sys-color-surface-container-highest) !important;
-  color: var(--md-sys-color-on-surface-solid, #e4e4e8) !important;
+  color: var(--md-sys-color-on-surface-solid, #e2e2e2) !important;
   opacity: 1 !important;
 }
 
@@ -35770,8 +35755,8 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
 }
 
 #view-settings .m3-dropdown-menu {
-  background: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
-  background-color: var(--md-sys-color-surface-container-high-solid, #26262b) !important;
+  background: var(--md-sys-color-surface-container-high-solid, #232323) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #232323) !important;
   border-radius: 12px !important;
 }
 
@@ -35845,7 +35830,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
 .blocked-manager-card {
   width: min(460px, 92vw) !important;
   max-height: 78vh !important;
-  background: var(--md-sys-color-surface-container-low-solid, #161618) !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
   border-radius: 20px !important;
   padding: 20px !important;
   gap: 14px !important;
