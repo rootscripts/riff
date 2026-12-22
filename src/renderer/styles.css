@@ -34194,7 +34194,7 @@ html body #view-settings .settings-nav .settings-nav-btn.active svg {
 
 html body #view-settings .settings-nav:not(.pill-ready) .settings-nav-btn.active,
 html body .settings-nav-active-pill {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 13%, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high))) !important;
+  background: var(--md-sys-color-surface-container-high) !important;
 }
 
 html body .m3-dropdown .m3-dropdown-arrow,
@@ -35662,8 +35662,15 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
 }
 
 #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
-  background: var(--md-sys-color-surface-container-high) !important;
   color: var(--md-sys-color-on-surface) !important;
+}
+
+#view-settings .settings-nav.pill-ready .settings-nav-btn.active:not(#settings-nav-account) {
+  background: transparent !important;
+}
+
+#view-settings .settings-nav:not(.pill-ready) .settings-nav-btn.active:not(#settings-nav-account) {
+  background: var(--md-sys-color-surface-container-high) !important;
 }
 
 #view-settings #settings-nav-account.settings-account-nav-btn {
