@@ -1019,7 +1019,8 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       document.querySelectorAll('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search, #btn-edit-playlist-title, #favorites-sort-trigger, #playlist-sort-trigger').forEach(btn => {
         const enTitle = btn.dataset.i18nEnTitle;
         if (enTitle) {
-          btn.setAttribute('title', enTitle);
+          btn.setAttribute('data-tooltip', enTitle);
+          btn.removeAttribute('title');
           btn.setAttribute('aria-label', enTitle);
         }
       });
@@ -1073,18 +1074,20 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       });
       document.querySelectorAll('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search, #btn-edit-playlist-title, #favorites-sort-trigger, #playlist-sort-trigger').forEach(btn => {
         if (!btn.dataset.i18nEnTitle) {
-          const raw = (btn.getAttribute('title') || '').trim();
+          const raw = (btn.getAttribute('data-tooltip') || btn.getAttribute('title') || '').trim();
           if (raw) btn.dataset.i18nEnTitle = revMap[raw] || raw;
         }
         if (btn.dataset.i18nEnTitle) {
           const next = dict.get(btn.dataset.i18nEnTitle) || btn.dataset.i18nEnTitle;
-          btn.setAttribute('title', next);
+          btn.setAttribute('data-tooltip', next);
+          btn.removeAttribute('title');
           btn.setAttribute('aria-label', next);
         }
       });
       document.querySelectorAll('.sp-th-plays').forEach(elNode => {
         elNode.textContent = '▶';
-        elNode.title = 'Plays';
+        elNode.setAttribute('data-tooltip', 'Plays');
+        elNode.removeAttribute('title');
         elNode.setAttribute('data-i18n-fixed', '');
       });
       requestAnimationFrame(() => {
@@ -1257,7 +1260,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (expState === 'true') {
       const badge = document.createElement('span');
       badge.className = 'explicit-badge';
-      badge.title = 'Explicit';
+      badge.setAttribute('data-tooltip', 'Explicit');
       badge.textContent = 'E';
       return badge;
     }
@@ -1280,7 +1283,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   function getExplicitBadgeHtml(track, opts) {
     const expState = getTrackExplicitState(track, opts);
     if (expState === 'true') {
-      return '<span class="explicit-badge" title="Explicit">E</span>';
+      return '<span class="explicit-badge" data-tooltip="Explicit">E</span>';
     }
     if (expState === 'pending') {
       const key = _getExplicitTrackKey(track).replace(/"/g, '&quot;');
@@ -1312,7 +1315,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         if (!badge) {
           badge = document.createElement('span');
           badge.className = reduced ? 'explicit-badge is-instant' : 'explicit-badge';
-          badge.title = 'Explicit';
+          badge.setAttribute('data-tooltip', 'Explicit');
           badge.textContent = 'E';
           slot.appendChild(badge);
         }
@@ -1348,7 +1351,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         if (!container || container.querySelector('.explicit-badge') || container.querySelector('.riff-explicit-slot')) return;
         const badge = document.createElement('span');
         badge.className = reduced ? 'explicit-badge is-instant' : 'explicit-badge riff-explicit-fade-in';
-        badge.title = 'Explicit';
+        badge.setAttribute('data-tooltip', 'Explicit');
         badge.textContent = 'E';
         container.prepend(badge);
         if (!reduced) {
@@ -1541,7 +1544,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         const urlSpan = document.createElement('span');
         urlSpan.className = 'proxy-item-url';
         urlSpan.textContent = item.url;
-        urlSpan.title = item.url;
+        urlSpan.setAttribute('data-tooltip', item.url);
 
         left.appendChild(badge);
         left.appendChild(urlSpan);
@@ -1562,7 +1565,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         const btnRemove = document.createElement('button');
         btnRemove.type = 'button';
         btnRemove.className = 'btn-proxy-remove';
-        btnRemove.title = 'Remove proxy';
+        btnRemove.setAttribute('data-tooltip', 'Remove proxy');
         btnRemove.setAttribute('aria-label', 'Remove proxy');
         btnRemove.innerHTML = '&minus;';
 
@@ -2586,6 +2589,8 @@ var AUTO_I18N_SELECTORS = [
   '.empty-hint',
   'button.btn-pill-primary',
   'button.btn-outline-pill',
+  '.btn-icon-pill[data-tooltip]',
+  '.btn-icon[data-tooltip]',
   '.btn-icon-pill[title]',
   '.btn-icon[title]',
   'button.ct-action',

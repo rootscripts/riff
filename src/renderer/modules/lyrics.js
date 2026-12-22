@@ -699,12 +699,14 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!hasLyrics || !meta) {
       badge.classList.add('hidden');
       badge.removeAttribute('data-provider');
+      badge.removeAttribute('data-tooltip');
       iconEl.innerHTML = '';
       tooltipEl.textContent = '';
       return;
     }
     iconEl.innerHTML = meta.svg;
     tooltipEl.textContent = meta.label;
+    badge.setAttribute('data-tooltip', meta.label);
     badge.setAttribute('aria-label', meta.label);
     badge.dataset.provider = providerKey;
     badge.classList.remove('hidden');
@@ -1849,7 +1851,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         if (activeRowArtistWrap && !activeRowArtistWrap.querySelector('.explicit-badge')) {
           const b = document.createElement('span');
           b.className = 'explicit-badge';
-          b.title = 'Explicit';
+          b.setAttribute('data-tooltip', 'Explicit');
           b.textContent = 'E';
           activeRowArtistWrap.prepend(b);
         }
@@ -5760,7 +5762,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         renderClickableArtists(el.tvKaraokeArtist, artistText, curTrack);
         const expNode = typeof window.createExplicitBadgeNode === 'function'
           ? window.createExplicitBadgeNode(curTrack)
-          : (isExp ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+          : (isExp ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.setAttribute('data-tooltip', 'Explicit'); b.textContent = 'E'; return b; })() : null);
         if (expNode) el.tvKaraokeArtist.prepend(expNode);
         if (typeof window.applyArtistAvatar === 'function') {
           window.applyArtistAvatar(el.tvKaraokeArtist, artistText, curTrack, 22);
@@ -5901,7 +5903,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const finalName = t(deviceName || 'Default output');
     nameEl.textContent = finalName;
-    if (outputContainer) outputContainer.title = finalName;
+    if (outputContainer) outputContainer.setAttribute('data-tooltip', finalName);
 
     if (batteryEl && batteryPctEl && batteryLevelEl) {
       if (batteryLevel !== null && !isNaN(batteryLevel) && batteryLevel >= 0) {
@@ -5915,7 +5917,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         batteryLevelEl.setAttribute('width', '8');
         batteryEl.classList.remove('hidden');
         batteryEl.classList.toggle('battery-low', clampedPct <= 20);
-        batteryEl.title = `Battery level: ${clampedPct}%`;
+        batteryEl.setAttribute('data-tooltip', `Battery level: ${clampedPct}%`);
       } else {
         batteryEl.classList.add('hidden');
       }

@@ -246,10 +246,10 @@
       <span class="preset-name-label">${escapeHtml(p.name)}</span>
       ${isCustom ? `
         <div class="preset-actions">
-          <button type="button" class="preset-btn-action btn-rename-p" title="Rename" aria-label="Rename preset">
+          <button type="button" class="preset-btn-action btn-rename-p" data-tooltip="Rename" aria-label="Rename preset">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
           </button>
-          <button type="button" class="preset-btn-action btn-delete-p" title="Delete" aria-label="Delete preset">
+          <button type="button" class="preset-btn-action btn-delete-p" data-tooltip="Delete" aria-label="Delete preset">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>` : ''}
@@ -889,7 +889,7 @@
           linkWrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-left:auto;';
           linkWrap.innerHTML = `
             <span style="font-size:12px;color:var(--md-sys-color-outline);">Link pitch</span>
-            <button type="button" class="effect-switch-btn ${isSpeedLinkedToPitch() ? 'active' : ''}" id="btn-link-speed-pitch" title="Link speed to pitch"><span class="thumb"></span></button>
+            <button type="button" class="effect-switch-btn ${isSpeedLinkedToPitch() ? 'active' : ''}" id="btn-link-speed-pitch" data-tooltip="Link speed to pitch"><span class="thumb"></span></button>
           `;
           top.appendChild(linkWrap);
         }
@@ -898,8 +898,8 @@
           stepper.className = 'sl-stepper-row';
           stepper.dataset.enhanced = 'true';
           stepper.innerHTML = `
-            <button type="button" class="sl-step-btn" id="btn-speed-dec" title="Decrease speed">-</button>
-            <button type="button" class="sl-step-btn" id="btn-speed-inc" title="Increase speed">+</button>
+            <button type="button" class="sl-step-btn" id="btn-speed-dec" data-tooltip="Decrease speed">-</button>
+            <button type="button" class="sl-step-btn" id="btn-speed-inc" data-tooltip="Increase speed">+</button>
           `;
           speedItem.appendChild(stepper);
         }
@@ -914,8 +914,8 @@
           stepper.className = 'sl-stepper-row';
           stepper.dataset.enhanced = 'true';
           stepper.innerHTML = `
-            <button type="button" class="sl-step-btn" id="btn-pitch-dec" title="Decrease pitch">-</button>
-            <button type="button" class="sl-step-btn" id="btn-pitch-inc" title="Increase pitch">+</button>
+            <button type="button" class="sl-step-btn" id="btn-pitch-dec" data-tooltip="Decrease pitch">-</button>
+            <button type="button" class="sl-step-btn" id="btn-pitch-inc" data-tooltip="Increase pitch">+</button>
           `;
           pitchItem.appendChild(stepper);
         }

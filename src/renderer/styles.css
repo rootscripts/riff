@@ -15616,7 +15616,7 @@ body.perf .riff-orbit-item,
 body.perf .search-history-panel {
   transition: none !important;
 }
-body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
@@ -16558,7 +16558,7 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.48); color: #ffffff; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 150ms ease; }
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
-body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-panel.open, .m3-dropdown-panel.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+body:not(.perf) :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .riff-ctx-menu.open, .riff-ctx-menu.visible, .search-history-panel.open, .search-history-panel.visible, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container)) var(--ui-alpha, 100%), transparent) !important;
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
@@ -21672,7 +21672,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
-      body.cover-bg-on :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card.connected-editor, .m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .sp-chart-country-wrap.open .sp-chart-country-menu, .riff-ctx-menu.open, .riff-ctx-menu.visible, #view-settings .settings-view) {
+      body.cover-bg-on :is(#rail-drawer.open, .rail-drawer.open, .audio-menu-card.connected-editor, .riff-ctx-menu.open, .riff-ctx-menu.visible, #view-settings .settings-view) {
         backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
         -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
       }
@@ -36023,4 +36023,581 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-dropdown-
 
 #view-settings #btn-acc-logout {
   color: var(--md-sys-color-error, #e0a09c) !important;
+}
+
+html body:not(.mini) #playbar .artwork-wrapper,
+html body:not(.mini) #playbar .track-artwork,
+html body:not(.mini) #playbar .artwork-fallback,
+html body:not(.mini) #playbar .m3c-wrap,
+html body:not(.mini) #playbar .m3c-wrap > img,
+html body:not(.m3-cover-on):not(.mini) .playbar .artwork-wrapper,
+html body:not(.m3-cover-on):not(.mini) .playbar .track-artwork,
+html body:not(.m3-cover-on):not(.mini) .playbar .m3c-wrap,
+html body:not(.m3-cover-on):not(.mini) .playbar .m3c-wrap > img,
+html body #playbar-artwork-wrapper,
+html body #playbar-artwork {
+  border-radius: 10px !important;
+}
+
+html body .track-row,
+html body #view-artist .track-row,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 7px 12px !important;
+  min-height: 54px !important;
+  height: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 10px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body #main-content #view-album:not(.is-daily-mix) #album-tracks-list .track-row {
+  min-height: 46px !important;
+  padding: 7px 12px !important;
+}
+
+html body .track-row:hover,
+html body #view-artist .track-row:hover,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #232323) 76%, transparent) !important;
+  background-image: none !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .track-row:hover,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-artist .track-row:hover,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 5.5%, transparent) !important;
+}
+
+html body .track-playing-indicator,
+html body #view-artist .tracks-list .track-playing-indicator,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-playing-indicator {
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 68%, transparent) !important;
+}
+
+html body .tracks-list:not(.has-indicator) > .track-row.playing,
+html body .track-row.playing,
+html body #view-artist .track-row.playing {
+  border-radius: 10px !important;
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 68%, transparent) !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .track-playing-indicator,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .tracks-list .track-playing-indicator,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-playing-indicator,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .tracks-list:not(.has-indicator) > .track-row.playing,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .track-row.playing,
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .track-row.playing {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 8%, transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 8%, transparent) !important;
+}
+
+html body .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
+html body:not(.track-rows-compact) .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
+html body.track-rows-compact .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
+html body #view-artist :is(.track-row-thumb-wrap, .track-row-thumb),
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
+html body #main-content #view-album.is-daily-mix #album-tracks-list .track-row :is(.track-row-thumb-wrap, .track-row-thumb) {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  border-radius: 7px !important;
+  object-fit: cover !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
+html body .track-row .track-row-title,
+html body .track-row .track-title-text,
+html body #view-artist .track-row-title,
+html body #view-artist .track-title-text,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row :is(.track-row-title, .track-title-text) {
+  font-family: var(--font-ui) !important;
+  font-size: calc(13.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body .track-row .track-row-artist,
+html body #view-artist .track-row-artist,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row .track-row-artist {
+  font-family: var(--font-ui) !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  opacity: 0.85 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body .explicit-badge {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  border-radius: 3.5px !important;
+  padding: 0 !important;
+  margin-right: 6px !important;
+}
+
+html body .track-row .track-row-duration,
+html body #view-artist .track-row-duration,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-duration {
+  order: 3 !important;
+  margin-left: auto !important;
+  flex: 0 0 auto !important;
+  min-width: 38px !important;
+  text-align: right !important;
+  font-family: var(--font-ui) !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  opacity: 0.8 !important;
+  padding: 0 2px 0 8px !important;
+  white-space: nowrap !important;
+}
+
+html body .track-row .track-row-actions,
+html body .track-row:not(:hover) .track-row-actions,
+html body #view-artist .track-row .track-row-actions,
+html body #view-artist .track-row:not(:hover) .track-row-actions,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:not(:hover) .track-row-actions {
+  order: 4 !important;
+  margin-left: 2px !important;
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  opacity: 0.56 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body .track-row:hover .track-row-actions,
+html body .track-row:focus-within .track-row-actions,
+html body #view-artist .track-row:hover .track-row-actions,
+html body #view-artist .track-row:focus-within .track-row-actions,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover .track-row-actions,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:focus-within .track-row-actions {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+html body .track-row .track-row-actions > :not(.btn-row-more) {
+  display: none !important;
+}
+
+html body .track-row .track-row-actions > .btn-row-more {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: color 140ms ease, background-color 140ms ease !important;
+}
+
+html body .track-row .track-row-actions > .btn-row-more:hover {
+  color: var(--md-sys-color-on-surface) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent) !important;
+}
+
+html body .m3-dropdown-trigger,
+html body .m3-dropdown.open .m3-dropdown-trigger,
+html body #view-settings .m3-dropdown-trigger,
+html body #view-settings .m3-dropdown.open .m3-dropdown-trigger {
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border-radius: 11px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html body .m3-dropdown-trigger:hover,
+html body #view-settings .m3-dropdown-trigger:hover {
+  background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest)) !important;
+}
+
+html body .m3-dropdown-label {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html body .m3-dropdown-label.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+}
+
+html body .m3-dropdown .m3-dropdown-arrow,
+html body .m3-dropdown-trigger .m3-dropdown-arrow {
+  transform: rotate(0deg) !important;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transform-origin: center center !important;
+  flex-shrink: 0 !important;
+}
+
+html body .m3-dropdown.open .m3-dropdown-arrow,
+html body .m3-dropdown.open .m3-dropdown-trigger .m3-dropdown-arrow {
+  transform: rotate(180deg) !important;
+}
+
+html body .m3-dropdown.open,
+html body .m3-dropdown.is-closing,
+html body .sp-chart-country-wrap.open,
+html body .sp-chart-country-wrap.is-closing {
+  position: relative !important;
+  z-index: 9999 !important;
+}
+
+html body .m3-dropdown-menu,
+html body #view-settings .m3-dropdown-menu,
+html body .sp-chart-country-menu,
+html body:not(.ui-translucent) .m3-dropdown-menu {
+  position: absolute !important;
+  top: calc(100% + 6px) !important;
+  bottom: auto !important;
+  padding: 5px !important;
+  border-radius: 13px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  background: var(--md-sys-color-surface-container-high-solid, #232323) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #232323) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
+  transform-origin: top center !important;
+  transform: translate3d(0, -6px, 0) scale(0.98) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  backface-visibility: hidden !important;
+  will-change: transform, opacity !important;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1) !important;
+  z-index: 99999 !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .m3-dropdown-menu,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-settings .m3-dropdown-menu,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .sp-chart-country-menu {
+  background: var(--md-sys-color-surface-container-high-solid, #f1f1f1) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #f1f1f1) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14) !important;
+}
+
+html body .m3-dropdown.flip-up > .m3-dropdown-menu,
+html body .sp-chart-country-wrap.flip-up > .sp-chart-country-menu {
+  top: auto !important;
+  bottom: calc(100% + 6px) !important;
+  transform-origin: bottom center !important;
+  transform: translate3d(0, 6px, 0) scale(0.98) !important;
+}
+
+html body .m3-dropdown.is-closing > .m3-dropdown-menu,
+html body .m3-dropdown-menu.is-closing,
+html body .sp-chart-country-wrap.is-closing > .sp-chart-country-menu,
+html body .sp-chart-country-menu.is-closing {
+  visibility: visible !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate3d(0, -6px, 0) scale(0.98) !important;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1) !important;
+  z-index: 99999 !important;
+}
+
+html body .m3-dropdown.flip-up.is-closing > .m3-dropdown-menu,
+html body .sp-chart-country-wrap.flip-up.is-closing > .sp-chart-country-menu {
+  transform: translate3d(0, 6px, 0) scale(0.98) !important;
+}
+
+html body .m3-dropdown.open > .m3-dropdown-menu,
+html body .m3-dropdown-menu.open,
+html body .m3-dropdown-menu.visible,
+html body #view-settings .m3-dropdown.open > .m3-dropdown-menu,
+html body #view-settings .m3-dropdown-menu.open,
+html body #view-settings .m3-dropdown-menu.visible,
+html body .sp-chart-country-wrap.open > .sp-chart-country-menu,
+html body .sp-chart-country-menu.open,
+html body .sp-chart-country-menu.visible {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+  background: var(--md-sys-color-surface-container-high-solid, #232323) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #232323) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  z-index: 99999 !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .m3-dropdown.open > .m3-dropdown-menu,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .m3-dropdown-menu.open,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .m3-dropdown-menu.visible,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-settings .m3-dropdown.open > .m3-dropdown-menu,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-settings .m3-dropdown-menu.open,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-settings .m3-dropdown-menu.visible {
+  background: var(--md-sys-color-surface-container-high-solid, #f1f1f1) !important;
+  background-color: var(--md-sys-color-surface-container-high-solid, #f1f1f1) !important;
+}
+
+html body .m3-dropdown-list {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: 240px !important;
+}
+
+html body :is(#cpm-target-menu, #link-target-menu, #google-target-menu, #spotify-target-menu, #apple-target-menu) {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: 240px !important;
+}
+
+html body .m3-dropdown-option {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 36px !important;
+  padding: 8px 11px !important;
+  border-radius: 9px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: var(--font-ui) !important;
+  font-weight: 400 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html body .m3-dropdown-option:hover {
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 8.5%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body .m3-dropdown-option.selected {
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-weight: 500 !important;
+}
+
+html body .m3-dropdown-option.selected:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 17%, transparent) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body .m3-dropdown-option .opt-col {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+html body .m3-dropdown-option .font-dd-option-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+html body .m3-dropdown-option .riff-dd-opt-clip {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html body .m3-dropdown-option .riff-dd-opt-clip.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+}
+
+html body .m3-dropdown-option .riff-dd-opt-clip.is-overflowing.is-marquee-end {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html body .m3-dropdown-option .riff-dd-opt-text {
+  display: inline-block !important;
+  white-space: nowrap !important;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+html body .account-badge-pill[data-tooltip]:hover::after,
+html body .playlist-import-tooltip,
+html body .tvk-provider-tooltip,
+html body .apple-storage-tooltip {
+  display: none !important;
+  content: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+#riff-unified-tooltip {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  z-index: 99999 !important;
+  pointer-events: none !important;
+  --caret-x: 50%;
+  transform: translate3d(-9999px, -9999px, 0);
+  will-change: transform;
+}
+
+#riff-unified-tooltip .riff-ut-bubble {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 5px 10px !important;
+  border-radius: 9px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.004em !important;
+  white-space: nowrap !important;
+  color: var(--md-sys-color-on-surface-solid, #e2e2e2) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) 72%, transparent) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0) scale(0.97);
+  transition: opacity 140ms ease, transform 140ms ease !important;
+}
+
+#riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble {
+  transform: translate3d(0, -4px, 0) scale(0.97);
+}
+
+#riff-unified-tooltip.is-visible .riff-ut-bubble {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#riff-unified-tooltip .riff-ut-bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--caret-x, 50%);
+  width: 8px;
+  height: 8px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+#riff-unified-tooltip[data-placement="top"] .riff-ut-bubble::after {
+  bottom: -5px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+}
+
+#riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble::after {
+  top: -5px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  border-left: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip .riff-ut-bubble {
+  color: var(--md-sys-color-on-surface-solid, #181818) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 78%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip .riff-ut-bubble::after {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 78%, transparent);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip[data-placement="top"] .riff-ut-bubble::after {
+  border-right-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble::after {
+  border-left-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
+  border-top-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 12%, transparent);
+}
+
+html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#riff-unified-tooltip .riff-ut-bubble, .m3-dropdown-menu, .m3-dropdown-arrow, .m3-dropdown-option .riff-dd-opt-text) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body :is(#riff-unified-tooltip .riff-ut-bubble, .m3-dropdown-menu, .m3-dropdown-arrow, .m3-dropdown-option .riff-dd-opt-text) {
+    transition: none !important;
+  }
 }

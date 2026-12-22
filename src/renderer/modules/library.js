@@ -2155,31 +2155,23 @@ window.HomeCache = HomeCache;
     const frag = document.createDocumentFragment();
     recs.forEach((track, idx) => {
       const row = createTrackRow(track, idx, currentCanonicalId, 'favorites-rec', recs, listEl);
-      const addBtn = row.querySelector('.btn-row-add-playlist');
-      if (addBtn) {
-        addBtn.title = typeof t === 'function' ? t('Add to Liked Songs') : 'Add to Liked Songs';
-        addBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          e.preventDefault();
-
-          if (Array.isArray(favoritesRecsCached)) {
-            const cIdx = favoritesRecsCached.findIndex(t => isSameFavoriteTrack(t, track));
-            if (cIdx !== -1) favoritesRecsCached.splice(cIdx, 1);
-          }
-
-          row.remove();
-          if (listEl.querySelectorAll('.track-row').length === 0 && sec) {
-            sec.classList.add('hidden');
-          }
-
-          isAddingFavRec = true;
-          try {
-            toggleFavoriteTrack(track);
-          } finally {
-            isAddingFavRec = false;
-          }
-        });
-      }
+      row._recAddLabel = typeof t === 'function' ? t('Add to Liked Songs') : 'Add to Liked Songs';
+      row._recAddHandler = () => {
+        if (Array.isArray(favoritesRecsCached)) {
+          const cIdx = favoritesRecsCached.findIndex(t => isSameFavoriteTrack(t, track));
+          if (cIdx !== -1) favoritesRecsCached.splice(cIdx, 1);
+        }
+        row.remove();
+        if (listEl.querySelectorAll('.track-row').length === 0 && sec) {
+          sec.classList.add('hidden');
+        }
+        isAddingFavRec = true;
+        try {
+          toggleFavoriteTrack(track);
+        } finally {
+          isAddingFavRec = false;
+        }
+      };
       frag.appendChild(row);
     });
     listEl.appendChild(frag);
@@ -2556,8 +2548,8 @@ window.HomeCache = HomeCache;
                 ${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.name)}" loading="lazy" onerror="this.remove()" />` : ''}
               </div>
               <div class="search-album-info">
-                <span class="search-album-title" title="${escapeHtml(alb.name)}">${escapeHtml(alb.name)}</span>
-                <span class="search-album-sub" title="${sub}">${sub}</span>
+                <span class="search-album-title" data-tooltip="${escapeHtml(alb.name)}">${escapeHtml(alb.name)}</span>
+                <span class="search-album-sub" data-tooltip="${sub}">${sub}</span>
               </div>
             </div>
           `;
@@ -2705,14 +2697,14 @@ window.HomeCache = HomeCache;
             card._trackData = track;
             card.dataset.trackIndex = String(idx);
             card.dataset.canonicalId = canonicalId;
-            card.title = `${track.title || 'Unknown Title'}${track.artist ? ' — ' + track.artist : ''}`;
+            card.setAttribute('data-tooltip', `${track.title || 'Unknown Title'}${track.artist ? ' — ' + track.artist : ''}`);
             card.innerHTML = `
               <div class="aimp-card-cover-wrap">
                 <div class="aimp-card-cover-fallback">
                   <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>
                 </div>
                 ${thumb ? `<img class="aimp-card-cover" src="${escapeHtml(thumb)}" alt="${escapeHtml(track.title || '')}" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
-                <button type="button" class="aimp-card-more-btn" aria-label="More options" title="More options">
+                <button type="button" class="aimp-card-more-btn" aria-label="More options" data-tooltip="More options">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                 </button>
               </div>
@@ -3239,7 +3231,7 @@ window.HomeCache = HomeCache;
         </div>
         <div class="pl-folder-edit-body">
           <div class="pl-folder-edit-top">
-            <div class="pl-folder-edit-preview" title="${escapeHtml(tr('Choose Image'))}">
+            <div class="pl-folder-edit-preview" data-tooltip="${escapeHtml(tr('Choose Image'))}">
               ${SOLAR_FOLDER_SVG}
               <img class="pl-folder-edit-preview-img" alt="">
               <div class="pl-folder-edit-preview-overlay">${SOLAR_GALLERY_SVG}</div>
@@ -4906,27 +4898,20 @@ window.HomeCache = HomeCache;
     const frag = document.createDocumentFragment();
     recs.forEach((track, idx) => {
       const row = createTrackRow(track, idx, currentCanonicalId, 'playlist-rec', recs, listEl);
-      const addBtn = row.querySelector('.btn-row-add-playlist');
-      if (addBtn) {
-        addBtn.title = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
-        addBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          const added = await addTracksToPlaylistWithDuplicateCheck(pl, [track]);
-          if (!added) return;
-
-          const cached = playlistRecsCache.get(pl.id);
-          if (Array.isArray(cached)) {
-            const cIdx = cached.findIndex(t => (t.id && t.id === track.id) || (typeof isSameTrack === 'function' && isSameTrack(t, track)));
-            if (cIdx !== -1) cached.splice(cIdx, 1);
-          }
-
-          row.remove();
-          if (listEl.querySelectorAll('.track-row').length === 0 && sec) {
-            sec.classList.add('hidden');
-          }
-        });
-      }
+      row._recAddLabel = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
+      row._recAddHandler = async () => {
+        const added = await addTracksToPlaylistWithDuplicateCheck(pl, [track]);
+        if (!added) return;
+        const cached = playlistRecsCache.get(pl.id);
+        if (Array.isArray(cached)) {
+          const cIdx = cached.findIndex(t => (t.id && t.id === track.id) || (typeof isSameTrack === 'function' && isSameTrack(t, track)));
+          if (cIdx !== -1) cached.splice(cIdx, 1);
+        }
+        row.remove();
+        if (listEl.querySelectorAll('.track-row').length === 0 && sec) {
+          sec.classList.add('hidden');
+        }
+      };
       frag.appendChild(row);
     });
     listEl.appendChild(frag);
@@ -5346,6 +5331,7 @@ window.HomeCache = HomeCache;
         importBadge.className = 'playlist-import-badge-wrap';
       }
       const timeAgoStr = typeof formatRelativeTime === 'function' ? formatRelativeTime(importInfo.importedAt) : 'just now';
+      importBadge.setAttribute('data-tooltip', timeAgoStr);
       importBadge.innerHTML = `
         <span class="playlist-import-source-icon" aria-label="${escapeHtml(importInfo.platform)}">
           ${getPlatformIconSvg(importInfo.platform)}
@@ -5353,10 +5339,12 @@ window.HomeCache = HomeCache;
         <div class="playlist-import-tooltip" role="tooltip">${escapeHtml(timeAgoStr)}</div>
       `;
       importBadge.onmouseenter = () => {
+        const refreshed = (importInfo && importInfo.importedAt && typeof formatRelativeTime === 'function')
+          ? formatRelativeTime(importInfo.importedAt)
+          : timeAgoStr;
+        importBadge.setAttribute('data-tooltip', refreshed);
         const tip = importBadge.querySelector('.playlist-import-tooltip');
-        if (tip && importInfo && importInfo.importedAt) {
-          tip.textContent = typeof formatRelativeTime === 'function' ? formatRelativeTime(importInfo.importedAt) : 'just now';
-        }
+        if (tip) tip.textContent = refreshed;
       };
       importBadge.classList.remove('hidden');
       importBadge.style.display = 'inline-flex';
@@ -6105,10 +6093,10 @@ window.HomeCache = HomeCache;
     const badges = typeof getAccountBadges === 'function' ? getAccountBadges() : { isOwner: false, isDonator: false };
     let html = '';
     if (badges.isOwner) {
-      html += `<span class="account-badge-pill" data-badge="owner" data-tooltip="Riff Owner" title="Riff Owner" aria-label="Riff Owner"><img class="account-badge-img" src="../../assets/ownerbadge.png" alt="Riff Owner" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/ownerbadge.png';}else{this.parentElement.style.display='none';}" /></span>`;
+      html += `<span class="account-badge-pill" data-badge="owner" data-tooltip="Riff Owner" aria-label="Riff Owner"><img class="account-badge-img" src="../../assets/ownerbadge.png" alt="Riff Owner" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/ownerbadge.png';}else{this.parentElement.style.display='none';}" /></span>`;
     }
     if (badges.isDonator) {
-      html += `<span class="account-badge-pill" data-badge="donator" data-tooltip="Riff Supporter" title="Riff Supporter" aria-label="Riff Supporter"><img class="account-badge-img" src="../../assets/donatorbadge.png" alt="Riff Supporter" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/donatorbadge.png';}else{this.parentElement.style.display='none';}" /></span>`;
+      html += `<span class="account-badge-pill" data-badge="donator" data-tooltip="Riff Supporter" aria-label="Riff Supporter"><img class="account-badge-img" src="../../assets/donatorbadge.png" alt="Riff Supporter" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/donatorbadge.png';}else{this.parentElement.style.display='none';}" /></span>`;
     }
     const heroBadges = document.getElementById('account-hero-badges');
     const navBadges = document.getElementById('settings-nav-account-badges');
@@ -6311,7 +6299,7 @@ window.HomeCache = HomeCache;
       el.downloadBtnText.textContent = label;
     }
     if (el.btnConfirmDownload) {
-      el.btnConfirmDownload.title = label;
+      el.btnConfirmDownload.setAttribute('data-tooltip', label);
       el.btnConfirmDownload.setAttribute('aria-label', label);
     }
   }
@@ -6995,7 +6983,7 @@ window.HomeCache = HomeCache;
         for (let i = 0; i < tracks.length; i++) {
           const t = tracks[i];
           if (el.downloadBtnText) el.downloadBtnText.textContent = `Downloading ${i + 1}/${tracks.length}`;
-          if (el.btnConfirmDownload) el.btnConfirmDownload.title = `Downloading ${i + 1}/${tracks.length}`;
+          if (el.btnConfirmDownload) el.btnConfirmDownload.setAttribute('data-tooltip', `Downloading ${i + 1}/${tracks.length}`);
           try {
             const customDir = state.downloadDir || localStorage.getItem('riff_download_dir') || '';
             const thumbUrl = getTrackThumbUrl(t) || t.thumbnail || t.cover || '';
@@ -7599,7 +7587,7 @@ window.HomeCache = HomeCache;
       const isBlocked = isArtistBlocked(profName.textContent.trim());
       btnBlock.classList.toggle('active', isBlocked);
       btnBlock.classList.toggle('blocked', isBlocked);
-      btnBlock.title = isBlocked ? 'Blocked' : 'Block artist';
+      btnBlock.setAttribute('data-tooltip', isBlocked ? 'Blocked' : 'Block artist');
       btnBlock.setAttribute('aria-label', isBlocked ? 'Blocked' : 'Block artist');
     }
   }
@@ -7637,7 +7625,7 @@ window.HomeCache = HomeCache;
       const rmBtn = document.createElement('button');
       rmBtn.type = 'button';
       rmBtn.className = 'blocked-manager-remove';
-      rmBtn.title = `Unblock ${a}`;
+      rmBtn.setAttribute('data-tooltip', `Unblock ${a}`);
       rmBtn.setAttribute('aria-label', `Unblock ${a}`);
       rmBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       rmBtn.addEventListener('click', () => {
@@ -7663,7 +7651,7 @@ window.HomeCache = HomeCache;
       const rmBtn = document.createElement('button');
       rmBtn.type = 'button';
       rmBtn.className = 'blocked-manager-remove';
-      rmBtn.title = `Unblock ${t.title || 'track'}`;
+      rmBtn.setAttribute('data-tooltip', `Unblock ${t.title || 'track'}`);
       rmBtn.setAttribute('aria-label', `Unblock ${t.title || 'track'}`);
       rmBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       rmBtn.addEventListener('click', () => {
@@ -8083,7 +8071,7 @@ window.HomeCache = HomeCache;
 
     validBuckets.forEach((b, i) => {
       b.id = `daily-mix-${i + 1}`;
-      b.title = `Daily Mix ${i + 1}`;
+      b.setAttribute('data-tooltip', `Daily Mix ${i + 1}`);
     });
 
     return validBuckets;
@@ -9383,7 +9371,7 @@ window.HomeCache = HomeCache;
           <span class="sb-lib-title">${escapeHtml(tr.title || 'Untitled')}</span>
           <span class="sb-lib-sub">${opts.pinned ? pinSvg : ''}${escapeHtml(tr.artist || 'Unknown artist')}</span>
         </div>
-        ${opts.onAction ? `<button type="button" class="sb-lib-row-action" title="${escapeHtml(opts.actionTitle || '')}">${opts.actionIcon}</button>` : ''}
+        ${opts.onAction ? `<button type="button" class="sb-lib-row-action" data-tooltip="${escapeHtml(opts.actionTitle || '')}">${opts.actionIcon}</button>` : ''}
       `;
       if (opts.onAction) {
         const actBtn = row.querySelector('.sb-lib-row-action');
@@ -9402,7 +9390,7 @@ window.HomeCache = HomeCache;
     if (currentSidebarLibFilter === 'playlists') {
       const likedRow = document.createElement('div');
       likedRow.className = 'sb-lib-row' + (state.currentView === 'favorites' ? ' active' : '');
-      likedRow.title = t('Liked songs');
+      likedRow.setAttribute('data-tooltip', t('Liked songs'));
       likedRow.dataset.viewTarget = 'favorites';
       if (!forceAnim) likedRow.classList.add('no-sb-anim');
       const favCount = (state.favorites || []).length;
@@ -9524,7 +9512,7 @@ window.HomeCache = HomeCache;
 
         const header = document.createElement('div');
         header.className = 'sb-lib-row pl-folder-header' + (!forceAnim ? ' no-sb-anim' : '');
-        header.title = `${folder.name || 'New Folder'} (${folderPlaylists.length})`;
+        header.setAttribute('data-tooltip', `${folder.name || 'New Folder'} (${folderPlaylists.length})`);
         header.innerHTML = `
           <div class="sb-lib-cover pl-folder-icon-box${folder.cover ? ' has-cover' : ''}">${renderFolderThumbHtml(folder)}</div>
           <div class="sb-lib-info">
@@ -9596,7 +9584,7 @@ window.HomeCache = HomeCache;
       if (localStorage.getItem('riff_show_local') !== 'false') {
         const localRow = document.createElement('div');
         localRow.className = 'sb-lib-row' + (state.currentView === 'local' ? ' active' : '');
-        localRow.title = t('My files');
+        localRow.setAttribute('data-tooltip', t('My files'));
         localRow.dataset.viewTarget = 'local';
         if (!forceAnim) localRow.classList.add('no-sb-anim');
         const localCnt = (state.localTracks && state.localTracks.length) || 0;
@@ -9783,7 +9771,7 @@ window.HomeCache = HomeCache;
     likedCard.className = 'sp-card sp-card-liked';
     likedCard.role = 'button';
     likedCard.tabIndex = 0;
-    likedCard.title = t('Liked songs');
+    likedCard.setAttribute('data-tooltip', t('Liked songs'));
     likedCard.innerHTML = `
       <div class="sp-card-cover favorites-heart-cover"></div>
       <div class="sp-card-title sp-fade">${escapeHtml(t('Liked songs'))}</div>
@@ -9799,7 +9787,7 @@ window.HomeCache = HomeCache;
       localCard.className = 'sp-card sp-card-local';
       localCard.role = 'button';
       localCard.tabIndex = 0;
-      localCard.title = t('My files');
+      localCard.setAttribute('data-tooltip', t('My files'));
       localCard.innerHTML = `
         <div class="sp-card-cover local-cloud-cover"></div>
         <div class="sp-card-title sp-fade">${escapeHtml(t('My files'))}</div>
@@ -9824,7 +9812,7 @@ window.HomeCache = HomeCache;
       plCard.tabIndex = 0;
       const isPinned = isPlaylistPinned(pl.id);
       const cnt = (pl.tracks || []).length;
-      plCard.title = `${pl.name || 'Untitled'} (${cnt})`;
+      plCard.setAttribute('data-tooltip', `${pl.name || 'Untitled'} (${cnt})`);
       plCard.dataset.playlistId = pl.id;
 
       let trackCover = '';
@@ -9887,7 +9875,7 @@ window.HomeCache = HomeCache;
       trCard.className = 'sp-card sp-card-track';
       trCard.role = 'button';
       trCard.tabIndex = 0;
-      trCard.title = `${tr.title || 'Untitled'} • ${tr.artist || 'Unknown artist'}`;
+      trCard.setAttribute('data-tooltip', `${tr.title || 'Untitled'} • ${tr.artist || 'Unknown artist'}`);
       const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
       trCard.innerHTML = `
         <div class="sp-card-cover">
@@ -9916,7 +9904,7 @@ window.HomeCache = HomeCache;
       albCard.role = 'button';
       albCard.tabIndex = 0;
       const sub = [alb.type || 'Album', alb.artist || ''].filter(Boolean).join(' · ');
-      albCard.title = `${alb.title || 'Album'}${alb.artist ? ' • ' + alb.artist : ''}`;
+      albCard.setAttribute('data-tooltip', `${alb.title || 'Album'}${alb.artist ? ' • ' + alb.artist : ''}`);
       albCard.innerHTML = `
         <div class="sp-card-cover">
           ${alb.cover ? `<img src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" onerror="this.style.display='none'">` : '<div class="sp-card-cover-empty"><svg viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg></div>'}

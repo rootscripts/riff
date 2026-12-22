@@ -1947,12 +1947,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       opt.addEventListener('click', (e) => {
         e.stopPropagation();
         interfaceFontDropdown.classList.remove('open');
-        const row = interfaceFontDropdown.closest('.setting-item');
-        if (row) row.classList.remove('is-dropdown-open', 'dropdown-parent-open');
-        const grp = interfaceFontDropdown.closest('.m3-group');
-        if (grp) grp.classList.remove('is-dropdown-open', 'dropdown-parent-open');
-        const sec = interfaceFontDropdown.closest('.settings-section');
-        if (sec) sec.classList.remove('is-dropdown-open', 'dropdown-parent-open');
         localStorage.setItem('riff_font', val);
         applyFont(val);
         syncInterfaceFontDropdownUI(val);
@@ -1964,34 +1958,13 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       document.querySelectorAll('.m3-dropdown.open').forEach((d) => {
         if (d !== interfaceFontDropdown) {
           d.classList.remove('open');
-          const r = d.closest('.setting-item');
-          if (r) r.classList.remove('is-dropdown-open', 'dropdown-parent-open');
-          const g = d.closest('.m3-group');
-          if (g) g.classList.remove('is-dropdown-open', 'dropdown-parent-open');
-          const s = d.closest('.settings-section');
-          if (s) s.classList.remove('is-dropdown-open', 'dropdown-parent-open');
         }
       });
       interfaceFontDropdown.classList.toggle('open', willOpen);
-      const row = interfaceFontDropdown.closest('.setting-item');
-      if (row) row.classList.toggle('is-dropdown-open', willOpen);
-      if (row) row.classList.toggle('dropdown-parent-open', willOpen);
-      const grp = interfaceFontDropdown.closest('.m3-group');
-      if (grp) grp.classList.toggle('is-dropdown-open', willOpen);
-      if (grp) grp.classList.toggle('dropdown-parent-open', willOpen);
-      const sec = interfaceFontDropdown.closest('.settings-section');
-      if (sec) sec.classList.toggle('is-dropdown-open', willOpen);
-      if (sec) sec.classList.toggle('dropdown-parent-open', willOpen);
     });
     document.addEventListener('click', () => {
       if (interfaceFontDropdown.classList.contains('open')) {
         interfaceFontDropdown.classList.remove('open');
-        const row = interfaceFontDropdown.closest('.setting-item');
-        if (row) row.classList.remove('is-dropdown-open', 'dropdown-parent-open');
-        const grp = interfaceFontDropdown.closest('.m3-group');
-        if (grp) grp.classList.remove('is-dropdown-open', 'dropdown-parent-open');
-        const sec = interfaceFontDropdown.closest('.settings-section');
-        if (sec) sec.classList.remove('is-dropdown-open', 'dropdown-parent-open');
       }
     });
   }
@@ -2934,7 +2907,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     customThemes.forEach((t) => {
       const card = document.createElement('div');
       card.className = 'ct-card';
-      card.innerHTML = '<div class="ct-preview"></div><div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" title="Remove"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
+      card.innerHTML = '<div class="ct-preview"></div><div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" data-tooltip="Remove"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
       card.querySelector('.ct-name').textContent = t.name;
       card.querySelector('.ct-meta').textContent = [t.author && `by ${t.author}`, t.description].filter(Boolean).join(' · ');
       const preview = card.querySelector('.ct-preview');

@@ -586,7 +586,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       closeWrap.type = 'button';
       closeWrap.id = 'btn-close-settings-modal';
       closeWrap.className = 'settings-modal-close-btn';
-      closeWrap.title = 'Close Settings (Esc)';
+      closeWrap.setAttribute('data-tooltip', 'Close Settings (Esc)');
       closeWrap.setAttribute('aria-label', 'Close Settings');
       closeWrap.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
       closeWrap.addEventListener('click', () => closeSettingsModal());
@@ -1256,20 +1256,41 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
   })();
 
-  (function initDropdownZIndexElevation() {
+  (function initUnifiedDropdownController() {
     const parentSelector = '.settings-card, .settings-row, .setting-item, .setting-row, .m3-group, .settings-section, .tvk-row, .hq-control-group';
-    let _anyDropdownOpen = false;
-    const syncDropdownElevation = () => {
-      if (_anyDropdownOpen) {
-        const prev = document.querySelectorAll('.dropdown-parent-open, .is-dropdown-open');
-        for (let i = 0; i < prev.length; i++) {
-          prev[i].classList.remove('dropdown-parent-open', 'is-dropdown-open');
-        }
+    const closeTokens = new WeakMap();
+    const closeTimers = new WeakMap();
+    const openState = new WeakMap();
+    const marqueeTimers = new WeakMap();
+    const observedMenus = new WeakSet();
+    const observedDrops = new WeakSet();
+
+    const prefersReducedMotion = () => {
+      if (document.body && (document.body.classList.contains('disable-animations') || document.body.classList.contains('perf') || document.body.classList.contains('force-reduced-motion'))) {
+        return true;
       }
-      const openDropdowns = document.querySelectorAll('.m3-dropdown.open, .m3-dropdown-menu.open, .m3-dropdown-menu.visible');
-      _anyDropdownOpen = openDropdowns.length > 0;
-      for (let i = 0; i < openDropdowns.length; i++) {
-        let cur = openDropdowns[i].parentElement;
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    };
+
+    const getMenuForDropdown = (dd) => {
+      if (!dd) return null;
+      if (dd.matches('.m3-dropdown-menu, .sp-chart-country-menu')) return dd;
+      return dd.querySelector(':scope > .m3-dropdown-menu, :scope > .sp-chart-country-menu');
+    };
+
+    const getDropdownForMenu = (menu) => {
+      if (!menu) return null;
+      return menu.closest('.m3-dropdown, .sp-chart-country-wrap') || menu;
+    };
+
+    const syncDropdownElevation = () => {
+      const prev = document.querySelectorAll('.dropdown-parent-open, .is-dropdown-open');
+      for (let i = 0; i < prev.length; i++) {
+        prev[i].classList.remove('dropdown-parent-open', 'is-dropdown-open');
+      }
+      const activeNodes = document.querySelectorAll('.m3-dropdown.open, .m3-dropdown.is-closing, .sp-chart-country-wrap.open, .sp-chart-country-wrap.is-closing, .m3-dropdown-menu.open, .m3-dropdown-menu.visible, .m3-dropdown-menu.is-closing');
+      for (let i = 0; i < activeNodes.length; i++) {
+        let cur = activeNodes[i].parentElement;
         while (cur && cur !== document.body) {
           if (cur.matches && cur.matches(parentSelector)) {
             cur.classList.add('dropdown-parent-open', 'is-dropdown-open');
@@ -1278,27 +1299,631 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         }
       }
     };
-    let elevationRaf = 0;
-    const scheduleDropdownElevation = () => {
-      if (elevationRaf) return;
-      elevationRaf = requestAnimationFrame(() => {
-        elevationRaf = 0;
-        syncDropdownElevation();
+
+    const ensureOptionMarqueeNodes = (opt) => {
+      if (!opt || !opt.matches || !opt.matches('.m3-dropdown-option')) return null;
+      const existingClip = opt.querySelector('.riff-dd-opt-clip');
+      if (existingClip) {
+        const existingText = existingClip.querySelector('.riff-dd-opt-text');
+        if (existingText) return { clipEl: existingClip, textEl: existingText };
+      }
+      const langName = opt.querySelector('.riff-lang-name');
+      if (langName) {
+        let inner = langName.querySelector('.riff-dd-opt-text');
+        if (!inner) {
+          const text = langName.textContent || '';
+          langName.textContent = '';
+          inner = document.createElement('span');
+          inner.className = 'riff-dd-opt-text';
+          inner.textContent = text;
+          langName.appendChild(inner);
+        }
+        langName.classList.add('riff-dd-opt-clip');
+        return { clipEl: langName, textEl: inner };
+      }
+      const fontRow = opt.querySelector('.font-dd-option-row');
+      if (fontRow) {
+        const labelSpan = fontRow.querySelector('span:last-child');
+        if (labelSpan && !labelSpan.classList.contains('font-dd-option-icon')) {
+          let inner = labelSpan.querySelector('.riff-dd-opt-text');
+          if (!inner) {
+            const text = labelSpan.textContent || '';
+            labelSpan.textContent = '';
+            inner = document.createElement('span');
+            inner.className = 'riff-dd-opt-text';
+            inner.textContent = text;
+            labelSpan.appendChild(inner);
+          }
+          labelSpan.classList.add('riff-dd-opt-clip');
+          return { clipEl: labelSpan, textEl: inner };
+        }
+      }
+      if (opt.querySelector('.opt-col')) return null;
+      const textOnlyNodes = [];
+      let hasElementChild = false;
+      for (let i = 0; i < opt.childNodes.length; i++) {
+        const n = opt.childNodes[i];
+        if (n.nodeType === 3) {
+          if (n.nodeValue && n.nodeValue.trim()) textOnlyNodes.push(n);
+        } else if (n.nodeType === 1) {
+          hasElementChild = true;
+        }
+      }
+      if (!hasElementChild && textOnlyNodes.length > 0) {
+        const fullText = opt.textContent || '';
+        const clip = document.createElement('span');
+        clip.className = 'riff-dd-opt-clip';
+        const inner = document.createElement('span');
+        inner.className = 'riff-dd-opt-text';
+        inner.textContent = fullText;
+        clip.appendChild(inner);
+        opt.textContent = '';
+        opt.appendChild(clip);
+        return { clipEl: clip, textEl: inner };
+      }
+      return null;
+    };
+
+    const refreshOptionOverflows = (menu) => {
+      if (!menu) return;
+      const opts = menu.querySelectorAll('.m3-dropdown-option');
+      for (let i = 0; i < opts.length; i++) {
+        const opt = opts[i];
+        const parts = ensureOptionMarqueeNodes(opt);
+        if (!parts) continue;
+        const { clipEl, textEl } = parts;
+        const overflow = textEl.scrollWidth - clipEl.clientWidth;
+        clipEl.classList.toggle('is-overflowing', overflow > 1);
+      }
+    };
+
+    const refreshTriggerOverflow = (dd) => {
+      if (!dd) return;
+      const lbl = dd.querySelector('.m3-dropdown-label');
+      if (!lbl) return;
+      const overflow = lbl.scrollWidth - lbl.clientWidth;
+      lbl.classList.toggle('is-overflowing', overflow > 1);
+    };
+
+    const refreshAllTriggerOverflows = () => {
+      document.querySelectorAll('.m3-dropdown').forEach(refreshTriggerOverflow);
+    };
+
+    const updateFlipDirection = (dd, menu) => {
+      if (!dd || !menu || dd === menu) return;
+      const trigger = dd.querySelector(':scope > .m3-dropdown-trigger, :scope > .sp-chart-country-btn') || dd;
+      const rect = trigger.getBoundingClientRect();
+      const needed = Math.min(Math.max(menu.scrollHeight || 0, 120), 270) + 16;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      const shouldFlipUp = spaceBelow < needed && spaceAbove > spaceBelow;
+      dd.classList.toggle('flip-up', shouldFlipUp);
+    };
+
+    const cancelPendingClose = (dd) => {
+      const nextToken = (closeTokens.get(dd) || 0) + 1;
+      closeTokens.set(dd, nextToken);
+      const tId = closeTimers.get(dd);
+      if (tId) {
+        clearTimeout(tId);
+        closeTimers.delete(dd);
+      }
+      dd.classList.remove('is-closing');
+      const menu = getMenuForDropdown(dd);
+      if (menu) menu.classList.remove('is-closing');
+    };
+
+    const resetMenuMarquees = (menu) => {
+      if (!menu) return;
+      menu.querySelectorAll('.riff-dd-opt-clip').forEach((clip) => {
+        clip.classList.remove('is-marquee-end');
+        const inner = clip.querySelector('.riff-dd-opt-text');
+        if (inner) {
+          inner.style.transition = 'none';
+          inner.style.transform = 'translate3d(0, 0, 0)';
+        }
       });
     };
-    document.addEventListener('click', (e) => {
-      if (_anyDropdownOpen || (e.target && e.target.closest && e.target.closest('.m3-dropdown, .m3-dropdown-menu, .m3-dropdown-trigger'))) {
-        scheduleDropdownElevation();
+
+    const startClosing = (dd) => {
+      const menu = getMenuForDropdown(dd);
+      if (!menu) {
+        syncDropdownElevation();
+        return;
+      }
+      resetMenuMarquees(menu);
+      const nextToken = (closeTokens.get(dd) || 0) + 1;
+      closeTokens.set(dd, nextToken);
+      const prevTimer = closeTimers.get(dd);
+      if (prevTimer) {
+        clearTimeout(prevTimer);
+        closeTimers.delete(dd);
+      }
+      if (prefersReducedMotion()) {
+        dd.classList.remove('is-closing');
+        menu.classList.remove('is-closing');
+        dd.classList.remove('flip-up');
+        syncDropdownElevation();
+        return;
+      }
+      dd.classList.add('is-closing');
+      menu.classList.add('is-closing');
+      syncDropdownElevation();
+
+      const finish = () => {
+        if (closeTokens.get(dd) !== nextToken) return;
+        const activeTimer = closeTimers.get(dd);
+        if (activeTimer) {
+          clearTimeout(activeTimer);
+          closeTimers.delete(dd);
+        }
+        menu.removeEventListener('transitionend', onEnd);
+        dd.classList.remove('is-closing');
+        menu.classList.remove('is-closing');
+        if (!dd.classList.contains('open')) {
+          dd.classList.remove('flip-up');
+        }
+        syncDropdownElevation();
+        refreshTriggerOverflow(dd);
+      };
+      const onEnd = (ev) => {
+        if (ev.target !== menu) return;
+        if (ev.propertyName !== 'opacity' && ev.propertyName !== 'transform') return;
+        finish();
+      };
+      menu.addEventListener('transitionend', onEnd);
+      closeTimers.set(dd, setTimeout(finish, 190));
+    };
+
+    const handleDropdownClassChange = (node) => {
+      const isMenuOnly = node.matches && node.matches('.m3-dropdown-menu, .sp-chart-country-menu');
+      const dd = isMenuOnly ? getDropdownForMenu(node) : node;
+      const menu = isMenuOnly ? node : getMenuForDropdown(dd);
+      if (!dd) return;
+      const isOpen = isMenuOnly
+        ? (node.classList.contains('open') || node.classList.contains('visible') || dd.classList.contains('open'))
+        : dd.classList.contains('open');
+      const wasOpen = Boolean(openState.get(dd));
+      if (isOpen === wasOpen) return;
+      openState.set(dd, isOpen);
+      if (isOpen) {
+        cancelPendingClose(dd);
+        if (menu) updateFlipDirection(dd, menu);
+        syncDropdownElevation();
+        if (menu) {
+          requestAnimationFrame(() => {
+            if (openState.get(dd)) refreshOptionOverflows(menu);
+          });
+        }
+      } else {
+        startClosing(dd);
+      }
+    };
+
+    const startOptionMarquee = (opt) => {
+      if (!opt || prefersReducedMotion()) return;
+      const parts = ensureOptionMarqueeNodes(opt);
+      if (!parts) return;
+      const { clipEl, textEl } = parts;
+      const delta = textEl.scrollWidth - clipEl.clientWidth;
+      if (delta <= 1) {
+        clipEl.classList.remove('is-overflowing', 'is-marquee-end');
+        return;
+      }
+      clipEl.classList.add('is-overflowing');
+      clipEl.classList.remove('is-marquee-end');
+      const prevT = marqueeTimers.get(opt);
+      if (prevT) {
+        clearTimeout(prevT);
+        marqueeTimers.delete(opt);
+      }
+      const dist = Math.ceil(delta + 6);
+      const dur = Math.max(600, Math.min(1400, Math.round(dist * 8.5 + 320)));
+      textEl.style.transition = `transform ${dur}ms cubic-bezier(0.25, 0.1, 0.25, 1)`;
+      textEl.style.transform = `translate3d(-${dist}px, 0, 0)`;
+      marqueeTimers.set(opt, setTimeout(() => {
+        marqueeTimers.delete(opt);
+        clipEl.classList.add('is-marquee-end');
+      }, dur));
+    };
+
+    const stopOptionMarquee = (opt) => {
+      if (!opt) return;
+      const prevT = marqueeTimers.get(opt);
+      if (prevT) {
+        clearTimeout(prevT);
+        marqueeTimers.delete(opt);
+      }
+      const clipEl = opt.querySelector('.riff-dd-opt-clip');
+      if (!clipEl) return;
+      clipEl.classList.remove('is-marquee-end');
+      const textEl = clipEl.querySelector('.riff-dd-opt-text');
+      if (!textEl) return;
+      if (prefersReducedMotion()) {
+        textEl.style.transition = 'none';
+        textEl.style.transform = 'translate3d(0, 0, 0)';
+        return;
+      }
+      textEl.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+      textEl.style.transform = 'translate3d(0, 0, 0)';
+    };
+
+    document.addEventListener('pointerover', (e) => {
+      const opt = e.target && e.target.closest ? e.target.closest('.m3-dropdown-option') : null;
+      if (!opt) return;
+      if (e.relatedTarget && opt.contains(e.relatedTarget)) return;
+      startOptionMarquee(opt);
+    }, true);
+
+    document.addEventListener('pointerout', (e) => {
+      const opt = e.target && e.target.closest ? e.target.closest('.m3-dropdown-option') : null;
+      if (!opt) return;
+      if (e.relatedTarget && opt.contains(e.relatedTarget)) return;
+      stopOptionMarquee(opt);
+    }, true);
+
+    const observeClassNode = (node) => {
+      if (!node || !node.classList) return;
+      if (node.matches && node.matches('.m3-dropdown, .sp-chart-country-wrap')) {
+        if (observedDrops.has(node)) return;
+        observedDrops.add(node);
+        openState.set(node, node.classList.contains('open'));
+        classObserver.observe(node, { attributes: true, attributeFilter: ['class'] });
+      } else if (node.matches && node.matches('.m3-dropdown-menu, .sp-chart-country-menu')) {
+        if (observedMenus.has(node)) return;
+        observedMenus.add(node);
+        classObserver.observe(node, { attributes: true, attributeFilter: ['class'] });
+      }
+    };
+
+    const classObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver((mutations) => {
+          for (let i = 0; i < mutations.length; i++) {
+            handleDropdownClassChange(mutations[i].target);
+          }
+        })
+      : null;
+
+    const scanDropdowns = (root) => {
+      if (!classObserver || !root || !root.querySelectorAll) return;
+      if (root.matches && root.matches('.m3-dropdown, .sp-chart-country-wrap, .m3-dropdown-menu, .sp-chart-country-menu')) {
+        observeClassNode(root);
+      }
+      root.querySelectorAll('.m3-dropdown, .sp-chart-country-wrap, .m3-dropdown-menu, .sp-chart-country-menu').forEach(observeClassNode);
+    };
+
+    if (classObserver) {
+      scanDropdowns(document);
+      const treeObserver = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          const added = mutations[i].addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            const n = added[j];
+            if (n.nodeType === 1) scanDropdowns(n);
+          }
+        }
+      });
+      if (document.body) {
+        treeObserver.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.m3-dropdown.open, .sp-chart-country-wrap.open').forEach((d) => {
+          d.classList.remove('open');
+        });
       }
     }, true);
-    if (typeof MutationObserver !== 'undefined') {
-      const obs = new MutationObserver(() => {
-        scheduleDropdownElevation();
-      });
-      document.querySelectorAll('.m3-dropdown, .m3-dropdown-menu').forEach((node) => {
-        obs.observe(node, { attributes: true, attributeFilter: ['class'] });
-      });
-    }
+
+    window.addEventListener('resize', refreshAllTriggerOverflows, { passive: true });
+    requestAnimationFrame(refreshAllTriggerOverflows);
+    setTimeout(refreshAllTriggerOverflows, 400);
+    window.refreshDropdownOverflows = refreshAllTriggerOverflows;
+  })();
+
+  (function initUnifiedTooltips() {
+    if (window.__riffUnifiedTooltipsInit) return;
+    window.__riffUnifiedTooltipsInit = true;
+
+    let tipRoot = null;
+    let tipBubble = null;
+    let tipText = null;
+    let activeEl = null;
+    let pendingEl = null;
+    let showTimer = 0;
+    let hideTimer = 0;
+    let rafId = 0;
+    let isVisible = false;
+    let lastHiddenAt = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let curX = 0;
+    let curY = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let placement = 'top';
+    const SHOW_DELAY_MS = 145;
+    const INSTANT_WINDOW_MS = 420;
+    const LEAVE_GRACE_MS = 120;
+    const GRACE_PAD_PX = 10;
+
+    const isReducedMotion = () => {
+      if (document.body && (document.body.classList.contains('disable-animations') || document.body.classList.contains('force-reduced-motion'))) {
+        return true;
+      }
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    };
+
+    const ensureTip = () => {
+      if (tipRoot && tipRoot.isConnected) return tipRoot;
+      tipRoot = document.createElement('div');
+      tipRoot.id = 'riff-unified-tooltip';
+      tipRoot.setAttribute('role', 'tooltip');
+      tipRoot.setAttribute('aria-hidden', 'true');
+      tipBubble = document.createElement('div');
+      tipBubble.className = 'riff-ut-bubble';
+      tipText = document.createElement('span');
+      tipText.className = 'riff-ut-text';
+      tipBubble.appendChild(tipText);
+      tipRoot.appendChild(tipBubble);
+      document.body.appendChild(tipRoot);
+      return tipRoot;
+    };
+
+    const liftNativeTitle = (node) => {
+      if (!node || !node.getAttribute) return;
+      const tag = node.tagName ? node.tagName.toUpperCase() : '';
+      if (tag === 'TITLE' || tag === 'IFRAME' || tag === 'HTML' || tag === 'BODY') return;
+      if (!node.hasAttribute('title')) return;
+      const raw = (node.getAttribute('title') || '').trim();
+      node.removeAttribute('title');
+      if (!raw) return;
+      if (!node.hasAttribute('data-tooltip')) node.setAttribute('data-tooltip', raw);
+      if (!node.hasAttribute('aria-label') && (tag === 'BUTTON' || node.getAttribute('role') === 'button')) {
+        node.setAttribute('aria-label', raw);
+      }
+    };
+
+    const resolveTarget = (start) => {
+      if (!start || !start.closest) return null;
+      const rawNode = start.closest('[title]');
+      if (rawNode) liftNativeTitle(rawNode);
+      const elNode = start.closest('[data-tooltip]');
+      if (!elNode) return null;
+      if (elNode.matches('.m3-dropdown-option')) return null;
+      if (elNode.closest('.m3-dropdown.open .m3-dropdown-menu') && elNode.matches('.m3-dropdown-option')) return null;
+      const txt = (elNode.getAttribute('data-tooltip') || '').trim();
+      if (!txt) return null;
+      return elNode;
+    };
+
+    const computeTargets = (elNode, forceCursorX) => {
+      if (!elNode || !tipRoot || !tipBubble) return;
+      const r = elNode.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      const tipW = tipBubble.offsetWidth || 80;
+      const tipH = tipBubble.offsetHeight || 28;
+      const gap = 9;
+      const anchorX = r.left + r.width / 2;
+      const canTop = r.top - tipH - gap >= 8 && r.top >= 48;
+      placement = canTop ? 'top' : 'bottom';
+      tipRoot.dataset.placement = placement;
+      targetY = placement === 'top' ? (r.top - tipH - gap) : (r.bottom + gap);
+      targetY = Math.max(6, Math.min(window.innerHeight - tipH - 6, targetY));
+
+      const maxDrift = Math.min(Math.max(r.width * 0.45, 20), 92);
+      const desiredCenterX = forceCursorX !== null && Number.isFinite(forceCursorX)
+        ? Math.max(anchorX - maxDrift, Math.min(anchorX + maxDrift, forceCursorX))
+        : anchorX;
+      targetX = Math.max(8, Math.min(window.innerWidth - tipW - 8, desiredCenterX - tipW / 2));
+    };
+
+    const applyTransformAndCaret = (elNode) => {
+      if (!tipRoot || !tipBubble || !elNode) return;
+      const r = elNode.getBoundingClientRect();
+      const tipW = tipBubble.offsetWidth || 80;
+      const anchorX = r.left + r.width / 2;
+      const caretX = Math.max(12, Math.min(tipW - 12, anchorX - curX));
+      tipRoot.style.setProperty('--caret-x', `${caretX.toFixed(1)}px`);
+      tipRoot.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+    };
+
+    const stopRaf = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = () => {
+      rafId = 0;
+      if (!isVisible || !activeEl || !activeEl.isConnected) {
+        hideImmediate();
+        return;
+      }
+      if (isReducedMotion()) {
+        curX = targetX;
+        curY = targetY;
+        applyTransformAndCaret(activeEl);
+        return;
+      }
+      const dx = targetX - curX;
+      const dy = targetY - curY;
+      if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
+        curX = targetX;
+        curY = targetY;
+        applyTransformAndCaret(activeEl);
+        return;
+      }
+      curX += dx * 0.26;
+      curY += dy * 0.34;
+      applyTransformAndCaret(activeEl);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const ensureRaf = () => {
+      if (!rafId && isVisible && activeEl) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const showFor = (elNode, useCursorX) => {
+      if (!elNode || !elNode.isConnected) return;
+      const txt = (elNode.getAttribute('data-tooltip') || '').trim();
+      if (!txt) return;
+      ensureTip();
+      const switching = isVisible && activeEl !== elNode;
+      activeEl = elNode;
+      pendingEl = null;
+      tipText.textContent = txt;
+      tipRoot.setAttribute('aria-hidden', 'false');
+      computeTargets(elNode, useCursorX);
+      if (!switching || isReducedMotion()) {
+        curX = targetX;
+        curY = targetY;
+      }
+      applyTransformAndCaret(elNode);
+      if (!isVisible) {
+        isVisible = true;
+        tipRoot.classList.add('is-visible');
+      }
+      if (switching && !isReducedMotion()) {
+        ensureRaf();
+      }
+    };
+
+    const hideImmediate = () => {
+      if (showTimer) {
+        clearTimeout(showTimer);
+        showTimer = 0;
+      }
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = 0;
+      }
+      stopRaf();
+      pendingEl = null;
+      if (isVisible) {
+        isVisible = false;
+        lastHiddenAt = performance.now();
+        if (tipRoot) {
+          tipRoot.classList.remove('is-visible');
+          tipRoot.setAttribute('aria-hidden', 'true');
+        }
+      }
+      activeEl = null;
+    };
+
+    const scheduleHide = () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        hideTimer = 0;
+        hideImmediate();
+      }, LEAVE_GRACE_MS);
+    };
+
+    const isInsideGrace = (elNode, x, y) => {
+      if (!elNode || !elNode.isConnected) return false;
+      const r = elNode.getBoundingClientRect();
+      return x >= r.left - GRACE_PAD_PX && x <= r.right + GRACE_PAD_PX && y >= r.top - GRACE_PAD_PX && y <= r.bottom + GRACE_PAD_PX;
+    };
+
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType === 'touch') return;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      const elNode = resolveTarget(e.target);
+      if (!elNode) return;
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = 0;
+      }
+      if (activeEl === elNode && isVisible) {
+        computeTargets(elNode, pointerX);
+        ensureRaf();
+        return;
+      }
+      if (pendingEl === elNode && showTimer) return;
+      if (showTimer) {
+        clearTimeout(showTimer);
+        showTimer = 0;
+      }
+      pendingEl = elNode;
+      const delay = (isVisible || (performance.now() - lastHiddenAt < INSTANT_WINDOW_MS)) ? 0 : SHOW_DELAY_MS;
+      if (delay === 0) {
+        showFor(elNode, pointerX);
+      } else {
+        showTimer = setTimeout(() => {
+          showTimer = 0;
+          if (pendingEl === elNode && elNode.isConnected) {
+            showFor(elNode, pointerX);
+          }
+        }, delay);
+      }
+    }, true);
+
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      if (!activeEl) return;
+      if (hideTimer) {
+        if (isInsideGrace(activeEl, pointerX, pointerY)) {
+          clearTimeout(hideTimer);
+          hideTimer = 0;
+        }
+      }
+      if (isVisible && activeEl) {
+        computeTargets(activeEl, pointerX);
+        ensureRaf();
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('pointerout', (e) => {
+      if (!activeEl && !pendingEl) return;
+      const current = activeEl || pendingEl;
+      if (e.relatedTarget && current && current.contains(e.relatedTarget)) return;
+      if (e.relatedTarget && e.relatedTarget.closest) {
+        const nextTipEl = resolveTarget(e.relatedTarget);
+        if (nextTipEl && nextTipEl !== current) return;
+      }
+      if (showTimer && pendingEl === current) {
+        clearTimeout(showTimer);
+        showTimer = 0;
+        pendingEl = null;
+      }
+      if (isVisible && activeEl === current) {
+        scheduleHide();
+      }
+    }, true);
+
+    document.addEventListener('focusin', (e) => {
+      const elNode = resolveTarget(e.target);
+      if (!elNode) return;
+      if (e.target && e.target.matches && !e.target.matches(':focus-visible')) return;
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = 0;
+      }
+      showFor(elNode, null);
+    }, true);
+
+    document.addEventListener('focusout', () => {
+      hideImmediate();
+    }, true);
+
+    document.addEventListener('pointerdown', hideImmediate, true);
+    document.addEventListener('click', hideImmediate, true);
+    document.addEventListener('scroll', hideImmediate, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideImmediate();
+    }, true);
+    window.addEventListener('blur', hideImmediate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hideImmediate();
+    });
+    window.hideRiffUnifiedTooltip = hideImmediate;
   })();
 
   (function initLinerSettingsPolish() {
@@ -1946,7 +2571,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
           s.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
           const expNode = typeof window.createExplicitBadgeNode === 'function'
             ? window.createExplicitBadgeNode(track)
-            : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+            : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.setAttribute('data-tooltip', 'Explicit'); b.textContent = 'E'; return b; })() : null);
           if (expNode) s.prepend(expNode);
         }, slotArtistKey, slotDir);
       }
@@ -2071,7 +2696,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
           renderClickableArtists(s, track.artist, track);
           const expNode = typeof window.createExplicitBadgeNode === 'function'
             ? window.createExplicitBadgeNode(track)
-            : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+            : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.setAttribute('data-tooltip', 'Explicit'); b.textContent = 'E'; return b; })() : null);
           if (expNode) s.prepend(expNode);
         }, slotArtistKey, slotDir);
       }
@@ -2168,7 +2793,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
               renderClickableArtists(s, track.artist, track);
               const expNode = typeof window.createExplicitBadgeNode === 'function'
                 ? window.createExplicitBadgeNode(track)
-                : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+                : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.setAttribute('data-tooltip', 'Explicit'); b.textContent = 'E'; return b; })() : null);
               if (expNode) s.prepend(expNode);
             }, slotArtistKey, slotDir);
           }
@@ -2379,7 +3004,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
   function getTrackSourceBadgeHtml(track) {
     const info = getTrackPlatformInfo(track);
-    return `<span class="track-source-logo-badge" title="${escapeHtml(info.name)}">${info.svg}</span>`;
+    return `<span class="track-source-logo-badge" data-tooltip="${escapeHtml(info.name)}">${info.svg}</span>`;
   }
 
   var currentCreditsToken = 0;
@@ -2668,8 +3293,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                 <div class="search-album-card" role="button" tabindex="0">
                   ${album.cover ? `<img class="search-album-cover" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
                   <div class="search-album-info">
-                    <span class="search-album-title" title="${escapeHtml(album.title)}">${escapeHtml(album.title)}</span>
-                    <span class="search-album-sub" title="${sub}">${sub}</span>
+                    <span class="search-album-title" data-tooltip="${escapeHtml(album.title)}">${escapeHtml(album.title)}</span>
+                    <span class="search-album-sub" data-tooltip="${sub}">${sub}</span>
                   </div>
                 </div>
               `;
@@ -2740,13 +3365,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                 <div class="search-album-card search-playlist-card" role="button" tabindex="0">
                   <div class="search-playlist-cover-wrap">
                     ${pl.cover ? `<img class="search-album-cover" src="${escapeHtml(pl.cover)}" alt="${escapeHtml(pl.title)}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
-                    <button class="search-playlist-add-btn${isSaved ? ' saved' : ''}" type="button" title="${escapeHtml(addTitle)}" aria-label="${escapeHtml(addTitle)}">
+                    <button class="search-playlist-add-btn${isSaved ? ' saved' : ''}" type="button" data-tooltip="${escapeHtml(addTitle)}" aria-label="${escapeHtml(addTitle)}">
                       ${isSaved ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>'}
                     </button>
                   </div>
                   <div class="search-album-info">
-                    <span class="search-album-title" title="${escapeHtml(pl.title)}">${escapeHtml(pl.title)}</span>
-                    <span class="search-album-sub" title="${sub}">${sub}</span>
+                    <span class="search-album-title" data-tooltip="${escapeHtml(pl.title)}">${escapeHtml(pl.title)}</span>
+                    <span class="search-album-sub" data-tooltip="${sub}">${sub}</span>
                   </div>
                 </div>
               `;
@@ -2788,7 +3413,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                 addBtn.classList.add('saved');
                 addBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
                 const doneTitle = typeof t === 'function' ? t('Added to library') : 'Added to library';
-                addBtn.title = doneTitle;
+                addBtn.setAttribute('data-tooltip', doneTitle);
                 addBtn.setAttribute('aria-label', doneTitle);
               } else {
                 addBtn.disabled = false;
@@ -3086,7 +3711,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         </div>
         <div class="search-top-result-card" id="search-top-result-card" role="button" tabindex="0">
           <img class="search-top-result-cover" src="${escapeHtml(topThumb)}" alt="${escapeHtml(topTrack.title || '')}" onerror="this.style.display='none'" />
-          <span class="search-top-result-title" title="${escapeHtml(topTrack.title || '')}">${escapeHtml(topTrack.title || 'untitled')}</span>
+          <span class="search-top-result-title" data-tooltip="${escapeHtml(topTrack.title || '')}">${escapeHtml(topTrack.title || 'untitled')}</span>
           <div class="search-top-result-meta">
             <span>Song \u2022 ${escapeHtml(topTrack.artist || 'Unknown Artist')}</span>
           </div>
@@ -3954,7 +4579,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <div style="display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;text-align:left;line-height:1.2;flex:1;min-width:0;">
             <span>${lbl}</span>
             <small style="display:inline-flex;align-items:center;gap:4px;font-size:10px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:190px;">
-              <span class="riff-ctx-source-icon" title="${escapeHtml(it.sourcePlatformName || '')}" style="display:inline-flex;align-items:center;width:13px;height:13px;flex-shrink:0;">${it.sourcePlatformSvg || ''}</span>
+              <span class="riff-ctx-source-icon" data-tooltip="${escapeHtml(it.sourcePlatformName || '')}" style="display:inline-flex;align-items:center;width:13px;height:13px;flex-shrink:0;">${it.sourcePlatformSvg || ''}</span>
               <span class="riff-ctx-subtitle" style="overflow:hidden;text-overflow:clip;white-space:nowrap;">${escapeHtml(it.origTitle || '')}</span>
             </small>
           </div>
@@ -3986,7 +4611,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                 if (srcIconEl) {
                   const pInfo = getTrackPlatformInfo(track._sourceMeta);
                   srcIconEl.innerHTML = pInfo.svg;
-                  srcIconEl.title = pInfo.name;
+                  srcIconEl.setAttribute('data-tooltip', pInfo.name);
                 }
               }
             }).catch(() => {});
@@ -4740,7 +5365,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
         const btnAddPl = row.querySelector('.btn-row-add-playlist');
         if (btnAddPl) {
-          btnAddPl.title = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
+          btnAddPl.setAttribute('data-tooltip', typeof t === 'function' ? t('Add to playlist') : 'Add to playlist');
           if (context !== 'playlist-rec' && context !== 'favorites-rec') {
             btnAddPl.addEventListener('click', (e) => {
               e.stopPropagation();
@@ -6335,8 +6960,8 @@ window.updateNavIndicator = updateNavIndicator;
         <div class="sb-float-popover-head">
           <div class="sb-float-popover-title">${title}</div>
           <div class="sb-float-popover-actions">
-            ${type === 'queue' ? `<button type="button" class="btn-clear-queue-popover" title="${typeof t === 'function' ? t('Clear queue') : 'Clear queue'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : `<button type="button" class="btn-clear-history-popover" title="${typeof t === 'function' ? t('Clear history') : 'Clear history'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`}
-            <button type="button" class="btn-close-popover" title="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            ${type === 'queue' ? `<button type="button" class="btn-clear-queue-popover" data-tooltip="${typeof t === 'function' ? t('Clear queue') : 'Clear queue'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : `<button type="button" class="btn-clear-history-popover" data-tooltip="${typeof t === 'function' ? t('Clear history') : 'Clear history'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`}
+            <button type="button" class="btn-close-popover" data-tooltip="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
         </div>
         <div class="sb-float-popover-body"></div>
@@ -6431,13 +7056,13 @@ window.updateNavIndicator = updateNavIndicator;
       const titleEl = document.createElement('div');
       titleEl.className = 'sb-pop-title';
       titleEl.textContent = track.title || 'Untitled';
-      titleEl.title = track.title || '';
+      titleEl.setAttribute('data-tooltip', track.title || '');
 
       const artistEl = document.createElement('div');
       artistEl.className = 'sb-pop-artist';
       const artistName = track.artist || track.uploader || 'Unknown artist';
       artistEl.textContent = artistName;
-      artistEl.title = artistName;
+      artistEl.setAttribute('data-tooltip', artistName);
 
       info.appendChild(titleEl);
       info.appendChild(artistEl);
@@ -6458,7 +7083,7 @@ window.updateNavIndicator = updateNavIndicator;
         rmBtn.type = 'button';
         rmBtn.className = 'sb-pop-remove';
         const rmLbl = typeof t === 'function' ? t('Remove') : 'Remove';
-        rmBtn.title = rmLbl;
+        rmBtn.setAttribute('data-tooltip', rmLbl);
         rmBtn.setAttribute('aria-label', rmLbl);
         rmBtn.innerHTML = removeSvg;
         rmBtn.addEventListener('click', (ev) => {
@@ -8449,7 +9074,7 @@ function bindCoverHoldZoom(wrapEl) {
     group.innerHTML = `
       <div class="setting-item support-me-card" id="support-me-card">
         <div class="support-me-lottie-wrap" id="support-me-lottie-wrap">
-          <div class="support-lottie-placeholder" id="support-lottie-placeholder" title="Animated duck loading...">
+          <div class="support-lottie-placeholder" id="support-lottie-placeholder" data-tooltip="Animated duck loading...">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
             </svg>
@@ -9753,7 +10378,7 @@ function bindCoverHoldZoom(wrapEl) {
         btn.type = 'button';
         btn.className = 'app-icon-option';
         btn.dataset.icon = item.id;
-        btn.title = item.label || item.name || '';
+        btn.setAttribute('data-tooltip', item.label || item.name || '');
         const src = resolveAppIconSrc(item.id);
         btn.innerHTML = `
           <div class="app-icon-option-box">
@@ -10158,7 +10783,7 @@ function bindCoverHoldZoom(wrapEl) {
     pluginsCache.forEach((p) => {
       const card = document.createElement('div');
       card.className = 'ct-card plugin-card no-ct-preview';
-      card.innerHTML = '<div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" title="Delete file"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
+      card.innerHTML = '<div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" data-tooltip="Delete file"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
       card.querySelector('.ct-name').textContent = `${p.name}${p.version ? ' v' + p.version : ''}`;
       card.querySelector('.ct-meta').textContent = [p.author && `by ${p.author}`, p.description, p.file].filter(Boolean).join(' · ');
       const toggle = card.querySelector('.effect-switch-btn');
@@ -10952,7 +11577,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (!btnMiniPin) return;
     const isPinned = !!pinned;
     btnMiniPin.classList.toggle('active', isPinned);
-    btnMiniPin.title = isPinned ? 'Pinned always on top' : 'Pin always on top';
+    btnMiniPin.setAttribute('data-tooltip', isPinned ? 'Pinned always on top' : 'Pin always on top');
     btnMiniPin.setAttribute('aria-label', isPinned ? 'Pinned always on top' : 'Pin always on top');
   }
   if (btnMiniPin) {
@@ -12053,7 +12678,7 @@ function bindCoverHoldZoom(wrapEl) {
       const btn = document.createElement('button');
       const label = m === 'recent' ? 'Jump back in' : (m === 'artists' ? 'Favorite artists' : 'Picked for you');
       btn.setAttribute('aria-label', label);
-      btn.title = label;
+      btn.setAttribute('data-tooltip', label);
       if (m === homeMode) btn.classList.add('active');
       btn.addEventListener('click', () => {
         if (m !== homeMode) {
@@ -12359,7 +12984,7 @@ function bindCoverHoldZoom(wrapEl) {
               vibeGrid.innerHTML = `
                 <div class="my-wave-retry-container" style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: auto; padding: 24px; color: var(--md-sys-color-on-surface-variant); font-size: 14px;">
                   <span>Couldn't load recommendations</span>
-                  <button class="btn-icon-pill" id="btn-retry-vibe" title="Retry" aria-label="Retry" style="width: 32px; height: 32px;">
+                  <button class="btn-icon-pill" id="btn-retry-vibe" data-tooltip="Retry" aria-label="Retry" style="width: 32px; height: 32px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                   </button>
                 </div>
@@ -12417,7 +13042,7 @@ function bindCoverHoldZoom(wrapEl) {
             vibeGrid.innerHTML = `
               <div class="my-wave-retry-container" style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: auto; padding: 24px; color: var(--md-sys-color-on-surface-variant); font-size: 14px;">
                 <span>Couldn't load recommendations</span>
-                <button class="btn-icon-pill" id="btn-retry-vibe" title="Retry" aria-label="Retry" style="width: 32px; height: 32px;">
+                <button class="btn-icon-pill" id="btn-retry-vibe" data-tooltip="Retry" aria-label="Retry" style="width: 32px; height: 32px;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                 </button>
               </div>
@@ -12569,14 +13194,14 @@ function bindCoverHoldZoom(wrapEl) {
       const titleEl = document.createElement('div');
       titleEl.className = 'home-compact-title';
       titleEl.textContent = track.title || 'Untitled';
-      titleEl.title = track.title || '';
+      titleEl.setAttribute('data-tooltip', track.title || '');
 
       const artistWrap = document.createElement('div');
       artistWrap.className = 'home-compact-artist-wrap';
       if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
         const badge = document.createElement('span');
         badge.className = 'explicit-badge';
-        badge.title = 'Explicit';
+        badge.setAttribute('data-tooltip', 'Explicit');
         badge.textContent = 'E';
         artistWrap.appendChild(badge);
       }
@@ -12584,7 +13209,7 @@ function bindCoverHoldZoom(wrapEl) {
       artistEl.className = 'home-compact-artist';
       const artistName = track.artist || track.uploader || 'Unknown artist';
       artistEl.textContent = artistName;
-      artistEl.title = artistName;
+      artistEl.setAttribute('data-tooltip', artistName);
       artistWrap.appendChild(artistEl);
 
       metaEl.appendChild(titleEl);
@@ -12605,7 +13230,7 @@ function bindCoverHoldZoom(wrapEl) {
       menuBtn.type = 'button';
       menuBtn.className = 'home-compact-menu-btn';
       const moreLbl = typeof t === 'function' ? t('More') : 'More';
-      menuBtn.title = moreLbl;
+      menuBtn.setAttribute('data-tooltip', moreLbl);
       menuBtn.setAttribute('aria-label', moreLbl);
       menuBtn.innerHTML = dotsSvg;
       menuBtn.addEventListener('click', (ev) => {
@@ -12953,7 +13578,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (isExplicit) {
       const badge = document.createElement('span');
       badge.className = 'explicit-badge';
-      badge.title = 'Explicit';
+      badge.setAttribute('data-tooltip', 'Explicit');
       badge.textContent = 'E';
       subEl.appendChild(badge);
     }
@@ -13337,12 +13962,9 @@ function bindCoverHoldZoom(wrapEl) {
 
     if (bar) {
       bar.querySelectorAll('.apple-storage-seg').forEach((seg) => {
-        seg.addEventListener('mouseenter', () => showTipForSeg(seg));
-        seg.addEventListener('mousemove', () => showTipForSeg(seg));
-        seg.addEventListener('mouseleave', hideTip);
-        seg.addEventListener('click', (e) => {
-          e.stopPropagation();
-          showTipForSeg(seg);
+        seg.dataset.tooltip = seg.dataset.sizeText || '';
+        seg.addEventListener('mouseenter', () => {
+          seg.dataset.tooltip = seg.dataset.sizeText || '';
         });
       });
     }
@@ -13668,11 +14290,11 @@ function bindCoverHoldZoom(wrapEl) {
             <span class="tools-toast-icon">${TOOLS_SOLAR_ICONS.cloudDownload}</span>
             <span class="tools-toast-text">${escapeHtml(tr('Download yt-dlp & ffmpeg for playback'))}</span>
             <span class="tools-toast-actions">
-              <button type="button" class="tools-toast-btn primary" data-tools-action="download" title="${escapeHtml(tr('Download'))}">
+              <button type="button" class="tools-toast-btn primary" data-tools-action="download" data-tooltip="${escapeHtml(tr('Download'))}">
                 ${TOOLS_SOLAR_ICONS.download}
                 <span>${escapeHtml(tr('Download'))}</span>
               </button>
-              <button type="button" class="tools-toast-btn" data-tools-action="hide-prompt" title="${escapeHtml(tr('Hide'))}">
+              <button type="button" class="tools-toast-btn" data-tools-action="hide-prompt" data-tooltip="${escapeHtml(tr('Hide'))}">
                 ${TOOLS_SOLAR_ICONS.hide}
                 <span>${escapeHtml(tr('Hide'))}</span>
               </button>
@@ -13687,11 +14309,11 @@ function bindCoverHoldZoom(wrapEl) {
             <span class="tools-toast-text">${escapeHtml(tr('Downloading tools'))}</span>
             <span class="tools-toast-mb">${escapeHtml(mbLabel)}</span>
             <span class="tools-toast-actions">
-              <button type="button" class="tools-toast-btn" data-tools-action="hide-download" title="${escapeHtml(tr('Hide'))}">
+              <button type="button" class="tools-toast-btn" data-tools-action="hide-download" data-tooltip="${escapeHtml(tr('Hide'))}">
                 ${TOOLS_SOLAR_ICONS.hide}
                 <span>${escapeHtml(tr('Hide'))}</span>
               </button>
-              <button type="button" class="tools-toast-btn danger" data-tools-action="cancel" title="${escapeHtml(tr('Cancel'))}">
+              <button type="button" class="tools-toast-btn danger" data-tools-action="cancel" data-tooltip="${escapeHtml(tr('Cancel'))}">
                 ${TOOLS_SOLAR_ICONS.cancel}
                 <span>${escapeHtml(tr('Cancel'))}</span>
               </button>
@@ -13718,11 +14340,11 @@ function bindCoverHoldZoom(wrapEl) {
             <span class="tools-toast-icon error">${TOOLS_SOLAR_ICONS.error}</span>
             <span class="tools-toast-text">${escapeHtml(tr('Tools download failed'))}</span>
             <span class="tools-toast-actions">
-              <button type="button" class="tools-toast-btn primary" data-tools-action="download" title="${escapeHtml(tr('Retry'))}">
+              <button type="button" class="tools-toast-btn primary" data-tools-action="download" data-tooltip="${escapeHtml(tr('Retry'))}">
                 ${TOOLS_SOLAR_ICONS.retry}
                 <span>${escapeHtml(tr('Retry'))}</span>
               </button>
-              <button type="button" class="tools-toast-btn" data-tools-action="hide-prompt" title="${escapeHtml(tr('Hide'))}">
+              <button type="button" class="tools-toast-btn" data-tools-action="hide-prompt" data-tooltip="${escapeHtml(tr('Hide'))}">
                 ${TOOLS_SOLAR_ICONS.hide}
               </button>
             </span>
@@ -14063,7 +14685,7 @@ function bindCoverHoldZoom(wrapEl) {
       rowsHtml += `
         <div class="shortcut-row">
           <span class="shortcut-label">${escapeHtml(trLabel(item.label))}</span>
-          <button type="button" class="shortcut-edit-btn${isCombo ? ' is-combo' : ''}" data-action="${item.key}" title="${escapeHtml(trLabel('Click to change shortcut'))}">
+          <button type="button" class="shortcut-edit-btn${isCombo ? ' is-combo' : ''}" data-action="${item.key}" data-tooltip="${escapeHtml(trLabel('Click to change shortcut'))}">
             ${escapeHtml(badge)}
           </button>
         </div>
@@ -14348,24 +14970,24 @@ function bindCoverHoldZoom(wrapEl) {
         row.setAttribute('draggable', 'true');
         row.setAttribute('data-id', id);
         const visBtnHtml = isHomeList ? `
-          <button type="button" class="btn-icon-pill btn-toggle-sec-vis${isSecHidden ? ' is-off' : ''}" style="width:24px;height:24px;padding:0;min-width:24px;" title="${isSecHidden ? 'Show section' : 'Hide section'}">
+          <button type="button" class="btn-icon-pill btn-toggle-sec-vis${isSecHidden ? ' is-off' : ''}" style="width:24px;height:24px;padding:0;min-width:24px;" data-tooltip="${isSecHidden ? 'Show section' : 'Hide section'}">
             ${isSecHidden
               ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
               : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'}
           </button>
         ` : '';
         row.innerHTML = `
-          <span class="drag-handle" title="Drag to reorder">
+          <span class="drag-handle" data-tooltip="Drag to reorder">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg>
           </span>
           <span class="customizer-icon">${def.icon}</span>
           <span style="flex:1; font-weight:500;">${escapeHtml(def.name)}</span>
           <div style="display:flex; gap:4px; align-items:center;">
             ${visBtnHtml}
-            <button type="button" class="btn-icon-pill btn-move-up" style="width:24px;height:24px;padding:0;min-width:24px;" title="Move up" ${index === 0 ? 'disabled' : ''}>
+            <button type="button" class="btn-icon-pill btn-move-up" style="width:24px;height:24px;padding:0;min-width:24px;" data-tooltip="Move up" ${index === 0 ? 'disabled' : ''}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
             </button>
-            <button type="button" class="btn-icon-pill btn-move-down" style="width:24px;height:24px;padding:0;min-width:24px;" title="Move down" ${index === currentOrder.length - 1 ? 'disabled' : ''}>
+            <button type="button" class="btn-icon-pill btn-move-down" style="width:24px;height:24px;padding:0;min-width:24px;" data-tooltip="Move down" ${index === currentOrder.length - 1 ? 'disabled' : ''}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
           </div>
@@ -14708,7 +15330,7 @@ function bindCoverHoldZoom(wrapEl) {
         btn.setAttribute('data-platform', p.key);
         btn.innerHTML = p.iconHtml;
         const lbl = typeof t === 'function' ? t(p.label) : p.label;
-        btn.title = lbl;
+        btn.setAttribute('data-tooltip', lbl);
         btn.setAttribute('aria-label', lbl);
         btn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -15274,13 +15896,13 @@ function bindCoverHoldZoom(wrapEl) {
         iconTabsWrap.id = 'sb-lib-tabs-icons';
         iconTabsWrap.className = 'sb-lib-tabs-icons';
         iconTabsWrap.innerHTML = `
-          <button type="button" class="sb-lib-icon-tab active" data-lib-filter="playlists" title="Playlists / Home" aria-label="Playlists">
+          <button type="button" class="sb-lib-icon-tab active" data-lib-filter="playlists" data-tooltip="Playlists / Home" aria-label="Playlists">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>
           </button>
-          <button type="button" class="sb-lib-icon-tab" data-lib-filter="albums" title="Albums" aria-label="Albums">
+          <button type="button" class="sb-lib-icon-tab" data-lib-filter="albums" data-tooltip="Albums" aria-label="Albums">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>
           </button>
-          <button type="button" class="sb-lib-icon-tab" data-lib-filter="queue" title="Queue" aria-label="Queue">
+          <button type="button" class="sb-lib-icon-tab" data-lib-filter="queue" data-tooltip="Queue" aria-label="Queue">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z" clip-rule="evenodd"/><path d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>
           </button>
         `;
@@ -15391,7 +16013,7 @@ function bindCoverHoldZoom(wrapEl) {
         btnRailExpandLib = document.createElement('button');
         btnRailExpandLib.className = 'rail-icon-btn';
         btnRailExpandLib.id = 'btn-rail-expand-lib';
-        btnRailExpandLib.title = typeof t === 'function' ? t('Expand Your Library') : 'Expand Your Library';
+        btnRailExpandLib.setAttribute('data-tooltip', typeof t === 'function' ? t('Expand Your Library') : 'Expand Your Library');
         btnRailExpandLib.setAttribute('aria-label', 'Expand Your Library');
         btnRailExpandLib.setAttribute('type', 'button');
         btnRailExpandLib.innerHTML = `
@@ -16499,7 +17121,7 @@ function bindCoverHoldZoom(wrapEl) {
         catEl.className = 'sp-category-detail hidden';
         catEl.innerHTML = `
           <div class="artist-category-header">
-            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" title="Back" aria-label="Back">
+            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" data-tooltip="Back" aria-label="Back">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <div class="artist-category-info">
@@ -16812,7 +17434,7 @@ function bindCoverHoldZoom(wrapEl) {
         btn.classList.toggle('is-playing', showPause);
         btn.innerHTML = showPause ? HD_PAUSE_ICON : HD_PLAY_ICON;
         const lbl = showPause ? (typeof t === 'function' ? t('Pause') : 'Pause') : (typeof t === 'function' ? t('Play') : 'Play');
-        btn.title = lbl;
+        btn.setAttribute('data-tooltip', lbl);
         btn.setAttribute('aria-label', lbl);
       };
       if (_lastHdPlayingTrackKey && _lastHdPlayingTrackKey !== curKey) {
@@ -17113,7 +17735,7 @@ function bindCoverHoldZoom(wrapEl) {
         const titleEl = document.createElement('div');
         titleEl.className = 'hd-card-title';
         titleEl.textContent = pl.title || 'Community Playlist';
-        titleEl.title = pl.title || '';
+        titleEl.setAttribute('data-tooltip', pl.title || '');
 
         const subParts = [];
         if (pl.author) subParts.push(pl.author);
@@ -17125,7 +17747,7 @@ function bindCoverHoldZoom(wrapEl) {
         const subEl = document.createElement('div');
         subEl.className = 'hd-card-sub';
         subEl.textContent = subParts.join(' • ');
-        subEl.title = subEl.textContent;
+        subEl.setAttribute('data-tooltip', subEl.textContent);
 
         metaEl.appendChild(titleEl);
         metaEl.appendChild(subEl);
@@ -17136,7 +17758,7 @@ function bindCoverHoldZoom(wrapEl) {
         playBtn.type = 'button';
         playBtn.className = 'hd-play-btn';
         playBtn.setAttribute('aria-label', 'Play');
-        playBtn.title = typeof t === 'function' ? t('Play') : 'Play';
+        playBtn.setAttribute('data-tooltip', typeof t === 'function' ? t('Play') : 'Play');
         playBtn.innerHTML = HD_PLAY_ICON;
         playBtn.addEventListener('click', async (ev) => {
           ev.stopPropagation();
@@ -17236,7 +17858,7 @@ function bindCoverHoldZoom(wrapEl) {
         const nameEl = document.createElement('div');
         nameEl.className = 'hd-artist-name';
         nameEl.textContent = artistObj.name;
-        nameEl.title = artistObj.name;
+        nameEl.setAttribute('data-tooltip', artistObj.name);
 
         const subEl = document.createElement('div');
         subEl.className = 'hd-artist-sub';
@@ -17337,12 +17959,12 @@ function bindCoverHoldZoom(wrapEl) {
         const titleEl = document.createElement('div');
         titleEl.className = 'hd-card-title';
         titleEl.textContent = tr.title || '';
-        titleEl.title = tr.title || '';
+        titleEl.setAttribute('data-tooltip', tr.title || '');
 
         const subEl = document.createElement('div');
         subEl.className = 'hd-card-sub hd-card-sub-link';
         subEl.textContent = tr.artist || '';
-        subEl.title = tr.artist || '';
+        subEl.setAttribute('data-tooltip', tr.artist || '');
         subEl.addEventListener('click', (ev) => {
           ev.stopPropagation();
           const primary = hdCleanPrimaryArtist(tr.artist || '');
@@ -17362,7 +17984,7 @@ function bindCoverHoldZoom(wrapEl) {
         addBtn.className = 'hd-add-btn';
         const addLabel = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
         addBtn.setAttribute('aria-label', addLabel);
-        addBtn.title = addLabel;
+        addBtn.setAttribute('data-tooltip', addLabel);
         addBtn.innerHTML = HD_ADD_ICON;
         addBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -17380,7 +18002,7 @@ function bindCoverHoldZoom(wrapEl) {
         playBtn.dataset.trackKey = trKey;
         const playLabel = typeof t === 'function' ? t('Play') : 'Play';
         playBtn.setAttribute('aria-label', playLabel);
-        playBtn.title = playLabel;
+        playBtn.setAttribute('data-tooltip', playLabel);
         playBtn.innerHTML = HD_PLAY_ICON;
         playBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -18491,7 +19113,7 @@ function bindCoverHoldZoom(wrapEl) {
         '</div>' +
         '<div class="mkt-card-body">' +
           '<div class="mkt-card-head">' +
-            '<span class="mkt-card-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</span>' +
+            '<span class="mkt-card-name" data-tooltip="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</span>' +
             (item.version ? '<span class="mkt-badge">v' + escapeHtml(item.version) + '</span>' : '') +
           '</div>' +
           (item.author ? '<span class="mkt-card-author">by ' + escapeHtml(item.author) + '</span>' : '') +
@@ -19501,7 +20123,7 @@ function bindCoverHoldZoom(wrapEl) {
       btn.setAttribute('data-platform', p.key);
       btn.innerHTML = p.iconHtml;
       const lbl = typeof t === 'function' ? t(p.label) : p.label;
-      btn.title = lbl;
+      btn.setAttribute('data-tooltip', lbl);
       btn.setAttribute('aria-label', lbl);
       btn.addEventListener('click', (e) => {
         e.preventDefault();

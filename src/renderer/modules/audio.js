@@ -5101,24 +5101,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (!el.queueTracksList) return;
     renderTracks(el.queueTracksList, state.queue, 'queue');
 
-    el.queueTracksList.querySelectorAll('.track-row').forEach((row, idx) => {
-      const actions = row.querySelector('.track-row-actions');
-      if (actions && !actions.querySelector('.btn-remove-from-queue')) {
-        const btnRem = document.createElement('button');
-        btnRem.type = 'button';
-        btnRem.className = 'btn-icon-pill btn-remove-from-queue delete-btn';
-        btnRem.title = typeof t === 'function' ? t('Remove from queue') : 'Remove from queue';
-        btnRem.setAttribute('aria-label', 'Remove from queue');
-        btnRem.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-        btnRem.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const targetIdx = typeof row.dataset.trackIndex !== 'undefined' ? parseInt(row.dataset.trackIndex, 10) : idx;
-          removeTrackFromQueue(Number.isNaN(targetIdx) ? idx : targetIdx, row);
-        });
-        actions.appendChild(btnRem);
-      }
-    });
-
     if (!el.queueTracksList._sortEnabled) {
       el.queueTracksList._sortEnabled = true;
       const sortFn = (typeof enableTrackSort === 'function')
@@ -6200,17 +6182,17 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             </div>
             <div class="np-queue-head-actions">
               <div class="np-queue-ctrl-group">
-                <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-shuffle" title="Shuffle" aria-label="Shuffle">
+                <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-shuffle" data-tooltip="Shuffle" aria-label="Shuffle">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15"/></svg>
                 </button>
-                <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-repeat" title="Repeat" aria-label="Repeat">
+                <button type="button" class="np-queue-ctrl-btn" id="btn-np-queue-repeat" data-tooltip="Repeat" aria-label="Repeat">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="solar solar-repeat-bold"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd"/></svg>
                 </button>
-                <button type="button" class="np-queue-ctrl-btn" id="btn-queue-autoplay" title="Autoplay" aria-label="Autoplay">
+                <button type="button" class="np-queue-ctrl-btn" id="btn-queue-autoplay" data-tooltip="Autoplay" aria-label="Autoplay">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" class="np-autoplay-svg"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M10.2 8.75L15.7 12L10.2 15.25V8.75Z" fill="currentColor" stroke="none"/></svg>
                 </button>
               </div>
-              <button type="button" class="np-queue-clear-btn" id="btn-np-queue-clear" title="Clear queue" aria-label="Clear queue">
+              <button type="button" class="np-queue-clear-btn" id="btn-np-queue-clear" data-tooltip="Clear queue" aria-label="Clear queue">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
               </button>
             </div>

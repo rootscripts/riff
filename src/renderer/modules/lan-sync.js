@@ -409,7 +409,7 @@
             <span class="lan-sync-ip-pill" id="lan-sync-popup-ip">...</span>
           </div>
         </div>
-        <button type="button" class="btn-icon-pill lan-sync-refresh-btn" id="btn-lan-sync-refresh" title="Refresh" aria-label="Refresh">
+        <button type="button" class="btn-icon-pill lan-sync-refresh-btn" id="btn-lan-sync-refresh" data-tooltip="Refresh" aria-label="Refresh">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
         </button>
       </div>
@@ -454,11 +454,11 @@
       const label = fullList.join(' · ');
       if (popupIpEl) {
         popupIpEl.textContent = label;
-        popupIpEl.title = fullList.join(' / ');
+        popupIpEl.setAttribute('data-tooltip', fullList.join(' / '));
       }
       if (accIpEl) {
         accIpEl.textContent = label;
-        accIpEl.title = fullList.join(' / ');
+        accIpEl.setAttribute('data-tooltip', fullList.join(' / '));
       }
     };
 
@@ -512,7 +512,7 @@
           </div>
           <div class="lan-sync-device-actions">
             <span class="lan-row-spinner-wrap" aria-hidden="true">${SPINNER_SVG}</span>
-            <button type="button" class="lan-sync-action-pill lan-sync-action-btn" data-action="pull" title="Pull playback from this device">
+            <button type="button" class="lan-sync-action-pill lan-sync-action-btn" data-action="pull" data-tooltip="Pull playback from this device">
               <span class="lan-btn-spinner-wrap" aria-hidden="true">${SPINNER_SVG}</span>
               <span class="lan-btn-label">${esc(tr('Pull'))}</span>
             </button>

@@ -1646,7 +1646,7 @@
       btnGoogleFallback.id = 'btn-google-fallback-login';
       btnGoogleFallback.className = 'btn-outline-pill hidden';
       btnGoogleFallback.textContent = 'Open in browser';
-      btnGoogleFallback.title = 'Open Google sign-in in your default browser';
+      btnGoogleFallback.setAttribute('data-tooltip', 'Open Google sign-in in your default browser');
       btnGoogleFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
       });
@@ -1664,7 +1664,7 @@
       btnAdvYtFallback.style.padding = '0 12px';
       btnAdvYtFallback.style.fontSize = '12.5px';
       btnAdvYtFallback.textContent = 'Open in browser';
-      btnAdvYtFallback.title = 'Open Google sign-in in your default browser';
+      btnAdvYtFallback.setAttribute('data-tooltip', 'Open Google sign-in in your default browser');
       btnAdvYtFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
       });
@@ -1678,7 +1678,7 @@
       btnYtPlaybackFallback.id = 'btn-yt-playback-fallback-login';
       btnYtPlaybackFallback.className = 'btn-outline-pill hidden';
       btnYtPlaybackFallback.textContent = 'Open in browser';
-      btnYtPlaybackFallback.title = 'Open Google sign-in in your default browser';
+      btnYtPlaybackFallback.setAttribute('data-tooltip', 'Open Google sign-in in your default browser');
       btnYtPlaybackFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
       });
