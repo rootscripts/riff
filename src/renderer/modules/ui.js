@@ -1643,8 +1643,8 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     let targetX = 0;
     let targetY = 0;
     let placement = 'top';
-    const SHOW_DELAY_MS = 145;
-    const INSTANT_WINDOW_MS = 420;
+    const SHOW_DELAY_MS = 450;
+    const INSTANT_WINDOW_MS = 260;
     const LEAVE_GRACE_MS = 120;
     const GRACE_PAD_PX = 10;
 
@@ -5194,7 +5194,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${tableColsHtml}
       <div class="track-row-actions">
         <button class="btn-icon-pill btn-row-more" type="button" data-tooltip="More options" aria-label="More options">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="12" cy="19" r="1.9"></circle></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="18.5" r="1.75"></circle></svg>
         </button>
       </div>
       <span class="track-row-duration"${context === 'search' && playsStr ? ' style="width:auto;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;gap:12px;white-space:nowrap;"' : ''}>${context === 'search' && playsStr ? `<span style="opacity:0.58;font-size:12px;font-variant-numeric:tabular-nums;">${escapeHtml(playsStr)}</span>` : ''}${Number(track.duration) > 0 ? formatDuration(track.duration) : ''}</span>

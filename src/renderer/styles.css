@@ -36039,18 +36039,26 @@ html body #playbar-artwork {
   border-radius: 10px !important;
 }
 
+html body .tracks-list,
+html body #view-artist .tracks-list,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
 html body .track-row,
 html body #view-artist .track-row,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row {
   display: flex !important;
   align-items: center !important;
-  gap: 12px !important;
-  padding: 7px 12px !important;
-  min-height: 54px !important;
+  gap: 14px !important;
+  padding: 6px 12px 6px 7px !important;
+  min-height: 60px !important;
   height: auto !important;
   width: 100% !important;
   max-width: 100% !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   background-color: transparent !important;
   background-image: none !important;
   border: none !important;
@@ -36061,14 +36069,14 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 }
 
 html body #main-content #view-album:not(.is-daily-mix) #album-tracks-list .track-row {
-  min-height: 46px !important;
-  padding: 7px 12px !important;
+  min-height: 50px !important;
+  padding: 6px 12px !important;
 }
 
 html body .track-row:hover,
 html body #view-artist .track-row:hover,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover {
-  background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #232323) 76%, transparent) !important;
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 6.5%, transparent) !important;
   background-image: none !important;
 }
 
@@ -36081,15 +36089,15 @@ html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #main-con
 html body .track-playing-indicator,
 html body #view-artist .tracks-list .track-playing-indicator,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-playing-indicator {
-  border-radius: 10px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 68%, transparent) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 7.5%, transparent) !important;
 }
 
 html body .tracks-list:not(.has-indicator) > .track-row.playing,
 html body .track-row.playing,
 html body #view-artist .track-row.playing {
-  border-radius: 10px !important;
-  background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 68%, transparent) !important;
+  border-radius: 12px !important;
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 7.5%, transparent) !important;
 }
 
 html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .track-playing-indicator,
@@ -36108,18 +36116,41 @@ html body.track-rows-compact .track-row :is(.track-row-thumb-wrap, .track-row-th
 html body #view-artist :is(.track-row-thumb-wrap, .track-row-thumb),
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-thumb-wrap, .track-row-thumb),
 html body #main-content #view-album.is-daily-mix #album-tracks-list .track-row :is(.track-row-thumb-wrap, .track-row-thumb) {
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
-  max-width: 40px !important;
-  max-height: 40px !important;
-  border-radius: 7px !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  border-radius: 8px !important;
   object-fit: cover !important;
   overflow: hidden !important;
   box-shadow: none !important;
   border: none !important;
   outline: none !important;
+  flex-shrink: 0 !important;
+}
+
+html body .track-row .track-row-info,
+html body #view-artist .track-row .track-row-info,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-info {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  flex: 1 1 0% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html body .track-row .track-row-artist-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
 }
 
 html body .track-row .track-row-title,
@@ -36128,40 +36159,58 @@ html body #view-artist .track-row-title,
 html body #view-artist .track-title-text,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row :is(.track-row-title, .track-title-text) {
   font-family: var(--font-ui) !important;
-  font-size: calc(13.5px * var(--font-scale, 1)) !important;
+  font-size: 15px !important;
   font-weight: 500 !important;
-  line-height: 1.3 !important;
-  color: var(--md-sys-color-on-surface) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.008em !important;
+  color: var(--md-sys-color-on-surface-solid, #e8e8e8) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
+}
+
+html body .track-row:hover :is(.track-row-title, .track-title-text) {
+  color: var(--md-sys-color-on-surface-solid, #f2f2f2) !important;
 }
 
 html body .track-row .track-row-artist,
 html body #view-artist .track-row-artist,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row .track-row-artist {
   font-family: var(--font-ui) !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-size: 13px !important;
   font-weight: 400 !important;
-  line-height: 1.3 !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-  opacity: 0.85 !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant-solid, #9a9a9a) 88%, transparent) !important;
+  opacity: 1 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
 }
 
-html body .explicit-badge {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent) !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
+html body .explicit-badge,
+html body:is(.theme-dark, .dark, [data-theme="dark"]) .explicit-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 26%, transparent) !important;
+  color: var(--md-sys-color-background-solid, #121212) !important;
+  font-family: var(--font-ui) !important;
   font-size: 9.5px !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
   width: 15px !important;
   height: 15px !important;
   min-width: 15px !important;
+  min-height: 15px !important;
   border-radius: 3.5px !important;
   padding: 0 !important;
-  margin-right: 6px !important;
+  margin-right: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .explicit-badge {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 24%, transparent) !important;
+  color: var(--md-sys-color-background-solid, #fafafa) !important;
 }
 
 html body .track-row .track-row-duration,
@@ -36173,12 +36222,12 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
   min-width: 38px !important;
   text-align: right !important;
   font-family: var(--font-ui) !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-size: 13px !important;
   font-weight: 400 !important;
   font-variant-numeric: tabular-nums !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-  opacity: 0.8 !important;
-  padding: 0 2px 0 8px !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant-solid, #9a9a9a) 82%, transparent) !important;
+  opacity: 1 !important;
+  padding: 0 10px 0 8px !important;
   white-space: nowrap !important;
 }
 
@@ -36189,16 +36238,16 @@ html body #view-artist .track-row:not(:hover) .track-row-actions,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:not(:hover) .track-row-actions {
   order: 4 !important;
-  margin-left: 2px !important;
-  flex: 0 0 28px !important;
-  width: 28px !important;
-  min-width: 28px !important;
-  max-width: 28px !important;
+  margin-left: 0 !important;
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 0 !important;
-  opacity: 0.56 !important;
+  opacity: 0.62 !important;
   visibility: visible !important;
   pointer-events: auto !important;
   transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
@@ -36210,7 +36259,7 @@ html body #view-artist .track-row:hover .track-row-actions,
 html body #view-artist .track-row:focus-within .track-row-actions,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover .track-row-actions,
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:focus-within .track-row-actions {
-  opacity: 1 !important;
+  opacity: 0.92 !important;
   visibility: visible !important;
   pointer-events: auto !important;
 }
@@ -36223,25 +36272,25 @@ html body .track-row .track-row-actions > .btn-row-more {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 28px !important;
+  width: 24px !important;
   height: 28px !important;
-  min-width: 28px !important;
+  min-width: 24px !important;
   min-height: 28px !important;
   padding: 0 !important;
   margin: 0 !important;
-  border-radius: 50% !important;
+  border-radius: 6px !important;
   background: transparent !important;
   background-image: none !important;
   color: var(--md-sys-color-on-surface-variant) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: color 140ms ease, background-color 140ms ease !important;
+  transition: color 140ms ease !important;
 }
 
 html body .track-row .track-row-actions > .btn-row-more:hover {
   color: var(--md-sys-color-on-surface) !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent) !important;
+  background: transparent !important;
 }
 
 html body .m3-dropdown-trigger,
@@ -36515,12 +36564,12 @@ html body .apple-storage-tooltip {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
-  padding: 5px 10px !important;
-  border-radius: 9px !important;
+  padding: 8px 14px !important;
+  border-radius: 6px !important;
   font-family: var(--font-ui) !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
-  line-height: 1.25 !important;
+  line-height: 1.3 !important;
   letter-spacing: -0.004em !important;
   white-space: nowrap !important;
   color: var(--md-sys-color-on-surface-solid, #e2e2e2) !important;
@@ -36549,8 +36598,8 @@ html body .apple-storage-tooltip {
   content: "";
   position: absolute;
   left: var(--caret-x, 50%);
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) 72%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -36562,12 +36611,12 @@ html body .apple-storage-tooltip {
 }
 
 #riff-unified-tooltip[data-placement="top"] .riff-ut-bubble::after {
-  bottom: -4px;
+  bottom: -4.5px;
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
 #riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble::after {
-  top: -4px;
+  top: -4.5px;
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
