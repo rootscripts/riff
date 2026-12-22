@@ -612,7 +612,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   document.documentElement.style.setProperty('--md-shape-corner-m', `${Math.max(0, parseInt(savedRadius) - 4)}px`);
 
   const SETTINGS_SEG_PRESETS = {
-    'slider-font-weight': { step: 25, unit: '', keepStep: true },
+    'slider-font-weight': { step: 100, unit: '', keepStep: true },
     'settings-slider-scale': { step: 5, unit: '%' },
     'slider-font-scale': { step: 5, unit: '%' },
     'slider-corner-radius': { step: 4, unit: 'px' },
