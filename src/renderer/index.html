@@ -1409,8 +1409,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             </nav>
             <div class="settings-pane">
               <div class="settings-section" data-cat="interface">
-                <div class="m3-group">
-            <div class="setting-item setting-item-inline" id="setting-ui-lang-row">
+                <div class="settings-group-heading" data-i18n>Language & typography</div>
+<div class="m3-group">
+<div class="setting-item setting-item-inline" id="setting-ui-lang-row">
               <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name" data-i18n>Interface language</span>
                 <div class="m3-dropdown setting-inline-dropdown" id="ui-lang-dropdown">
@@ -1427,70 +1428,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-local-view-mode-row">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Local files layout</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose between Riff list and AIMP-style cover grid</span>
-                </div>
-                <div class="m3-dropdown" id="local-view-mode-dropdown">
-                  <button class="m3-dropdown-trigger" id="local-view-mode-trigger" type="button">
-                    <span id="local-view-mode-label">Riff</span>
-                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </button>
-                  <div class="m3-dropdown-menu" id="local-view-mode-menu">
-                    <button class="m3-dropdown-option selected" data-value="riff" type="button">Riff</button>
-                    <button class="m3-dropdown-option" data-value="aimp" type="button">AIMP</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-playbar-progress-style-row">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Playbar progress style</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose how playback progress is displayed on the player bar</span>
-                </div>
-                <select id="playbar-progress-style-select" style="display:none">
-                  <option value="classic" selected>Classic slider</option>
-                  <option value="fill">Full playbar fill</option>
-                </select>
-                <div class="m3-dropdown" id="playbar-progress-style-dropdown" style="width: 190px; flex-shrink: 0;">
-                  <button class="m3-dropdown-trigger" id="playbar-progress-style-trigger" type="button">
-                    <span class="m3-dropdown-label" id="playbar-progress-style-label" data-i18n>Classic slider</span>
-                    <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </button>
-                  <div class="m3-dropdown-menu" id="playbar-progress-style-menu">
-                    <button class="m3-dropdown-option selected" data-value="classic" type="button" data-i18n>Classic slider</button>
-                    <button class="m3-dropdown-option" data-value="fill" type="button" data-i18n>Full playbar fill</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Auto-hide timeline timestamps</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Fade out current time and duration on the player bar when idle</span>
-                </div>
-                <button class="effect-switch-btn active" id="btn-autohide-timestamps" data-adv="autohide_timestamps"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-auto-mini-minimize-row">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Open mini-player on minimize</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Switch to compact capsule mini-player when minimizing the main window</span>
-                </div>
-                <button type="button" class="effect-switch-btn active" id="btn-auto-mini-minimize"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-interface-font">
+<div class="setting-item" id="setting-interface-font">
               <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name" data-i18n>Interface font</span>
                 <div class="m3-dropdown setting-inline-dropdown" id="interface-font-dropdown">
@@ -1518,8 +1456,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <div class="setting-hints"><span>Regular</span><span>Medium</span><span>Semibold</span></div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-art-font-row">
+<div class="setting-item" id="setting-art-font-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Art font for music titles</span>
@@ -1528,8 +1465,150 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn active" id="btn-art-font"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-np-align-row">
+<div class="setting-item">
+              <div class="setting-item-top">
+                <span class="setting-name">Font scale</span>
+                <span class="setting-value" id="val-font-scale">100%</span>
+              </div>
+              <input type="range" class="pill-range" id="slider-font-scale" min="80" max="130" step="5" value="100">
+              <div class="setting-hints"><span>Small</span><span>Default</span><span>Large</span></div>
+            </div>
+</div>
+<div class="settings-group-heading" data-i18n>Layout & behavior</div>
+<div class="m3-group">
+<div class="setting-item">
+              <div class="setting-item-top">
+                <span class="setting-name">UI scale</span>
+                <span class="setting-value" id="settings-val-scale">105%</span>
+              </div>
+              <input type="range" class="pill-range" id="settings-slider-scale" min="80" max="130" step="5" value="105">
+              <div class="setting-hints"><span>Compact</span><span>Default</span><span>Large</span></div>
+            </div>
+<div class="setting-item" id="setting-show-scrollbars-row">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Show scrollbars</span>
+                  <span class="setting-hint" data-i18n>Display thin scrollbars in lists and pages for easier dragging</span>
+                </div>
+                <button type="button" class="effect-switch-btn" id="btn-show-scrollbars"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="setting-local-view-mode-row">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Local files layout</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose between Riff list and AIMP-style cover grid</span>
+                </div>
+                <div class="m3-dropdown" id="local-view-mode-dropdown">
+                  <button class="m3-dropdown-trigger" id="local-view-mode-trigger" type="button">
+                    <span id="local-view-mode-label">Riff</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="local-view-mode-menu">
+                    <button class="m3-dropdown-option selected" data-value="riff" type="button">Riff</button>
+                    <button class="m3-dropdown-option" data-value="aimp" type="button">AIMP</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+<div class="setting-item" id="setting-track-style-row">
+              <div class="setting-item-top">
+                <span class="setting-name" data-i18n>Track card style</span>
+              </div>
+              <div class="theme-mode-toggle" id="track-style-toggle">
+                <button type="button" class="theme-mode-btn active" id="track-style-default" data-style="default" data-i18n>Default</button>
+                <button type="button" class="theme-mode-btn" id="track-style-compact" data-style="compact" data-i18n>Compact</button>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">No-Hand cursor</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Replaces the hand and grab cursors with the normal arrow</span>
+                </div>
+                <button class="effect-switch-btn active" id="btn-no-hand-cursor"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="setting-auto-mini-minimize-row">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Open mini-player on minimize</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Switch to compact capsule mini-player when minimizing the main window</span>
+                </div>
+                <button type="button" class="effect-switch-btn active" id="btn-auto-mini-minimize"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Performance mode</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Disables visualizers, animated gradient and blur effects, limits animations to 30 FPS</span>
+                </div>
+                <button class="effect-switch-btn" id="btn-perf-mode"><span class="thumb"></span></button>
+              </div>
+            </div>
+</div>
+<div class="settings-group-heading" data-i18n>Player & Now Playing</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-playbar-progress-style-row">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Playbar progress style</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Choose how playback progress is displayed on the player bar</span>
+                </div>
+                <select id="playbar-progress-style-select" style="display:none">
+                  <option value="classic" selected>Classic slider</option>
+                  <option value="fill">Full playbar fill</option>
+                </select>
+                <div class="m3-dropdown" id="playbar-progress-style-dropdown" style="width: 190px; flex-shrink: 0;">
+                  <button class="m3-dropdown-trigger" id="playbar-progress-style-trigger" type="button">
+                    <span class="m3-dropdown-label" id="playbar-progress-style-label" data-i18n>Classic slider</span>
+                    <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="playbar-progress-style-menu">
+                    <button class="m3-dropdown-option selected" data-value="classic" type="button" data-i18n>Classic slider</button>
+                    <button class="m3-dropdown-option" data-value="fill" type="button" data-i18n>Full playbar fill</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Auto-hide timeline timestamps</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Fade out current time and duration on the player bar when idle</span>
+                </div>
+                <button class="effect-switch-btn active" id="btn-autohide-timestamps" data-adv="autohide_timestamps"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Play/Pause button background</span>
+                  <span class="setting-hint" data-i18n>Show or hide the rounded background behind the main play/pause button</span>
+                </div>
+                <button class="effect-switch-btn active" id="btn-play-btn-bg"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Shaped cover in the bottom bar</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Morphing Material 3 shape with a wavy progress ring around the cover</span>
+                </div>
+                <button class="effect-switch-btn active" id="toggle-m3-cover"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Shaped covers in Now Playing & Karaoke</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Apply morphing Material 3 shape to Now Playing and Fullscreen covers</span>
+                </div>
+                <button type="button" class="effect-switch-btn" id="toggle-m3-hero-covers"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="setting-np-align-row">
               <div class="setting-item-top">
                 <span class="setting-name" data-i18n>Now Playing title alignment</span>
               </div>
@@ -1538,8 +1617,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="theme-mode-btn" id="np-align-center" data-align="center" data-i18n>Center</button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-np-toolbar-pos-row">
+<div class="setting-item" id="setting-np-toolbar-pos-row">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name" data-i18n>Now Playing toolbar position</span>
                 <select id="np-toolbar-pos-select" style="display:none">
@@ -1570,28 +1648,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-track-style-row">
-              <div class="setting-item-top">
-                <span class="setting-name" data-i18n>Track card style</span>
-              </div>
-              <div class="theme-mode-toggle" id="track-style-toggle">
-                <button type="button" class="theme-mode-btn active" id="track-style-default" data-style="default" data-i18n>Default</button>
-                <button type="button" class="theme-mode-btn" id="track-style-compact" data-style="compact" data-i18n>Compact</button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-show-scrollbars-row">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Show scrollbars</span>
-                  <span class="setting-hint" data-i18n>Display thin scrollbars in lists and pages for easier dragging</span>
-                </div>
-                <button type="button" class="effect-switch-btn" id="btn-show-scrollbars"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-search-pos-row">
+</div>
+<div class="settings-group-heading" data-i18n>Search & sources</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-search-pos-row">
               <div class="setting-item-top">
                 <span class="setting-name">Position of searchbar</span>
               </div>
@@ -1612,37 +1672,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-riff-library">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <span class="riff-lib-setting-icon" aria-hidden="true"></span>
-                  <div style="display: flex; flex-direction: column; gap: 2px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                      <span class="setting-name" data-i18n>Riff Library</span>
-                      <span class="riff-beta-badge">EXPERIMENTAL</span>
-                    </div>
-                    <span class="setting-hint" data-i18n>Combines YouTube Music and SoundCloud into a single unified search source</span>
-                  </div>
-                </div>
-                <button class="effect-switch-btn active" id="btn-riff-library" type="button"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-riff-library-streaming">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="setting-name" data-i18n>Riff Library hybrid streaming</span>
-                    <span class="riff-beta-badge">EXPERIMENTAL</span>
-                  </div>
-                  <span class="setting-hint" data-i18n>Cross-fallback and race YouTube Music and SoundCloud streams during playback</span>
-                </div>
-                <button class="effect-switch-btn" id="btn-riff-library-streaming" type="button"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-engine-api-row">
+<div class="setting-item" id="setting-engine-api-row">
               <div class="setting-item-top">
                 <span class="setting-name">Search engine</span>
               </div>
@@ -1663,8 +1693,34 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-show-yt-platform">
+<div class="setting-item" id="setting-riff-library">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span class="riff-lib-setting-icon" aria-hidden="true"></span>
+                  <div style="display: flex; flex-direction: column; gap: 2px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span class="setting-name" data-i18n>Riff Library</span>
+                      <span class="riff-beta-badge">EXPERIMENTAL</span>
+                    </div>
+                    <span class="setting-hint" data-i18n>Combines YouTube Music and SoundCloud into a single unified search source</span>
+                  </div>
+                </div>
+                <button class="effect-switch-btn active" id="btn-riff-library" type="button"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="setting-riff-library-streaming">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="setting-name" data-i18n>Riff Library hybrid streaming</span>
+                    <span class="riff-beta-badge">EXPERIMENTAL</span>
+                  </div>
+                  <span class="setting-hint" data-i18n>Cross-fallback and race YouTube Music and SoundCloud streams during playback</span>
+                </div>
+                <button class="effect-switch-btn" id="btn-riff-library-streaming" type="button"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="setting-show-yt-platform">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Show YouTube platform</span>
@@ -1673,8 +1729,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn" id="btn-show-yt-platform" type="button"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Compact engine buttons</span>
@@ -1683,8 +1738,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn" id="btn-compact-engine-btns"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Hide engine buttons</span>
@@ -1693,18 +1747,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn" id="btn-hide-engine-btns"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Play/Pause button background</span>
-                  <span class="setting-hint" data-i18n>Show or hide the rounded background behind the main play/pause button</span>
-                </div>
-                <button class="effect-switch-btn active" id="btn-play-btn-bg"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item hidden" style="display: none !important;">
+<div class="setting-item hidden" style="display: none !important;">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Home button next to searchbar</span>
@@ -1713,25 +1756,16 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="effect-switch-btn" id="btn-home-next-to-search"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">No-Hand cursor</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Replaces the hand and grab cursors with the normal arrow</span>
-                </div>
-                <button class="effect-switch-btn active" id="btn-no-hand-cursor"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Visualizers</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Show wave visualizer in bottom bar</span>
                 <button class="effect-switch-btn" id="btn-bar-wave"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-np-viz">
+<div class="setting-item" id="setting-np-viz">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Show visualizer in Now Playing panel</span>
@@ -1740,8 +1774,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="effect-switch-btn" id="btn-np-viz"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Playbar visualizer position</span>
@@ -1753,75 +1786,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">UI scale</span>
-                <span class="setting-value" id="settings-val-scale">105%</span>
-              </div>
-              <input type="range" class="pill-range" id="settings-slider-scale" min="80" max="130" step="5" value="105">
-              <div class="setting-hints"><span>Compact</span><span>Default</span><span>Large</span></div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Font scale</span>
-                <span class="setting-value" id="val-font-scale">100%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-font-scale" min="80" max="130" step="5" value="100">
-              <div class="setting-hints"><span>Small</span><span>Default</span><span>Large</span></div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Interface opacity</span>
-                <div class="setting-top-actions">
-                  <span class="setting-value" id="val-ui-alpha">100%</span>
-                  <button type="button" class="btn-outline-pill" id="btn-reset-ui-alpha">Reset</button>
-                </div>
-              </div>
-              <input type="range" class="pill-range" id="slider-ui-alpha" min="20" max="100" step="1" value="100">
-              <div class="setting-hints"><span>20%</span><span>Default</span><span>100%</span></div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <div class="setting-info-col">
-                  <span class="setting-name" data-i18n>Floating panels blur</span>
-                  <span class="setting-hint" data-i18n>Background blur intensity for floating sheets, menus, and overlays</span>
-                </div>
-                <div class="setting-top-actions">
-                  <span class="setting-value" id="val-panel-blur">24px</span>
-                  <button type="button" class="btn-outline-pill" id="btn-reset-panel-blur" data-i18n>Reset</button>
-                </div>
-              </div>
-              <input type="range" class="pill-range" id="slider-panel-blur" min="0" max="48" step="1" value="24">
-              <div class="setting-hints"><span>0px</span><span>Default (24px)</span><span>48px</span></div>
-            </div>
-
-            <div class="setting-item" id="setting-bar-viz-opacity">
-              <div class="setting-item-top">
-                <span class="setting-name" data-i18n>Playbar visualizer opacity</span>
-                <span class="setting-val" id="val-bar-viz-opacity">22%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-bar-viz-opacity" min="5" max="85" step="1" value="22">
-            </div>
-            <div class="setting-item" id="setting-bar-viz-sens">
-              <div class="setting-item-top">
-                <span class="setting-name" data-i18n>Playbar visualizer sensitivity</span>
-                <span class="setting-val" id="val-bar-viz-sens">100%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-bar-viz-sens" min="20" max="250" step="5" value="100">
-            </div>
-            <div class="setting-item" id="setting-bar-viz-smooth">
-              <div class="setting-item-top">
-                <span class="setting-name" data-i18n>Playbar visualizer smoothness</span>
-                <span class="setting-val" id="val-bar-viz-smooth">55%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-bar-viz-smooth" min="0" max="90" step="5" value="55">
-            </div>
-
-            <div class="setting-item" id="setting-viz-style-row">
+<div class="setting-item" id="setting-viz-style-row">
               <div class="setting-item-top" style="align-items:center;">
                 <div style="display:flex;flex-direction:column;gap:2px;">
                   <span class="setting-name" data-i18n>Visualizer style</span>
@@ -1845,28 +1810,28 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Shaped cover in the bottom bar</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Morphing Material 3 shape with a wavy progress ring around the cover</span>
-                </div>
-                <button class="effect-switch-btn active" id="toggle-m3-cover"><span class="thumb"></span></button>
+<div class="setting-item" id="setting-bar-viz-opacity">
+              <div class="setting-item-top">
+                <span class="setting-name" data-i18n>Playbar visualizer opacity</span>
+                <span class="setting-val" id="val-bar-viz-opacity">22%</span>
               </div>
+              <input type="range" class="pill-range" id="slider-bar-viz-opacity" min="5" max="85" step="1" value="22">
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Shaped covers in Now Playing & Karaoke</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Apply morphing Material 3 shape to Now Playing and Fullscreen covers</span>
-                </div>
-                <button type="button" class="effect-switch-btn" id="toggle-m3-hero-covers"><span class="thumb"></span></button>
+<div class="setting-item" id="setting-bar-viz-sens">
+              <div class="setting-item-top">
+                <span class="setting-name" data-i18n>Playbar visualizer sensitivity</span>
+                <span class="setting-val" id="val-bar-viz-sens">100%</span>
               </div>
+              <input type="range" class="pill-range" id="slider-bar-viz-sens" min="20" max="250" step="5" value="100">
             </div>
-
-            <div class="setting-item" style="display: none;">
+<div class="setting-item" id="setting-bar-viz-smooth">
+              <div class="setting-item-top">
+                <span class="setting-name" data-i18n>Playbar visualizer smoothness</span>
+                <span class="setting-val" id="val-bar-viz-smooth">55%</span>
+              </div>
+              <input type="range" class="pill-range" id="slider-bar-viz-smooth" min="0" max="90" step="5" value="55">
+            </div>
+<div class="setting-item" style="display: none;">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Visualizer in full karaoke mode</span>
@@ -1875,18 +1840,38 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn active" id="btn-tvk-visualizer-setting"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Performance mode</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Disables visualizers, animated gradient and blur effects, limits animations to 30 FPS</span>
+</div>
+<div class="settings-group-heading" data-i18n>Opacity & blur</div>
+<div class="m3-group">
+<div class="setting-item">
+              <div class="setting-item-top">
+                <span class="setting-name">Interface opacity</span>
+                <div class="setting-top-actions">
+                  <span class="setting-value" id="val-ui-alpha">100%</span>
+                  <button type="button" class="btn-outline-pill" id="btn-reset-ui-alpha">Reset</button>
                 </div>
-                <button class="effect-switch-btn" id="btn-perf-mode"><span class="thumb"></span></button>
               </div>
+              <input type="range" class="pill-range" id="slider-ui-alpha" min="20" max="100" step="1" value="100">
+              <div class="setting-hints"><span>20%</span><span>Default</span><span>100%</span></div>
             </div>
-
-            <div class="setting-item" id="setting-sidebar-home-customizer" style="flex-direction: column; align-items: stretch; gap: 14px;">
+<div class="setting-item">
+              <div class="setting-item-top">
+                <div class="setting-info-col">
+                  <span class="setting-name" data-i18n>Floating panels blur</span>
+                  <span class="setting-hint" data-i18n>Background blur intensity for floating sheets, menus, and overlays</span>
+                </div>
+                <div class="setting-top-actions">
+                  <span class="setting-value" id="val-panel-blur">24px</span>
+                  <button type="button" class="btn-outline-pill" id="btn-reset-panel-blur" data-i18n>Reset</button>
+                </div>
+              </div>
+              <input type="range" class="pill-range" id="slider-panel-blur" min="0" max="48" step="1" value="24">
+              <div class="setting-hints"><span>0px</span><span>Default (24px)</span><span>48px</span></div>
+            </div>
+</div>
+<div class="settings-group-heading" data-i18n>Sidebar & home layout</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-sidebar-home-customizer" style="flex-direction: column; align-items: stretch; gap: 14px;">
               <div class="setting-item-top" style="justify-content: space-between; align-items: center; width: 100%;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Customize sidebar & home layout</span>
@@ -1907,7 +1892,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-                </div>
+</div>
               </div>
 
               <div class="settings-section" data-cat="custom-themes">
@@ -1958,8 +1943,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                   <div class="account-recaps-grid" id="account-recaps-grid"></div>
                 </div>
 
-                <div class="m3-group">
-                  <div class="setting-item" id="setting-account-promocode">
+                <div class="settings-group-heading" data-i18n>Profile</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-account-promocode">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 12px;">
                       <div style="display: flex; align-items: center; gap: 10px;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--md-sys-color-primary); flex-shrink: 0;">
@@ -1974,7 +1960,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <input type="text" id="account-promocode-input" class="pill-text-input" placeholder="Enter code..." style="width: 220px; height: 36px; font-size: 13px;" autocomplete="off" />
                     </div>
                   </div>
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" data-i18n>Profile avatar</span>
@@ -1986,7 +1972,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       </button>
                     </div>
                   </div>
-                  <div class="setting-item lan-sync-acc-card" id="setting-account-lan-sync">
+</div>
+<div class="settings-group-heading" data-i18n>Sync & backups</div>
+<div class="m3-group">
+<div class="setting-item lan-sync-acc-card" id="setting-account-lan-sync">
                     <div class="setting-item-top lan-sync-acc-top">
                       <div class="lan-sync-acc-left">
                         <span class="lan-sync-acc-icon" id="lan-sync-acc-icon" data-lan-status="idle" aria-hidden="true">
@@ -2012,7 +2001,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <span class="lan-sync-feedback-text"></span>
                     </div>
                   </div>
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" data-i18n>Export Riff account (.rfacc)</span>
@@ -2024,7 +2013,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       </button>
                     </div>
                   </div>
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" data-i18n>Import Riff account (.rfacc)</span>
@@ -2036,8 +2025,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       </button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Session</div>
+<div class="m3-group">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" style="color: #ffb4ab;" data-i18n>Log out of account</span>
@@ -2049,12 +2040,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       </button>
                     </div>
                   </div>
-                </div>
+</div>
               </div>
 
               <div class="settings-section" data-cat="theme">
-                <div class="m3-group">
-            <div class="setting-item">
+                <div class="settings-group-heading" data-i18n>Mode & palette</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Theme mode</span>
               </div>
@@ -2064,8 +2056,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="theme-mode-btn" data-theme-mode="auto">Auto (album)</button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-palette-style">
+<div class="setting-item" id="setting-palette-style">
               <div class="setting-item-top">
                 <span class="setting-name">Palette style</span>
               </div>
@@ -2090,8 +2081,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <span class="palette-dot dot-surface" title="Surface"></span>
               </div>
             </div>
-
-            <div class="setting-item theme-palette-setting">
+</div>
+<div class="settings-group-heading" data-i18n>Color & brightness</div>
+<div class="m3-group">
+<div class="setting-item theme-palette-setting">
               <div class="setting-item-top">
                 <span class="setting-name">Accent color</span>
                 <span class="setting-value" id="settings-theme-color-label">Custom</span>
@@ -2110,16 +2103,14 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </label>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Hue</span>
                 <span class="setting-value" id="val-theme-hue">246°</span>
               </div>
               <div class="sl hue-seg" id="hue-seg"><div class="hue-seg-track"></div><input type="range" class="theme-hue-slider" id="slider-theme-hue" min="0" max="360" step="1" value="246"></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Intensity</span>
                 <span class="setting-value" id="val-theme-intensity">0%</span>
@@ -2127,8 +2118,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-theme-intensity" min="0" max="100" step="1" value="0">
               <div class="setting-hints"><span>Gray</span><span>Soft</span><span>Vivid</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Apply intensity to background</span>
@@ -2137,8 +2127,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn" id="btn-intensity-bg" data-adv="intensity_bg"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Brightness</span>
                 <span class="setting-value" id="val-theme-brightness">20%</span>
@@ -2146,8 +2135,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="theme-brightness-slider" id="slider-theme-brightness" min="0" max="100" step="1" value="20">
               <div class="setting-hints"><span>Dark</span><span>Default</span><span>Bright</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Highlight buttons</span>
@@ -2156,8 +2144,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn active" id="btn-highlight-buttons"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-app-icon-picker" style="flex-direction: column; align-items: stretch; gap: 10px;">
+</div>
+<div class="settings-group-heading" data-i18n>App icon</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-app-icon-picker" style="flex-direction: column; align-items: stretch; gap: 10px;">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>App icon</span>
@@ -2171,12 +2161,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
               <div class="app-icon-picker-grid" id="app-icon-picker-grid"></div>
             </div>
-                </div>
+</div>
               </div>
 
               <div class="settings-section" data-cat="banners">
-                <div class="m3-group">
-            <div class="setting-item">
+                <div class="settings-group-heading" data-i18n>Media & fit</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Blurred cover background</span>
@@ -2185,8 +2176,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="effect-switch-btn" data-adv="cover_bg"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <span class="setting-name">Custom app background</span>
                 <div style="display: flex; gap: 8px;">
@@ -2195,8 +2185,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <span class="setting-name">Custom banner media</span>
                 <div style="display: flex; gap: 8px;">
@@ -2205,8 +2194,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-banner-fit-row">
+<div class="setting-item" id="setting-banner-fit-row">
               <div class="setting-item-top">
                 <span class="setting-name">Banner fit</span>
               </div>
@@ -2227,8 +2215,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Background</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Cover background brightness</span>
                 <span class="setting-value" id="val-cover-bg-brightness">58%</span>
@@ -2236,8 +2226,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-cover-bg-brightness" min="5" max="100" step="5" value="58">
               <div class="setting-hints"><span>5%</span><span>58%</span><span>100%</span></div>
             </div>
-
-            <div class="setting-item" id="setting-cover-bg-blur">
+<div class="setting-item" id="setting-cover-bg-blur">
               <div class="setting-item-top">
                 <span class="setting-name" data-i18n>Cover background blur</span>
                 <span class="setting-value" id="val-cover-bg-blur">75px</span>
@@ -2245,8 +2234,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-cover-bg-blur" min="10" max="120" step="1" value="75">
               <div class="setting-hints"><span>10px</span><span>75px</span><span>120px</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Custom background blur</span>
                 <span class="setting-value" id="val-bg-blur">0px</span>
@@ -2254,8 +2242,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-bg-blur" min="0" max="40" step="1" value="0">
               <div class="setting-hints"><span>0px</span><span>20px</span><span>40px</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Custom background opacity</span>
                 <span class="setting-value" id="val-bg-opacity">100%</span>
@@ -2263,8 +2250,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-bg-opacity" min="5" max="100" step="5" value="100">
               <div class="setting-hints"><span>5%</span><span>50%</span><span>100%</span></div>
             </div>
-
-            <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Banner</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Banner blur</span>
                 <span class="setting-value" id="val-banner-blur">3px</span>
@@ -2272,8 +2261,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-banner-blur" min="0" max="12" step="1" value="3">
               <div class="setting-hints"><span>0px</span><span>3px</span><span>12px</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Banner opacity</span>
                 <span class="setting-value" id="val-banner-opacity">100%</span>
@@ -2281,8 +2269,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-banner-opacity" min="20" max="100" step="5" value="100">
               <div class="setting-hints"><span>20%</span><span>60%</span><span>100%</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Banner fade</span>
                 <span class="setting-value" id="val-banner-fade">100%</span>
@@ -2290,40 +2277,20 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-banner-fade" min="20" max="100" step="2" value="100">
               <div class="setting-hints"><span>Top</span><span>Default</span><span>Deep</span></div>
             </div>
-                </div>
+</div>
               </div>
 
               <div class="settings-section" data-cat="tracks">
-                <div class="m3-group">
-            <div class="setting-item"><div class="setting-item-top" style="align-items: center;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name" data-i18n>Show table columns (Album, Plays, Date added) in Playlists & Liked Songs</span><span class="setting-hint" data-i18n>Show Album, Plays, and Date added columns in playlist and favorites tables</span></div><button type="button" class="effect-switch-btn active" id="btn-sp-table-cols"><span class="thumb"></span></button></div></div>
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Show 'No lyrics / No sync found' warnings</span>
-                  <span class="setting-hint" data-i18n>Display a status badge in Now Playing when lyrics or sync times are unavailable</span>
-                </div>
-                <button type="button" class="effect-switch-btn active" id="btn-lyrics-warnings"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
+                <div class="settings-group-heading" data-i18n>Track lists & library</div>
+<div class="m3-group">
+<div class="setting-item"><div class="setting-item-top" style="align-items: center;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name" data-i18n>Show table columns (Album, Plays, Date added) in Playlists & Liked Songs</span><span class="setting-hint" data-i18n>Show Album, Plays, and Date added columns in playlist and favorites tables</span></div><button type="button" class="effect-switch-btn active" id="btn-sp-table-cols"><span class="thumb"></span></button></div></div>
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Show artists in search</span>
                 <button class="effect-switch-btn active" id="btn-search-artists"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item riff-hidden-row">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Classic rounded track cards</span>
-                  <span class="setting-hint" data-i18n>Use rounder 20px corners and press animation on track rows</span>
-                </div>
-                <button type="button" class="effect-switch-btn" id="btn-classic-track-rows"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Show track source logo next to artist</span>
@@ -2332,8 +2299,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="effect-switch-btn" id="btn-show-source-logo"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Like all album tracks when saving album</span>
@@ -2342,8 +2308,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="effect-switch-btn" id="btn-like-album-tracks"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-blocked-manager">
+<div class="setting-item" id="setting-blocked-manager">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 14px; width: 100%;">
                 <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
                   <span class="setting-name" data-i18n>Blocked artists & tracks</span>
@@ -2352,32 +2317,19 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button type="button" class="btn-outline-pill" id="btn-manage-blocked" data-i18n>Manage</button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item riff-hidden-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Save sound settings</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Automatically save High Quality, effects and the active preset</span>
+                  <span class="setting-name" data-i18n>Classic rounded track cards</span>
+                  <span class="setting-hint" data-i18n>Use rounder 20px corners and press animation on track rows</span>
                 </div>
-                <button class="effect-switch-btn" id="btn-persist-sound-settings"><span class="thumb"></span></button>
+                <button type="button" class="effect-switch-btn" id="btn-classic-track-rows"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name">Wavy progress bar</span>
-                <button class="effect-switch-btn active" id="btn-wavy-progress"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <span class="setting-name">Progress bar knob</span>
-                <button class="effect-switch-btn" id="btn-progress-knob"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="setting-audio-output-row">
+</div>
+<div class="settings-group-heading" data-i18n>Playback & audio</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-audio-output-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Audio output device</span>
@@ -2392,8 +2344,16 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Save sound settings</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Automatically save High Quality, effects and the active preset</span>
+                </div>
+                <button class="effect-switch-btn" id="btn-persist-sound-settings"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Crossfade</span>
                 <span class="setting-value" id="val-crossfade">Off</span>
@@ -2401,8 +2361,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-crossfade" min="0" max="12" step="1" value="0">
               <div class="setting-hints"><span>Off</span><span>6s</span><span>12s</span></div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Stream timeout</span>
@@ -2413,17 +2372,38 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-stream-timeout" min="5" max="30" step="1" value="12">
               <div class="setting-hints"><span>5s</span><span>17s</span><span>30s</span></div>
             </div>
-
-            <div class="setting-item"><div class="setting-item-top" style="align-items: center;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name" data-i18n>Show lyrics only in fullscreen mode</span><span class="setting-hint" data-i18n>Hide lyrics in the right Now Playing panel and open them in fullscreen from the bottom bar</span></div><button type="button" class="effect-switch-btn active" id="btn-lyrics-fullscreen-only"><span class="thumb"></span></button></div></div>
-
-            <div class="setting-item">
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <span class="setting-name">Wavy progress bar</span>
+                <button class="effect-switch-btn active" id="btn-wavy-progress"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <span class="setting-name">Progress bar knob</span>
+                <button class="effect-switch-btn" id="btn-progress-knob"><span class="thumb"></span></button>
+              </div>
+            </div>
+</div>
+<div class="settings-group-heading" data-i18n>Lyrics</div>
+<div class="m3-group">
+<div class="setting-item"><div class="setting-item-top" style="align-items: center;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name" data-i18n>Show lyrics only in fullscreen mode</span><span class="setting-hint" data-i18n>Hide lyrics in the right Now Playing panel and open them in fullscreen from the bottom bar</span></div><button type="button" class="effect-switch-btn active" id="btn-lyrics-fullscreen-only"><span class="thumb"></span></button></div></div>
+<div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Show 'No lyrics / No sync found' warnings</span>
+                  <span class="setting-hint" data-i18n>Display a status badge in Now Playing when lyrics or sync times are unavailable</span>
+                </div>
+                <button type="button" class="effect-switch-btn active" id="btn-lyrics-warnings"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Lyrics translation</span>
                 <button class="effect-switch-btn" id="btn-tr-enabled"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-tr-lang-row">
+<div class="setting-item" id="setting-tr-lang-row">
               <div class="setting-item-top">
                 <span class="setting-name">Translation language</span>
               </div>
@@ -2451,15 +2431,13 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-tr-auto-row">
+<div class="setting-item" id="setting-tr-auto-row">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Auto-translate</span>
                 <button class="effect-switch-btn" id="btn-tr-auto"><span class="thumb"></span></button>
               </div>
             </div>
-
-            <div class="setting-item" id="setting-lyrics-speed-row">
+<div class="setting-item" id="setting-lyrics-speed-row">
               <div class="setting-item-top">
                 <span class="setting-name">Lyrics animation speed</span>
                 <span class="setting-value" id="val-lyrics-speed">1.0x</span>
@@ -2467,14 +2445,15 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               <input type="range" class="pill-range" id="slider-lyrics-speed" min="5" max="25" step="1" value="10">
               <div class="setting-hints"><span>0.5x (Slow)</span><span>1.0x (Normal)</span><span>2.5x (Fast)</span></div>
             </div>
-                </div>
+</div>
               </div>
 
           <div class="settings-section" data-cat="integrations">
             <span class="settings-section-title">Integrations</span>
 
-            <div class="m3-group">
-            <div class="setting-item" id="card-discord-rpc">
+            <div class="settings-group-heading" data-i18n>Status & scrobbling</div>
+<div class="m3-group">
+<div class="setting-item" id="card-discord-rpc">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <svg width="20" height="20" viewBox="0 0 127.14 96.36" fill="currentColor" style="color: #5865F2;">
@@ -2488,8 +2467,25 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="card-lastfm">
+<div class="setting-item" id="card-discord-artist-status">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Show artist in Discord status</span>
+                  <span class="setting-hint" data-i18n>Display "Listening to Artist" instead of "Listening to Riff" in compact profile status</span>
+                </div>
+                <button type="button" class="effect-switch-btn active" id="btn-discord-artist-status"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="card-discord-source-icon">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Show source icon in Discord RPC</span>
+                  <span class="setting-hint" data-i18n>Display SoundCloud, YouTube Music, or YouTube badge on the cover</span>
+                </div>
+                <button type="button" class="effect-switch-btn active" id="btn-discord-source-icon"><span class="thumb"></span></button>
+              </div>
+            </div>
+<div class="setting-item" id="card-lastfm">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
                   <span style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #d51007;">
@@ -2508,28 +2504,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="card-discord-artist-status">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Show artist in Discord status</span>
-                  <span class="setting-hint" data-i18n>Display "Listening to Artist" instead of "Listening to Riff" in compact profile status</span>
-                </div>
-                <button type="button" class="effect-switch-btn active" id="btn-discord-artist-status"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="card-discord-source-icon">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Show source icon in Discord RPC</span>
-                  <span class="setting-hint" data-i18n>Display SoundCloud, YouTube Music, or YouTube badge on the cover</span>
-                </div>
-                <button type="button" class="effect-switch-btn active" id="btn-discord-source-icon"><span class="thumb"></span></button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="card-spotify-import">
+</div>
+<div class="settings-group-heading" data-i18n>Import playlists</div>
+<div class="m3-group">
+<div class="setting-item" id="card-spotify-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/spotify/1ED760" alt="Spotify" width="24" height="24" />
@@ -2538,8 +2516,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary" id="btn-open-spotify-import" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-yt-import">
+<div class="setting-item" id="card-yt-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube" width="24" height="24" />
@@ -2548,8 +2525,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-link-import" data-platform="youtube" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-ytm-import">
+<div class="setting-item" id="card-ytm-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/youtubemusic/FF0000" alt="YouTube Music" width="24" height="24" />
@@ -2558,8 +2534,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-ytm-import" data-platform="ytmusic" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-sc-import">
+<div class="setting-item" id="card-sc-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/soundcloud/FF5500" alt="SoundCloud" width="24" height="24" />
@@ -2568,8 +2543,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-sc-import" data-platform="soundcloud" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-apple-import">
+<div class="setting-item" id="card-apple-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/applemusic/FA243C" alt="Apple Music" width="24" height="24" />
@@ -2578,8 +2552,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary" id="btn-open-apple-import" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-deezer-import">
+<div class="setting-item" id="card-deezer-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/deezer/A238FF" alt="Deezer" width="24" height="24" />
@@ -2588,8 +2561,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-deezer-import" data-platform="deezer" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-yandex-import">
+<div class="setting-item" id="card-yandex-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" alt="Yandex Music" width="24" height="24" />
@@ -2598,8 +2570,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-yandex-import" data-platform="yandex" type="button">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-tiktok-import">
+<div class="setting-item" id="card-tiktok-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -2610,8 +2581,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" data-platform="tiktok" type="button" data-i18n>Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-vk-import">
+<div class="setting-item" id="card-vk-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="#0077FF">
@@ -2622,8 +2592,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary btn-open-link-import" data-platform="vk" type="button" data-i18n>Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="card-json-import">
+<div class="setting-item" id="card-json-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/json/9E9AA8" alt="JSON" width="24" height="24" />
@@ -2632,15 +2601,16 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary" id="btn-open-json-import" type="button">Import</button>
               </div>
             </div>
-            </div>
+</div>
           </div>
 
 
           <div class="settings-section" data-cat="storage">
             <span class="settings-section-title">Storage</span>
 
-            <div class="m3-group">
-            <div class="setting-item apple-storage-card" id="apple-storage-card">
+            <div class="settings-group-heading" data-i18n>Cache & usage</div>
+<div class="m3-group">
+<div class="setting-item apple-storage-card" id="apple-storage-card">
               <div class="apple-storage-head">
                 <div class="apple-storage-title-wrap">
                   <div class="storage-item-icon">
@@ -2685,8 +2655,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
               <div id="btn-open-clear-cache" class="hidden" style="display:none;"></div>
             </div>
-
-            <div class="setting-item" id="cache-limit-item">
+<div class="setting-item" id="cache-limit-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div class="storage-item-icon">
@@ -2706,8 +2675,24 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="tools-row">
+<div class="setting-item" id="offline-storage-item">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <div class="storage-item-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C8.5594 3.25 5.7145 5.79248 5.25285 9.10722C3.37758 9.81103 2 11.6227 2 13.75C2 16.5114 4.23858 18.75 7 18.75H17C19.7614 18.75 22 16.5114 22 13.75C22 11.4106 20.3935 9.44653 18.2226 8.90255C17.5612 5.67617 15.0257 3.25 12 3.25ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V13.1893L10.0303 11.9697C9.73744 11.6768 9.26256 11.6768 8.96967 11.9697C8.67678 12.2626 8.67678 12.7374 8.96967 13.0303L11.4697 15.5303C11.7626 15.8232 12.2374 15.8232 12.5303 15.5303L15.0303 13.0303C15.3232 12.7374 15.3232 12.2626 15.0303 11.9697C14.7374 11.6768 14.2626 11.6768 13.9697 11.9697L12.75 13.1893V9Z"/></svg>
+                  </div>
+                  <div style="display: flex; flex-direction: column;">
+                    <span class="setting-name">Offline library</span>
+                    <span id="offline-library-size" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Calculating...</span>
+                  </div>
+                </div>
+                <button class="btn-outline-pill" id="btn-clear-offline" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Clear</button>
+              </div>
+            </div>
+</div>
+<div class="settings-group-heading" data-i18n>Folders & tools</div>
+<div class="m3-group">
+<div class="setting-item" id="tools-row">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div class="storage-item-icon">
@@ -2722,23 +2707,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary" id="btn-install-tools" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Download</button>
               </div>
             </div>
-
-            <div class="setting-item" id="offline-storage-item">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                  <div class="storage-item-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.25C8.5594 3.25 5.7145 5.79248 5.25285 9.10722C3.37758 9.81103 2 11.6227 2 13.75C2 16.5114 4.23858 18.75 7 18.75H17C19.7614 18.75 22 16.5114 22 13.75C22 11.4106 20.3935 9.44653 18.2226 8.90255C17.5612 5.67617 15.0257 3.25 12 3.25ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V13.1893L10.0303 11.9697C9.73744 11.6768 9.26256 11.6768 8.96967 11.9697C8.67678 12.2626 8.67678 12.7374 8.96967 13.0303L11.4697 15.5303C11.7626 15.8232 12.2374 15.8232 12.5303 15.5303L15.0303 13.0303C15.3232 12.7374 15.3232 12.2626 15.0303 11.9697C14.7374 11.6768 14.2626 11.6768 13.9697 11.9697L12.75 13.1893V9Z"/></svg>
-                  </div>
-                  <div style="display: flex; flex-direction: column;">
-                    <span class="setting-name">Offline library</span>
-                    <span id="offline-library-size" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Calculating...</span>
-                  </div>
-                </div>
-                <button class="btn-outline-pill" id="btn-clear-offline" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Clear</button>
-              </div>
-            </div>
-
-            <div class="setting-item" id="music-folder-item">
+<div class="setting-item" id="music-folder-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div class="storage-item-icon">
@@ -2752,8 +2721,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-outline-pill" id="btn-change-music-folder" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1)); flex-shrink: 0;">Change</button>
               </div>
             </div>
-
-            <div class="setting-item" id="download-folder-item">
+<div class="setting-item" id="download-folder-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div class="storage-item-icon">
@@ -2770,8 +2738,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-
-            <div class="setting-item" id="export-all-playlists-item">
+</div>
+<div class="settings-group-heading" data-i18n>Backups</div>
+<div class="m3-group">
+<div class="setting-item" id="export-all-playlists-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
@@ -2785,8 +2755,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-outline-pill" id="btn-export-all-playlists" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1)); flex-shrink: 0;">Export</button>
               </div>
             </div>
-
-            <div class="setting-item" id="import-json-playlists-item">
+<div class="setting-item" id="import-json-playlists-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
@@ -2800,8 +2769,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-outline-pill" id="btn-import-json-playlists" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1)); flex-shrink: 0;">Import</button>
               </div>
             </div>
-
-            <div class="setting-item" id="export-account-item">
+<div class="setting-item" id="export-account-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
@@ -2815,8 +2783,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-outline-pill" id="btn-export-account" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1)); flex-shrink: 0;">Export</button>
               </div>
             </div>
-
-            <div class="setting-item" id="import-account-item">
+<div class="setting-item" id="import-account-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary);">
@@ -2830,7 +2797,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-outline-pill" id="btn-import-account" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1)); flex-shrink: 0;">Import</button>
               </div>
             </div>
-            </div>
+</div>
           </div>
 
 
@@ -2845,27 +2812,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
             <div class="adv-collapsible-wrapper" id="adv-collapsible-wrapper">
               <div class="adv-collapsible-inner">
                 <div class="adv-items-list">
-                  <div class="m3-group">
-                    <div class="setting-item hidden" id="setting-default-studio" style="display: none !important;"><div class="setting-item-top" style="align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name">Default Settings Studio</span><span class="setting-hint">Save your current visual, theme, layout & audio settings as the default for all new users, or preview as a new user</span></div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><button type="button" class="btn-pill-primary" id="btn-save-as-defaults" style="height: 32px; padding: 0 14px; font-size: 12.5px;">Save current as Defaults</button><button type="button" class="btn-outline-pill" id="btn-test-new-user" style="height: 32px; padding: 0 14px; font-size: 12.5px;">Preview as New User</button><button type="button" class="btn-outline-pill hidden" id="btn-restore-owner-profile" style="height: 32px; padding: 0 14px; font-size: 12.5px; color: var(--md-sys-color-primary);">Restore My Profile</button></div></div></div>
-                    <div class="setting-item">
-                      <div class="setting-item-top" style="align-items: center;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                          <span class="setting-name" data-i18n>Classic sidebar</span>
-                          <span class="setting-hint" data-i18n>Use the compact floating sidebar and floating bottom player bar</span>
-                        </div>
-                        <button class="effect-switch-btn" id="btn-classic-sidebar" data-adv="classic_sidebar" type="button"><span class="thumb"></span></button>
-                      </div>
-                    </div>
-                    <div class="setting-item" id="setting-desktop-shortcut">
-                      <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                          <span class="setting-name">Create desktop & app menu shortcut</span>
-                          <span class="setting-hint">Add Riff shortcut to your desktop and system applications menu</span>
-                        </div>
-                        <button type="button" class="btn-outline-pill" id="btn-create-shortcut" style="height: 32px; padding: 0 14px; font-size: 13px;">Create shortcut</button>
-                      </div>
-                    </div>
-                    <div class="setting-item" id="setting-yt-account">
+                  <div class="settings-group-heading" data-i18n>YouTube & network</div>
+<div class="m3-group">
+<div class="setting-item" id="setting-yt-account">
                       <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                         <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
                           <div style="width: 34px; height: 34px; border-radius: 10px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -2886,7 +2835,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         </div>
                       </div>
                     </div>
-                    <div class="setting-item" id="setting-ytm-liked-import">
+<div class="setting-item" id="setting-ytm-liked-import">
                       <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                         <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
                           <span class="setting-name" data-i18n>Import YouTube Music liked songs</span>
@@ -2895,7 +2844,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         <button type="button" class="btn-pill-primary" id="btn-import-ytm-liked" style="height: 32px; padding: 0 16px; font-size: 12.5px; border-radius: 8px; border: none; outline: none; box-shadow: none; flex-shrink: 0;" data-i18n>Import</button>
                       </div>
                     </div>
-                    <div class="setting-item" id="setting-proxy-manager">
+<div class="setting-item" id="setting-proxy-manager">
                       <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                         <div style="display: flex; flex-direction: column; gap: 2px;">
                           <span class="setting-name" data-i18n>In-app proxy (YouTube / SoundCloud bypass)</span>
@@ -2912,8 +2861,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         <div id="proxy-list-container" class="proxy-list-container"></div>
                       </div>
                     </div>
-
-                    <div class="setting-item" id="setting-song-quality">
+<div class="setting-item" id="setting-song-quality">
                       <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                         <div style="display: flex; flex-direction: column; gap: 2px;">
                           <span class="setting-name" data-i18n>Song quality</span>
@@ -2944,8 +2892,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                         </div>
                       </div>
                     </div>
-
-                    <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Window & system</div>
+<div class="m3-group">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Minimize to tray on close</span>
@@ -2954,10 +2904,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" id="btn-tray-on-close"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-
-
-                  <div class="setting-item" id="setting-win-media-keys" style="display: none;">
+<div class="setting-item" id="setting-win-media-keys" style="display: none;">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Legacy media key capture (Windows)</span>
@@ -2966,8 +2913,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" id="btn-win-media-keys"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Allow multiple instances</span>
@@ -2976,8 +2922,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn" id="btn-multi-instance"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" data-i18n>Global keyboard shortcuts</span>
@@ -2986,8 +2931,29 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button type="button" class="effect-switch-btn" id="btn-global-shortcuts"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+<div class="setting-item">
+                      <div class="setting-item-top" style="align-items: center;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                          <span class="setting-name" data-i18n>Classic sidebar</span>
+                          <span class="setting-hint" data-i18n>Use the compact floating sidebar and floating bottom player bar</span>
+                        </div>
+                        <button class="effect-switch-btn" id="btn-classic-sidebar" data-adv="classic_sidebar" type="button"><span class="thumb"></span></button>
+                      </div>
+                    </div>
+<div class="setting-item" id="setting-desktop-shortcut">
+                      <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                          <span class="setting-name">Create desktop & app menu shortcut</span>
+                          <span class="setting-hint">Add Riff shortcut to your desktop and system applications menu</span>
+                        </div>
+                        <button type="button" class="btn-outline-pill" id="btn-create-shortcut" style="height: 32px; padding: 0 14px; font-size: 13px;">Create shortcut</button>
+                      </div>
+                    </div>
+<div class="setting-item hidden" id="setting-default-studio" style="display: none !important;"><div class="setting-item-top" style="align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name">Default Settings Studio</span><span class="setting-hint">Save your current visual, theme, layout & audio settings as the default for all new users, or preview as a new user</span></div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><button type="button" class="btn-pill-primary" id="btn-save-as-defaults" style="height: 32px; padding: 0 14px; font-size: 12.5px;">Save current as Defaults</button><button type="button" class="btn-outline-pill" id="btn-test-new-user" style="height: 32px; padding: 0 14px; font-size: 12.5px;">Preview as New User</button><button type="button" class="btn-outline-pill hidden" id="btn-restore-owner-profile" style="height: 32px; padding: 0 14px; font-size: 12.5px; color: var(--md-sys-color-primary);">Restore My Profile</button></div></div></div>
+</div>
+<div class="settings-group-heading" data-i18n>Home & discovery</div>
+<div class="m3-group">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Gradients & glow on Playlists, Artists, and Albums</span>
@@ -2996,9 +2962,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" data-adv="page_glow_gradients"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">My Wave recommendations</span>
@@ -3007,10 +2971,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" data-adv="my_wave"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item" id="setting-reset-recommendations"><div class="setting-item-top" style="align-items: center; justify-content: space-between;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name" data-i18n>Reset recommendations</span><span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Reset Daily Mix and For you data without deleting history or favorites</span></div><button type="button" class="btn-outline-pill" id="btn-reset-recommendations" style="height: 32px; padding: 0 14px; font-size: 13px;" data-i18n>Reset</button></div></div>
-
-                  <div class="setting-item">
+<div class="setting-item" id="setting-reset-recommendations"><div class="setting-item-top" style="align-items: center; justify-content: space-between;"><div style="display: flex; flex-direction: column; gap: 2px;"><span class="setting-name" data-i18n>Reset recommendations</span><span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Reset Daily Mix and For you data without deleting history or favorites</span></div><button type="button" class="btn-outline-pill" id="btn-reset-recommendations" style="height: 32px; padding: 0 14px; font-size: 13px;" data-i18n>Reset</button></div></div>
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Jump back in</span>
@@ -3019,8 +2981,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" data-adv="jump_back"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Favorite artists</span>
@@ -3029,8 +2990,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" data-adv="fav_artists"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item" id="setting-home-layout">
+<div class="setting-item" id="setting-home-layout">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; align-items: center; gap: 8px;">
                         <img id="setting-home-app-icon" src="../../assets/02-editor.svg" width="18" height="18" style="border-radius: 4px; object-fit: contain; display: inline-block;" alt="">
@@ -3039,8 +2999,10 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button type="button" class="effect-switch-btn" id="btn-toggle-riff-home"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Credits & customization</div>
+<div class="m3-group">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" data-i18n>Show track credits & audio source</span>
@@ -3049,8 +3011,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" data-adv="track_credits"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name" data-i18n>Fallback credits when songwriters are not found</span>
@@ -3059,8 +3020,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="effect-switch-btn active" data-adv="credits_fallback"><span class="thumb"></span></button>
                     </div>
                   </div>
-
-                  <div class="setting-item">
+<div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">CSS editor</span>
@@ -3069,7 +3029,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                       <button class="btn-pill-primary" id="btn-open-css-editor">Open editor</button>
                     </div>
                   </div>
-                </div>
+</div>
                 </div>
               </div>
             </div>
@@ -3088,8 +3048,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 </div>
               </div>
             </div>
-            <div class="m3-group">
-            <div class="setting-item">
+            <div class="settings-group-heading" data-i18n>Application</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -3103,28 +3064,28 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <button class="btn-pill-primary" id="btn-check-updates" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Check for updates</button>
               </div>
             </div>
-
-            <div class="setting-item">
+</div>
+<div class="settings-group-heading" data-i18n>Shortcuts & diagnostics</div>
+<div class="m3-group">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <span class="setting-name">Keyboard shortcuts</span>
                 <button class="btn-outline-pill" id="btn-open-shortcuts" type="button" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Keyboard shortcuts</button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <span class="setting-name">Diagnostics</span>
                 <button class="btn-outline-pill" id="btn-copy-diagnostics" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Copy diagnostics</button>
               </div>
             </div>
-
-            <div class="setting-item">
+<div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <span class="setting-name">Logs</span>
                 <button class="btn-outline-pill" id="btn-open-logs" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Open logs folder</button>
               </div>
             </div>
-            </div>
+</div>
           </div>
 
           <div class="settings-credits">

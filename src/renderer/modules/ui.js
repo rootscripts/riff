@@ -3676,7 +3676,17 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
     const ANIMATED_IMAGES_SVG = '<svg viewBox="0 -960 960 960" fill="currentColor"><path d="m460-380 280-180-280-180v360ZM320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z"/></svg>';
 
-    const items = [
+      const favRecHandler = (options.row && typeof options.row._recAddHandler === 'function') ? options.row._recAddHandler : null;
+      const favRecLabel = (options.row && options.row._recAddLabel) ? options.row._recAddLabel : 'Add to playlist';
+      const items = [
+      ...(favRecHandler ? [{
+        id: 'rec-add',
+        label: favRecLabel,
+        icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+        action: () => {
+          favRecHandler();
+        }
+      }] : []),
       {
         id: 'fav',
         active: isFav,
@@ -3782,7 +3792,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         action: () => {
           if (typeof openDownloadModalForTrack === 'function') openDownloadModalForTrack(track);
           else {
-            const dlBtn = options.row ? options.row.querySelector('.btn-download, [title*="Download"]') : null;
+            const dlBtn = options.row ? options.row.querySelector('.btn-download, [data-tooltip*="Download"], [title*="Download"]') : null;
             if (dlBtn) dlBtn.click();
           }
         }
@@ -3878,7 +3888,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           }
         }
       });
-    } else if (state.currentView === 'queue' && typeof options.index === 'number') {
+    } else if ((state.currentView === 'queue' || (options.row && options.row.dataset && options.row.dataset.rowContext === 'queue')) && typeof options.index === 'number') {
       items.push({ divider: true });
       items.push({
         id: 'remove-q',
@@ -3889,7 +3899,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           removeTrackFromQueue(options.index, options.row);
         }
       });
-    } else if (state.currentView === 'local') {
+    } else if (state.currentView === 'local' || (options.row && options.row.dataset && options.row.dataset.rowContext === 'local') || (track && track.platform === 'local')) {
       items.push({ divider: true });
       items.push({
         id: 'remove-local',
@@ -4447,6 +4457,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       }
       const canonicalId = getTrackCanonicalId(track);
       row.dataset.canonicalId = canonicalId;
+      row.dataset.rowContext = context || '';
       row.dataset.trackIndex = String(idx);
       row.dataset.trackId = track.id || '';
       row.dataset.trackTitle = track.title || '';
@@ -4498,7 +4509,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const showArtist = !isAlbum;
       const explicitTag = typeof window.getExplicitBadgeHtml === 'function'
         ? window.getExplicitBadgeHtml(track)
-        : (isTrackExplicit(track) ? '<span class="explicit-badge" title="Explicit">E</span>' : '');
+        : (isTrackExplicit(track) ? '<span class="explicit-badge" data-tooltip="Explicit">E</span>' : '');
       const sourceBadgeHtml = getTrackSourceBadgeHtml(track);
       const isUnavail = context === 'playlist' && Boolean(track.isUnavailable || track._gaveUp);
       const unavailBadgeHtml = isUnavail
@@ -4522,10 +4533,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
       }
       const tableColsHtml = (context === 'favorites' || context === 'playlist')
-        ? `<span class="track-row-col-album" title="${escapeHtml(albumStr)}">${escapeHtml(albumStr)}</span><span class="track-row-col-plays">${escapeHtml(playsStr)}</span><span class="track-row-col-date">${escapeHtml(dateAddedStr)}</span>`
+        ? `<span class="track-row-col-album" data-tooltip="${escapeHtml(albumStr)}">${escapeHtml(albumStr)}</span><span class="track-row-col-plays">${escapeHtml(playsStr)}</span><span class="track-row-col-date">${escapeHtml(dateAddedStr)}</span>`
         : '';
       const albumFeatHtml = (isAlbum && albumFeatArtist)
-        ? `<span class="track-row-artist album-feat-artist" title="${escapeHtml(albumFeatArtist)}">${escapeHtml(albumFeatArtist)}</span>`
+        ? `<span class="track-row-artist album-feat-artist" data-tooltip="${escapeHtml(albumFeatArtist)}">${escapeHtml(albumFeatArtist)}</span>`
         : '';
 
       row.innerHTML = `
@@ -4553,27 +4564,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         ${isAlbum ? `${explicitTag}${sourceBadgeHtml}${albumFeatHtml}` : ''}
         ${unavailBadgeHtml}
       </div>
-      ${!isAlbum ? `<div class="track-row-artist-wrap">${explicitTag}${sourceBadgeHtml}${showArtist ? `<span class="track-row-artist" title="view artist profile">${escapeHtml(track.artist || 'unknown artist')}</span>` : ''}</div>` : ''}
+      ${!isAlbum ? `<div class="track-row-artist-wrap">${explicitTag}${sourceBadgeHtml}${showArtist ? `<span class="track-row-artist" data-tooltip="view artist profile">${escapeHtml(track.artist || 'unknown artist')}</span>` : ''}</div>` : ''}
       </div>
       ${tableColsHtml}
       <div class="track-row-actions">
-        <button class="btn-icon-pill btn-row-fav btn-fav btn-fav-track" title="Favorite">
-          <svg class="riff-heart-icon${isFav ? ' is-liked' : ''}" width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}"><path d="M12 20.6C11.15 20.6 10.22 19.9 9.15 19.04C6.15 16.66 2.25 14.08 2.25 9.25C2.25 5.95 4.85 3.5 7.95 3.5C9.78 3.5 11.22 4.38 12 5.65C12.78 4.38 14.22 3.5 16.05 3.5C19.15 3.5 21.75 5.95 21.75 9.25C21.75 14.08 17.85 16.66 14.85 19.04C13.78 19.9 12.85 20.6 12 20.6Z"/></svg>
+        <button class="btn-icon-pill btn-row-more" type="button" data-tooltip="More options" aria-label="More options">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="12" cy="19" r="1.9"></circle></svg>
         </button>
-        <button class="btn-icon-pill btn-row-add-playlist" title="Add to playlist">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        </button>
-        ${(context === 'local' || track.platform === 'local') ? `
-        <button class="btn-icon-pill btn-row-remove-local btn-remove-local delete-btn" title="Remove from library">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-        </button>` : `
-        <button class="btn-icon-pill btn-row-more" title="More options">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle><circle cx="5" cy="12" r="2"></circle></svg>
-        </button>`}
-        ${context === 'queue' ? `
-        <button class="btn-icon-pill btn-remove-from-queue delete-btn" title="Remove from queue">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>` : ''}
       </div>
       <span class="track-row-duration"${context === 'search' && playsStr ? ' style="width:auto;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;gap:12px;white-space:nowrap;"' : ''}>${context === 'search' && playsStr ? `<span style="opacity:0.58;font-size:12px;font-variant-numeric:tabular-nums;">${escapeHtml(playsStr)}</span>` : ''}${Number(track.duration) > 0 ? formatDuration(track.duration) : ''}</span>
       `;
@@ -9934,7 +9931,7 @@ function bindCoverHoldZoom(wrapEl) {
         sections.forEach(sec => {
           sec.style.display = '';
           sec.classList.toggle('active', sec.dataset.cat === activeCat);
-          sec.querySelectorAll('.setting-item, .m3-group, .settings-section-title, details, .ct-head, .ct-list, .about-hero').forEach(elNode => {
+          sec.querySelectorAll('.setting-item, .m3-group, .settings-group-heading, .settings-section-title, details, .ct-head, .ct-list, .about-hero').forEach(elNode => {
             elNode.style.display = '';
           });
         });
@@ -9959,7 +9956,7 @@ function bindCoverHoldZoom(wrapEl) {
           if (visibleInGrp && grp.tagName === 'DETAILS') grp.open = true;
         });
 
-        sec.querySelectorAll('.settings-section-title, .ct-head, .ct-list, .about-hero').forEach(extra => {
+        sec.querySelectorAll('.settings-group-heading, .settings-section-title, .ct-head, .ct-list, .about-hero').forEach(extra => {
           extra.style.display = 'none';
         });
 

@@ -35710,12 +35710,26 @@ body:not(.ui-translucent) :is(.m3-dropdown.open .m3-dropdown-menu, .m3-dropdown-
   opacity: 1 !important;
 }
 
+.settings-group-heading {
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 2px 6px 8px 6px;
+  margin-top: 6px;
+  user-select: none;
+}
+
+.settings-group-heading:first-child {
+  margin-top: 0;
+}
+
 #view-settings .m3-group {
   background: var(--md-sys-color-surface-container) !important;
   border-radius: 16px !important;
-  padding: 6px 16px !important;
+  padding: 4px 16px !important;
   gap: 2px !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 18px !important;
 }
 
 #view-settings .m3-group > .setting-item {
