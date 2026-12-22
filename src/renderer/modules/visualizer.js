@@ -2491,18 +2491,7 @@ window.scrubProgress = scrubProgress;
     };
   }
 
-  var toggleExplicitTag = document.getElementById('toggle-explicit-tag');
-  var isExplicitOn = localStorage.getItem('riff_show_explicit') !== '0';
-  document.body.classList.toggle('hide-explicit-badges', !isExplicitOn);
-  if (toggleExplicitTag) {
-    toggleExplicitTag.classList.toggle('active', isExplicitOn);
-    toggleExplicitTag.addEventListener('click', () => {
-      const next = !toggleExplicitTag.classList.contains('active');
-      toggleExplicitTag.classList.toggle('active', next);
-      localStorage.setItem('riff_show_explicit', next ? '1' : '0');
-      document.body.classList.toggle('hide-explicit-badges', !next);
-    });
-  }
+  document.body.classList.remove('hide-explicit-badges');
 
   if (typeof updateTvkVisualizerSetting === 'function') updateTvkVisualizerSetting(localStorage.getItem('riff_tvk_visualizer') !== 'false');
   if (typeof updateTvkVisualizerLyricsSetting === 'function') updateTvkVisualizerLyricsSetting(localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false');

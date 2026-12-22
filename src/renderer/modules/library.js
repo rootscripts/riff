@@ -7606,36 +7606,70 @@ window.HomeCache = HomeCache;
 
   function renderBlockedItemsSettings() {
     const container = document.getElementById('blocked-items-list');
-    if (!container) return;
+    const summary = document.getElementById('blocked-items-summary');
     const artists = getBlockedArtists();
     const tracks = getBlockedTracks();
-    if (artists.length === 0 && tracks.length === 0) {
-      container.innerHTML = '<span style="font-size:12px;color:var(--md-sys-color-outline);padding:4px 0;">No blocked artists or tracks</span>';
+    const total = artists.length + tracks.length;
+    if (summary) {
+      summary.textContent = total > 0
+        ? `${total} hidden · Blocked items are hidden from recommendations and auto-skipped`
+        : 'Blocked items are hidden from recommendations and auto-skipped';
+    }
+    if (!container) return;
+    if (total === 0) {
+      container.innerHTML = '<div class="blocked-empty-state">No blocked artists or tracks</div>';
       return;
     }
     container.innerHTML = '';
     artists.forEach(a => {
-      const pill = document.createElement('div');
-      pill.className = 'blocked-item-pill';
-      pill.innerHTML = `<span><strong>${escapeHtml(a)}</strong> <span style="opacity:0.75;font-size:11px;">(Artist)</span></span><span class="pill-del">✕</span>`;
-      pill.title = `Click to unblock ${a}`;
-      pill.addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'blocked-manager-row';
+      row.innerHTML = `<div class="blocked-manager-meta"><span class="blocked-manager-name">${escapeHtml(a)}</span><span class="blocked-manager-type">Artist</span></div><button type="button" class="blocked-manager-remove" aria-label="Unblock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+      row.querySelector('.blocked-manager-remove').addEventListener('click', () => {
         toggleBlockArtist(a);
       });
-      container.appendChild(pill);
+      container.appendChild(row);
     });
     tracks.forEach(t => {
-      const pill = document.createElement('div');
-      pill.className = 'blocked-item-pill';
+      const row = document.createElement('div');
+      row.className = 'blocked-manager-row';
       const label = t.title ? `${t.title}${t.artist ? ' · ' + t.artist : ''}` : (t.key || 'Track');
-      pill.innerHTML = `<span>${escapeHtml(label)} <span style="opacity:0.75;font-size:11px;">(Track)</span></span><span class="pill-del">✕</span>`;
-      pill.title = `Click to unblock ${t.title || 'track'}`;
-      pill.addEventListener('click', () => {
+      row.innerHTML = `<div class="blocked-manager-meta"><span class="blocked-manager-name">${escapeHtml(label)}</span><span class="blocked-manager-type">Track</span></div><button type="button" class="blocked-manager-remove" aria-label="Unblock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+      row.querySelector('.blocked-manager-remove').addEventListener('click', () => {
         toggleBlockTrack(t);
       });
-      container.appendChild(pill);
+      container.appendChild(row);
     });
   }
+
+  function wireBlockedManagerModal() {
+    const btnOpen = document.getElementById('btn-manage-blocked');
+    const modal = document.getElementById('blocked-manager-modal');
+    const btnClose = document.getElementById('btn-close-blocked-modal');
+    if (!modal) return;
+    const close = () => modal.classList.add('hidden');
+    if (btnOpen && !btnOpen._wired) {
+      btnOpen._wired = true;
+      btnOpen.addEventListener('click', () => {
+        renderBlockedItemsSettings();
+        modal.classList.remove('hidden');
+      });
+    }
+    if (btnClose && !btnClose._wired) {
+      btnClose._wired = true;
+      btnClose.addEventListener('click', close);
+    }
+    if (!modal._wired) {
+      modal._wired = true;
+      modal.addEventListener('mousedown', (e) => {
+        if (e.target === modal) close();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+      });
+    }
+  }
+  wireBlockedManagerModal();
 
   function getWaveAvoid() {
     const skips = getWaveSkips();

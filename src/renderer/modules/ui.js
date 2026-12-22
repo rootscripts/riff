@@ -583,7 +583,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       closeWrap.id = 'btn-close-settings-modal';
       closeWrap.className = 'settings-modal-close-btn';
       closeWrap.title = 'Close Settings (Esc)';
-      closeWrap.innerHTML = `<span class="settings-close-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span class="settings-close-esc">ESC</span>`;
+      closeWrap.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
       closeWrap.addEventListener('click', () => closeSettingsModal());
       sv.appendChild(closeWrap);
     }
@@ -8574,6 +8574,27 @@ function bindCoverHoldZoom(wrapEl) {
     }
   });
 
+  var uiFontDropdown = document.getElementById('ui-font-dropdown');
+  var uiFontTrigger = document.getElementById('ui-font-trigger');
+  var uiFontLabel = document.getElementById('ui-font-label');
+  var uiFontMenu = document.getElementById('ui-font-menu');
+  if (uiFontDropdown && uiFontTrigger && uiFontMenu) {
+    uiFontTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !uiFontDropdown.classList.contains('open');
+      document.querySelectorAll('.m3-dropdown.open').forEach(d => { if (d !== uiFontDropdown) d.classList.remove('open'); });
+      uiFontDropdown.classList.toggle('open', willOpen);
+      const item = uiFontDropdown.closest('.setting-item');
+      if (item) item.classList.toggle('is-dropdown-open', willOpen);
+    });
+    document.addEventListener('click', (e) => {
+      if (!uiFontDropdown.contains(e.target)) {
+        uiFontDropdown.classList.remove('open');
+        const item = uiFontDropdown.closest('.setting-item');
+        if (item) item.classList.remove('is-dropdown-open');
+      }
+    });
+  }
   [
     { btn: fontOptGoogle, key: 'google' },
     { btn: fontOptSf, key: 'sf' },
@@ -8581,14 +8602,22 @@ function bindCoverHoldZoom(wrapEl) {
     { btn: fontOptInter, key: 'inter' }
   ].forEach(({ btn, key }) => {
     if (btn) {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         localStorage.setItem('riff_font', key);
         applyFont(key);
+        if (typeof window.syncUiFontDropdown === 'function') window.syncUiFontDropdown(key);
+        if (uiFontDropdown) {
+          uiFontDropdown.classList.remove('open');
+          const item = uiFontDropdown.closest('.setting-item');
+          if (item) item.classList.remove('is-dropdown-open');
+        }
         requestAnimationFrame(syncAllThemeToggleIndicators);
       });
     }
   });
   applyFont(state.riffFont);
+  if (typeof window.syncUiFontDropdown === 'function') window.syncUiFontDropdown(state.riffFont);
   requestAnimationFrame(syncAllThemeToggleIndicators);
 
   var isArtFont = localStorage.getItem('riff_art_font') !== '0';
