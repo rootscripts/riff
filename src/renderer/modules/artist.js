@@ -780,7 +780,51 @@
     if (albViewScrollEl) albViewScrollEl.scrollTop = 0;
     const coverEl = document.getElementById('album-detail-cover');
     if (coverEl) {
-      if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
+      coverEl.classList.remove('dm-cover-wrap', 'mix-halftone-ready', 'mix-halftone-fallback');
+      delete coverEl.dataset.halftoneToken;
+      if (isDailyMix) {
+        const rawGrid = Array.isArray(album.gridCovers) ? album.gridCovers.filter(u => typeof u === 'string' && u.trim()) : [];
+        const uniqueCovers = [];
+        const seenCovers = new Set();
+        const pushCover = (u) => {
+          const clean = typeof u === 'string' ? u.trim() : '';
+          if (clean && !seenCovers.has(clean) && uniqueCovers.length < 4) {
+            seenCovers.add(clean);
+            uniqueCovers.push(clean);
+          }
+        };
+        rawGrid.forEach(pushCover);
+        if (uniqueCovers.length < 4 && Array.isArray(album.tracks)) {
+          album.tracks.forEach((tr) => {
+            if (!tr || uniqueCovers.length >= 4) return;
+            const thumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.cover || tr.thumbnail || tr.image || tr.artworkUrl || '';
+            pushCover(thumb);
+          });
+        }
+        if (uniqueCovers.length === 0 && resolvedAlbumCover) pushCover(resolvedAlbumCover);
+        const fourCovers = [];
+        for (let i = 0; i < 4; i++) {
+          fourCovers.push(uniqueCovers.length > 0 ? uniqueCovers[i % uniqueCovers.length] : '');
+        }
+        const titleNumMatch = typeof album.title === 'string' ? album.title.match(/(\d+)\s*$/) : null;
+        const idNumMatch = typeof album.id === 'string' ? album.id.match(/(?:daily-mix-|dm_\d{4}-\d{2}-\d{2}_)(\d+)/) : null;
+        const mixNum = titleNumMatch ? titleNumMatch[1] : (idNumMatch ? idNumMatch[1] : '');
+        coverEl.innerHTML = `<div class="sp-grid-cover dm-detail-grid">${fourCovers.map(c => c ? `<img decoding="async" src="${escapeHtml(c)}" alt="" onerror="this.style.visibility='hidden'" />` : '<span></span>').join('')}</div>`;
+        if (mixNum && typeof window.attachDailyMixOverlay === 'function') {
+          window.attachDailyMixOverlay(coverEl, fourCovers, mixNum);
+        } else if (uniqueCovers.length > 0) {
+          coverEl.classList.add('dm-cover-wrap');
+          const htImg = document.createElement('img');
+          htImg.className = 'mix-halftone-img';
+          htImg.alt = '';
+          htImg.decoding = 'async';
+          htImg.setAttribute('aria-hidden', 'true');
+          coverEl.appendChild(htImg);
+          if (typeof window.applyMixHalftone === 'function') {
+            window.applyMixHalftone(coverEl, fourCovers);
+          }
+        }
+      } else if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
         coverEl.innerHTML = `
           <div class="sp-grid-cover" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;gap:2px;padding:2px;background:var(--md-sys-color-surface-container);">
             ${album.gridCovers.slice(0, 4).map(c => `<img loading="lazy" decoding="async" src="${escapeHtml(c)}" style="border-radius:4px;" />`).join('')}

@@ -13750,6 +13750,7 @@ function bindCoverHoldZoom(wrapEl) {
       }).catch(() => {});
     }
   }
+  window.attachDailyMixOverlay = attachDailyMixOverlay;
 
   function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false, mixIndex }) {
     const card = document.createElement('div');

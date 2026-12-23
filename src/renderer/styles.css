@@ -26817,9 +26817,37 @@ body.perf .hd-artist-card {
   transition: none !important;
 }
 
-.sp-card-cover.dm-cover-wrap {
+.sp-card-cover.dm-cover-wrap,
+#view-album #album-detail-cover.dm-cover-wrap {
   position: relative;
   overflow: hidden;
+  background: #0d0d0f;
+}
+
+#view-album #album-detail-cover.dm-cover-wrap .dm-detail-grid {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  grid-template-rows: repeat(2, 1fr) !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: #0d0d0f !important;
+}
+
+#view-album #album-detail-cover.dm-cover-wrap .dm-detail-grid img {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+#view-album #album-detail-cover.dm-cover-wrap .mix-halftone-img {
+  border-radius: 0 !important;
 }
 
 .dm-cover-overlay {
@@ -26872,7 +26900,9 @@ body.perf .hd-artist-card {
 }
 
 .sp-card-cover .dm-cover-label,
-.sp-card-cover .dm-cover-num {
+.sp-card-cover .dm-cover-num,
+.dm-cover-wrap .dm-cover-label,
+.dm-cover-wrap .dm-cover-num {
   font-family: 'Inter', sans-serif !important;
   font-weight: var(--fw-semibold, 600);
   color: #ffffff;
@@ -26883,11 +26913,13 @@ body.perf .hd-artist-card {
   user-select: none;
 }
 
-.sp-card-cover .dm-cover-label {
+.sp-card-cover .dm-cover-label,
+.dm-cover-wrap .dm-cover-label {
   font-size: 20px;
 }
 
-.sp-card-cover .dm-cover-num {
+.sp-card-cover .dm-cover-num,
+.dm-cover-wrap .dm-cover-num {
   font-size: 22px;
   font-variant-numeric: tabular-nums;
 }
@@ -32949,12 +32981,14 @@ body:not(.mini) #view-artist .artist-category-detail {
   transition: opacity 180ms ease;
 }
 
-.sp-card-cover.mix-halftone-ready .mix-halftone-img {
+.sp-card-cover.mix-halftone-ready .mix-halftone-img,
+.dm-cover-wrap.mix-halftone-ready .mix-halftone-img {
   opacity: 1;
 }
 
 .sp-card-cover.mix-halftone-fallback .supermix-grid,
-.sp-card-cover.mix-halftone-fallback .sp-grid-cover {
+.sp-card-cover.mix-halftone-fallback .sp-grid-cover,
+.dm-cover-wrap.mix-halftone-fallback .sp-grid-cover {
   filter: contrast(1.14) saturate(1.08) brightness(0.92);
 }
 
