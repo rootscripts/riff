@@ -886,12 +886,8 @@
           clearTimeout(listEl._cascadeTimer);
           listEl._cascadeTimer = null;
         }
-        const allowCascade = !!resetScroll;
-        if (allowCascade) {
-          listEl.classList.remove('cascade-done', 'no-enter-anim');
-        } else {
-          listEl.classList.add('cascade-done', 'no-enter-anim');
-        }
+        const allowCascade = false;
+        listEl.classList.add('cascade-done', 'no-enter-anim');
         const frag = document.createDocumentFragment();
         albumTrackItems.forEach((trackItem, idx) => {
           const row = createTrackRow(trackItem, idx, currentCanonicalId, 'album', albumTrackItems, listEl);

@@ -5470,7 +5470,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           ? `album:${(state.currentAlbum && state.currentAlbum.id) || ''}`
           : String(context || 'default')));
     const scrollTopNow = scrollParent ? (scrollParent.scrollTop || 0) : 0;
-    const isFreshEntrance = container._cascadeKey !== renderKey && scrollTopNow <= 2;
+    const allowCascade = context === 'queue';
+    const isFreshEntrance = allowCascade && container._cascadeKey !== renderKey && scrollTopNow <= 2;
     container._cascadeKey = renderKey;
     if (isFreshEntrance) {
       container.classList.remove('cascade-done', 'no-enter-anim');
@@ -6192,8 +6193,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           document.querySelectorAll('#btn-save-community-playlist, .comm-save-lib-btn').forEach(node => node.remove());
         }
         document.querySelectorAll('.content-view:not(.active) .tracks-list').forEach(list => {
-          list._cascadeKey = '';
-          list.classList.remove('cascade-done', 'no-enter-anim');
+          if (list.id === 'queue-tracks-list') {
+            list._cascadeKey = '';
+            list.classList.remove('cascade-done', 'no-enter-anim');
+          } else {
+            list.classList.add('cascade-done', 'no-enter-anim');
+          }
         });
         refreshNavBadges();
         if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
@@ -15133,30 +15138,33 @@ function bindCoverHoldZoom(wrapEl) {
     const isPerfMode = () => typeof document !== 'undefined' && document.body && document.body.classList.contains('perf');
     const clearRowFlip = (el) => {
       if (!el) return;
-      if (el._flipTimer) {
-        clearTimeout(el._flipTimer);
-        el._flipTimer = 0;
+      if (el._flipAnim) {
+        try { el._flipAnim.cancel(); } catch (_) {}
+        el._flipAnim = null;
       }
       el.style.removeProperty('transform');
       el.style.removeProperty('transition');
     };
-    const animateRowFlip = (el, prevTop, nextTop) => {
-      const deltaY = prevTop - nextTop;
-      if (Math.abs(deltaY) < 0.5 || isPerfMode()) return;
-      if (el._flipTimer) {
-        clearTimeout(el._flipTimer);
-        el._flipTimer = 0;
-      }
-      el.style.transition = 'none';
-      el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-      void el.offsetHeight;
-      el.style.transition = 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1)';
-      el.style.transform = 'translate3d(0, 0, 0)';
-      el._flipTimer = setTimeout(() => {
-        el._flipTimer = 0;
-        el.style.removeProperty('transform');
-        el.style.removeProperty('transition');
-      }, 190);
+    const animateRowSwap = (pairs) => {
+      if (isPerfMode() || !Array.isArray(pairs) || pairs.length === 0) return;
+      pairs.forEach(({ el, prevTop }) => {
+        if (!el || typeof el.animate !== 'function') return;
+        const deltaY = prevTop - el.getBoundingClientRect().top;
+        if (Math.abs(deltaY) < 0.5) return;
+        if (el._flipAnim) {
+          try { el._flipAnim.cancel(); } catch (_) {}
+          el._flipAnim = null;
+        }
+        el._flipAnim = el.animate(
+          [
+            { transform: `translate3d(0, ${deltaY}px, 0)` },
+            { transform: 'translate3d(0, 0, 0)' }
+          ],
+          { duration: 185, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        el._flipAnim.onfinish = () => { el._flipAnim = null; };
+        el._flipAnim.oncancel = () => { el._flipAnim = null; };
+      });
     };
 
     const render = (highlightId = '') => {
@@ -15248,15 +15256,20 @@ function bindCoverHoldZoom(wrapEl) {
         const swapInPlace = () => {
           let curIdx = items.indexOf(row);
           if (curIdx === -1) return;
+          const touched = new Map();
+          const recordVisual = (el) => {
+            if (!el || touched.has(el)) return;
+            touched.set(el, el.getBoundingClientRect().top);
+          };
           while (curIdx > 0) {
             const prevEl = items[curIdx - 1];
             const prevMid = getRowTop(prevEl) + prevEl.offsetHeight / 2;
             if (lastY < prevMid) {
-              const prevTop = prevEl.offsetTop;
+              recordVisual(row);
+              recordVisual(prevEl);
               container.insertBefore(row, prevEl);
               items[curIdx] = prevEl;
               items[curIdx - 1] = row;
-              animateRowFlip(prevEl, prevTop, prevEl.offsetTop);
               curIdx--;
             } else {
               break;
@@ -15266,15 +15279,26 @@ function bindCoverHoldZoom(wrapEl) {
             const nextEl = items[curIdx + 1];
             const nextMid = getRowTop(nextEl) + nextEl.offsetHeight / 2;
             if (lastY > nextMid) {
-              const nextTop = nextEl.offsetTop;
+              recordVisual(row);
+              recordVisual(nextEl);
               container.insertBefore(nextEl, row);
               items[curIdx] = nextEl;
               items[curIdx + 1] = row;
-              animateRowFlip(nextEl, nextTop, nextEl.offsetTop);
               curIdx++;
             } else {
               break;
             }
+          }
+          if (touched.size > 0) {
+            const pairs = [];
+            touched.forEach((prevTop, el) => {
+              if (el._flipAnim) {
+                try { el._flipAnim.cancel(); } catch (_) {}
+                el._flipAnim = null;
+              }
+              pairs.push({ el, prevTop });
+            });
+            animateRowSwap(pairs);
           }
         };
 
@@ -15312,12 +15336,13 @@ function bindCoverHoldZoom(wrapEl) {
           if (!ptrMoved) {
             const dy = Math.abs(e.clientY - startY);
             const dx = Math.abs(e.clientX - startX);
-            if (dy >= 6 && dy >= dx * 0.7) {
+            if (dy >= 5 && dy >= dx * 0.65) {
               ptrMoved = true;
               suppressNextClick = true;
               items = Array.from(container.querySelectorAll('.customizer-drag-row'));
               origOrder = items.slice();
               container.style.userSelect = 'none';
+              container.style.cursor = 'grabbing';
               try { row.setPointerCapture(e.pointerId); } catch (_) {}
               if (scrollParent && scrollParent !== container) rafId = requestAnimationFrame(autoScroll);
             } else {
@@ -15359,6 +15384,7 @@ function bindCoverHoldZoom(wrapEl) {
               saveAndApply(id);
             }
             container.style.userSelect = '';
+            container.style.cursor = '';
             setTimeout(() => { suppressNextClick = false; }, 100);
           } else {
             suppressNextClick = false;

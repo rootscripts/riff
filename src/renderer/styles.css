@@ -2242,7 +2242,7 @@ body.perf .track-playing-indicator {
   position: relative;
   z-index: 1;
   cursor: pointer;
-  transform: none !important;
+  transform: none;
   contain: layout style;
   transition: background-color 80ms ease !important;
 }
@@ -2252,7 +2252,7 @@ body.classic-track-rows .track-row {
 }
 .track-row:not(.is-dragging):active,
 .track-row:not(.is-dragging).pressed {
-  transform: none !important;
+  transform: none;
 }
 body.classic-track-rows .track-row:not(.is-dragging):active,
 body.classic-track-rows .track-row:not(.is-dragging).pressed {
@@ -19914,7 +19914,7 @@ body:not(.perf) #sidebar-library-feed .sb-lib-row:not(.no-sb-anim) {
   animation: riffCascadeSlideIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
   animation-delay: calc(min(var(--i, 0), 18) * 20ms) !important;
 }
-body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list):not(.no-enter-anim):not(.cascade-done) .track-row:not(.no-enter-anim):not(.track-row-removing):not(.track-row-adding) {
+body:not(.perf) #queue-tracks-list:not(.no-enter-anim):not(.cascade-done) .track-row:not(.no-enter-anim):not(.track-row-removing):not(.track-row-adding) {
   animation: riffCascadeSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
   animation-delay: calc(min(var(--row-idx, 0), 18) * 20ms) !important;
 }
@@ -23889,8 +23889,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         animation: riffViewSubtleIn 110ms ease-in-out both !important;
       }
       body:not(.perf) #view-discover.active :is(.sp-section, .sp-tile, .sp-card, .fav-artist-card, #spotify-promo),
-      body:not(.perf) #view-album.active .album-side,
-      body:not(.perf) #view-album.active #album-tracks-list:not(.no-enter-anim):not(.cascade-done) .track-row:not(.no-enter-anim):not(.track-row-removing):not(.track-row-adding) {
+      body:not(.perf) #view-album.active .album-side {
         animation: riffElemCascadeIn 130ms ease-in-out both !important;
         animation-delay: calc(min(var(--elem-idx, var(--row-idx, 0)), 6) * 8ms) !important;
       }
