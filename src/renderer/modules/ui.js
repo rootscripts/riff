@@ -5754,65 +5754,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     }
   }
 
-  function updateTrackPlayingIndicators(noAnim = false) {
-    const lists = document.querySelectorAll('.tracks-list');
-    const ops = [];
-    for (let i = 0; i < lists.length; i++) {
-      const list = lists[i];
-      const activeRow = list.querySelector(':scope > .track-row.playing');
-      const ind = list.querySelector(':scope > .track-playing-indicator');
-      if (!activeRow) {
-        if (ind) ops.push({ hide: true, ind });
-        continue;
-      }
-      const x = activeRow.offsetLeft || 0;
-      const y = activeRow.offsetTop || 0;
-      const w = activeRow.offsetWidth || list.clientWidth;
-      const h = activeRow.offsetHeight || 64;
-      if (w === 0 || h === 0) continue;
-      ops.push({ hide: false, list, ind, x, y, w, h });
-    }
-    const toEnableAnim = [];
-    for (let i = 0; i < ops.length; i++) {
-      const op = ops[i];
-      if (op.hide) {
-        op.ind.style.opacity = '0';
-        op.ind._visible = false;
-        continue;
-      }
-      let ind = op.ind;
-      if (!ind) {
-        ind = document.createElement('div');
-        ind.className = 'track-playing-indicator no-anim';
-        op.list.prepend(ind);
-        ind.style.width = `${op.w}px`;
-        ind.style.height = `${op.h}px`;
-        ind.style.transform = `translate3d(${op.x}px, ${op.y}px, 0)`;
-        ind.style.opacity = '1';
-        ind._visible = true;
-        toEnableAnim.push(ind);
-      } else if (noAnim || !ind._visible) {
-        ind.classList.add('no-anim');
-        ind.style.width = `${op.w}px`;
-        ind.style.height = `${op.h}px`;
-        ind.style.transform = `translate3d(${op.x}px, ${op.y}px, 0)`;
-        ind.style.opacity = '1';
-        ind._visible = true;
-        toEnableAnim.push(ind);
-      } else {
-        ind.style.width = `${op.w}px`;
-        ind.style.height = `${op.h}px`;
-        ind.style.transform = `translate3d(${op.x}px, ${op.y}px, 0)`;
-        ind.style.opacity = '1';
-      }
-    }
-    if (toEnableAnim.length > 0) {
-      requestAnimationFrame(() => {
-        for (let i = 0; i < toEnableAnim.length; i++) {
-          toEnableAnim[i].classList.remove('no-anim');
-        }
-      });
-    }
+  function updateTrackPlayingIndicators() {
+    document.querySelectorAll('.track-playing-indicator').forEach((ind) => ind.remove());
   }
   window.updateTrackPlayingIndicators = updateTrackPlayingIndicators;
   var _trackIndResizeRaf = 0;
@@ -5820,7 +5763,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (_trackIndResizeRaf) return;
     _trackIndResizeRaf = requestAnimationFrame(() => {
       _trackIndResizeRaf = 0;
-      updateTrackPlayingIndicators(true);
+      updateTrackPlayingIndicators();
     });
   };
   window.addEventListener('resize', scheduleTrackPlayingIndicatorsNoAnim);
@@ -5849,7 +5792,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
       } catch (_) {}
     }
-    requestAnimationFrame(() => updateTrackPlayingIndicators(false));
+    updateTrackPlayingIndicators();
   }
 
   var artistBioCache = new Map();
