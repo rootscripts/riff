@@ -5871,15 +5871,23 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
     if (cachedMixes && Array.isArray(cachedMixes.mixes)) {
       cachedMixes.mixes.forEach(m => {
-        if (Array.isArray(m.tracks)) {
+        if (m && Array.isArray(m.tracks)) {
           m.tracks = m.tracks.filter(t => !isMatch(t));
         }
       });
-      try {
-        localStorage.setItem('riff_daily_mixes', JSON.stringify(cachedMixes));
-      } catch (_) {}
-      if (window.HomeCache) {
-        window.HomeCache.set('daily_mixes', cachedMixes);
+      cachedMixes.mixes = cachedMixes.mixes.filter(m => m && Array.isArray(m.tracks) && m.tracks.length > 0);
+      if (cachedMixes.mixes.length > 0) {
+        try {
+          localStorage.setItem('riff_daily_mixes', JSON.stringify(cachedMixes));
+        } catch (_) {}
+        if (window.HomeCache) {
+          window.HomeCache.set('daily_mixes', cachedMixes);
+        }
+      } else {
+        try { localStorage.removeItem('riff_daily_mixes'); } catch (_) {}
+        if (window.HomeCache && window.HomeCache.store) {
+          delete window.HomeCache.store['daily_mixes'];
+        }
       }
     }
 

@@ -152,24 +152,72 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
   let startX = 0;
   let startY = 0;
   let lastClientY = 0;
-  let startScrollTop = 0;
   let scrollEl = null;
   let activePointerId = null;
   let isDragging = false;
-  let pressTimer = null;
-  let rafId = null;
+  let rafId = 0;
   let suppressClick = false;
   let fromIdx = -1;
   let toIdx = -1;
   let savedBaseTrackIdx = 0;
-  let itemMetrics = [];
   let items = [];
-  let draggedHeight = 0;
-  let draggedStartTop = 0;
+  let originalOrder = [];
   let isMultiDrag = false;
   let multiSelectedIndices = [];
   let multiCompanions = [];
   let dragBadgeEl = null;
+
+  const isPerfMode = () => typeof document !== 'undefined' && document.body && document.body.classList.contains('perf');
+
+  const getRowTop = (row) => {
+    const cTop = container.getBoundingClientRect().top;
+    return cTop + (row.offsetTop - container.offsetTop);
+  };
+
+  const clearRowFlip = (el) => {
+    if (!el) return;
+    if (el._flipTimer) {
+      clearTimeout(el._flipTimer);
+      el._flipTimer = 0;
+    }
+    el.style.removeProperty('transform');
+    el.style.removeProperty('transition');
+  };
+
+  const animateRowFlip = (el, prevOffsetTop, newOffsetTop) => {
+    const deltaY = prevOffsetTop - newOffsetTop;
+    if (Math.abs(deltaY) < 0.5 || isPerfMode()) return;
+    if (el._flipTimer) {
+      clearTimeout(el._flipTimer);
+      el._flipTimer = 0;
+    }
+    el.style.transition = 'none';
+    el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+    void el.offsetHeight;
+    el.style.transition = 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.transform = 'translate3d(0, 0, 0)';
+    el._flipTimer = setTimeout(() => {
+      el._flipTimer = 0;
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transition');
+    }, 190);
+  };
+
+  const refreshTrackNumbers = () => {
+    const rows = container.querySelectorAll('.track-row');
+    rows.forEach((r, i) => {
+      r.dataset.trackIndex = String(savedBaseTrackIdx + i);
+      const num = r.querySelector('.track-num-text, .track-row-index');
+      if (num) num.textContent = String(savedBaseTrackIdx + i + 1);
+    });
+  };
+
+  const stopAutoScroll = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
 
   window.addEventListener('click', (e) => {
     if (suppressClick) {
@@ -179,82 +227,85 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
     }
   }, true);
 
+  function swapInPlace() {
+    if (!draggedItem || !isDragging || items.length <= 1) return;
+    let curIdx = items.indexOf(draggedItem);
+    if (curIdx === -1) return;
+
+    while (curIdx > 0) {
+      const prevEl = items[curIdx - 1];
+      const prevMid = getRowTop(prevEl) + (prevEl.offsetHeight / 2);
+      if (lastClientY < prevMid) {
+        const prevOffset = prevEl.offsetTop;
+        container.insertBefore(draggedItem, prevEl);
+        items[curIdx] = prevEl;
+        items[curIdx - 1] = draggedItem;
+        animateRowFlip(prevEl, prevOffset, prevEl.offsetTop);
+        curIdx--;
+      } else {
+        break;
+      }
+    }
+
+    while (curIdx < items.length - 1) {
+      const nextEl = items[curIdx + 1];
+      const nextMid = getRowTop(nextEl) + (nextEl.offsetHeight / 2);
+      if (lastClientY > nextMid) {
+        const nextOffset = nextEl.offsetTop;
+        container.insertBefore(nextEl, draggedItem);
+        items[curIdx] = nextEl;
+        items[curIdx + 1] = draggedItem;
+        animateRowFlip(nextEl, nextOffset, nextEl.offsetTop);
+        curIdx++;
+      } else {
+        break;
+      }
+    }
+
+    if (curIdx !== toIdx) {
+      toIdx = curIdx;
+      refreshTrackNumbers();
+    }
+  }
+
   function autoScrollLoop() {
-    if (!isDragging || !scrollEl) return;
+    if (!isDragging || !scrollEl) {
+      rafId = 0;
+      return;
+    }
     if (typeof scrollEl.getBoundingClientRect === 'function') {
       const rect = scrollEl.getBoundingClientRect();
-      const edge = 70;
+      const edge = 48;
       let speed = 0;
       if (lastClientY < rect.top + edge) {
         const factor = Math.max(0, Math.min(1, (rect.top + edge - lastClientY) / edge));
-        speed = -Math.round(3 + factor * 15);
+        speed = -Math.round(3 + factor * 12);
       } else if (lastClientY > rect.bottom - edge) {
         const factor = Math.max(0, Math.min(1, (lastClientY - (rect.bottom - edge)) / edge));
-        speed = Math.round(3 + factor * 15);
+        speed = Math.round(3 + factor * 12);
       }
       if (speed !== 0) {
+        const prev = scrollEl.scrollTop;
         scrollEl.scrollTop += speed;
-        updatePosition();
+        if (scrollEl.scrollTop !== prev) {
+          swapInPlace();
+        }
       }
     }
     rafId = requestAnimationFrame(autoScrollLoop);
   }
 
-  function updatePosition() {
-    if (!draggedItem || !isDragging) return;
-    const currentScroll = scrollEl ? scrollEl.scrollTop : 0;
-    const dy = (lastClientY - startY) + (currentScroll - startScrollTop);
-    draggedItem.style.setProperty('transform', `translate3d(0, ${dy}px, 0) scale(1.02)`, 'important');
-
-    if (itemMetrics.length <= 1) return;
-
-    const currentCenter = draggedStartTop + (draggedHeight / 2) + dy;
-    let newTarget = 0;
-    for (let i = 0; i < itemMetrics.length; i++) {
-      const m = itemMetrics[i];
-      const mid = m.top + (m.height / 2);
-      if (currentCenter > mid) {
-        newTarget = i;
+  function restoreOriginalOrder() {
+    if (!originalOrder.length) return;
+    const frag = document.createDocumentFragment();
+    originalOrder.forEach(el => {
+      if (el && el.parentElement === container) {
+        clearRowFlip(el);
+        frag.appendChild(el);
       }
-    }
-    newTarget = Math.max(0, Math.min(newTarget, itemMetrics.length - 1));
-
-    if (newTarget !== toIdx) {
-      toIdx = newTarget;
-      const shiftDistance = (itemMetrics.length > 1 && Math.abs(itemMetrics[1].top - itemMetrics[0].top) > 0)
-        ? Math.abs(itemMetrics[1].top - itemMetrics[0].top)
-        : draggedHeight;
-
-      const isPerf = typeof document !== 'undefined' && document.body && document.body.classList.contains('perf');
-      itemMetrics.forEach(metric => {
-        if (metric.el === draggedItem) return;
-        if (fromIdx < toIdx) {
-          if (metric.index > fromIdx && metric.index <= toIdx) {
-            metric.el.style.setProperty('transform', `translate3d(0, -${shiftDistance}px, 0)`, 'important');
-            metric.el.style.transition = isPerf ? '' : 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-          } else {
-            metric.el.style.removeProperty('transform');
-            metric.el.style.transition = isPerf ? '' : 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-          }
-        } else if (fromIdx > toIdx) {
-          if (metric.index >= toIdx && metric.index < fromIdx) {
-            metric.el.style.setProperty('transform', `translate3d(0, ${shiftDistance}px, 0)`, 'important');
-            metric.el.style.transition = isPerf ? '' : 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-          } else {
-            metric.el.style.removeProperty('transform');
-            metric.el.style.transition = isPerf ? '' : 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-          }
-        } else {
-          metric.el.style.removeProperty('transform');
-          metric.el.style.transition = isPerf ? '' : 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-        }
-      });
-    }
-  }
-
-  function onScroll() {
-    if (!isDragging) return;
-    updatePosition();
+    });
+    container.appendChild(frag);
+    refreshTrackNumbers();
   }
 
   function startDrag() {
@@ -263,12 +314,9 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
     suppressClick = true;
 
     scrollEl = container.closest('.content-view, .main-content, #main-content') || document.scrollingElement || document.documentElement;
-    startScrollTop = scrollEl ? scrollEl.scrollTop : 0;
-
     container.dataset.isDraggingTrack = '1';
     container._isDraggingReorder = true;
     container.style.userSelect = 'none';
-    draggedItem.classList.add('is-dragging');
 
     try {
       if (activePointerId !== null && draggedItem.setPointerCapture) {
@@ -276,20 +324,12 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
       }
     } catch (_) {}
 
-    items = Array.from(container.querySelectorAll('.track-row'));
+    items = Array.from(container.querySelectorAll('.track-row')).filter(el => el.parentElement === container);
+    originalOrder = items.slice();
     const baseTrackIdx = items.length > 0 ? (parseInt(items[0].dataset.trackIndex, 10) || 0) : 0;
     savedBaseTrackIdx = baseTrackIdx;
     fromIdx = items.indexOf(draggedItem);
     toIdx = fromIdx;
-    draggedHeight = draggedItem.offsetHeight;
-    draggedStartTop = draggedItem.offsetTop;
-
-    itemMetrics = items.map((el, i) => ({
-      el,
-      index: i,
-      top: el.offsetTop,
-      height: el.offsetHeight
-    }));
 
     isMultiDrag = false;
     multiSelectedIndices = [];
@@ -308,16 +348,10 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
           isMultiDrag = true;
           multiSelectedIndices = uniqSorted;
           const selSet = new Set(uniqSorted);
-          draggedItem.classList.add('is-multi-dragging');
-          dragBadgeEl = document.createElement('span');
-          dragBadgeEl.className = 'track-drag-count-badge';
-          dragBadgeEl.textContent = String(uniqSorted.length);
-          draggedItem.appendChild(dragBadgeEl);
           items.forEach(el => {
             if (el === draggedItem) return;
             const rIdx = parseInt(el.dataset.trackIndex, 10);
             if (Number.isFinite(rIdx) && selSet.has(rIdx)) {
-              el.classList.add('is-multi-drag-companion');
               multiCompanions.push(el);
             }
           });
@@ -325,10 +359,98 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
       }
     }
 
-    if (scrollEl) {
-      scrollEl.addEventListener('scroll', onScroll, { passive: true });
-    }
     rafId = requestAnimationFrame(autoScrollLoop);
+  }
+
+  function finishDrag(cancelled) {
+    stopAutoScroll();
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
+    window.removeEventListener('keydown', onKeyDown, true);
+
+    delete container.dataset.isDraggingTrack;
+
+    if (!draggedItem) return;
+
+    const item = draggedItem;
+    const currentActiveId = activePointerId;
+    const wasDragging = isDragging;
+    const startI = fromIdx;
+    const endI = toIdx;
+    const baseTrackIdx = savedBaseTrackIdx;
+    const didMultiDrag = isMultiDrag;
+    const draggedSelIndices = multiSelectedIndices.slice();
+
+    draggedItem = null;
+    activePointerId = null;
+    isDragging = false;
+    isMultiDrag = false;
+    multiSelectedIndices = [];
+    multiCompanions = [];
+
+    try {
+      if (currentActiveId !== null && item.hasPointerCapture && item.hasPointerCapture(currentActiveId)) {
+        item.releasePointerCapture(currentActiveId);
+      }
+    } catch (_) {}
+
+    if (dragBadgeEl && dragBadgeEl.parentNode) {
+      dragBadgeEl.remove();
+    }
+    dragBadgeEl = null;
+
+    if (wasDragging) {
+      items.forEach(clearRowFlip);
+      container.style.userSelect = '';
+
+      if (cancelled) {
+        restoreOriginalOrder();
+      } else {
+        container.classList.add('no-enter-anim');
+        if (startI !== -1 && endI !== -1 && startI !== endI) {
+          const realFromIdx = baseTrackIdx + startI;
+          const realToIdx = baseTrackIdx + endI;
+          if (didMultiDrag && typeof onBulkReorder === 'function') {
+            restoreOriginalOrder();
+            onBulkReorder(draggedSelIndices, realToIdx, realFromIdx);
+          } else {
+            refreshTrackNumbers();
+            if (typeof onReorder === 'function') {
+              onReorder(realFromIdx, realToIdx);
+            }
+          }
+        } else {
+          refreshTrackNumbers();
+        }
+      }
+
+      container._isDraggingReorder = false;
+      setTimeout(() => { suppressClick = false; }, 100);
+    } else {
+      container._isDraggingReorder = false;
+      suppressClick = false;
+    }
+
+    items = [];
+    originalOrder = [];
+    fromIdx = -1;
+    toIdx = -1;
+  }
+
+  function onPointerUp() {
+    finishDrag(false);
+  }
+
+  function onPointerCancel() {
+    finishDrag(true);
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'Escape' && isDragging) {
+      e.preventDefault();
+      finishDrag(true);
+    }
   }
 
   function onPointerDown(e) {
@@ -339,7 +461,7 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
     const item = e.target.closest('.track-row');
     if (!item || item.parentElement !== container) return;
 
-    if (e.target.closest('button, input, select, textarea, a, .tg-select-check, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
+    if (e.target.closest('button, input, select, textarea, a, .tg-select-check, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p, .row-menu-btn, .track-menu-btn, .track-row-menu-btn, .track-more-btn')) return;
 
     draggedItem = item;
     startX = e.clientX;
@@ -348,13 +470,10 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
     activePointerId = e.pointerId;
     isDragging = false;
 
-    pressTimer = setTimeout(() => {
-      startDrag();
-    }, 250);
-
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
+    window.addEventListener('keydown', onKeyDown, true);
   }
 
   function onPointerMove(e) {
@@ -362,122 +481,16 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
     lastClientY = e.clientY;
 
     if (!isDragging) {
-      const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
-      if (dist > 7) {
-        clearTimeout(pressTimer);
+      const dy = Math.abs(e.clientY - startY);
+      const dx = Math.abs(e.clientX - startX);
+      if (dy >= 6 && dy >= dx * 0.7) {
         startDrag();
       } else {
         return;
       }
     }
 
-    updatePosition();
-  }
-
-  function onPointerUp() {
-    clearTimeout(pressTimer);
-    if (rafId) cancelAnimationFrame(rafId);
-    if (scrollEl) {
-      scrollEl.removeEventListener('scroll', onScroll);
-    }
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', onPointerUp);
-    window.removeEventListener('pointercancel', onPointerUp);
-
-    delete container.dataset.isDraggingTrack;
-
-    if (!draggedItem) return;
-
-    const item = draggedItem;
-    const currentActiveId = activePointerId;
-    draggedItem = null;
-    activePointerId = null;
-
-    try {
-      if (currentActiveId !== null && item.hasPointerCapture && item.hasPointerCapture(currentActiveId)) {
-        item.releasePointerCapture(currentActiveId);
-      }
-    } catch (_) {}
-
-    if (isDragging) {
-      const isPerf = typeof document !== 'undefined' && document.body && document.body.classList.contains('perf');
-      let targetSlotDy = 0;
-      if (toIdx >= 0 && toIdx < itemMetrics.length && toIdx !== fromIdx) {
-        targetSlotDy = itemMetrics[toIdx].top - draggedStartTop;
-      }
-
-      if (!isPerf) {
-        item.style.transition = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)';
-      }
-      item.style.setProperty('transform', `translate3d(0, ${targetSlotDy}px, 0) scale(1)`, 'important');
-
-      setTimeout(() => {
-        item.classList.remove('is-dragging', 'is-multi-dragging');
-        item.style.removeProperty('transform');
-        item.style.transition = '';
-        item.style.willChange = '';
-
-        if (dragBadgeEl && dragBadgeEl.parentNode) {
-          dragBadgeEl.remove();
-        }
-        dragBadgeEl = null;
-        multiCompanions.forEach(el => el.classList.remove('is-multi-drag-companion'));
-        multiCompanions = [];
-
-        items.forEach(el => {
-          el.style.removeProperty('transform');
-          el.style.transition = '';
-        });
-
-        container.style.userSelect = '';
-        container.classList.add('no-enter-anim');
-
-        const baseTrackIdx = savedBaseTrackIdx;
-        const didMultiDrag = isMultiDrag;
-        const draggedSelIndices = multiSelectedIndices.slice();
-        isMultiDrag = false;
-        multiSelectedIndices = [];
-
-        if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
-          const realFromIdx = baseTrackIdx + fromIdx;
-          const realToIdx = baseTrackIdx + toIdx;
-          if (didMultiDrag && typeof onBulkReorder === 'function') {
-            onBulkReorder(draggedSelIndices, realToIdx, realFromIdx);
-          } else {
-            const currentChildren = Array.from(container.querySelectorAll('.track-row'));
-            if (toIdx > fromIdx) {
-              const targetEl = currentChildren[toIdx];
-              if (targetEl) {
-                container.insertBefore(item, targetEl.nextSibling);
-              }
-            } else {
-              const targetEl = currentChildren[toIdx];
-              if (targetEl) {
-                container.insertBefore(item, targetEl);
-              }
-            }
-
-            container.querySelectorAll('.track-row').forEach((r, i) => {
-              r.dataset.trackIndex = String(baseTrackIdx + i);
-              const num = r.querySelector('.track-num-text, .track-row-index');
-              if (num) num.textContent = String(baseTrackIdx + i + 1);
-            });
-
-            if (typeof onReorder === 'function') {
-              onReorder(realFromIdx, realToIdx);
-            }
-          }
-        }
-
-        container._isDraggingReorder = false;
-        setTimeout(() => { suppressClick = false; }, 80);
-      }, isPerf ? 0 : 160);
-    } else {
-      isMultiDrag = false;
-      multiSelectedIndices = [];
-      container._isDraggingReorder = false;
-      suppressClick = false;
-    }
+    swapInPlace();
   }
 
   container.addEventListener('pointerdown', onPointerDown);

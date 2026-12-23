@@ -13446,10 +13446,268 @@ function bindCoverHoldZoom(wrapEl) {
     return img;
   }
 
+  const MIX_HALFTONE_MAX_CACHE = 48;
+  const mixHalftoneCache = window._mixHalftoneCache || (window._mixHalftoneCache = new Map());
+  const mixHalftonePending = window._mixHalftonePending || (window._mixHalftonePending = new Map());
+
+  function mixHalftoneLruGet(key) {
+    if (!mixHalftoneCache.has(key)) return undefined;
+    const val = mixHalftoneCache.get(key);
+    mixHalftoneCache.delete(key);
+    mixHalftoneCache.set(key, val);
+    return val;
+  }
+
+  function mixHalftoneLruSet(key, val) {
+    if (mixHalftoneCache.has(key)) mixHalftoneCache.delete(key);
+    mixHalftoneCache.set(key, val);
+    while (mixHalftoneCache.size > MIX_HALFTONE_MAX_CACHE) {
+      const oldest = mixHalftoneCache.keys().next().value;
+      if (oldest === undefined) break;
+      mixHalftoneCache.delete(oldest);
+    }
+  }
+
+  function loadCorsImage(url, timeoutMs = 6000) {
+    return new Promise((resolve) => {
+      if (!url || typeof url !== 'string') return resolve(null);
+      let settled = false;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          resolve(null);
+        }
+      }, timeoutMs);
+      img.onload = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img);
+        else resolve(null);
+      };
+      img.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(null);
+      };
+      img.src = url;
+    });
+  }
+
+  function drawCoverCrop(ctx, img, dx, dy, dw, dh) {
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    if (!iw || !ih) return;
+    const imgRatio = iw / ih;
+    const dstRatio = dw / dh;
+    let sx = 0;
+    let sy = 0;
+    let sw = iw;
+    let sh = ih;
+    if (imgRatio > dstRatio) {
+      sw = ih * dstRatio;
+      sx = (iw - sw) * 0.5;
+    } else if (imgRatio < dstRatio) {
+      sh = iw / dstRatio;
+      sy = (ih - sh) * 0.5;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+
+  async function renderMixHalftoneDataUrl(urls) {
+    const list = (Array.isArray(urls) ? urls : []).slice(0, 4).map(u => typeof u === 'string' ? u.trim() : '');
+    const nonEmpty = list.filter(Boolean);
+    if (nonEmpty.length === 0) return { dataUrl: null, tainted: true };
+    const fourUrls = [];
+    for (let i = 0; i < 4; i++) {
+      fourUrls.push(list[i] || nonEmpty[i % nonEmpty.length]);
+    }
+
+    const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+    const size = dpr >= 1.5 ? 400 : 320;
+    const key = `${size}::${fourUrls.join('|')}`;
+    const cached = mixHalftoneLruGet(key);
+    if (cached !== undefined) return cached;
+    if (mixHalftonePending.has(key)) return mixHalftonePending.get(key);
+
+    const job = (async () => {
+      const port = (typeof state !== 'undefined' && state.serverPort) ? state.serverPort : 38472;
+      const loadedMap = new Map();
+      const uniqueUrls = Array.from(new Set(fourUrls.filter(Boolean)));
+      await Promise.all(uniqueUrls.map(async (rawUrl) => {
+        let img = await loadCorsImage(rawUrl, 4500);
+        if (!img && /^https?:\/\//i.test(rawUrl)) {
+          const proxied = `http://127.0.0.1:${port}/api/image-proxy?url=${encodeURIComponent(rawUrl)}`;
+          img = await loadCorsImage(proxied, 5500);
+        }
+        loadedMap.set(rawUrl, img);
+      }));
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = size;
+      srcCanvas.height = size;
+      const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+      if (!srcCtx) return { dataUrl: null, tainted: true };
+      srcCtx.fillStyle = '#0e0e10';
+      srcCtx.fillRect(0, 0, size, size);
+
+      const half = size / 2;
+      let drawnCount = 0;
+      for (let i = 0; i < 4; i++) {
+        const img = loadedMap.get(fourUrls[i]);
+        if (!img) continue;
+        const gx = (i % 2) * half;
+        const gy = Math.floor(i / 2) * half;
+        drawCoverCrop(srcCtx, img, gx, gy, half, half);
+        drawnCount++;
+      }
+
+      if (drawnCount === 0) {
+        const failRes = { dataUrl: null, tainted: true };
+        mixHalftoneLruSet(key, failRes);
+        return failRes;
+      }
+
+      let pixels = null;
+      try {
+        pixels = srcCtx.getImageData(0, 0, size, size).data;
+      } catch (_) {
+        const taintRes = { dataUrl: null, tainted: true };
+        mixHalftoneLruSet(key, taintRes);
+        return taintRes;
+      }
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = size;
+      outCanvas.height = size;
+      const outCtx = outCanvas.getContext('2d');
+      if (!outCtx) return { dataUrl: null, tainted: true };
+
+      outCtx.fillStyle = '#0b0b0d';
+      outCtx.fillRect(0, 0, size, size);
+      outCtx.save();
+      outCtx.globalAlpha = 0.28;
+      outCtx.drawImage(srcCanvas, 0, 0);
+      outCtx.restore();
+
+      const step = size >= 380 ? 7.2 : 6.4;
+      const maxR = step * 0.52;
+      const angle = 22.5 * Math.PI / 180;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const cx = size * 0.5;
+      const cy = size * 0.5;
+      const diag = Math.ceil(Math.hypot(size, size) * 0.55);
+      const sampleOffset = Math.max(1, Math.floor(step * 0.28));
+      const offsets = [
+        [0, 0],
+        [-sampleOffset, 0],
+        [sampleOffset, 0],
+        [0, -sampleOffset],
+        [0, sampleOffset]
+      ];
+
+      for (let gy = -diag; gy <= diag; gy += step) {
+        for (let gx = -diag; gx <= diag; gx += step) {
+          const px = cx + gx * cosA - gy * sinA;
+          const py = cy + gx * sinA + gy * cosA;
+          if (px < -maxR || py < -maxR || px > size + maxR || py > size + maxR) continue;
+
+          let rSum = 0;
+          let gSum = 0;
+          let bSum = 0;
+          let cnt = 0;
+          for (let k = 0; k < offsets.length; k++) {
+            const sx = Math.max(0, Math.min(size - 1, Math.round(px + offsets[k][0])));
+            const sy = Math.max(0, Math.min(size - 1, Math.round(py + offsets[k][1])));
+            const idx = (sy * size + sx) * 4;
+            rSum += pixels[idx];
+            gSum += pixels[idx + 1];
+            bSum += pixels[idx + 2];
+            cnt++;
+          }
+          const avgR = rSum / cnt;
+          const avgG = gSum / cnt;
+          const avgB = bSum / cnt;
+          const lum = (0.2126 * avgR + 0.7152 * avgG + 0.0722 * avgB) / 255;
+
+          const normL = Math.max(0, Math.min(1, (lum - 0.07) / 0.88));
+          const contrastL = normL * normL * (3 - 2 * normL);
+          const dotR = maxR * Math.pow(contrastL, 0.68);
+          if (dotR < 0.65) continue;
+
+          const boost = 1.06 + contrastL * 0.14;
+          const cr = Math.min(255, Math.round(avgR * boost + 8));
+          const cg = Math.min(255, Math.round(avgG * boost + 8));
+          const cb = Math.min(255, Math.round(avgB * boost + 8));
+
+          outCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+          outCtx.beginPath();
+          outCtx.arc(px, py, dotR, 0, Math.PI * 2);
+          outCtx.fill();
+        }
+      }
+
+      let dataUrl = null;
+      try {
+        dataUrl = outCanvas.toDataURL('image/jpeg', 0.9);
+      } catch (_) {
+        const failRes = { dataUrl: null, tainted: true };
+        mixHalftoneLruSet(key, failRes);
+        return failRes;
+      }
+
+      const result = { dataUrl, tainted: false };
+      mixHalftoneLruSet(key, result);
+      return result;
+    })().finally(() => {
+      mixHalftonePending.delete(key);
+    });
+
+    mixHalftonePending.set(key, job);
+    return job;
+  }
+
+  function applyMixHalftone(coverEl, urls) {
+    if (!coverEl) return;
+    const imgEl = coverEl.querySelector('.mix-halftone-img');
+    const token = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7);
+    coverEl.dataset.halftoneToken = token;
+    renderMixHalftoneDataUrl(urls).then((res) => {
+      if (!coverEl.isConnected || coverEl.dataset.halftoneToken !== token) return;
+      if (res && res.dataUrl && imgEl) {
+        imgEl.src = res.dataUrl;
+        coverEl.classList.add('mix-halftone-ready');
+        coverEl.classList.remove('mix-halftone-fallback');
+      } else {
+        coverEl.classList.remove('mix-halftone-ready');
+        coverEl.classList.add('mix-halftone-fallback');
+      }
+    }).catch(() => {
+      if (!coverEl.isConnected || coverEl.dataset.halftoneToken !== token) return;
+      coverEl.classList.remove('mix-halftone-ready');
+      coverEl.classList.add('mix-halftone-fallback');
+    });
+  }
+  window.applyMixHalftone = applyMixHalftone;
+
   function attachDailyMixOverlay(coverWrap, coverSources, mixNum) {
     if (!coverWrap || !mixNum) return;
     if (typeof ensureInterFontLoaded === 'function') ensureInterFontLoaded();
     coverWrap.classList.add('dm-cover-wrap');
+    coverWrap.classList.remove('mix-halftone-ready', 'mix-halftone-fallback');
+    const prevHt = coverWrap.querySelector('.mix-halftone-img');
+    if (prevHt) prevHt.remove();
+    const htImg = document.createElement('img');
+    htImg.className = 'mix-halftone-img';
+    htImg.alt = '';
+    htImg.decoding = 'async';
+    htImg.setAttribute('aria-hidden', 'true');
+    coverWrap.appendChild(htImg);
+
     const prev = coverWrap.querySelector('.dm-cover-overlay');
     if (prev) prev.remove();
     const overlay = document.createElement('div');
@@ -13462,6 +13720,9 @@ function bindCoverHoldZoom(wrapEl) {
       '<span class="dm-cover-num">' + escapeHtml(String(mixNum)) + '</span>' +
       '</div>';
     coverWrap.appendChild(overlay);
+    if (Array.isArray(coverSources) && coverSources.length > 0) {
+      applyMixHalftone(coverWrap, coverSources);
+    }
     const firstCover = Array.isArray(coverSources) ? coverSources.find(u => typeof u === 'string' && u.trim()) : coverSources;
     if (firstCover && typeof getCoverDominantColors === 'function') {
       getCoverDominantColors(firstCover).then((colors) => {
@@ -14869,37 +15130,34 @@ function bindCoverHoldZoom(wrapEl) {
   function makeCustomizerList(container, getOrderFn, saveKey, defsMap, applyFn) {
     if (!container) return () => {};
     const isHomeList = saveKey === 'riff_home_order';
-
-    if (!container._dropBound) {
-      container._dropBound = true;
-      container.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-        const dragging = container.querySelector('.customizer-drag-row.dragging');
-        if (!dragging) return;
-        const rows = Array.from(container.querySelectorAll('.customizer-drag-row:not(.dragging)'));
-        let nextRow = null;
-        for (const r of rows) {
-          const box = r.getBoundingClientRect();
-          if (e.clientY < box.top + box.height / 2) {
-            nextRow = r;
-            break;
-          }
-        }
-        if (nextRow) {
-          if (dragging.nextElementSibling !== nextRow) container.insertBefore(dragging, nextRow);
-        } else if (container.lastElementChild !== dragging) {
-          container.appendChild(dragging);
-        }
-      });
-      container.addEventListener('drop', (e) => {
-        e.preventDefault();
-        const dragging = container.querySelector('.customizer-drag-row.dragging');
-        const movedId = dragging ? dragging.getAttribute('data-id') : '';
-        if (dragging) dragging.classList.remove('dragging', 'is-active');
-        saveAndApply(movedId);
-      });
-    }
+    const isPerfMode = () => typeof document !== 'undefined' && document.body && document.body.classList.contains('perf');
+    const clearRowFlip = (el) => {
+      if (!el) return;
+      if (el._flipTimer) {
+        clearTimeout(el._flipTimer);
+        el._flipTimer = 0;
+      }
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transition');
+    };
+    const animateRowFlip = (el, prevTop, nextTop) => {
+      const deltaY = prevTop - nextTop;
+      if (Math.abs(deltaY) < 0.5 || isPerfMode()) return;
+      if (el._flipTimer) {
+        clearTimeout(el._flipTimer);
+        el._flipTimer = 0;
+      }
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      void el.offsetHeight;
+      el.style.transition = 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+      el.style.transform = 'translate3d(0, 0, 0)';
+      el._flipTimer = setTimeout(() => {
+        el._flipTimer = 0;
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transition');
+      }, 190);
+    };
 
     const render = (highlightId = '') => {
       const currentOrder = getOrderFn();
@@ -14910,7 +15168,6 @@ function bindCoverHoldZoom(wrapEl) {
         const isSecHidden = isHomeList && hiddenSet.has(id);
         const row = document.createElement('div');
         row.className = 'customizer-drag-row' + (isSecHidden ? ' is-hidden-sec' : '') + (highlightId === id ? ' just-moved' : '');
-        row.setAttribute('draggable', 'true');
         row.setAttribute('data-id', id);
         const visBtnHtml = isHomeList ? `
           <button type="button" class="btn-icon-pill btn-toggle-sec-vis${isSecHidden ? ' is-off' : ''}" style="width:24px;height:24px;padding:0;min-width:24px;" data-tooltip="${isSecHidden ? 'Show section' : 'Hide section'}">
@@ -14977,67 +15234,159 @@ function bindCoverHoldZoom(wrapEl) {
         let ptrActive = false;
         let ptrMoved = false;
         let startY = 0;
+        let startX = 0;
+        let lastY = 0;
+        let items = [];
+        let origOrder = [];
+        let rafId = 0;
+        let activePtrId = null;
+        let suppressNextClick = false;
+        const scrollParent = container.closest('.modal-body, .content-view, .main-content') || container;
+
+        const getRowTop = (r) => container.getBoundingClientRect().top + (r.offsetTop - container.offsetTop);
+
+        const swapInPlace = () => {
+          let curIdx = items.indexOf(row);
+          if (curIdx === -1) return;
+          while (curIdx > 0) {
+            const prevEl = items[curIdx - 1];
+            const prevMid = getRowTop(prevEl) + prevEl.offsetHeight / 2;
+            if (lastY < prevMid) {
+              const prevTop = prevEl.offsetTop;
+              container.insertBefore(row, prevEl);
+              items[curIdx] = prevEl;
+              items[curIdx - 1] = row;
+              animateRowFlip(prevEl, prevTop, prevEl.offsetTop);
+              curIdx--;
+            } else {
+              break;
+            }
+          }
+          while (curIdx < items.length - 1) {
+            const nextEl = items[curIdx + 1];
+            const nextMid = getRowTop(nextEl) + nextEl.offsetHeight / 2;
+            if (lastY > nextMid) {
+              const nextTop = nextEl.offsetTop;
+              container.insertBefore(nextEl, row);
+              items[curIdx] = nextEl;
+              items[curIdx + 1] = row;
+              animateRowFlip(nextEl, nextTop, nextEl.offsetTop);
+              curIdx++;
+            } else {
+              break;
+            }
+          }
+        };
+
+        const autoScroll = () => {
+          if (!ptrMoved || !scrollParent || scrollParent === container) {
+            rafId = 0;
+            return;
+          }
+          const rect = scrollParent.getBoundingClientRect();
+          const edge = 48;
+          let speed = 0;
+          if (lastY < rect.top + edge) {
+            speed = -Math.round(3 + Math.min(1, (rect.top + edge - lastY) / edge) * 10);
+          } else if (lastY > rect.bottom - edge) {
+            speed = Math.round(3 + Math.min(1, (lastY - (rect.bottom - edge)) / edge) * 10);
+          }
+          if (speed !== 0) {
+            const prev = scrollParent.scrollTop;
+            scrollParent.scrollTop += speed;
+            if (scrollParent.scrollTop !== prev) swapInPlace();
+          }
+          rafId = requestAnimationFrame(autoScroll);
+        };
+
+        const onKeyDown = (ev) => {
+          if (ev.key === 'Escape' && ptrActive) {
+            ev.preventDefault();
+            finishPtrDrag(ev, true);
+          }
+        };
+
+        const onPtrMove = (e) => {
+          if (!ptrActive) return;
+          lastY = e.clientY;
+          if (!ptrMoved) {
+            const dy = Math.abs(e.clientY - startY);
+            const dx = Math.abs(e.clientX - startX);
+            if (dy >= 6 && dy >= dx * 0.7) {
+              ptrMoved = true;
+              suppressNextClick = true;
+              items = Array.from(container.querySelectorAll('.customizer-drag-row'));
+              origOrder = items.slice();
+              container.style.userSelect = 'none';
+              try { row.setPointerCapture(e.pointerId); } catch (_) {}
+              if (scrollParent && scrollParent !== container) rafId = requestAnimationFrame(autoScroll);
+            } else {
+              return;
+            }
+          }
+          swapInPlace();
+        };
+
+        const finishPtrDrag = (e, cancelled = false) => {
+          if (!ptrActive) return;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          window.removeEventListener('pointermove', onPtrMove);
+          window.removeEventListener('pointerup', onPtrUp);
+          window.removeEventListener('pointercancel', onPtrCancel);
+          window.removeEventListener('keydown', onKeyDown, true);
+          ptrActive = false;
+          const wasMoved = ptrMoved;
+          ptrMoved = false;
+          try {
+            if (activePtrId !== null && row.hasPointerCapture && row.hasPointerCapture(activePtrId)) {
+              row.releasePointerCapture(activePtrId);
+            }
+          } catch (_) {}
+          activePtrId = null;
+          if (wasMoved) {
+            if (cancelled && origOrder.length > 0) {
+              const frag = document.createDocumentFragment();
+              origOrder.forEach(r => {
+                clearRowFlip(r);
+                frag.appendChild(r);
+              });
+              container.appendChild(frag);
+            } else {
+              items.forEach(clearRowFlip);
+              saveAndApply(id);
+            }
+            container.style.userSelect = '';
+            setTimeout(() => { suppressNextClick = false; }, 100);
+          } else {
+            suppressNextClick = false;
+          }
+        };
+        const onPtrUp = (e) => finishPtrDrag(e, false);
+        const onPtrCancel = (e) => finishPtrDrag(e, true);
+
+        row.addEventListener('click', (e) => {
+          if (suppressNextClick) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            suppressNextClick = false;
+          }
+        }, true);
+
         row.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || e.target.closest('button')) return;
           ptrActive = true;
           ptrMoved = false;
           startY = e.clientY;
-        });
-        row.addEventListener('pointermove', (e) => {
-          if (!ptrActive) return;
-          if (!ptrMoved && Math.abs(e.clientY - startY) > 4) {
-            ptrMoved = true;
-            row.setAttribute('draggable', 'false');
-            row.classList.add('dragging', 'is-active');
-            try { row.setPointerCapture(e.pointerId); } catch (_) {}
-          }
-          if (!ptrMoved) return;
-          e.preventDefault();
-          const siblings = Array.from(container.querySelectorAll('.customizer-drag-row')).filter(r => r !== row);
-          let insertBeforeTarget = null;
-          for (const sib of siblings) {
-            const box = sib.getBoundingClientRect();
-            if (e.clientY < box.top + box.height / 2) {
-              insertBeforeTarget = sib;
-              break;
-            }
-          }
-          if (insertBeforeTarget) {
-            if (row.nextElementSibling !== insertBeforeTarget) {
-              container.insertBefore(row, insertBeforeTarget);
-            }
-          } else if (container.lastElementChild !== row) {
-            container.appendChild(row);
-          }
-        });
-        const finishPtrDrag = (e) => {
-          if (!ptrActive) return;
-          ptrActive = false;
-          if (ptrMoved) {
-            ptrMoved = false;
-            try { row.releasePointerCapture(e.pointerId); } catch (_) {}
-            row.classList.remove('dragging', 'is-active');
-            row.setAttribute('draggable', 'true');
-            saveAndApply(id);
-          }
-        };
-        row.addEventListener('pointerup', finishPtrDrag);
-        row.addEventListener('pointercancel', finishPtrDrag);
-
-        row.addEventListener('dragstart', (e) => {
-          if (e.target && e.target.closest && e.target.closest('button')) {
-            e.preventDefault();
-            return;
-          }
-          row.classList.add('dragging', 'is-active');
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', id);
-        });
-
-        row.addEventListener('dragend', () => {
-          row.classList.remove('dragging', 'is-active');
-          container.querySelectorAll('.customizer-drag-row').forEach(r => r.classList.remove('drag-over'));
-          saveAndApply(id);
+          startX = e.clientX;
+          lastY = e.clientY;
+          activePtrId = e.pointerId;
+          window.addEventListener('pointermove', onPtrMove);
+          window.addEventListener('pointerup', onPtrUp);
+          window.addEventListener('pointercancel', onPtrCancel);
+          window.addEventListener('keydown', onKeyDown, true);
         });
 
         container.appendChild(row);

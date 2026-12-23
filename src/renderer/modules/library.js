@@ -47,6 +47,21 @@ var HomeCache = {
     } catch (_) {}
   },
   set(key, data) {
+    if (key === 'daily_mixes') {
+      const valid = data && Array.isArray(data.mixes) && data.mixes.some(m => m && Array.isArray(m.tracks) && m.tracks.length > 0);
+      if (!valid) {
+        if (this.store && key in this.store) {
+          delete this.store[key];
+          this._dirty = true;
+          if (this._writeTimer) clearTimeout(this._writeTimer);
+          this._writeTimer = setTimeout(() => {
+            this._writeTimer = 0;
+            this.flush();
+          }, 800);
+        }
+        return;
+      }
+    }
     this.store[key] = { ts: Date.now(), data };
     this._dirty = true;
     if (this._writeTimer) clearTimeout(this._writeTimer);
@@ -4025,19 +4040,65 @@ window.HomeCache = HomeCache;
     let startY = 0;
     let activePointerId = null;
     let isDragging = false;
-    let pressTimer = null;
-    let autoScrollTimer = null;
+    let rafId = 0;
     let suppressClick = false;
     let startIndex = -1;
-    let targetIndex = -1;
-    let itemMetrics = [];
+    let currentIndex = -1;
     let items = [];
-    let draggedHeight = 0;
-    let draggedDy = 0;
-    let startScrollTop = 0;
+    let originalOrder = [];
     let lastClientY = 0;
 
-    const scrollParent = container.closest('.main-content, .rail-drawer') || container;
+    const scrollParent = container.closest('.main-content, .rail-drawer, .sidebar-scroll, .sidebar-library-scroll') || container;
+    const isPerfMode = () => typeof document !== 'undefined' && document.body && document.body.classList.contains('perf');
+
+    const getRowTop = (row) => {
+      const cTop = container.getBoundingClientRect().top;
+      return cTop + (row.offsetTop - container.offsetTop);
+    };
+
+    const clearRowFlip = (el) => {
+      if (!el) return;
+      if (el._flipTimer) {
+        clearTimeout(el._flipTimer);
+        el._flipTimer = 0;
+      }
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transition');
+    };
+
+    const animateRowFlip = (el, prevOffsetTop, newOffsetTop) => {
+      const deltaY = prevOffsetTop - newOffsetTop;
+      if (Math.abs(deltaY) < 0.5 || isPerfMode()) return;
+      if (el._flipTimer) {
+        clearTimeout(el._flipTimer);
+        el._flipTimer = 0;
+      }
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      void el.offsetHeight;
+      el.style.transition = 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+      el.style.transform = 'translate3d(0, 0, 0)';
+      el._flipTimer = setTimeout(() => {
+        el._flipTimer = 0;
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transition');
+      }, 190);
+    };
+
+    const refreshTrackNumbers = () => {
+      container.querySelectorAll('.track-row').forEach((r, i) => {
+        r.dataset.trackIndex = String(i);
+        const num = r.querySelector('.track-num-text') || r.querySelector('.track-row-index');
+        if (num) num.textContent = String(i + 1);
+      });
+    };
+
+    const stopAutoScroll = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
 
     window.addEventListener('click', (e) => {
       if (suppressClick) {
@@ -4046,6 +4107,141 @@ window.HomeCache = HomeCache;
         suppressClick = false;
       }
     }, true);
+
+    const swapInPlace = () => {
+      if (!draggedItem || items.length <= 1) return;
+      let curIdx = items.indexOf(draggedItem);
+      if (curIdx === -1) return;
+
+      while (curIdx > 0) {
+        const prevEl = items[curIdx - 1];
+        const prevMid = getRowTop(prevEl) + (prevEl.offsetHeight / 2);
+        if (lastClientY < prevMid) {
+          const prevOffset = prevEl.offsetTop;
+          container.insertBefore(draggedItem, prevEl);
+          items[curIdx] = prevEl;
+          items[curIdx - 1] = draggedItem;
+          animateRowFlip(prevEl, prevOffset, prevEl.offsetTop);
+          curIdx--;
+        } else {
+          break;
+        }
+      }
+
+      while (curIdx < items.length - 1) {
+        const nextEl = items[curIdx + 1];
+        const nextMid = getRowTop(nextEl) + (nextEl.offsetHeight / 2);
+        if (lastClientY > nextMid) {
+          const nextOffset = nextEl.offsetTop;
+          container.insertBefore(nextEl, draggedItem);
+          items[curIdx] = nextEl;
+          items[curIdx + 1] = draggedItem;
+          animateRowFlip(nextEl, nextOffset, nextEl.offsetTop);
+          curIdx++;
+        } else {
+          break;
+        }
+      }
+
+      if (curIdx !== currentIndex) {
+        currentIndex = curIdx;
+      }
+    };
+
+    const autoScrollLoop = () => {
+      if (!isDragging || !scrollParent || scrollParent === container) {
+        rafId = 0;
+        return;
+      }
+      const scRect = scrollParent.getBoundingClientRect();
+      const edge = 48;
+      let speed = 0;
+      if (lastClientY < scRect.top + edge) {
+        const factor = Math.max(0, Math.min(1, (scRect.top + edge - lastClientY) / edge));
+        speed = -Math.round(3 + factor * 11);
+      } else if (lastClientY > scRect.bottom - edge) {
+        const factor = Math.max(0, Math.min(1, (lastClientY - (scRect.bottom - edge)) / edge));
+        speed = Math.round(3 + factor * 11);
+      }
+      if (speed !== 0) {
+        const prev = scrollParent.scrollTop;
+        scrollParent.scrollTop += speed;
+        if (scrollParent.scrollTop !== prev) {
+          swapInPlace();
+        }
+      }
+      rafId = requestAnimationFrame(autoScrollLoop);
+    };
+
+    const restoreOriginalOrder = () => {
+      if (!originalOrder.length) return;
+      const frag = document.createDocumentFragment();
+      originalOrder.forEach(el => {
+        if (el && el.parentElement === container) {
+          clearRowFlip(el);
+          frag.appendChild(el);
+        }
+      });
+      container.appendChild(frag);
+      refreshTrackNumbers();
+    };
+
+    const finishDrag = (cancelled) => {
+      stopAutoScroll();
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('keydown', onKeyDown, true);
+
+      if (!draggedItem) return;
+
+      const item = draggedItem;
+      const currentActiveId = activePointerId;
+      const wasDragging = isDragging;
+      const from = startIndex;
+      const to = currentIndex;
+      draggedItem = null;
+      activePointerId = null;
+      isDragging = false;
+
+      try {
+        if (currentActiveId !== null && item.hasPointerCapture && item.hasPointerCapture(currentActiveId)) {
+          item.releasePointerCapture(currentActiveId);
+        }
+      } catch (e) {}
+
+      if (wasDragging) {
+        if (cancelled || Date.now() - (window.__riffFolderDropHandledAt || 0) < 250) {
+          if (cancelled) restoreOriginalOrder();
+        } else {
+          container.classList.add('no-enter-anim');
+          refreshTrackNumbers();
+          if (from !== -1 && to !== -1 && from !== to) {
+            setOrder(from, to);
+          }
+        }
+        items.forEach(clearRowFlip);
+        container.style.userSelect = '';
+        container._isDraggingReorder = false;
+        setTimeout(() => { suppressClick = false; }, 100);
+      } else {
+        suppressClick = false;
+      }
+
+      items = [];
+      originalOrder = [];
+      startIndex = -1;
+      currentIndex = -1;
+    };
+
+    const onPointerUp = () => finishDrag(false);
+    const onPointerCancel = () => finishDrag(true);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && isDragging) {
+        e.preventDefault();
+        finishDrag(true);
+      }
+    };
 
     const startDrag = () => {
       if (!draggedItem || isDragging) return;
@@ -4059,19 +4255,13 @@ window.HomeCache = HomeCache;
       } catch (e) {}
 
       container.style.userSelect = 'none';
-      draggedItem.classList.add('is-dragging');
-
-      items = Array.from(container.querySelectorAll(itemSelector)).filter(el => !canDragItem || canDragItem(el));
+      items = Array.from(container.querySelectorAll(itemSelector)).filter(el => el.parentElement === container && (!canDragItem || canDragItem(el)));
+      originalOrder = Array.from(container.children);
       startIndex = items.indexOf(draggedItem);
-      targetIndex = startIndex;
-      draggedHeight = draggedItem.offsetHeight;
-      draggedDy = 0;
-      startScrollTop = scrollParent.scrollTop;
-
-      itemMetrics = items.map((el, i) => {
-        const top = el.getBoundingClientRect().top;
-        return { el, index: i, top, startTop: top, height: el.offsetHeight };
-      });
+      currentIndex = startIndex;
+      if (scrollParent && scrollParent !== container) {
+        rafId = requestAnimationFrame(autoScrollLoop);
+      }
     };
 
     const onPointerDown = (e) => {
@@ -4082,7 +4272,7 @@ window.HomeCache = HomeCache;
       if (!item || item.parentElement !== container) return;
       if (canDragItem && !canDragItem(item)) return;
 
-      if (e.target.closest('button, input, select, textarea, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
+      if (e.target.closest('button, input, select, textarea, a, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p, .row-menu-btn, .track-menu-btn, .track-row-menu-btn, .track-more-btn')) return;
 
       draggedItem = item;
       startX = e.clientX;
@@ -4091,183 +4281,27 @@ window.HomeCache = HomeCache;
       activePointerId = e.pointerId;
       isDragging = false;
 
-      pressTimer = setTimeout(() => {
-        startDrag();
-      }, 250);
-
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
-    };
-
-    const updateTarget = () => {
-      if (!draggedItem || itemMetrics.length <= 1) return;
-      itemMetrics.forEach(metric => {
-        metric.top = metric.startTop - (scrollParent.scrollTop - startScrollTop);
-      });
-      const currentCenter = draggedItem.getBoundingClientRect().top + draggedHeight / 2;
-      let newTarget = 0;
-      for (let i = 0; i < itemMetrics.length; i++) {
-        const metric = itemMetrics[i];
-        if (currentCenter > metric.top + metric.height / 2) newTarget = i;
-      }
-      newTarget = Math.max(0, Math.min(newTarget, itemMetrics.length - 1));
-      if (newTarget === targetIndex) return;
-      targetIndex = newTarget;
-      const shiftDistance = itemMetrics.length > 1 && Math.abs(itemMetrics[1].top - itemMetrics[0].top) > 0
-        ? Math.abs(itemMetrics[1].top - itemMetrics[0].top)
-        : draggedHeight;
-
-      itemMetrics.forEach(metric => {
-        if (metric.el === draggedItem) return;
-        if (startIndex < targetIndex && metric.index > startIndex && metric.index <= targetIndex) {
-          metric.el.style.setProperty('transform', `translate3d(0, -${shiftDistance}px, 0)`, 'important');
-          metric.el.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-        } else if (startIndex > targetIndex && metric.index >= targetIndex && metric.index < startIndex) {
-          metric.el.style.setProperty('transform', `translate3d(0, ${shiftDistance}px, 0)`, 'important');
-          metric.el.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-        } else {
-          metric.el.style.removeProperty('transform');
-          metric.el.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
-        }
-      });
+      window.addEventListener('pointercancel', onPointerCancel);
+      window.addEventListener('keydown', onKeyDown, true);
     };
 
     const onPointerMove = (e) => {
       if (!draggedItem) return;
+      lastClientY = e.clientY;
 
       if (!isDragging) {
-        const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
-        if (dist > 7) {
-          clearTimeout(pressTimer);
+        const dy = Math.abs(e.clientY - startY);
+        const dx = Math.abs(e.clientX - startX);
+        if (dy >= 6 && dy >= dx * 0.7) {
           startDrag();
         } else {
           return;
         }
       }
 
-      lastClientY = e.clientY;
-      const scrollDelta = scrollParent ? (scrollParent.scrollTop - startScrollTop) : 0;
-      const currentDy = (e.clientY - startY) + scrollDelta;
-      draggedDy = currentDy;
-
-      if (scrollParent) {
-        const scRect = scrollParent.getBoundingClientRect();
-        clearInterval(autoScrollTimer);
-        if (e.clientY < scRect.top + 40) {
-          autoScrollTimer = setInterval(() => {
-            const prev = scrollParent.scrollTop;
-            scrollParent.scrollTop -= 8;
-            if (scrollParent.scrollTop !== prev) {
-              const sDelta = scrollParent.scrollTop - startScrollTop;
-              const curDy = (lastClientY - startY) + sDelta;
-              draggedDy = curDy;
-              draggedItem.style.setProperty('transform', `translate3d(0, ${curDy}px, 0) scale(1.02)`, 'important');
-              updateTarget();
-            }
-          }, 16);
-        } else if (e.clientY > scRect.bottom - 40) {
-          autoScrollTimer = setInterval(() => {
-            const prev = scrollParent.scrollTop;
-            scrollParent.scrollTop += 8;
-            if (scrollParent.scrollTop !== prev) {
-              const sDelta = scrollParent.scrollTop - startScrollTop;
-              const curDy = (lastClientY - startY) + sDelta;
-              draggedDy = curDy;
-              draggedItem.style.setProperty('transform', `translate3d(0, ${curDy}px, 0) scale(1.02)`, 'important');
-              updateTarget();
-            }
-          }, 16);
-        }
-      }
-
-      draggedItem.style.setProperty('transform', `translate3d(0, ${currentDy}px, 0) scale(1.02)`, 'important');
-      updateTarget();
-    };
-
-    const onPointerUp = () => {
-      clearTimeout(pressTimer);
-      clearInterval(autoScrollTimer);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-
-      if (!draggedItem) return;
-
-      const item = draggedItem;
-      const currentActiveId = activePointerId;
-      draggedItem = null;
-      activePointerId = null;
-
-      try {
-        if (currentActiveId !== null && item.hasPointerCapture && item.hasPointerCapture(currentActiveId)) {
-          item.releasePointerCapture(currentActiveId);
-        }
-      } catch (e) {}
-
-      if (isDragging) {
-        if (Date.now() - (window.__riffFolderDropHandledAt || 0) < 250) {
-          item.classList.remove('is-dragging');
-          item.style.removeProperty('transform');
-          item.style.transition = '';
-          item.style.willChange = '';
-          items.forEach(el => {
-            el.style.removeProperty('transform');
-            el.style.transition = '';
-          });
-          container.style.userSelect = '';
-          container._isDraggingReorder = false;
-          setTimeout(() => { suppressClick = false; }, 80);
-          return;
-        }
-        let targetSlotDy = 0;
-        if (targetIndex >= 0 && targetIndex < itemMetrics.length && targetIndex !== startIndex) {
-          const currentTop = item.getBoundingClientRect().top - draggedDy;
-          targetSlotDy = itemMetrics[targetIndex].top - currentTop;
-        }
-
-        item.style.transition = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)';
-        item.style.setProperty('transform', `translate3d(0, ${targetSlotDy}px, 0) scale(1)`, 'important');
-
-        setTimeout(() => {
-          if (targetIndex !== startIndex && targetIndex >= 0 && targetIndex < items.length) {
-            const targetItem = items[targetIndex];
-            if (targetIndex > startIndex) {
-              targetItem.after(item);
-            } else {
-              targetItem.before(item);
-            }
-          }
-
-          item.classList.remove('is-dragging');
-          item.style.removeProperty('transform');
-          item.style.transition = '';
-          item.style.willChange = '';
-
-          items.forEach(el => {
-            el.style.removeProperty('transform');
-            el.style.transition = '';
-          });
-
-          container.style.userSelect = '';
-          container.classList.add('no-enter-anim');
-
-          container.querySelectorAll('.track-row').forEach((r, i) => {
-            r.dataset.trackIndex = String(i);
-            const num = r.querySelector('.track-num-text') || r.querySelector('.track-row-index');
-            if (num) num.textContent = String(i + 1);
-          });
-
-          if (startIndex !== -1 && targetIndex !== -1 && startIndex !== targetIndex) {
-            setOrder(startIndex, targetIndex);
-          }
-
-          container._isDraggingReorder = false;
-          setTimeout(() => { suppressClick = false; }, 80);
-        }, 160);
-      } else {
-        suppressClick = false;
-      }
+      swapInPlace();
     };
 
     container.addEventListener('pointerdown', onPointerDown);
@@ -8044,7 +8078,7 @@ window.HomeCache = HomeCache;
     topArtists.sort((a, b) => (b.weight * (0.65 + Math.random() * 0.7)) - (a.weight * (0.65 + Math.random() * 0.7)));
     if (topArtists.length < 1) return [];
 
-    const bucketCount = topArtists.length >= 4 ? Math.min(5, Math.floor(topArtists.length / 2)) : topArtists.length;
+    const bucketCount = Math.min(5, topArtists.length);
     const buckets = [];
     for (let i = 0; i < bucketCount; i++) {
       buckets.push({
@@ -8071,7 +8105,7 @@ window.HomeCache = HomeCache;
 
     validBuckets.forEach((b, i) => {
       b.id = `daily-mix-${i + 1}`;
-      b.setAttribute('data-tooltip', `Daily Mix ${i + 1}`);
+      b.title = `Daily Mix ${i + 1}`;
     });
 
     return validBuckets;
@@ -8140,11 +8174,84 @@ window.HomeCache = HomeCache;
   }
 
   function readTodayCachedMixes(today) {
-    const hc = window.HomeCache && window.HomeCache.get('daily_mixes', 24 * 3600 * 1000);
-    if (hc && hc.day === today && Array.isArray(hc.mixes) && hc.mixes.length > 0) return hc;
-    const ls = safeJson(MIX_KEY, null);
-    if (ls && ls.day === today && Array.isArray(ls.mixes) && ls.mixes.length > 0) return ls;
+    const sanitize = (payload) => {
+      if (!payload || payload.day !== today || !Array.isArray(payload.mixes)) return null;
+      const valid = payload.mixes.filter(m => m && Array.isArray(m.tracks) && m.tracks.length > 0);
+      if (valid.length === 0) return null;
+      return { ...payload, mixes: valid };
+    };
+    const hc = sanitize(window.HomeCache && window.HomeCache.get('daily_mixes', 24 * 3600 * 1000));
+    if (hc) return hc;
+    const ls = sanitize(safeJson(MIX_KEY, null));
+    if (ls) return ls;
     return null;
+  }
+
+  function buildDailyMixFallbackPool() {
+    const pool = [];
+    const seenIds = new Set();
+    const seenKeys = new Set();
+    const pushTrack = (tr) => {
+      if (!tr || typeof tr !== 'object') return;
+      if (isTrackBlocked(tr) || isArtistBlocked(tr.artist) || isTrackFailedOrUnavailable(tr)) return;
+      if (typeof getTrackThumbUrl === 'function' && !getTrackThumbUrl(tr)) return;
+      const cid = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || (tr.id ? String(tr.id).trim() : '');
+      const k = (tr.artist && tr.title && typeof getTrackNormalizedKey === 'function')
+        ? getTrackNormalizedKey(tr.artist, tr.title)
+        : '';
+      if (!cid && !k) return;
+      if ((cid && seenIds.has(cid)) || (k && seenKeys.has(k))) return;
+      if (cid) seenIds.add(cid);
+      if (k) seenKeys.add(k);
+      pool.push(tr);
+    };
+    if (Array.isArray(state.favorites)) state.favorites.forEach(pushTrack);
+    if (Array.isArray(state.history)) state.history.forEach(pushTrack);
+    if (Array.isArray(state.playlists)) {
+      state.playlists.forEach(pl => {
+        if (pl && Array.isArray(pl.tracks)) pl.tracks.slice(0, 80).forEach(pushTrack);
+      });
+    }
+    if (Array.isArray(myWaveCurrentTracks)) myWaveCurrentTracks.forEach(pushTrack);
+    return pool;
+  }
+
+  function buildFallbackMixBuckets(fallbackPool) {
+    const byArtist = new Map();
+    fallbackPool.forEach(tr => {
+      const rawArtist = String(tr.artist || '').trim();
+      const norm = rawArtist ? normalizeArtistName(rawArtist) : '';
+      if (!norm) return;
+      if (!byArtist.has(norm)) byArtist.set(norm, { name: rawArtist, tracks: [] });
+      byArtist.get(norm).tracks.push(tr);
+    });
+    const list = Array.from(byArtist.values()).sort((a, b) => b.tracks.length - a.tracks.length);
+    const count = Math.min(5, Math.max(1, list.length || 1));
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      out.push({ id: `daily-mix-${i + 1}`, title: `Daily Mix ${i + 1}`, artists: [], seeds: [] });
+    }
+    list.slice(0, 20).forEach((entry, idx) => {
+      const b = out[idx % count];
+      b.artists.push(entry.name);
+      b.seeds.push(...entry.tracks.slice(0, 2));
+    });
+    return out.filter(b => b.seeds.length > 0 || fallbackPool.length > 0);
+  }
+
+  function persistDailyMixes(today, mixes) {
+    const valid = Array.isArray(mixes)
+      ? mixes.filter(m => m && Array.isArray(m.tracks) && m.tracks.length > 0)
+      : [];
+    if (valid.length === 0) return false;
+    const payload = { day: today, mixes: valid };
+    try {
+      localStorage.setItem(MIX_KEY, JSON.stringify(payload));
+    } catch (_) {}
+    if (window.HomeCache) {
+      window.HomeCache.set('daily_mixes', payload);
+    }
+    return true;
   }
 
   async function generateDailyMixes(force = false) {
@@ -8200,10 +8307,16 @@ window.HomeCache = HomeCache;
     state.mixesBusy = true;
     if (typeof beginBusy === 'function') beginBusy('vibe');
 
+    const fallbackPool = buildDailyMixFallbackPool();
     let buckets = [];
     try {
       buckets = await planMixes();
-    } catch (_) {}
+    } catch (err) {
+      buckets = [];
+    }
+    if (!Array.isArray(buckets) || buckets.length === 0) {
+      buckets = buildFallbackMixBuckets(fallbackPool);
+    }
 
     state._plannedMixCount = buckets.length;
     if (typeof renderMadeForYou === 'function') renderMadeForYou();
@@ -8224,10 +8337,34 @@ window.HomeCache = HomeCache;
       });
     }
 
+    const getTrackIdentity = (tr) => ({
+      cid: (tr && typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || (tr && tr.id ? String(tr.id).trim() : ''),
+      k: (tr && tr.artist && tr.title && typeof getTrackNormalizedKey === 'function') ? getTrackNormalizedKey(tr.artist, tr.title) : ''
+    });
+
+    const appendUniqueTrack = (target, tr, respectGlobal) => {
+      if (!tr || isTrackBlocked(tr) || isArtistBlocked(tr.artist) || isTrackFailedOrUnavailable(tr) || !getTrackThumbUrl(tr)) return false;
+      const { cid, k } = getTrackIdentity(tr);
+      if (respectGlobal) {
+        if (cid && usedDayTrackIds.has(cid)) return false;
+        if (k && usedDayTrackKeys.has(k)) return false;
+      }
+      if (target.some(existing => isDuplicateOrVariantTrack(tr, existing))) return false;
+      if (cid) usedDayTrackIds.add(cid);
+      if (k) usedDayTrackKeys.add(k);
+      target.push(tr);
+      return true;
+    };
+
     try {
       const profile = await computeTasteProfile();
+      const serverPort = state.serverPort || 38472;
+      const targetMinTracks = 4;
+      const targetMaxTracks = 16;
+
       for (let i = 0; i < buckets.length; i++) {
         const bucket = buckets[i];
+        const bucketArtistNorms = new Set((bucket.artists || []).map(a => normalizeArtistName(a)).filter(Boolean));
         const baseAvoid = typeof getWaveAvoid === 'function' ? getWaveAvoid() : { keys: [], artists: [], ids: [] };
         const avoidKeys = Array.from(new Set([
           ...(Array.isArray(baseAvoid?.keys) ? baseAvoid.keys : []),
@@ -8251,67 +8388,98 @@ window.HomeCache = HomeCache;
           }
         };
 
+        const uniqueMixTracks = [];
         try {
-          const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/vibe`, {
+          const fetchOpts = {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
-          });
+          };
+          if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+            fetchOpts.signal = AbortSignal.timeout(15000);
+          }
+          const res = await fetch(`http://127.0.0.1:${serverPort}/api/vibe`, fetchOpts);
           const data = await res.json();
           if (data && data.success && Array.isArray(data.tracks)) {
-            const uniqueMixTracks = [];
             for (const tr of data.tracks) {
-              if (isTrackBlocked(tr) || isArtistBlocked(tr.artist) || isTrackFailedOrUnavailable(tr) || !getTrackThumbUrl(tr)) continue;
-              const k = (tr && tr.artist && tr.title && typeof getTrackNormalizedKey === 'function')
-                ? getTrackNormalizedKey(tr.artist, tr.title)
-                : '';
-              const cid = (tr && typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || (tr && tr.id ? String(tr.id).trim() : '');
-              if (cid && usedDayTrackIds.has(cid)) continue;
-              if (k && usedDayTrackKeys.has(k)) continue;
-              if (uniqueMixTracks.some(existing => isDuplicateOrVariantTrack(tr, existing))) continue;
-              if (cid) usedDayTrackIds.add(cid);
-              if (k) usedDayTrackKeys.add(k);
-              uniqueMixTracks.push(tr);
-            }
-            if (uniqueMixTracks.length >= 4) {
-              const mixSeed = (uniqueMixTracks[0]?.id || '') + (uniqueMixTracks[1]?.id || '') + Date.now().toString(36) + '_' + i;
-              const mixId = 'dm_' + today + '_' + (i + 1) + '_' + hashMixSeed(mixSeed);
-              generatedMixes.push({
-                id: mixId,
-                title: 'Daily Mix ' + (i + 1),
-                type: 'Daily Mix',
-                isDailyMix: true,
-                artists: bucket.artists,
-                tracks: uniqueMixTracks
-              });
-              localStorage.setItem(MIX_KEY, JSON.stringify({
-                day: today,
-                mixes: generatedMixes
-              }));
-              if (window.HomeCache) {
-                window.HomeCache.set('daily_mixes', { day: today, mixes: generatedMixes });
-              }
-              if (typeof renderMadeForYou === 'function') renderMadeForYou();
+              if (uniqueMixTracks.length >= targetMaxTracks) break;
+              appendUniqueTrack(uniqueMixTracks, tr, true);
             }
           }
-        } catch (err) {
-          break;
+        } catch (_) {}
+
+        if (uniqueMixTracks.length < targetMinTracks && fallbackPool.length > 0) {
+          for (const tr of fallbackPool) {
+            if (uniqueMixTracks.length >= Math.min(10, targetMaxTracks)) break;
+            if (bucketArtistNorms.size > 0 && bucketArtistNorms.has(normalizeArtistName(tr.artist || ''))) {
+              appendUniqueTrack(uniqueMixTracks, tr, true);
+            }
+          }
+          for (const tr of fallbackPool) {
+            if (uniqueMixTracks.length >= Math.min(8, targetMaxTracks)) break;
+            appendUniqueTrack(uniqueMixTracks, tr, true);
+          }
+          if (uniqueMixTracks.length < targetMinTracks) {
+            const rotated = fallbackPool.slice((i * 3) % fallbackPool.length).concat(fallbackPool.slice(0, (i * 3) % fallbackPool.length));
+            for (const tr of rotated) {
+              if (uniqueMixTracks.length >= Math.min(8, targetMaxTracks)) break;
+              if (bucketArtistNorms.size > 0 && bucketArtistNorms.has(normalizeArtistName(tr.artist || ''))) {
+                appendUniqueTrack(uniqueMixTracks, tr, false);
+              }
+            }
+          }
+          if (uniqueMixTracks.length < targetMinTracks) {
+            const rotated = fallbackPool.slice((i * 3) % fallbackPool.length).concat(fallbackPool.slice(0, (i * 3) % fallbackPool.length));
+            for (const tr of rotated) {
+              if (uniqueMixTracks.length >= targetMinTracks) break;
+              appendUniqueTrack(uniqueMixTracks, tr, false);
+            }
+          }
+        }
+
+        if (uniqueMixTracks.length >= targetMinTracks) {
+          const derivedArtists = [];
+          const seenArt = new Set();
+          (bucket.artists || []).forEach(a => {
+            const clean = String(a || '').trim();
+            const norm = normalizeArtistName(clean);
+            if (norm && !seenArt.has(norm)) {
+              seenArt.add(norm);
+              derivedArtists.push(clean);
+            }
+          });
+          if (derivedArtists.length === 0) {
+            uniqueMixTracks.forEach(tr => {
+              const clean = String(tr.artist || '').trim();
+              const norm = normalizeArtistName(clean);
+              if (norm && !seenArt.has(norm)) {
+                seenArt.add(norm);
+                derivedArtists.push(clean);
+              }
+            });
+          }
+          const mixSeed = (uniqueMixTracks[0]?.id || '') + (uniqueMixTracks[1]?.id || '') + Date.now().toString(36) + '_' + i;
+          const mixId = 'dm_' + today + '_' + (i + 1) + '_' + hashMixSeed(mixSeed);
+          generatedMixes.push({
+            id: mixId,
+            title: 'Daily Mix ' + (i + 1),
+            type: 'Daily Mix',
+            isDailyMix: true,
+            artists: derivedArtists,
+            tracks: uniqueMixTracks
+          });
+          persistDailyMixes(today, generatedMixes);
+          if (typeof renderMadeForYou === 'function') renderMadeForYou();
         }
       }
-    } catch (err) {
+    } catch (_) {
     } finally {
       state.mixesBusy = false;
       delete state._plannedMixCount;
       if (typeof endBusy === 'function') endBusy('vibe');
       if (generatedMixes.length > 0) {
         state._mixesLastFailedAt = 0;
-        localStorage.setItem(MIX_KEY, JSON.stringify({
-          day: today,
-          mixes: generatedMixes
-        }));
-        if (window.HomeCache) {
-          window.HomeCache.set('daily_mixes', { day: today, mixes: generatedMixes });
-        }
+        persistDailyMixes(today, generatedMixes);
       } else {
         state._mixesLastFailedAt = Date.now();
       }
@@ -8319,7 +8487,7 @@ window.HomeCache = HomeCache;
       if (spMadeRow) spMadeRow._lastHomeSig = '';
       if (typeof renderMadeForYou === 'function') renderMadeForYou();
     }
-    return { day: today, mixes: generatedMixes };
+    return generatedMixes.length > 0 ? { day: today, mixes: generatedMixes } : null;
   }
 
   function renderMadeForYou() {
@@ -8361,58 +8529,6 @@ window.HomeCache = HomeCache;
       return;
     }
 
-    const supermixLumCache = window._supermixLumCache || (window._supermixLumCache = new Map());
-    if (!supermixLumCache._bounded) {
-      supermixLumCache._bounded = true;
-      const origLumSet = supermixLumCache.set.bind(supermixLumCache);
-      supermixLumCache.set = (k, v) => {
-        const res = origLumSet(k, v);
-        if (supermixLumCache.size > 60) {
-          if (typeof boundMap === 'function') boundMap(supermixLumCache, 60);
-          else {
-            const oldest = supermixLumCache.keys().next().value;
-            if (oldest !== undefined) supermixLumCache.delete(oldest);
-          }
-        }
-        return res;
-      };
-    }
-
-    const sampleSupermixImageLuminance = (url) => {
-      if (!url || typeof url !== 'string') return Promise.resolve(null);
-      if (supermixLumCache.has(url)) return Promise.resolve(supermixLumCache.get(url));
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        const done = (val) => {
-          if (val !== null) supermixLumCache.set(url, val);
-          resolve(val);
-        };
-        img.onload = () => {
-          try {
-            const c = document.createElement('canvas');
-            c.width = 16;
-            c.height = 16;
-            const ctx = c.getContext('2d', { willReadFrequently: true });
-            if (!ctx) return done(null);
-            ctx.drawImage(img, 0, 0, 16, 16);
-            const data = ctx.getImageData(0, 0, 16, 16).data;
-            let total = 0;
-            let count = 0;
-            for (let i = 0; i < data.length; i += 4) {
-              total += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-              count++;
-            }
-            done(count > 0 ? total / count : null);
-          } catch (_) {
-            done(null);
-          }
-        };
-        img.onerror = () => done(null);
-        img.src = url;
-      });
-    };
-
     const decorateSupermixCard = (card, tracks) => {
       if (!card) return;
       const coverEl = card.querySelector('.sp-card-cover');
@@ -8436,43 +8552,21 @@ window.HomeCache = HomeCache;
       }
       card.classList.add('supermix-card');
       coverEl.classList.add('supermix-cover', 'supermix-on-dark');
-      coverEl.classList.remove('sp-card-cover-empty', 'supermix-on-light');
+      coverEl.classList.remove('sp-card-cover-empty', 'supermix-on-light', 'mix-halftone-ready', 'mix-halftone-fallback');
       coverEl.innerHTML = `
         <div class="supermix-grid">
           ${fourUrls.map((u) => `<div class="supermix-grid-cell">${u ? `<img src="${escapeHtml(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</div>`).join('')}
         </div>
-        <div class="supermix-arc-layer" aria-hidden="true">
-          <div class="supermix-arc-blobs">
-            <span class="supermix-arc-circle supermix-arc-c1"></span>
-            <span class="supermix-arc-circle supermix-arc-c2"></span>
-            <span class="supermix-arc-circle supermix-arc-c3"></span>
-          </div>
-          <div class="supermix-arc-halftone"></div>
-        </div>
+        <img class="mix-halftone-img" alt="" decoding="async" aria-hidden="true">
+        <div class="supermix-scrim" aria-hidden="true"></div>
         <div class="supermix-logo" aria-hidden="true"></div>
         <div class="supermix-title-stack" aria-hidden="true">
           <span class="supermix-title-line">SUPER</span>
           <span class="supermix-title-line">MIX</span>
         </div>
       `;
-      if (uniqueCovers.length > 0) {
-        Promise.all(fourUrls.map(sampleSupermixImageLuminance)).then((lums) => {
-          if (!coverEl.isConnected) return;
-          const weights = [1.4, 0.8, 1.8, 0.9];
-          let wSum = 0;
-          let lumSum = 0;
-          lums.forEach((v, idx) => {
-            if (typeof v === 'number' && Number.isFinite(v)) {
-              lumSum += v * weights[idx];
-              wSum += weights[idx];
-            }
-          });
-          if (wSum > 0) {
-            const isBright = (lumSum / wSum) >= 162;
-            coverEl.classList.toggle('supermix-on-light', isBright);
-            coverEl.classList.toggle('supermix-on-dark', !isBright);
-          }
-        }).catch(() => {});
+      if (uniqueCovers.length > 0 && typeof window.applyMixHalftone === 'function') {
+        window.applyMixHalftone(coverEl, fourUrls);
       }
     };
 
@@ -8639,7 +8733,8 @@ window.HomeCache = HomeCache;
           updateQueueBadge();
         }
 
-        await fetchPersonalVibe(true);
+        state._mixesLastFailedAt = 0;
+        await fetchPersonalVibe(true).catch(() => {});
         await generateDailyMixes(true);
         btnResetRecommendations.disabled = false;
       } catch (err) {
