@@ -38094,3 +38094,345 @@ html body:is(.light, .theme-light, [data-theme="light"]) .is-default-setting-ico
 html body:is(.light, .theme-light, [data-theme="light"]):not(.intensity-zero) .is-default-setting-icon::before {
   background-color: color-mix(in srgb, var(--md-sys-color-primary) 78%, var(--md-sys-color-on-surface)) !important;
 }
+
+:root {
+  --shell-frame-bg: var(--md-sys-color-background-solid, #121212);
+  --queue-shell-bg: var(--md-sys-color-background-solid, #121212);
+  --ear-r: 16px;
+}
+
+html:not(.mini),
+body:not(.mini) {
+  background: var(--shell-frame-bg) !important;
+  background-color: var(--shell-frame-bg) !important;
+}
+
+html body:not(.mini) .top-nav,
+html body:not(.classic-sidebar):not(.mini) .top-nav,
+html body.classic-sidebar:not(.mini) .top-nav {
+  background: var(--shell-frame-bg) !important;
+  background-color: var(--shell-frame-bg) !important;
+  margin-bottom: 0 !important;
+}
+
+html body:not(.mini) .sidebar,
+html body:not(.classic-sidebar):not(.mini) .sidebar,
+html body.classic-sidebar:not(.mini) .sidebar,
+html body.sidebar-expanded:not(.classic-sidebar):not(.mini) .sidebar,
+html body.sidebar-expanded.classic-sidebar:not(.mini) .sidebar,
+html body:is(.has-custom-bg, .has-video-bg, .cover-bg-on):not(.mini) .sidebar {
+  background: var(--shell-frame-bg) !important;
+  background-color: var(--shell-frame-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+html body:not(.classic-sidebar):not(.mini) .sidebar {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 84px !important;
+  height: auto !important;
+  z-index: 3000 !important;
+}
+
+html body:not(.mini) .playbar,
+html body:not(.classic-sidebar):not(.mini) .playbar,
+html body.classic-sidebar:not(.mini) .playbar,
+html body.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
+html body.ui-translucent:not(.perf):not(.no-panel-blur):not(.classic-sidebar):not(.mini) .playbar,
+html body.ui-translucent.classic-sidebar:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
+html body.queue-panel-open:not(.mini) #playbar,
+html body.queue-panel-open.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar,
+html body.queue-panel-closing:not(.mini) #playbar,
+html body.queue-panel-closing.ui-translucent:not(.perf):not(.no-panel-blur):not(.mini) .playbar {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 84px !important;
+  margin: 0 !important;
+  padding: 0 18px 0 14px !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  background: var(--shell-frame-bg) !important;
+  background-color: var(--shell-frame-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  z-index: 9999 !important;
+}
+
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-wrap {
+  border-radius: 0 !important;
+  clip-path: inset(0) !important;
+}
+
+html body.bar-viz-behind:not(.mini) #bottom-visualizer,
+html body.bar-viz-behind:not(.mini) .playbar-bg-visualizer,
+html body.viz-swift:not(.mini) #bottom-visualizer,
+html body.viz-swift:not(.mini) .playbar-bg-visualizer {
+  border-radius: 0 !important;
+  clip-path: inset(0) !important;
+}
+
+html body:not(.classic-sidebar):not(.mini) .app-layout,
+html body.classic-sidebar:not(.mini) .app-layout {
+  margin-right: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 84px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  height: calc(100vh - 64px - 84px) !important;
+  max-height: calc(100vh - 64px - 84px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: var(--shell-frame-bg) !important;
+  background-color: var(--shell-frame-bg) !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.classic-sidebar):not(.mini) .app-layout {
+  margin-left: 84px !important;
+  width: calc(100% - 84px) !important;
+  max-width: calc(100% - 84px) !important;
+}
+
+html body.sidebar-expanded:not(.classic-sidebar):not(.mini) .app-layout {
+  margin-left: var(--sidebar-w, 296px) !important;
+  width: calc(100% - var(--sidebar-w, 296px)) !important;
+  max-width: calc(100% - var(--sidebar-w, 296px)) !important;
+}
+
+html body.classic-sidebar:not(.mini) .app-layout {
+  margin-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+html body:not(.mini) .right-panel.hidden {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  flex: 0 0 0px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+html body:not(.mini) .right-panel:not(.hidden),
+html body:not(.classic-sidebar):not(.mini) .right-panel:not(.hidden),
+html body.classic-sidebar:not(.mini) .right-panel:not(.hidden) {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-top-left-radius: 16px !important;
+  border-bottom-left-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+html body:not(.mini) #main-content,
+html body:not(.mini) .main-content,
+html body:not(.classic-sidebar):not(.mini) .main-content,
+html body.classic-sidebar:not(.mini) .main-content,
+html body.sidebar-expanded.classic-sidebar:not(.mini) .main-content {
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 0 !important;
+  border-top-left-radius: 16px !important;
+  border-bottom-left-radius: 16px !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  contain: layout style paint !important;
+  box-sizing: border-box !important;
+}
+
+html body:is(.cover-bg-on, .has-custom-bg, .has-video-bg):not(.mini) #main-content,
+html body:is(.cover-bg-on, .has-custom-bg, .has-video-bg):not(.mini) .main-content {
+  background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
+}
+
+html body.queue-panel-open:not(.mini) #main-content,
+html body.queue-panel-open:not(.classic-sidebar):not(.mini) .main-content,
+html body.queue-panel-open.classic-sidebar:not(.mini) .main-content,
+html body.queue-panel-closing:not(.mini) #main-content,
+html body.queue-panel-closing:not(.classic-sidebar):not(.mini) .main-content,
+html body.queue-panel-closing.classic-sidebar:not(.mini) .main-content {
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  border-top-left-radius: 16px !important;
+  border-bottom-left-radius: 16px !important;
+  border-top-right-radius: 16px !important;
+  border-bottom-right-radius: 16px !important;
+}
+
+html body:not(.mini) #np-queue-panel,
+html body:not(.mini) .np-queue-panel,
+html body:not(.mini) #np-queue-panel.open,
+html body:not(.mini) .np-queue-panel.open,
+html body:not(.mini) #np-queue-panel.is-open,
+html body:not(.mini) .np-queue-panel.is-open,
+html body:not(.mini) #np-queue-panel.is-closing,
+html body:not(.mini) .np-queue-panel.is-closing {
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  background: var(--shell-frame-bg) !important;
+  background-color: var(--shell-frame-bg) !important;
+  border-radius: 0 !important;
+}
+
+html body:not(.mini) #main-content:is([data-active-view="favorites"], [data-active-view="playlist-detail"], [data-active-view="album"], [data-active-view="local"], [data-active-view="artist"]),
+html body:not(.classic-sidebar):not(.mini) .main-content:is([data-active-view="favorites"], [data-active-view="playlist-detail"], [data-active-view="album"], [data-active-view="local"], [data-active-view="artist"]),
+html body.classic-sidebar:not(.mini) .main-content:is([data-active-view="favorites"], [data-active-view="playlist-detail"], [data-active-view="album"], [data-active-view="local"], [data-active-view="artist"]),
+html body.sidebar-expanded.classic-sidebar:not(.mini) .main-content:is([data-active-view="favorites"], [data-active-view="playlist-detail"], [data-active-view="album"], [data-active-view="local"], [data-active-view="artist"]) {
+  padding-top: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 36px !important;
+}
+
+html body:not(.mini) #view-favorites,
+html body:not(.mini) #view-playlist-detail,
+html body:not(.mini) #view-local,
+html body:not(.mini) #view-album,
+html body:not(.mini) #view-artist {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.mini) :is(#view-favorites, #view-playlist-detail, #view-local) {
+  overflow: visible !important;
+}
+
+html body:not(.mini) :is(#favorites-playlist-header, #playlist-detail-header, #local-playlist-header, .playlist-detail-header) {
+  position: relative !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  z-index: auto !important;
+  padding: 32px 28px 20px 28px !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.mini) .playlist-detail-header > :not(.hero-fx) {
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+html body:not(.mini) :is(#favorites-hero-fx, #playlist-hero-fx, #local-hero-fx, #album-hero-fx, .playlist-detail-header .hero-fx, .favorites-hero-header .hero-fx, .local-hero-header .hero-fx, .hero-fx) {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 460px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  opacity: 1 !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html body:not(.mini) #view-favorites #favorites-hero-fx,
+html body:not(.mini) #view-local #local-hero-fx {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #5038a0 62%, transparent) 0%,
+    color-mix(in srgb, #5038a0 42%, transparent) 22%,
+    color-mix(in srgb, #5038a0 24%, transparent) 46%,
+    color-mix(in srgb, #5038a0 11%, transparent) 70%,
+    color-mix(in srgb, #5038a0 3%, transparent) 88%,
+    transparent 100%
+  ) !important;
+}
+
+html body:not(.mini) #view-album #album-hero-fx,
+html body:not(.mini) #view-playlist-detail #playlist-hero-fx {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 56%, transparent) 0%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 38%, transparent) 22%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 22%, transparent) 46%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 10%, transparent) 70%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 3%, transparent) 88%,
+    transparent 100%
+  ) !important;
+}
+
+html body:not(.mini) :is(#favorites-main-content, #playlist-main-content, #local-main-content, .playlist-content-section) {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 28px 36px 28px !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.mini) #view-album .album-layout {
+  position: relative !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+  padding: 32px 28px 36px 28px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.mini) #view-artist #artist-hero-backdrop,
+html body:not(.mini) #view-artist #artist-hero {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+html body:not(.mini) #view-artist #artist-hero {
+  padding: 68px 28px 28px 28px !important;
+  box-sizing: border-box !important;
+}
+
+html body:not(.mini) #view-artist :is(#artist-main-content, .artist-content-section) {
+  padding: 12px 28px 0 28px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
