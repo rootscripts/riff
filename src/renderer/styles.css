@@ -18598,29 +18598,17 @@ body.np-viz-on .right-panel #np-visualizer-canvas.np-bg-visualizer {
   z-index: 1;
 }
 .presets-bg-decor {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 28px;
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 .presets-bg-stage {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: none !important;
 }
 .presets-bg-main-icon {
-  width: 88px;
-  height: 88px;
-  fill: var(--md-sys-color-on-surface);
-  opacity: 0.08;
+  display: none !important;
+  opacity: 0 !important;
   animation: none !important;
 }
 .presets-bg-note {
@@ -37027,15 +37015,17 @@ html body:not(.mini) .top-search-home-btn,
 html body.home-next-to-search:not(.mini) .top-search-home-btn,
 html body .top-nav .search-box {
   border-radius: 999px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 5%, transparent) !important;
-  backdrop-filter: blur(8px) saturate(115%) !important;
-  -webkit-backdrop-filter: blur(8px) saturate(115%) !important;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 8%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 4.5%, transparent) !important;
+  background-clip: padding-box !important;
+  backdrop-filter: blur(6px) saturate(112%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(112%) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent),
+              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 16%, transparent) !important;
   outline: none !important;
-  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-              color 160ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 html body .top-nav .search-box {
@@ -37048,37 +37038,38 @@ html body .top-nav .search-box input {
 
 html body:not(.mini) .top-search-home-btn:hover,
 html body .top-nav .search-box:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 7.5%, transparent) !important;
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 6.5%, transparent) !important;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 18%, transparent),
+              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 22%, transparent) !important;
 }
 
 html body:not(.mini) .top-search-home-btn.active,
 html body .top-nav .search-box:focus-within {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 9.5%, transparent) !important;
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 16%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 8%, transparent) !important;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 22%, transparent),
+              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 26%, transparent) !important;
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn,
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 4%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 9%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 3.5%, transparent) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 11%, transparent),
+              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 45%, transparent) !important;
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn:hover,
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 6.5%, transparent) !important;
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 14%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 5.5%, transparent) !important;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 16%, transparent),
+              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 60%, transparent) !important;
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn.active,
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:focus-within {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 9%, transparent) !important;
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 18%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 7.5%, transparent) !important;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 20%, transparent),
+              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 70%, transparent) !important;
 }
 
 html body:is(.perf, .no-panel-blur):not(.mini) .top-search-home-btn,
@@ -37121,32 +37112,32 @@ html body .top-nav .search-kbd-chip {
   line-height: 1;
   letter-spacing: 0.01em;
   white-space: nowrap;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 68%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 6%, transparent);
-  box-shadow: none;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 72%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 6.5%, transparent);
+  border: none;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
   transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
               color 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html body .top-nav .search-shortcut-badge:hover .search-kbd-chip {
   color: var(--md-sys-color-on-surface-solid, #e2e2e2);
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 11%, transparent);
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 15%, transparent);
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-kbd-chip {
-  color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 66%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 8%, transparent);
-  box-shadow: none;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 68%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 5.5%, transparent);
+  border: none;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 10%, transparent);
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-shortcut-badge:hover .search-kbd-chip {
   color: var(--md-sys-color-on-surface-solid, #141414);
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 10%, transparent);
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 12%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 9%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 14%, transparent);
 }
 
 html body:not(.mini) .sidebar.has-drawer-open,
@@ -37171,12 +37162,14 @@ html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   opacity: 1 !important;
   visibility: hidden !important;
   pointer-events: none !important;
+  backface-visibility: hidden !important;
+  contain: layout style paint !important;
   transform: translate3d(-100%, 0, 0) !important;
   clip-path: inset(0 0 0 100%) !important;
   will-change: transform, clip-path !important;
-  transition: transform 200ms cubic-bezier(0.4, 0, 1, 1),
-              clip-path 200ms cubic-bezier(0.4, 0, 1, 1),
-              visibility 0s linear 200ms !important;
+  transition: transform 135ms cubic-bezier(0.4, 0, 0.2, 1),
+              clip-path 135ms cubic-bezier(0.4, 0, 0.2, 1),
+              visibility 0s linear 135ms !important;
 }
 
 html body:not(.classic-sidebar):not(.mini) .rail-drawer,
@@ -37198,8 +37191,8 @@ html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer.open {
   pointer-events: auto !important;
   transform: translate3d(0, 0, 0) !important;
   clip-path: inset(0 0 0 0) !important;
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
-              clip-path 250ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              clip-path 180ms cubic-bezier(0.16, 1, 0.3, 1),
               visibility 0s linear 0s !important;
 }
 

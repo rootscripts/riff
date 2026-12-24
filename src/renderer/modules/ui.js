@@ -2161,7 +2161,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
               railDrawer.classList.add('hidden');
               if (sidebarEl) sidebarEl.classList.remove('has-drawer-open');
             }
-          }, 210);
+          }, 145);
         }
       }
     } else {
