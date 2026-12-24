@@ -857,8 +857,43 @@
     }
 
     const countEl = document.getElementById('album-detail-count');
+    const buildMixMetaText = (trackArr) => {
+      const list = Array.isArray(trackArr) ? trackArr : [];
+      const seenA = new Set();
+      const artistList = [];
+      let totalSec = 0;
+      for (const tr of list) {
+        if (!tr) continue;
+        const d = Number(tr.duration) || 0;
+        if (d > 0) totalSec += d;
+        const rawA = String(tr.artist || tr.uploader || '').replace(/\s*-\s*Topic$/i, '').trim();
+        if (rawA) {
+          const primary = rawA.split(/[,;&\/]|\s+(?:feat\.?|ft\.?|featuring)\s+/i)[0].trim();
+          const key = primary.toLowerCase();
+          if (primary && !seenA.has(key) && key !== 'various artists' && key !== 'unknown artist' && artistList.length < 4) {
+            seenA.add(key);
+            artistList.push(primary);
+          }
+        }
+      }
+      if (artistList.length === 0 && typeof album.artist === 'string' && album.artist.trim() && album.artist !== 'Daily Mix') {
+        album.artist.split(',').slice(0, 4).forEach(s => { const t = s.trim(); if (t) artistList.push(t); });
+      }
+      const n = list.length || album.trackCount || 0;
+      const cntTxt = n > 0 ? `${n} track${n === 1 ? '' : 's'}` : '';
+      let durTxt = '';
+      if (totalSec > 0) {
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = Math.round(totalSec % 60);
+        if (hrs > 0) durTxt = `${hrs}h ${mins}m`;
+        else if (mins > 0) durTxt = `${mins} min ${secs} sec`;
+        else durTxt = `${secs} sec`;
+      }
+      return [artistList.join(', '), cntTxt, durTxt].filter(Boolean).join(' · ') || 'Daily Mix';
+    };
     const baseCount = album.trackCount ? `${album.trackCount} track${album.trackCount === 1 ? '' : 's'}` : '';
-    const initialMeta = [album.type || 'Album', album.year, baseCount].filter(Boolean).join(' · ');
+    const initialMeta = isDailyMix ? buildMixMetaText(album.tracks) : [album.type || 'Album', album.year, baseCount].filter(Boolean).join(' · ');
     if (countEl) countEl.textContent = initialMeta || 'Album';
 
     const albumHeroFx = document.getElementById('album-hero-fx');
@@ -896,8 +931,12 @@
       }
 
       if (countEl) {
-        const cnt = `${tracksToRender.length} track${tracksToRender.length === 1 ? '' : 's'}`;
-        countEl.textContent = [album.type || 'Album', albumYearToUse, cnt].filter(Boolean).join(' · ');
+        if (isDailyMix) {
+          countEl.textContent = buildMixMetaText(tracksToRender);
+        } else {
+          const cnt = `${tracksToRender.length} track${tracksToRender.length === 1 ? '' : 's'}`;
+          countEl.textContent = [album.type || 'Album', albumYearToUse, cnt].filter(Boolean).join(' · ');
+        }
       }
 
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
