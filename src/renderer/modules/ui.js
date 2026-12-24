@@ -17833,6 +17833,7 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var HD_CACHE_KEY = 'riff_home_discovery_cache_v3';
+    var HD_REQ_TIMEOUT_MS = 12000;
     var HD_TTL_MS = 6 * 3600 * 1000;
     var HD_FRESH_DROPS_TTL_MS = 2 * 3600 * 1000;
     var HD_PLAY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>';
@@ -18464,17 +18465,16 @@ function bindCoverHoldZoom(wrapEl) {
       if (force) qs.set('refresh', '1');
 
       const seedPairs = Array.isArray(taste.seedPairs) ? taste.seedPairs : [];
-      const fallbackMods = ['music mix', 'songs playlist', 'essentials playlist', 'vibes playlist', 'radio mix'];
+      const fallbackMods = ['playlist', 'mix playlist', 'essentials', 'songs playlist'];
       let fallbackQ = '';
-      if (seedPairs.length > 0) {
+      if (rotArtists.length > 0) {
+        const art = rotArtists[pageRot % rotArtists.length];
+        fallbackQ = `${art} ${fallbackMods[pageRot % fallbackMods.length]}`;
+      } else if (seedPairs.length > 0) {
         const pair = seedPairs[pageRot % seedPairs.length];
-        fallbackQ = `${pair.artist} ${pair.track} ${fallbackMods[pageRot % fallbackMods.length]}`;
-      } else if (rotArtists.length > 0 && rotVibes.length > 0) {
-        fallbackQ = `${rotArtists[0]} ${rotVibes[0]} playlist`;
+        fallbackQ = `${pair.artist} ${fallbackMods[pageRot % fallbackMods.length]}`;
       } else if (rotVibes.length > 0) {
         fallbackQ = `${rotVibes[0]} ${fallbackMods[pageRot % fallbackMods.length]}`;
-      } else if (rotArtists.length > 0) {
-        fallbackQ = `${rotArtists[0]} artist ${fallbackMods[pageRot % fallbackMods.length]}`;
       }
       const fallbackOffset = (pageRot % 3) * 6;
       const reqs = [

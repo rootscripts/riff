@@ -5929,23 +5929,29 @@ function filterAndRankCommunityPlaylists(items, userArtists = [], userVibes = []
     }
     const buildMixedOrder = (bucket, tag) => {
       if (bucket.length === 0) return [];
-      const sorted = bucket.slice().sort((a, b) => {
-        const dv = (b.viewCount || 0) - (a.viewCount || 0);
-        if (dv !== 0) return dv;
-        return (b._tasteBoost || 0) - (a._tasteBoost || 0);
-      });
-      const popularCut = Math.max(1, Math.ceil(sorted.length * 0.45));
-      const popular = seededCommunityShuffle(sorted.slice(0, popularCut), `${dayKey}|${pageOffset}|pop|${tag}`);
-      const midTier = seededCommunityShuffle(sorted.slice(popularCut), `${dayKey}|${pageOffset}|mid|${tag}`);
-      const interleaved = [];
-      let pi = 0;
-      let mi = 0;
-      while (pi < popular.length || mi < midTier.length) {
-        if (pi < popular.length) interleaved.push(popular[pi++]);
-        if (pi < popular.length) interleaved.push(popular[pi++]);
-        if (mi < midTier.length) interleaved.push(midTier[mi++]);
-      }
-      return interleaved;
+      const matched = bucket.filter(it => (it._tasteBoost || 0) >= 2);
+      const other = bucket.filter(it => (it._tasteBoost || 0) < 2);
+      const mixTier = (tier, subTag) => {
+        if (tier.length === 0) return [];
+        const sorted = tier.slice().sort((a, b) => {
+          const tb = (b._tasteBoost || 0) - (a._tasteBoost || 0);
+          if (tb !== 0) return tb;
+          return (b.viewCount || 0) - (a.viewCount || 0);
+        });
+        const popularCut = Math.max(1, Math.ceil(sorted.length * 0.45));
+        const popular = seededCommunityShuffle(sorted.slice(0, popularCut), `${dayKey}|${pageOffset}|pop|${tag}|${subTag}`);
+        const midTier = seededCommunityShuffle(sorted.slice(popularCut), `${dayKey}|${pageOffset}|mid|${tag}|${subTag}`);
+        const interleaved = [];
+        let pi = 0;
+        let mi = 0;
+        while (pi < popular.length || mi < midTier.length) {
+          if (pi < popular.length) interleaved.push(popular[pi++]);
+          if (pi < popular.length) interleaved.push(popular[pi++]);
+          if (mi < midTier.length) interleaved.push(midTier[mi++]);
+        }
+        return interleaved;
+      };
+      return [...mixTier(matched, 'm'), ...mixTier(other, 'o')];
     };
     const ordered = [...buildMixedOrder(fresh, 'fresh'), ...buildMixedOrder(recent, 'recent')];
     const capped = [];
@@ -6129,13 +6135,11 @@ function buildCommunityTasteQueries(artists, vibes, region, artistTracks = {}, p
     const trackPick = trackList.length > 0 ? trackList[(dayHash + pageOffset + i) % trackList.length] : '';
     const isSingleWord = artist.split(/\s+/).filter(Boolean).length === 1;
     const mod = mods[(dayHash + pageOffset + i) % mods.length];
-    if (trackPick) {
+    if (trackPick && !isSingleWord) {
       addQ(`${artist} ${trackPick} ${mod}`, artist, trackPick);
-    } else if (isSingleWord && vibeList.length > 0) {
+    } else if (isSingleWord && vibeList.length > 0 && ((dayHash + pageOffset + i) % 2 === 1)) {
       const vb = vibeList[(dayHash + pageOffset + i) % vibeList.length];
-      addQ(`${artist} ${vb} ${mod}`, artist, '');
-    } else if (isSingleWord) {
-      addQ(`${artist} artist ${mod}`, artist, '');
+      addQ(`${artist} ${vb} playlist`, artist, '');
     } else {
       addQ(`${artist} ${mod}`, artist, '');
     }
@@ -6422,7 +6426,7 @@ async function handleCommunityPlaylists(req, res) {
     const homeList = homeRes.status === 'fulfilled' && Array.isArray(homeRes.value) ? homeRes.value : [];
     const searchList = searchRes.status === 'fulfilled' && Array.isArray(searchRes.value) ? searchRes.value : [];
     let combinedRaw = [...searchList, ...homeList];
-    if (!hasCookies && combinedRaw.length < 10) {
+    if (!hasCookies && combinedRaw.length < 4) {
       const anonHome = await fetchCommunityPlaylistsFromHome(region).catch(() => []);
       if (Array.isArray(anonHome) && anonHome.length > 0) {
         combinedRaw = [...combinedRaw, ...anonHome];

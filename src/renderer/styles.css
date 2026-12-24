@@ -28071,8 +28071,8 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
 }
 
 #sp-home .sp-row {
-  grid-auto-columns: 156px !important;
-  gap: 14px !important;
+  grid-auto-columns: clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  gap: 24px !important;
 }
 
 .hd-card,
@@ -37412,8 +37412,8 @@ html body .rail-callout-tip {
 html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row) {
   display: grid !important;
   grid-auto-flow: column !important;
-  grid-auto-columns: 156px !important;
-  gap: 14px !important;
+  grid-auto-columns: clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  gap: 24px !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   padding: 0 0 4px 0 !important;
@@ -37421,8 +37421,8 @@ html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row) {
 
 html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row).hd-artist-row,
 html body #sp-home .fav-artists-row {
-  grid-auto-columns: 156px !important;
-  gap: 14px !important;
+  grid-auto-columns: clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  gap: 24px !important;
 }
 
 html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile, .home-compact-row),
@@ -37451,7 +37451,7 @@ html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover, .sp-car
   position: relative !important;
   width: 100% !important;
   aspect-ratio: 1 / 1 !important;
-  border-radius: 9px !important;
+  border-radius: 6px !important;
   overflow: hidden !important;
 }
 
@@ -37474,7 +37474,7 @@ html body #sp-home .comm-halftone-wrap.mix-halftone-fallback .comm-cover-grid {
 }
 
 html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title) {
-  margin-top: 8px !important;
+  margin-top: 10px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
   font-family: "Inter", var(--font-ui) !important;
@@ -37498,7 +37498,7 @@ html body #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub) {
   padding: 0 !important;
   font-family: "Inter", var(--font-ui) !important;
   font-weight: 400 !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   line-height: 1.25 !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
   white-space: nowrap !important;
@@ -37527,32 +37527,34 @@ html body #sp-home .home-marquee-inner {
 }
 
 html body #sp-home .sp-chart-row .riff-skel-album-card {
-  width: 156px !important;
-  min-width: 156px !important;
-  max-width: 156px !important;
-  flex: 0 0 156px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: initial !important;
 }
 
 html body #sp-home .sp-chart-row .riff-skel-album-cover {
-  width: 156px !important;
-  height: 156px !important;
-  min-width: 156px !important;
-  min-height: 156px !important;
-  border-radius: 9px !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border-radius: 6px !important;
 }
 
 html body #sp-home .fav-artist-card {
-  width: 156px !important;
+  width: 100% !important;
   padding: 0 !important;
 }
 
 html body #sp-home .fav-artist-circle {
-  width: 136px !important;
-  height: 136px !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
 }
 
 html body #sp-home .fav-artist-name {
-  max-width: 156px !important;
+  max-width: 100% !important;
   font-size: 13.5px !important;
   font-weight: 500 !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
@@ -37563,10 +37565,11 @@ html body #sp-home .hd-artist-card {
 }
 
 html body #sp-home .hd-artist-avatar-wrap {
-  width: 136px !important;
-  height: 136px !important;
-  min-width: 136px !important;
-  min-height: 136px !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
 }
 
 html body #sp-home .hd-artist-name {
