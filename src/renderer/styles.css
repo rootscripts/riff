@@ -37011,21 +37011,42 @@ html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #main-con
   background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 11.5%, transparent) !important;
 }
 
+html body .top-nav.search-pos-middle .search-box-wrapper,
+html body .top-nav:not(.search-pos-left):not(.search-pos-right) .search-box-wrapper,
+html body.classic-sidebar:not(.mini) .top-nav.search-pos-middle .search-box-wrapper,
+html body.classic-sidebar:not(.mini) .top-nav:not(.search-pos-left):not(.search-pos-right) .search-box-wrapper {
+  top: 10px !important;
+  height: 44px !important;
+  transform: translateX(-50%) !important;
+}
+
+html body .top-nav.search-pos-left .search-box-wrapper,
+html body.classic-sidebar:not(.mini) .top-nav.search-pos-left .search-box-wrapper {
+  top: 10px !important;
+  height: 44px !important;
+  transform: translateX(0) !important;
+}
+
+html body .top-nav.search-pos-right .search-box-wrapper,
+html body.classic-sidebar:not(.mini) .top-nav.search-pos-right .search-box-wrapper {
+  top: 10px !important;
+  height: 44px !important;
+  transform: translateX(-100%) !important;
+}
+
 html body:not(.mini) .top-search-home-btn,
 html body.home-next-to-search:not(.mini) .top-search-home-btn,
 html body .top-nav .search-box {
+  position: relative !important;
+  isolation: isolate !important;
   border-radius: 999px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 4.5%, transparent) !important;
-  background-clip: padding-box !important;
-  backdrop-filter: blur(6px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(112%) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: none !important;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent),
-              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 16%, transparent) !important;
+  box-shadow: none !important;
   outline: none !important;
-  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
-              color 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: color 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 html body .top-nav .search-box {
@@ -37033,52 +37054,125 @@ html body .top-nav .search-box {
 }
 
 html body .top-nav .search-box input {
+  position: relative !important;
+  z-index: 3 !important;
   border-radius: 999px !important;
 }
 
-html body:not(.mini) .top-search-home-btn:hover,
-html body .top-nav .search-box:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 6.5%, transparent) !important;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 18%, transparent),
-              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 22%, transparent) !important;
+html body .top-nav .search-box > button {
+  position: relative !important;
+  z-index: 3 !important;
 }
 
-html body:not(.mini) .top-search-home-btn.active,
-html body .top-nav .search-box:focus-within {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 8%, transparent) !important;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 22%, transparent),
-              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 26%, transparent) !important;
+html body:not(.mini) .top-search-home-btn svg {
+  position: relative !important;
+  z-index: 3 !important;
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  pointer-events: none !important;
+  shape-rendering: geometricPrecision !important;
 }
 
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn,
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 3.5%, transparent) !important;
-  border: none !important;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 11%, transparent),
-              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 45%, transparent) !important;
+html body:not(.mini) .top-search-home-btn::after,
+html body.home-next-to-search:not(.mini) .top-search-home-btn::after,
+html body .top-nav .search-box::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 4.5%, transparent) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn:hover,
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 5.5%, transparent) !important;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 16%, transparent),
-              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 60%, transparent) !important;
+html body:not(.mini) .top-search-home-btn:hover::after,
+html body .top-nav .search-box:hover::after {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 7%, transparent) !important;
 }
 
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn.active,
-html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:focus-within {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 7.5%, transparent) !important;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 20%, transparent),
-              inset 0 0.5px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 70%, transparent) !important;
+html body:not(.mini) .top-search-home-btn.active::after,
+html body .top-nav .search-box:focus-within::after {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 8.5%, transparent) !important;
 }
 
-html body:is(.perf, .no-panel-blur):not(.mini) .top-search-home-btn,
-html body:is(.perf, .no-panel-blur) .top-nav .search-box {
+html body:not(.mini) .top-search-home-btn::before,
+html body.home-next-to-search:not(.mini) .top-search-home-btn::before,
+html body .top-nav .search-box::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  padding: 1px !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 34%, transparent) 0%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent) 22%,
+    transparent 44%,
+    transparent 58%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 8%, transparent) 80%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 22%, transparent) 100%
+  ) !important;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0) !important;
+  mask-composite: exclude !important;
+  opacity: 0.78 !important;
+  transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body:not(.mini) .top-search-home-btn:hover::before,
+html body .top-nav .search-box:hover::before,
+html body:not(.mini) .top-search-home-btn.active::before,
+html body .top-nav .search-box:focus-within::before {
+  opacity: 1 !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn::after,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box::after {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 54%, transparent) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn:hover::after,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:hover::after {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 68%, transparent) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn.active::after,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:focus-within::after {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 76%, transparent) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn::before,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box::before {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 22%, transparent) 0%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 7%, transparent) 22%,
+    transparent 44%,
+    transparent 58%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 5%, transparent) 80%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 15%, transparent) 100%
+  ) !important;
+}
+
+html body:is(.perf, .no-panel-blur):not(.mini) .top-search-home-btn::after,
+html body:is(.perf, .no-panel-blur) .top-nav .search-box::after {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html body .top-nav .search-shortcut-badge {
+  position: relative !important;
+  z-index: 3 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -37099,6 +37193,7 @@ html body .top-nav .search-shortcut-badge:hover {
 }
 
 html body .top-nav .search-kbd-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -37115,29 +37210,60 @@ html body .top-nav .search-kbd-chip {
   color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 72%, transparent);
   background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 6.5%, transparent);
   border: none;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+  box-shadow: none;
   transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
               color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html body .top-nav .search-kbd-chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 20%, transparent) 0%,
+    transparent 45%,
+    transparent 60%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 12%, transparent) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.75;
+  transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html body .top-nav .search-shortcut-badge:hover .search-kbd-chip {
   color: var(--md-sys-color-on-surface-solid, #e2e2e2);
   background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 15%, transparent);
+}
+
+html body .top-nav .search-shortcut-badge:hover .search-kbd-chip::before {
+  opacity: 1;
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-kbd-chip {
   color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 68%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 5.5%, transparent);
-  border: none;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 10%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 5%, transparent);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-kbd-chip::before {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 16%, transparent) 0%,
+    transparent 45%,
+    transparent 60%,
+    color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 10%, transparent) 100%
+  );
 }
 
 html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-shortcut-badge:hover .search-kbd-chip {
   color: var(--md-sys-color-on-surface-solid, #141414);
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 9%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 14%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 8.5%, transparent);
 }
 
 html body:not(.mini) .sidebar.has-drawer-open,
