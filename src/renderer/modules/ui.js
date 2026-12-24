@@ -398,8 +398,8 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   injectM3Shapes();
 
 
-  if (localStorage.getItem('riff_ui_scale_reset_100_v1') !== '1') {
-    localStorage.setItem('riff_ui_scale_reset_100_v1', '1');
+  if (localStorage.getItem('riff_ui_scale_reset_100_v2') !== '1') {
+    localStorage.setItem('riff_ui_scale_reset_100_v2', '1');
     localStorage.setItem('devsize_ui_scale', '100');
   }
   var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '100');
