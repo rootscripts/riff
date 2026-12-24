@@ -28847,7 +28847,7 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row.playing :is(.track-row-title, .track-title-text) {
-  color: var(--md-sys-color-on-surface) !important;
+  color: var(--md-sys-color-primary) !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row .track-row-artist {
@@ -37921,12 +37921,10 @@ html body #view-album #daily-mix-feedback {
 }
 
 html body #view-album .album-tracks-col,
-html body #view-playlist-detail .tracks-list-surface,
-html body #view-favorites .tracks-list-surface,
-html body #view-local .tracks-list-surface {
+html body #view-playlist-detail .tracks-list-surface {
   border-radius: 14px !important;
-  padding: 6px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4.5%, var(--md-sys-color-surface-container-lowest-solid, var(--md-sys-color-background-solid))) !important;
+  padding: 8px 10px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 3.5%, transparent) !important;
 }
 
 html body :is(#view-favorites, #view-local) .playlist-detail-header {
@@ -38033,76 +38031,4 @@ html body :is(#view-favorites, #view-local) .playlist-actions-tools {
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) {
-  gap: 3px !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row {
-  min-height: 58px !important;
-  padding: 7px 14px 7px 10px !important;
-  gap: 16px !important;
-  border-radius: 10px !important;
-  align-items: center !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-info {
-  gap: 3px !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-thumb, .track-row-thumb-wrap) {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  border-radius: 7px !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-thumb-wrap img {
-  border-radius: 7px !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-title, .track-title-text) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 500 !important;
-  font-size: 15px !important;
-  line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 97%, transparent) !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-artist,
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-artist :is(.artist-link-part, .artist-sep) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 400 !important;
-  font-size: 14px !important;
-  line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 66%, transparent) !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-duration {
-  font-size: 13.5px !important;
-  font-variant-numeric: tabular-nums !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 66%, transparent) !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions > .btn-row-more {
-  opacity: 0.62 !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover .track-row-actions > .btn-row-more {
-  opacity: 1 !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover {
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 5.5%, transparent) !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row.playing {
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent) !important;
-  border-radius: 10px !important;
-}
-
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row.playing:hover {
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent) !important;
 }
