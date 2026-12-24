@@ -28516,7 +28516,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-p
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
-  padding: 5px !important;
+  padding: 3px !important;
   border-radius: 12px !important;
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 3.5%, transparent) !important;
   border: none !important;
@@ -37923,7 +37923,7 @@ html body #view-album #daily-mix-feedback {
 html body #view-album .album-tracks-col,
 html body #view-playlist-detail .tracks-list-surface {
   border-radius: 14px !important;
-  padding: 5px !important;
+  padding: 3px !important;
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 3.5%, transparent) !important;
 }
 
