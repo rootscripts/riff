@@ -3113,10 +3113,10 @@ body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
   display: flex;
   align-items: flex-start !important;
   gap: 14px;
-  padding: 10px;
+  padding: 0 0 8px 0;
   margin: 0;
-  border-radius: 12px;
-  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent);
+  border-radius: 0;
+  background: transparent;
   overflow-x: auto;
   scrollbar-width: none;
   box-sizing: border-box;
@@ -19469,24 +19469,24 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-artist .artist-section
 }
 #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) {
   position: relative !important;
-  padding: 6px !important;
+  padding: 0 !important;
   margin: 0 !important;
   width: 100% !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   box-sizing: border-box !important;
 }
 #view-artist :is(#artist-albums-shelf, #artist-similar-shelf) {
-  padding: 10px !important;
+  padding: 0 0 8px 0 !important;
   margin: 0 !important;
   gap: 14px !important;
   width: 100% !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   box-sizing: border-box !important;
 }
 body:is(.light, .theme-light, [data-theme="light"]) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list, #artist-albums-shelf, #artist-similar-shelf) {
-  background: rgba(0, 0, 0, 0.035) !important;
+  background: transparent !important;
 }
 #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list, #artist-albums-shelf, #artist-similar-shelf):empty {
   background: transparent !important;
@@ -19522,9 +19522,9 @@ html body #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list,
   padding: 5px 10px !important;
   min-height: 54px !important;
   height: auto !important;
-  margin: 0 !important;
-  width: 100% !important;
-  max-width: 100% !important;
+  margin: 0 -10px !important;
+  width: calc(100% + 20px) !important;
+  max-width: calc(100% + 20px) !important;
   border-radius: 8px !important;
   box-sizing: border-box !important;
 }
