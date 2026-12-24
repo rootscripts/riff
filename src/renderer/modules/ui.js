@@ -1643,8 +1643,8 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     let targetX = 0;
     let targetY = 0;
     let placement = 'top';
-    const SHOW_DELAY_MS = 75;
-    const INSTANT_WINDOW_MS = 320;
+    const SHOW_DELAY_MS = 320;
+    const INSTANT_WINDOW_MS = 180;
     const LEAVE_GRACE_MS = 120;
     const GRACE_PAD_PX = 10;
 
