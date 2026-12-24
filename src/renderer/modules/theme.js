@@ -1387,12 +1387,15 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     document.documentElement.style.setProperty('--local-hero-accent', '#5038a0');
   }
 
+  var _themeUpdateToken = 0;
   function updateThemeFromState() {
+    const reqToken = ++_themeUpdateToken;
     if (state.themeMode === 'auto') {
       const coverThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
       if (coverThumb) {
         const curReqThumb = coverThumb;
         analyzeCover(coverThumb).then(analysis => {
+          if (reqToken !== _themeUpdateToken) return;
           if (state.themeMode !== 'auto') return;
           const activeThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
           if (activeThumb !== curReqThumb) return;

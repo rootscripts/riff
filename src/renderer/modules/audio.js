@@ -148,7 +148,6 @@ function startAudioElementSource(streamUrl, options = {}) {
         watchInitialTrackLoad(token, 5500);
       } else {
         el.nativeAudio.src = streamUrl;
-        try { el.nativeAudio.load(); } catch (_) {}
         applySeekIfNeeded();
         playSmooth();
         updateAudioBufferUI(true);
@@ -1930,7 +1929,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       repairTikTokTrack(track);
     }
-    flushTrackStatsSession(false);
+    const prevStatsSession = trackStatsSession.key && trackStatsSession.track
+      ? { ...trackStatsSession }
+      : null;
     resetTrackStatsSession(track);
     const ramQuality = localStorage.getItem('riff_audio_quality') || 'medium';
     const ramHit = track ? getRamPrefetchedEntry(track, ramQuality) : null;
@@ -2027,7 +2028,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     state.isPlaying = false;
     updatePlayPauseButton(false, true);
-    sendStateToServer();
 
     state.isLoadingLyrics = true;
     state.lyricsLoaded = false;
@@ -2106,12 +2106,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     state.audioDurationStale = true;
     state.currentTrack = track;
-    saveLastPlaybackState();
-    emitPluginEvent('trackchange', track);
     if (context !== null) state.currentTrackContext = context;
     if (startIndex !== -1) state.currentTrackIndexInContext = startIndex;
     else if (state.queueIndex >= 0) state.currentTrackIndexInContext = state.queueIndex;
-    if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
 
     const isFreshQueue = Boolean(queueList && queueList !== state.queue && context !== 'queue' && (!track || !track._isAutoplay));
     if (isFreshQueue) {
@@ -2156,60 +2153,81 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       recordPlayedIndex(state.queueIndex);
     }
-    if (isFreshQueue || !state._shufflePlayedIndices || !state._shufflePlayedIds) {
-      state._shufflePlayedIndices = new Set();
-      state._shufflePlayedIds = new Set();
-    }
-    if (isFreshQueue) {
-      state._shuffleOrder = [];
-      state._shuffleOrderPos = -1;
-    }
-    if (state.queueIndex >= 0) state._shufflePlayedIndices.add(state.queueIndex);
-    const curCanIdForShuffle = getShuffleTrackId(track, state.queueIndex);
-    if (curCanIdForShuffle) state._shufflePlayedIds.add(curCanIdForShuffle);
-    if (!navigatingBack) {
-      recordSmartShuffleTrack(track, state.queueIndex);
-    }
-    if (state.isShuffle && state.queue.length > 0 && state.queueIndex >= 0) {
-      syncSmartShuffleAfterPlay(state.queueIndex, isFreshQueue);
-    }
-
-    if (track && !track._isAutoplay) {
-      if (isFreshQueue) {
-        state._autoplayPool = [];
-      }
-      const seeds = [{
-        artist: track.artist || '',
-        title: track.title || '',
-        id: track.id || '',
-        weight: 3
-      }];
-      const otherTracks = (state.queue || []).filter(t => t && !t._isAutoplay && !isSameTrack(t, track));
-      for (const t of otherTracks.slice(0, 2)) {
-        seeds.push({
-          artist: t.artist || '',
-          title: t.title || '',
-          id: t.id || '',
-          weight: 3
-        });
-      }
-      state._autoplayAnchorSeeds = seeds;
-    }
-    updateQueueBadge();
-    if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
-    if (state.currentView === 'queue') renderQueueView();
-    if (typeof maybePrepareAutoplay === 'function') maybePrepareAutoplay();
-
-    track.playedAt = Date.now();
-    state.history = state.history.filter(t => !isSameTrack(t, track));
-    state.history.unshift(track);
-    if (state.history.length > 100) state.history.pop();
-    localStorage.setItem('devsize_history', JSON.stringify(state.history));
-    updateHistoryBadge();
-    if (state.currentView === 'history') renderHistoryView();
 
     updateNowPlayingUI(track);
     updatePlayPauseButton(false, true);
+
+    const scheduleAfterPaint = (fn) => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => setTimeout(fn, 0));
+      } else {
+        setTimeout(fn, 0);
+      }
+    };
+    scheduleAfterPaint(() => {
+      if (prevStatsSession) {
+        const savedSession = trackStatsSession;
+        trackStatsSession = prevStatsSession;
+        try { flushTrackStatsSession(false); } catch (_) {}
+        trackStatsSession = savedSession;
+      }
+      if (currentToken !== state.loadToken) return;
+      sendStateToServer();
+      saveLastPlaybackState();
+      emitPluginEvent('trackchange', track);
+      if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
+      if (isFreshQueue || !state._shufflePlayedIndices || !state._shufflePlayedIds) {
+        state._shufflePlayedIndices = new Set();
+        state._shufflePlayedIds = new Set();
+      }
+      if (isFreshQueue) {
+        state._shuffleOrder = [];
+        state._shuffleOrderPos = -1;
+      }
+      if (state.queueIndex >= 0) state._shufflePlayedIndices.add(state.queueIndex);
+      const curCanIdForShuffle = getShuffleTrackId(track, state.queueIndex);
+      if (curCanIdForShuffle) state._shufflePlayedIds.add(curCanIdForShuffle);
+      if (!navigatingBack) {
+        recordSmartShuffleTrack(track, state.queueIndex);
+      }
+      if (state.isShuffle && state.queue.length > 0 && state.queueIndex >= 0) {
+        syncSmartShuffleAfterPlay(state.queueIndex, isFreshQueue);
+      }
+      if (track && !track._isAutoplay) {
+        if (isFreshQueue) {
+          state._autoplayPool = [];
+        }
+        const seeds = [{
+          artist: track.artist || '',
+          title: track.title || '',
+          id: track.id || '',
+          weight: 3
+        }];
+        const otherTracks = (state.queue || []).filter(t => t && !t._isAutoplay && !isSameTrack(t, track));
+        for (const t of otherTracks.slice(0, 2)) {
+          seeds.push({
+            artist: t.artist || '',
+            title: t.title || '',
+            id: t.id || '',
+            weight: 3
+          });
+        }
+        state._autoplayAnchorSeeds = seeds;
+      }
+      updateQueueBadge();
+      if (typeof window.refreshCompactSidebarPopovers === 'function') window.refreshCompactSidebarPopovers();
+      if (state.currentView === 'queue') renderQueueView();
+      if (typeof maybePrepareAutoplay === 'function') maybePrepareAutoplay();
+
+      track.playedAt = Date.now();
+      state.history = state.history.filter(t => !isSameTrack(t, track));
+      state.history.unshift(track);
+      if (state.history.length > 100) state.history.pop();
+      try { localStorage.setItem('devsize_history', JSON.stringify(state.history)); } catch (_) {}
+      updateHistoryBadge();
+      if (state.currentView === 'history') renderHistoryView();
+      pruneRamPrefetchForQueue();
+    });
 
     if (!track.thumbnail && track.platform !== 'local') {
       fetch(`http://127.0.0.1:${state.serverPort}/api/track-cover?artist=${encodeURIComponent(track.artist || '')}&title=${encodeURIComponent(track.title || '')}`)
@@ -2225,7 +2243,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         .catch(() => {});
     }
 
-    pruneRamPrefetchForQueue();
     if (window._lyricsLoadDebounceTimer) {
       clearTimeout(window._lyricsLoadDebounceTimer);
       window._lyricsLoadDebounceTimer = null;
@@ -2389,37 +2406,43 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (data.cachedId) cachedTrackIds.add(cleanTrackId(data.cachedId));
       }
       if (!isExactSearchTrack && track.title && typeof getTrackNormalizedKey === 'function') {
-        const normKey = getTrackNormalizedKey(track.artist, track.title);
-        const isSyntheticItemId = (idStr) => !idStr || /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_)/i.test(String(idStr));
-        const syncTrackMetaInList = (list) => {
-          if (!Array.isArray(list)) return false;
-          let changed = false;
-          for (const item of list) {
-            if (!item || !item.title) continue;
-            if (isSameTrack(item, track) || (!isExactSearchTrack && getTrackNormalizedKey(item.artist, item.title) === normKey && isSyntheticItemId(item.id))) {
-              if (track._sourceMeta) item._sourceMeta = track._sourceMeta;
-              if (track._cachedId) item._cachedId = track._cachedId;
-              if (track.isCached) item.isCached = true;
-              if (data?.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId) && (isSyntheticItemId(item.id) || isSameTrack(item, track))) {
-                item.resolvedYtId = data.resolvedId;
+        const metaTrack = track;
+        const metaData = data;
+        const metaToken = currentToken;
+        setTimeout(() => {
+          if (metaToken !== state.loadToken) return;
+          const normKey = getTrackNormalizedKey(metaTrack.artist, metaTrack.title);
+          const isSyntheticItemId = (idStr) => !idStr || /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_)/i.test(String(idStr));
+          const syncTrackMetaInList = (list) => {
+            if (!Array.isArray(list)) return false;
+            let changed = false;
+            for (const item of list) {
+              if (!item || !item.title) continue;
+              if (isSameTrack(item, metaTrack) || (!isExactSearchTrack && getTrackNormalizedKey(item.artist, item.title) === normKey && isSyntheticItemId(item.id))) {
+                if (metaTrack._sourceMeta) item._sourceMeta = metaTrack._sourceMeta;
+                if (metaTrack._cachedId) item._cachedId = metaTrack._cachedId;
+                if (metaTrack.isCached) item.isCached = true;
+                if (metaData?.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(metaData.resolvedId) && (isSyntheticItemId(item.id) || isSameTrack(item, metaTrack))) {
+                  item.resolvedYtId = metaData.resolvedId;
+                }
+                changed = true;
               }
-              changed = true;
+            }
+            return changed;
+          };
+          if (syncTrackMetaInList(state.favorites)) {
+            try { localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites)); } catch (_) {}
+          }
+          if (Array.isArray(state.playlists)) {
+            let plUpdated = false;
+            for (const pl of state.playlists) {
+              if (pl && syncTrackMetaInList(pl.tracks)) plUpdated = true;
+            }
+            if (plUpdated) {
+              try { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); } catch (_) {}
             }
           }
-          return changed;
-        };
-        if (syncTrackMetaInList(state.favorites)) {
-          try { localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites)); } catch (_) {}
-        }
-        if (Array.isArray(state.playlists)) {
-          let plUpdated = false;
-          for (const pl of state.playlists) {
-            if (pl && syncTrackMetaInList(pl.tracks)) plUpdated = true;
-          }
-          if (plUpdated) {
-            try { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); } catch (_) {}
-          }
-        }
+        }, 0);
       }
 
       if (!data || !data.success || !data.streamUrl) {
