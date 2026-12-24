@@ -2280,15 +2280,30 @@ function scoreDiscoveryCandidate(track, profile, heardKeys, heardIds, avoid) {
 
 async function httpGetJson(url, timeoutMs = 6000, extraHeaders = {}) {
   return new Promise((resolve) => {
+    let settled = false;
+    let timer = null;
+    let req = null;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve(val);
+    };
     try {
       const parsed = new URL(url);
       const mod = parsed.protocol === 'http:' ? http : https;
       const headers = Object.assign({ 'User-Agent': 'Riff' }, extraHeaders);
-      const agent = parsed.protocol === 'http:' ? keepAliveHttpAgent : keepAliveHttpsAgent;
-      const req = mod.get(url, { agent, headers, timeout: timeoutMs }, (res) => {
+      const agent = parsed.protocol === 'http:' ? keepAliveHttpAgent : keepAliveHttpsAgentV4;
+      timer = setTimeout(() => {
+        if (req) {
+          try { req.destroy(); } catch (_) {}
+        }
+        finish(null);
+      }, timeoutMs);
+      req = mod.get(url, { agent, headers, timeout: timeoutMs }, (res) => {
         if (res.statusCode < 200 || res.statusCode >= 300) {
           res.resume();
-          return resolve(null);
+          return finish(null);
         }
         let data = '';
         let bytesRead = 0;
@@ -2296,27 +2311,28 @@ async function httpGetJson(url, timeoutMs = 6000, extraHeaders = {}) {
           bytesRead += chunk.length;
           if (bytesRead > 1024 * 1024) {
             res.destroy();
-            return resolve(null);
+            return finish(null);
           }
           data += chunk;
         });
         res.on('end', () => {
           try {
-            resolve(JSON.parse(data));
+            finish(JSON.parse(data));
           } catch (_) {
-            resolve(null);
+            finish(null);
           }
         });
+        res.on('error', () => finish(null));
       });
       req.on('timeout', () => {
-        req.destroy();
-        resolve(null);
+        try { req.destroy(); } catch (_) {}
+        finish(null);
       });
       req.on('error', () => {
-        resolve(null);
+        finish(null);
       });
     } catch (_) {
-      resolve(null);
+      finish(null);
     }
   });
 }
@@ -8467,7 +8483,178 @@ async function fetchItunesArtistAlbums(artistName) {
   }
 }
 
+const LASTFM_ARTIST_API_KEY = '4b4f73bda181868353f9b438604adf52';
 const geniusArtCache = new Map();
+const geniusArtInFlight = new Map();
+const dzArtistFullCache = new Map();
+const dzArtistFullInFlight = new Map();
+const lfmArtistInfoCache = new Map();
+const lfmArtistInfoInFlight = new Map();
+const lfmArtistTopCache = new Map();
+const lfmArtistTopInFlight = new Map();
+const artistMetaCache = new Map();
+const artistMetaInFlight = new Map();
+const artistAlbumsCache = new Map();
+const artistAlbumsInFlight = new Map();
+const artistSimilarCache = new Map();
+const artistSimilarInFlight = new Map();
+
+function lruGet(map, key) {
+  const entry = map.get(key);
+  if (!entry) return undefined;
+  if (entry.exp && Date.now() > entry.exp) {
+    map.delete(key);
+    return undefined;
+  }
+  map.delete(key);
+  map.set(key, entry);
+  return entry.val;
+}
+
+function lruSet(map, key, val, ttlMs, maxSize = 100) {
+  map.delete(key);
+  map.set(key, { val, exp: Date.now() + ttlMs });
+  boundMap(map, maxSize);
+}
+
+async function fetchLfmArtistInfoCached(artistName) {
+  const clean = (artistName || '').trim();
+  if (!clean) return null;
+  const key = normalizeArtistName(clean) || clean.toLowerCase();
+  const cached = lruGet(lfmArtistInfoCache, key);
+  if (cached !== undefined) return cached;
+  if (lfmArtistInfoInFlight.has(key)) return lfmArtistInfoInFlight.get(key);
+  const p = httpGetJson(
+    `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(clean)}&api_key=${LASTFM_ARTIST_API_KEY}&format=json`,
+    2400
+  ).then((data) => {
+    const valid = data && data.artist ? data : null;
+    lruSet(lfmArtistInfoCache, key, valid, valid ? 30 * 60 * 1000 : 3 * 60 * 1000, 120);
+    return valid;
+  }).catch(() => null).finally(() => {
+    lfmArtistInfoInFlight.delete(key);
+  });
+  lfmArtistInfoInFlight.set(key, p);
+  return p;
+}
+
+async function fetchLfmTopTracksCached(artistName) {
+  const clean = (artistName || '').trim();
+  if (!clean) return null;
+  const key = normalizeArtistName(clean) || clean.toLowerCase();
+  const cached = lruGet(lfmArtistTopCache, key);
+  if (cached !== undefined) return cached;
+  if (lfmArtistTopInFlight.has(key)) return lfmArtistTopInFlight.get(key);
+  const p = httpGetJson(
+    `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(clean)}&api_key=${LASTFM_ARTIST_API_KEY}&format=json&limit=50`,
+    2500
+  ).then((data) => {
+    const valid = data && data.toptracks ? data : null;
+    lruSet(lfmArtistTopCache, key, valid, valid ? 30 * 60 * 1000 : 3 * 60 * 1000, 120);
+    return valid;
+  }).catch(() => null).finally(() => {
+    lfmArtistTopInFlight.delete(key);
+  });
+  lfmArtistTopInFlight.set(key, p);
+  return p;
+}
+
+const dzArtistAlbumsCache = new Map();
+const dzArtistAlbumsInFlight = new Map();
+
+async function fetchDeezerArtistAlbumsCached(artistId) {
+  if (!artistId) return null;
+  const key = String(artistId);
+  const cached = lruGet(dzArtistAlbumsCache, key);
+  if (cached !== undefined) return cached;
+  if (dzArtistAlbumsInFlight.has(key)) return dzArtistAlbumsInFlight.get(key);
+  const p = httpGetJson(`https://api.deezer.com/artist/${encodeURIComponent(key)}/albums?limit=50`, 2600)
+    .then((data) => {
+      lruSet(dzArtistAlbumsCache, key, data, data ? 20 * 60 * 1000 : 2 * 60 * 1000, 100);
+      return data;
+    })
+    .catch(() => null)
+    .finally(() => {
+      dzArtistAlbumsInFlight.delete(key);
+    });
+  dzArtistAlbumsInFlight.set(key, p);
+  return p;
+}
+
+async function resolveDeezerArtistCached(artistName, hintTrack = '') {
+  const cleanName = (artistName || '').replace(/ - Topic|VEVO|Official|Records/gi, '').trim();
+  if (!cleanName) return null;
+  const norm = (s) => (s || '').toLowerCase().trim();
+  const normClean = norm(cleanName);
+  const normTranslit = (s) => {
+    const cyrMap = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
+    return String(s || '').toLowerCase()
+      .split('').map(c => cyrMap[c] !== undefined ? cyrMap[c] : c).join('')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+  const cleanHint = hintTrack ? cleanTitleForMatching(hintTrack) : '';
+  const baseKey = normalizeArtistName(cleanName) || normClean;
+  const key = cleanHint ? `${baseKey}::${cleanHint}` : baseKey;
+  const cachedExact = lruGet(dzArtistFullCache, key);
+  if (cachedExact !== undefined) return cachedExact;
+  if (!cleanHint) {
+    const cachedBase = lruGet(dzArtistFullCache, baseKey);
+    if (cachedBase !== undefined) return cachedBase;
+  }
+  if (dzArtistFullInFlight.has(key)) return dzArtistFullInFlight.get(key);
+  if (!cleanHint && dzArtistFullInFlight.has(baseKey)) return dzArtistFullInFlight.get(baseKey);
+
+  const p = (async () => {
+    try {
+      const queries = [
+        httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=12`, 2500)
+      ];
+      if (cleanHint) {
+        queries.push(httpGetJson(`https://api.deezer.com/search?q=${encodeURIComponent(cleanName + ' ' + hintTrack)}&limit=10`, 2500));
+      }
+      const [artRes, trackRes] = await Promise.all(queries);
+
+      const candidates = (artRes && Array.isArray(artRes.data)) ? artRes.data : [];
+      let matchingCandidates = candidates.filter(c => c && norm(c.name) === normClean);
+      if (!matchingCandidates.length) {
+        matchingCandidates = candidates.filter(c => c && normTranslit(c.name) === normTranslit(cleanName));
+      }
+
+      if (cleanHint && trackRes && Array.isArray(trackRes.data)) {
+        for (const item of trackRes.data) {
+          const cTit = cleanTitleForMatching(item?.title_short || item?.title || '');
+          const artName = item?.artist?.name || '';
+          if (item?.artist?.id && cTit && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(artName) === normClean || normTranslit(artName) === normTranslit(cleanName))) {
+            const fromList = matchingCandidates.find(c => c && c.id === item.artist.id) || candidates.find(c => c && c.id === item.artist.id);
+            if (fromList) return fromList;
+            const fullArtist = await httpGetJson(`https://api.deezer.com/artist/${item.artist.id}`, 2000).catch(() => null);
+            return (fullArtist && fullArtist.id) ? fullArtist : item.artist;
+          }
+        }
+      }
+
+      if (matchingCandidates.length > 0) {
+        return matchingCandidates[0];
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  })().then((found) => {
+    const ttl = found ? 30 * 60 * 1000 : 2 * 60 * 1000;
+    lruSet(dzArtistFullCache, key, found, ttl, 120);
+    if (found && baseKey !== key && lruGet(dzArtistFullCache, baseKey) === undefined) {
+      lruSet(dzArtistFullCache, baseKey, found, ttl, 120);
+    }
+    return found;
+  }).finally(() => {
+    dzArtistFullInFlight.delete(key);
+  });
+
+  dzArtistFullInFlight.set(key, p);
+  return p;
+}
 
 async function fetchGeniusArtistArt(artistName, hintTrack = '') {
   const clean = (artistName || '').replace(/ - Topic|VEVO|Official|Records/gi, '').trim();
@@ -8475,61 +8662,47 @@ async function fetchGeniusArtistArt(artistName, hintTrack = '') {
   const cleanHint = (hintTrack || '').trim();
 
   const cacheKey = (clean + '::' + cleanHint).toLowerCase();
-  if (geniusArtCache.has(cacheKey)) return geniusArtCache.get(cacheKey);
+  const cached = lruGet(geniusArtCache, cacheKey);
+  if (cached !== undefined) return cached;
+  const baseKey = (clean + '::').toLowerCase();
+  if (cleanHint) {
+    const cachedBase = lruGet(geniusArtCache, baseKey);
+    if (cachedBase !== undefined) return cachedBase;
+  }
+  if (geniusArtInFlight.has(cacheKey)) return geniusArtInFlight.get(cacheKey);
+  if (cleanHint && geniusArtInFlight.has(baseKey)) return geniusArtInFlight.get(baseKey);
 
-  try {
-    const nc = normalizeArtistName(clean);
-    let artistObj = null;
+  const p = (async () => {
+    try {
+      const nc = normalizeArtistName(clean);
+      let artistObj = null;
 
-    if (cleanHint) {
-      const hintData = await httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean + ' ' + cleanHint)}`, 5000, {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-      });
-      const hintSections = hintData?.response?.sections || [];
-      const normHint = cleanTitleForMatching(cleanHint);
-      for (const sType of ['top_hit', 'song']) {
-        const sec = hintSections.find(s => s && s.type === sType);
-        if (sec && Array.isArray(sec.hits)) {
-          for (const h of sec.hits) {
-            const res = h?.result;
-            const pa = res?.primary_artist;
-            const cTit = cleanTitleForMatching(res?.title || res?.name || '');
-            if (pa && pa.name && normalizeArtistName(pa.name) === nc && cTit && normHint && (cTit === normHint || cTit.includes(normHint) || normHint.includes(cTit))) {
-              artistObj = pa;
-              break;
-            }
-          }
-        }
-        if (artistObj) break;
+      const reqs = [
+        httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean)}`, 2000, {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        })
+      ];
+      if (cleanHint) {
+        reqs.push(
+          httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean + ' ' + cleanHint)}`, 2000, {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          })
+        );
       }
-    }
+      const [data, hintData] = await Promise.all(reqs);
 
-    const data = !artistObj ? await httpGetJson(`https://genius.com/api/search/multi?q=${encodeURIComponent(clean)}`, 5000, {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-    }) : null;
-    const sections = data?.response?.sections || [];
-
-    const artistSection = sections.find(s => s && s.type === 'artist');
-    if (!artistObj && artistSection && Array.isArray(artistSection.hits) && artistSection.hits.length > 0) {
-      const match = artistSection.hits.find(h => {
-        const na = normalizeArtistName(h.result?.name);
-        return na && nc && na === nc;
-      });
-      if (match) {
-        artistObj = match.result;
-      }
-    }
-
-    if (!artistObj) {
-      for (const sType of ['top_hit', 'song']) {
-        const sec = sections.find(s => s && s.type === sType);
-        if (sec && Array.isArray(sec.hits) && sec.hits.length > 0) {
-          for (const h of sec.hits) {
-            const cand = (h.result?._type === 'artist' || h.type === 'artist') ? h.result : h.result?.primary_artist;
-            if (cand && cand.name) {
-              const na = normalizeArtistName(cand.name);
-              if (na && nc && na === nc) {
-                artistObj = cand;
+      if (cleanHint && hintData) {
+        const hintSections = hintData?.response?.sections || [];
+        const normHint = cleanTitleForMatching(cleanHint);
+        for (const sType of ['top_hit', 'song']) {
+          const sec = hintSections.find(s => s && s.type === sType);
+          if (sec && Array.isArray(sec.hits)) {
+            for (const h of sec.hits) {
+              const res = h?.result;
+              const pa = res?.primary_artist;
+              const cTit = cleanTitleForMatching(res?.title || res?.name || '');
+              if (pa && pa.name && normalizeArtistName(pa.name) === nc && cTit && normHint && (cTit === normHint || cTit.includes(normHint) || normHint.includes(cTit))) {
+                artistObj = pa;
                 break;
               }
             }
@@ -8537,41 +8710,79 @@ async function fetchGeniusArtistArt(artistName, hintTrack = '') {
           if (artistObj) break;
         }
       }
-    }
 
-    if (!artistObj) return null;
-    const na = normalizeArtistName(artistObj.name);
-    if (!na || !nc || na !== nc) return null;
-
-    const isDefault = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
-    let banner = !isDefault(artistObj.header_image_url) ? artistObj.header_image_url : '';
-    let avatar = !isDefault(artistObj.image_url) ? artistObj.image_url : '';
-
-    if (artistObj.id && !banner) {
-      try {
-        const artistData = await httpGetJson(`https://genius.com/api/artists/${artistObj.id}?text_format=plain`, 5000, {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      const sections = data?.response?.sections || [];
+      const artistSection = sections.find(s => s && s.type === 'artist');
+      if (!artistObj && artistSection && Array.isArray(artistSection.hits) && artistSection.hits.length > 0) {
+        const match = artistSection.hits.find(h => {
+          const na = normalizeArtistName(h.result?.name);
+          return na && nc && na === nc;
         });
-        const a = artistData?.response?.artist;
-        if (a) {
-          if (!banner && !isDefault(a.header_image_url)) banner = a.header_image_url;
-          if (!avatar && !isDefault(a.image_url)) avatar = a.image_url;
+        if (match) {
+          artistObj = match.result;
         }
-      } catch (_) {}
-    }
+      }
 
-    const res = {
-      banner,
-      avatar,
-      name: artistObj.name || clean,
-      id: artistObj.id
-    };
-    geniusArtCache.set(cacheKey, res);
-    if (typeof boundMap === 'function') boundMap(geniusArtCache, 50);
+      if (!artistObj) {
+        for (const sType of ['top_hit', 'song']) {
+          const sec = sections.find(s => s && s.type === sType);
+          if (sec && Array.isArray(sec.hits) && sec.hits.length > 0) {
+            for (const h of sec.hits) {
+              const cand = (h.result?._type === 'artist' || h.type === 'artist') ? h.result : h.result?.primary_artist;
+              if (cand && cand.name) {
+                const na = normalizeArtistName(cand.name);
+                if (na && nc && na === nc) {
+                  artistObj = cand;
+                  break;
+                }
+              }
+            }
+            if (artistObj) break;
+          }
+        }
+      }
+
+      if (!artistObj) return null;
+      const na = normalizeArtistName(artistObj.name);
+      if (!na || !nc || na !== nc) return null;
+
+      const isDefault = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
+      let banner = !isDefault(artistObj.header_image_url) ? artistObj.header_image_url : '';
+      let avatar = !isDefault(artistObj.image_url) ? artistObj.image_url : '';
+
+      if (artistObj.id && !banner) {
+        try {
+          const artistData = await httpGetJson(`https://genius.com/api/artists/${artistObj.id}?text_format=plain`, 2000, {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          });
+          const a = artistData?.response?.artist;
+          if (a) {
+            if (!banner && !isDefault(a.header_image_url)) banner = a.header_image_url;
+            if (!avatar && !isDefault(a.image_url)) avatar = a.image_url;
+          }
+        } catch (_) {}
+      }
+
+      return {
+        banner,
+        avatar,
+        name: artistObj.name || clean,
+        id: artistObj.id
+      };
+    } catch (_) {
+      return null;
+    }
+  })().then((res) => {
+    const ttl = res ? 30 * 60 * 1000 : 10 * 60 * 1000;
+    lruSet(geniusArtCache, cacheKey, res, ttl, 100);
+    if (baseKey !== cacheKey) lruSet(geniusArtCache, baseKey, res, ttl, 100);
     return res;
-  } catch (_) {
-    return null;
-  }
+  }).finally(() => {
+    geniusArtInFlight.delete(cacheKey);
+  });
+
+  geniusArtInFlight.set(cacheKey, p);
+  return p;
 }
 
 async function fetchMusicBio(artistName, geniusArtistId = null) {
@@ -8579,8 +8790,7 @@ async function fetchMusicBio(artistName, geniusArtistId = null) {
   if (!clean) return '';
 
   try {
-    const lfmUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(clean)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json`;
-    const lfmData = await httpGetJson(lfmUrl, 3500);
+    const lfmData = await fetchLfmArtistInfoCached(clean);
     const bioSummary = lfmData?.artist?.bio?.summary || lfmData?.artist?.bio?.content || '';
     if (bioSummary) {
       const cleanBio = bioSummary.replace(/<[^>]*>/g, '').replace(/\s*Read more on Last\.fm.*/i, '').trim();
@@ -8598,7 +8808,7 @@ async function fetchMusicBio(artistName, geniusArtistId = null) {
 
   if (artistId) {
     try {
-      const gData = await httpGetJson(`https://genius.com/api/artists/${artistId}?text_format=plain`, 5000, {
+      const gData = await httpGetJson(`https://genius.com/api/artists/${artistId}?text_format=plain`, 2200, {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       });
       let plain = gData?.response?.artist?.description?.plain;
@@ -8640,6 +8850,7 @@ async function fetchGeniusArtistAlbums(artistName, geniusArtistId = null) {
       if (gArt && gArt.id) gId = gArt.id;
     } catch (_) {}
   }
+  if (!gId) return [];
 
   const addGeniusAlbum = (alb) => {
     if (!alb || !alb.name || !alb.id) return;
@@ -8666,24 +8877,12 @@ async function fetchGeniusArtistAlbums(artistName, geniusArtistId = null) {
     });
   };
 
-  if (gId) {
-    try {
-      const gAlbData = await httpGetJson(`https://genius.com/api/artists/${gId}/albums?per_page=50`, 5000, {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-      });
-      const list = gAlbData?.response?.albums || [];
-      for (const a of list) addGeniusAlbum(a);
-    } catch (_) {}
-  }
-
   try {
-    const searchData = await httpGetJson(`https://genius.com/api/search/album?q=${encodeURIComponent(clean)}`, 5000, {
+    const gAlbData = await httpGetJson(`https://genius.com/api/artists/${gId}/albums?per_page=50`, 2200, {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     });
-    const hits = searchData?.response?.sections?.[0]?.hits || searchData?.response?.hits || [];
-    for (const h of hits) {
-      if (h?.result) addGeniusAlbum(h.result);
-    }
+    const list = gAlbData?.response?.albums || [];
+    for (const a of list) addGeniusAlbum(a);
   } catch (_) {}
 
   return out;
@@ -8696,103 +8895,89 @@ async function fetchArchivedAlbums(artistName) {
   const archived = [];
   const seenTitles = new Set();
 
-  
-  try {
-    const mbUrl = `https://musicbrainz.org/ws/2/release-group?query=artist:%22${encodeURIComponent(artistName)}%22+AND+(type:album+OR+type:ep)&fmt=json&limit=50`;
-    const mbData = await httpGetJson(mbUrl, 5000, {
-      'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
-      'Accept': 'application/json'
-    });
+  const mbUrl = `https://musicbrainz.org/ws/2/release-group?query=artist:%22${encodeURIComponent(artistName)}%22+AND+(type:album+OR+type:ep)&fmt=json&limit=50`;
+  const iaUrl = `https://archive.org/advancedsearch.php?q=creator:(%22${encodeURIComponent(artistName)}%22)%20AND%20mediatype:(audio)&fl[]=identifier,title,year,publicdate,creator&rows=25&output=json`;
+  const itUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&limit=25`;
 
-    if (mbData && Array.isArray(mbData['release-groups'])) {
-      for (const rg of mbData['release-groups']) {
-        if (!rg || !rg.title || !rg.id) continue;
-        const cTitle = norm(rg.title);
-        if (!cTitle || seenTitles.has(cTitle)) continue;
+  const [itRes, mbRes, iaRes] = await Promise.allSettled([
+    fetchItunesJson(itUrl, 2600).catch(() => null),
+    httpGetJson(mbUrl, 2400, { 'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)', 'Accept': 'application/json' }),
+    httpGetJson(iaUrl, 2400, { 'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)', 'Accept': 'application/json' })
+  ]);
 
-        const credits = Array.isArray(rg['artist-credit']) ? rg['artist-credit'] : [];
-        const matchesArtist = credits.some(c => c && (norm(c.name) === targetNorm || norm(c.artist?.name) === targetNorm)) || credits.length === 0;
-        if (!matchesArtist) continue;
-
-        seenTitles.add(cTitle);
-        const year = rg['first-release-date'] ? rg['first-release-date'].slice(0, 4) : '';
-        const cover = `https://coverartarchive.org/release-group/${rg.id}/front-250`;
-        archived.push({
-          id: `mb_${rg.id}`,
-          title: rg.title,
-          artist: artistName,
-          cover: cover,
-          year: year,
-          trackCount: rg.count || 0,
-          recordType: (rg['primary-type'] || 'album').toLowerCase(),
-          source: 'musicbrainz-archive',
-          isArchived: true
-        });
-      }
+  const itData = itRes.status === 'fulfilled' ? itRes.value : null;
+  if (itData && Array.isArray(itData.results)) {
+    for (const alb of itData.results) {
+      if (!alb || !alb.collectionName || !alb.collectionId) continue;
+      const cTitle = norm(alb.collectionName);
+      if (!cTitle || seenTitles.has(cTitle)) continue;
+      if (norm(alb.artistName) !== targetNorm && !norm(alb.artistName).includes(targetNorm)) continue;
+      seenTitles.add(cTitle);
+      const year = alb.releaseDate ? alb.releaseDate.slice(0, 4) : '';
+      const cover = alb.artworkUrl100 ? alb.artworkUrl100.replace('100x100', '600x600') : '';
+      archived.push({
+        id: String(alb.collectionId),
+        title: alb.collectionName,
+        artist: artistName,
+        cover: cover,
+        year: year,
+        trackCount: alb.trackCount || 0,
+        recordType: 'album',
+        source: 'itunes',
+        isArchived: false
+      });
     }
-  } catch (_) {}
+  }
 
-  
-  try {
-    const iaUrl = `https://archive.org/advancedsearch.php?q=creator:(%22${encodeURIComponent(artistName)}%22)%20AND%20mediatype:(audio)&fl[]=identifier,title,year,publicdate,creator&rows=25&output=json`;
-    const iaData = await httpGetJson(iaUrl, 4500, {
-      'User-Agent': 'RiffMusic/1.0.0 (contact@riffmusic.app)',
-      'Accept': 'application/json'
-    });
-
-    if (iaData && iaData.response && Array.isArray(iaData.response.docs)) {
-      for (const doc of iaData.response.docs) {
-        if (!doc || !doc.title || !doc.identifier) continue;
-        let cleanTitle = doc.title.replace(new RegExp(`^${artistName}\\s*[-–—:]\\s*`, 'i'), '').trim();
-        const cTitle = norm(cleanTitle);
-        if (!cTitle || seenTitles.has(cTitle)) continue;
-
-        seenTitles.add(cTitle);
-        const year = doc.year ? String(doc.year) : (doc.publicdate ? String(doc.publicdate).slice(0, 4) : '');
-        const cover = `https://archive.org/services/img/${doc.identifier}`;
-        archived.push({
-          id: `ia_${doc.identifier}`,
-          title: cleanTitle,
-          artist: artistName,
-          cover: cover,
-          year: year,
-          trackCount: 0,
-          recordType: 'album',
-          source: 'internet-archive',
-          isArchived: true
-        });
-      }
+  const mbData = mbRes.status === 'fulfilled' ? mbRes.value : null;
+  if (mbData && Array.isArray(mbData['release-groups'])) {
+    for (const rg of mbData['release-groups']) {
+      if (!rg || !rg.title || !rg.id) continue;
+      const cTitle = norm(rg.title);
+      if (!cTitle || seenTitles.has(cTitle)) continue;
+      const credits = Array.isArray(rg['artist-credit']) ? rg['artist-credit'] : [];
+      const matchesArtist = credits.some(c => c && (norm(c.name) === targetNorm || norm(c.artist?.name) === targetNorm)) || credits.length === 0;
+      if (!matchesArtist) continue;
+      seenTitles.add(cTitle);
+      const year = rg['first-release-date'] ? rg['first-release-date'].slice(0, 4) : '';
+      const cover = `https://coverartarchive.org/release-group/${rg.id}/front-250`;
+      archived.push({
+        id: `mb_${rg.id}`,
+        title: rg.title,
+        artist: artistName,
+        cover: cover,
+        year: year,
+        trackCount: rg.count || 0,
+        recordType: (rg['primary-type'] || 'album').toLowerCase(),
+        source: 'musicbrainz-archive',
+        isArchived: true
+      });
     }
-  } catch (_) {}
+  }
 
-  
-  try {
-    const itUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&limit=25`;
-    const itData = await fetchItunesJson(itUrl).catch(() => null);
-    if (itData && Array.isArray(itData.results)) {
-      for (const alb of itData.results) {
-        if (!alb || !alb.collectionName || !alb.collectionId) continue;
-        const cTitle = norm(alb.collectionName);
-        if (!cTitle || seenTitles.has(cTitle)) continue;
-        if (norm(alb.artistName) !== targetNorm && !norm(alb.artistName).includes(targetNorm)) continue;
-
-        seenTitles.add(cTitle);
-        const year = alb.releaseDate ? alb.releaseDate.slice(0, 4) : '';
-        const cover = alb.artworkUrl100 ? alb.artworkUrl100.replace('100x100', '600x600') : '';
-        archived.push({
-          id: String(alb.collectionId),
-          title: alb.collectionName,
-          artist: artistName,
-          cover: cover,
-          year: year,
-          trackCount: alb.trackCount || 0,
-          recordType: 'album',
-          source: 'itunes',
-          isArchived: false
-        });
-      }
+  const iaData = iaRes.status === 'fulfilled' ? iaRes.value : null;
+  if (iaData && iaData.response && Array.isArray(iaData.response.docs)) {
+    for (const doc of iaData.response.docs) {
+      if (!doc || !doc.title || !doc.identifier) continue;
+      let cleanTitle = doc.title.replace(new RegExp(`^${artistName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[-–—:]\\s*`, 'i'), '').trim();
+      const cTitle = norm(cleanTitle);
+      if (!cTitle || seenTitles.has(cTitle)) continue;
+      seenTitles.add(cTitle);
+      const year = doc.year ? String(doc.year) : (doc.publicdate ? String(doc.publicdate).slice(0, 4) : '');
+      const cover = `https://archive.org/services/img/${doc.identifier}`;
+      archived.push({
+        id: `ia_${doc.identifier}`,
+        title: cleanTitle,
+        artist: artistName,
+        cover: cover,
+        year: year,
+        trackCount: 0,
+        recordType: 'album',
+        source: 'internet-archive',
+        isArchived: true
+      });
     }
-  } catch (_) {}
+  }
 
   return archived;
 }
@@ -8802,7 +8987,7 @@ async function fetchLastFmArtistPhotos(artistName) {
   if (!clean) return [];
   try {
     const artistSlug = encodeURIComponent(clean).replace(/%20/g, '+');
-    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${artistSlug}/+images`, 4, 6000);
+    const fetched = await fetchHtmlWithRedirects(`https://www.last.fm/music/${artistSlug}/+images`, 3, 2200);
     const html = (fetched && fetched.body) ? fetched.body : '';
     if (!html) return [];
     const urls = [];
@@ -8876,8 +9061,30 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     }
     return true;
   };
-  const cacheKey = 'v4::' + (cleanName + '::' + (hintTrack || '')).toLowerCase();
-  if (artistCache.has(cacheKey)) return artistCache.get(cacheKey);
+  const baseCacheKey = 'v5::' + normClean;
+  const cacheKey = hintTrack ? ('v5::' + (cleanName + '::' + hintTrack).toLowerCase()) : baseCacheKey;
+  const checkArtistCache = (k) => {
+    const entry = artistCache.get(k);
+    if (!entry) return null;
+    if (entry._cachedAt && Date.now() - entry._cachedAt > 20 * 60 * 1000) {
+      artistCache.delete(k);
+      return null;
+    }
+    artistCache.delete(k);
+    artistCache.set(k, entry);
+    return entry;
+  };
+  const cachedExact = checkArtistCache(cacheKey);
+  if (cachedExact) return cachedExact;
+  if (hintTrack) {
+    const cachedBase = checkArtistCache(baseCacheKey);
+    if (cachedBase && Array.isArray(cachedBase.tracks) && cachedBase.tracks.length > 0) {
+      const normHint = cleanTitleForMatching(hintTrack);
+      if (!normHint || cachedBase.tracks.some(tr => tr && cleanTitleForMatching(tr.title).includes(normHint))) {
+        return cachedBase;
+      }
+    }
+  }
 
   const withTimeout = (promise, ms, fallback) => new Promise((resolve) => {
     let settled = false;
@@ -8913,67 +9120,30 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   let albums = [];
   let resolvedName = cleanName;
 
-  const findDeezerArtist = async () => {
-    try {
-      if (hintTrack) {
-        const cleanHint = cleanTitleForMatching(hintTrack);
-        if (cleanHint) {
-          const dzTrackRes = await httpGetJson(`https://api.deezer.com/search?q=${encodeURIComponent(cleanName + ' ' + hintTrack)}&limit=15`, 3200).catch(() => null);
-          const dzTracks = (dzTrackRes && Array.isArray(dzTrackRes.data)) ? dzTrackRes.data : [];
-          for (const item of dzTracks) {
-            const cTit = cleanTitleForMatching(item?.title_short || item?.title || '');
-            const artName = item?.artist?.name || '';
-            if (item?.artist?.id && cTit && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(artName) === normClean || normTranslit(artName) === normTranslit(cleanName))) {
-              const fullArtist = await httpGetJson(`https://api.deezer.com/artist/${item.artist.id}`, 2800).catch(() => null);
-              return (fullArtist && fullArtist.id) ? fullArtist : item.artist;
-            }
-          }
-        }
-      }
-
-      const dzRes = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=20`, 3200).catch(() => null);
-      const candidates = (dzRes && Array.isArray(dzRes.data)) ? dzRes.data : [];
-      let matchingCandidates = candidates.filter(c => c && norm(c.name) === normClean);
-      if (!matchingCandidates.length) {
-        matchingCandidates = candidates.filter(c => c && normTranslit(c.name) === normTranslit(cleanName));
-      }
-
-      if (matchingCandidates.length > 0) {
-        if (hintTrack) {
-          const cleanHint = cleanTitleForMatching(hintTrack);
-          const checks = await Promise.allSettled(matchingCandidates.slice(0, 3).map(async (cand) => {
-            const candTop = await httpGetJson(`https://api.deezer.com/artist/${cand.id}/top?limit=25`, 2600).catch(() => null);
-            const topList = (candTop && Array.isArray(candTop.data)) ? candTop.data : [];
-            const hasMatch = topList.some(t => {
-              const cTit = cleanTitleForMatching(t.title);
-              return cTit && cleanHint && (cTit.includes(cleanHint) || cleanHint.includes(cTit));
-            });
-            return hasMatch ? cand : null;
-          }));
-          const found = checks.find(r => r.status === 'fulfilled' && r.value);
-          if (found) return found.value;
-        } else {
-          return matchingCandidates[0];
-        }
-      }
-    } catch (_) {}
-    return null;
-  };
-
   const cachedBanner = getCachedArtistBanner(cleanName);
+  const pDeezerBundle = resolveDeezerArtistCached(cleanName, hintTrack).then(async (artistMatch) => {
+    if (!artistMatch || !artistMatch.id) return { artistMatch: null, topData: null, albData: null };
+    const [topData, albData] = await Promise.all([
+      httpGetJson(`https://api.deezer.com/artist/${artistMatch.id}/top?limit=100`, 2600).catch(() => null),
+      fetchDeezerArtistAlbumsCached(artistMatch.id).catch(() => null)
+    ]);
+    return { artistMatch, topData, albData };
+  }).catch(() => ({ artistMatch: null, topData: null, albData: null }));
+
   const phase1 = await Promise.allSettled([
-    findDeezerArtist(),
-    cachedBanner ? Promise.resolve(null) : withTimeout(fetchGeniusArtistArt(cleanName, hintTrack), 2800, null),
-    httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json`, 2600),
-    httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=50`, 2800),
-    cachedBanner ? Promise.resolve(cachedBanner.banners || []) : withTimeout(fetchLastFmArtistPhotos(cleanName), 2800, [])
+    pDeezerBundle,
+    cachedBanner ? Promise.resolve(null) : withTimeout(fetchGeniusArtistArt(cleanName, hintTrack), 1800, null),
+    withTimeout(fetchLfmArtistInfoCached(cleanName), 2200, null),
+    withTimeout(fetchLfmTopTracksCached(cleanName), 2200, null)
   ]);
 
-  const artistMatch = phase1[0].status === 'fulfilled' ? phase1[0].value : null;
+  const dzBundle = phase1[0].status === 'fulfilled' && phase1[0].value ? phase1[0].value : { artistMatch: null, topData: null, albData: null };
+  const artistMatch = dzBundle.artistMatch;
+  const topData = dzBundle.topData;
+  const albData = dzBundle.albData;
   const geniusArt = phase1[1].status === 'fulfilled' ? phase1[1].value : null;
   const lfmInfoData = phase1[2].status === 'fulfilled' ? phase1[2].value : null;
   const lfmTopData = phase1[3].status === 'fulfilled' ? phase1[3].value : null;
-  let lfmPhotos = phase1[4].status === 'fulfilled' && Array.isArray(phase1[4].value) ? phase1[4].value : [];
 
   if (cachedBanner) {
     if (cachedBanner.banner) banner = cachedBanner.banner;
@@ -9007,10 +9177,11 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     isVerified = fansCount > 30000;
 
     try {
-      const [topData, albData] = await Promise.all([
-        httpGetJson(`https://api.deezer.com/artist/${artistMatch.id}/top?limit=100`, 3200).catch(() => null),
-        httpGetJson(`https://api.deezer.com/artist/${artistMatch.id}/albums?limit=40`, 3200).catch(() => null)
+      const [extraBio, geniusAlbums] = await Promise.all([
+        (!bio && geniusArt?.id) ? withTimeout(fetchMusicBio(cleanName, geniusArt.id), 1800, '') : Promise.resolve(''),
+        (geniusArt?.id) ? withTimeout(fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt.id), 2000, []) : Promise.resolve([])
       ]);
+      if (!bio && extraBio) bio = extraBio;
 
       if (topData && Array.isArray(topData.data)) {
         const filtered = topData.data.filter(t => t && (t.artist?.id === artistMatch.id || (t.contributors || []).some(c => c && c.id === artistMatch.id)));
@@ -9072,124 +9243,163 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
           }
         }
       }
+
+      if (Array.isArray(geniusAlbums) && geniusAlbums.length > 0) {
+        const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
+        for (const galb of geniusAlbums) {
+          const normT = (galb.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
+          if (normT && !existingTitles.has(normT)) {
+            existingTitles.add(normT);
+            albums.push(galb);
+          }
+        }
+      }
     } catch (_) {}
   } else {
-    const ytmTracks = await searchYtmTracks(cleanName, 25).catch(() => []);
-    const filteredYtm = (ytmTracks || []).filter(t => t && matchesTargetArtist(t.artist, t.title));
+    const itunesSongsUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanName)}&entity=song&limit=30`;
+    const itunesAlbumsUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanName)}&entity=album&limit=25`;
+    const [ytmRes, itSongsRes, itAlbumsRes] = await Promise.allSettled([
+      withTimeout(searchYtmTracks(cleanName, 25), 3200, []),
+      withTimeout(fetchItunesJson(itunesSongsUrl, 2600), 2600, null),
+      withTimeout(fetchItunesJson(itunesAlbumsUrl, 2600), 2600, null)
+    ]);
+
+    const ytmTracks = ytmRes.status === 'fulfilled' && Array.isArray(ytmRes.value) ? ytmRes.value : [];
+    const filteredYtm = ytmTracks.filter(t => t && matchesTargetArtist(t.artist, t.title));
     if (filteredYtm.length >= 4) {
       tracks = filteredYtm;
     }
 
-    if (tracks.length < 4) {
-      try {
-        const itunesSearchSongsUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanName)}&entity=song&limit=30`;
-        const itunesSongsData = await fetchItunesJson(itunesSearchSongsUrl).catch(() => null);
-        if (itunesSongsData && Array.isArray(itunesSongsData.results)) {
-          const itTracks = itunesSongsData.results
-            .filter(item => item && item.wrapperType === 'track' && matchesTargetArtist(item.artistName, item.trackName))
-            .map(item => {
-              const dur = Math.round((item.trackTimeMillis || 0) / 1000);
-              const cover = item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : '';
-              return {
-                id: `it_${item.trackId}`,
-                title: item.trackName || 'untitled',
-                artist: item.artistName || resolvedName,
-                duration: dur,
-                durationMs: item.trackTimeMillis || dur * 1000,
-                thumbnail: cover,
-                url: `https://www.youtube.com/results?search_query=${encodeURIComponent((item.artistName || resolvedName) + ' - ' + (item.trackName || '') + ' official audio')}`,
-                searchQuery: `${item.artistName || resolvedName} - ${item.trackName || ''} official audio`,
-                platform: 'youtube',
-                isCached: false,
-                isExplicit: Boolean(item.trackExplicitness === 'explicit' || isTextExplicit(item.trackName || ''))
-              };
-            });
-          if (itTracks.length > 0) {
-            tracks = itTracks;
-          }
-        }
-      } catch (_) {}
+    const itunesSongsData = itSongsRes.status === 'fulfilled' ? itSongsRes.value : null;
+    if (tracks.length < 4 && itunesSongsData && Array.isArray(itunesSongsData.results)) {
+      const itTracks = itunesSongsData.results
+        .filter(item => item && item.wrapperType === 'track' && matchesTargetArtist(item.artistName, item.trackName))
+        .map(item => {
+          const dur = Math.round((item.trackTimeMillis || 0) / 1000);
+          const cover = item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : '';
+          return {
+            id: `it_${item.trackId}`,
+            title: item.trackName || 'untitled',
+            artist: item.artistName || resolvedName,
+            duration: dur,
+            durationMs: item.trackTimeMillis || dur * 1000,
+            thumbnail: cover,
+            cover: cover,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent((item.artistName || resolvedName) + ' - ' + (item.trackName || '') + ' official audio')}`,
+            searchQuery: `${item.artistName || resolvedName} - ${item.trackName || ''} official audio`,
+            platform: 'youtube',
+            isCached: false,
+            isExplicit: Boolean(item.trackExplicitness === 'explicit' || isTextExplicit(item.trackName || ''))
+          };
+        });
+      if (itTracks.length > 0) tracks = itTracks;
     }
 
     if (tracks.length === 0 && filteredYtm.length > 0) {
       tracks = filteredYtm;
     }
+
+    const itAlbumsData = itAlbumsRes.status === 'fulfilled' ? itAlbumsRes.value : null;
+    if (itAlbumsData && Array.isArray(itAlbumsData.results)) {
+      const normKey = s => (s || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
+      const targetKey = normKey(cleanName);
+      const seenAlb = new Set();
+      for (const alb of itAlbumsData.results) {
+        if (!alb || !alb.collectionName || !alb.collectionId) continue;
+        if ((alb.trackCount || 0) === 1 || /\s-\s*Single$/i.test(alb.collectionName)) continue;
+        const cTitle = normKey(alb.collectionName);
+        if (!cTitle || seenAlb.has(cTitle)) continue;
+        if (normKey(alb.artistName) !== targetKey && !normKey(alb.artistName).includes(targetKey)) continue;
+        seenAlb.add(cTitle);
+        albums.push({
+          id: String(alb.collectionId),
+          title: alb.collectionName,
+          artist: alb.artistName || resolvedName,
+          cover: alb.artworkUrl100 ? alb.artworkUrl100.replace('100x100', '600x600') : '',
+          year: alb.releaseDate ? alb.releaseDate.slice(0, 4) : '',
+          trackCount: alb.trackCount || 0,
+          recordType: 'album',
+          source: 'itunes'
+        });
+      }
+    }
   }
 
   if (tracks.length < 5) {
     const existingNormTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
-    const scTracks = await fetchSoundCloudSearch(cleanName, 35).catch(() => []);
-    let scRawCollection = [];
-    try {
-      const cid = await refreshSoundCloudClientId(false);
-      const sr = await fetch(`https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(cleanName)}&limit=35&client_id=${cid}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-        signal: AbortSignal.timeout(4500)
-      });
-      if (sr.ok) {
-        const sj = await sr.json();
-        if (Array.isArray(sj?.collection)) scRawCollection = sj.collection;
-      }
-    } catch (_) {}
+    const fetchScRaw = async () => {
+      try {
+        const cid = await refreshSoundCloudClientId(false);
+        const sr = await fetch(`https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(cleanName)}&limit=35&client_id=${cid}`, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(2800)
+        });
+        if (sr.ok) {
+          const sj = await sr.json();
+          if (Array.isArray(sj?.collection)) return sj.collection;
+        }
+      } catch (_) {}
+      return [];
+    };
+
+    const [scTracksRes, scRawRes, gSongsRes] = await Promise.allSettled([
+      withTimeout(fetchSoundCloudSearch(cleanName, 35), 2800, []),
+      withTimeout(fetchScRaw(), 2800, []),
+      geniusArt?.id
+        ? httpGetJson(`https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=30`, 2200, { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' })
+        : Promise.resolve(null)
+    ]);
+
+    const scTracks = scTracksRes.status === 'fulfilled' && Array.isArray(scTracksRes.value) ? scTracksRes.value : [];
+    const scRawCollection = scRawRes.status === 'fulfilled' && Array.isArray(scRawRes.value) ? scRawRes.value : [];
+    const gData = gSongsRes.status === 'fulfilled' ? gSongsRes.value : null;
 
     const findScMatch = (tTitle) => {
       const normT = cleanTitleForMatching(tTitle);
       if (!normT) return null;
       const rawHit = scRawCollection.find(x => x && cleanTitleForMatching(x.title).includes(normT));
-      const cleanHit = (scTracks || []).find(x => x && cleanTitleForMatching(x.title).includes(normT));
+      const cleanHit = scTracks.find(x => x && cleanTitleForMatching(x.title).includes(normT));
       return { rawHit, cleanHit };
     };
 
-     
-    try {
-      const gSongsUrl = geniusArt?.id
-        ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=30`
-        : `https://genius.com/api/search/song?q=${encodeURIComponent(cleanName)}`;
-      const gData = await httpGetJson(gSongsUrl, 4500, {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    const rawGSongs = gData?.response?.songs || [];
+    for (const s of rawGSongs) {
+      if (!s || !s.title) continue;
+      const primaryArtist = s.primary_artist?.name || s.artist_names || '';
+      if (!matchesTargetArtist(primaryArtist, s.title)) continue;
+      const cTitle = cleanTitleForMatching(s.title);
+      if (!cTitle || existingNormTitles.has(cTitle)) continue;
+      existingNormTitles.add(cTitle);
+      const isDefImg = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
+      const scMatch = findScMatch(s.title);
+      const scRaw = scMatch?.rawHit;
+      const scClean = scMatch?.cleanHit;
+      const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : (scClean?.thumbnail || '');
+      const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : (scCover || avatar))) || '';
+      const scPlays = Number(scRaw?.playback_count) || 0;
+      const gnViews = Number(s.stats?.pageviews) || 0;
+      const bestPlays = Math.max(scPlays, gnViews);
+      const dur = scClean?.duration || (scRaw?.duration ? Math.round(scRaw.duration / 1000) : 0);
+      const cleanSongTitle = String(s.title || '').trim();
+      tracks.push({
+        id: scClean?.id ? String(scClean.id) : `gn_${s.id}`,
+        title: cleanSongTitle,
+        artist: s.primary_artist?.name || resolvedName,
+        duration: dur,
+        durationMs: dur * 1000,
+        thumbnail: cover,
+        cover: cover,
+        playCount: bestPlays > 0 ? bestPlays : undefined,
+        playsText: bestPlays > 0 ? bestPlays.toLocaleString('en-US') : undefined,
+        url: scClean?.url || scRaw?.permalink_url || '',
+        searchQuery: `${s.primary_artist?.name || resolvedName} - ${cleanSongTitle}`,
+        platform: 'soundcloud',
+        fromGenius: true,
+        isCached: false,
+        isExplicit: isTextExplicit(cleanSongTitle)
       });
-      const rawGSongs = geniusArt?.id
-        ? (gData?.response?.songs || [])
-        : ((gData?.response?.sections?.[0]?.hits || gData?.response?.hits || []).map(h => h?.result).filter(Boolean));
-      for (const s of rawGSongs) {
-        if (!s || !s.title) continue;
-        const primaryArtist = s.primary_artist?.name || s.artist_names || '';
-        if (!matchesTargetArtist(primaryArtist, s.title)) continue;
-        const cTitle = cleanTitleForMatching(s.title);
-        if (!cTitle || existingNormTitles.has(cTitle)) continue;
-        existingNormTitles.add(cTitle);
-        const isDefImg = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
-        const scMatch = findScMatch(s.title);
-        const scRaw = scMatch?.rawHit;
-        const scClean = scMatch?.cleanHit;
-        const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : (scClean?.thumbnail || '');
-        const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : (scCover || avatar))) || '';
-        const scPlays = Number(scRaw?.playback_count) || 0;
-        const gnViews = Number(s.stats?.pageviews) || 0;
-        const bestPlays = Math.max(scPlays, gnViews);
-        const dur = scClean?.duration || (scRaw?.duration ? Math.round(scRaw.duration / 1000) : 0);
-        const cleanSongTitle = String(s.title || '').trim();
-        tracks.push({
-          id: scClean?.id ? String(scClean.id) : `gn_${s.id}`,
-          title: cleanSongTitle,
-          artist: s.primary_artist?.name || resolvedName,
-          duration: dur,
-          durationMs: dur * 1000,
-          thumbnail: cover,
-          cover: cover,
-          playCount: bestPlays > 0 ? bestPlays : undefined,
-          playsText: bestPlays > 0 ? bestPlays.toLocaleString('en-US') : undefined,
-          url: scClean?.url || scRaw?.permalink_url || '',
-          searchQuery: `${s.primary_artist?.name || resolvedName} - ${cleanSongTitle}`,
-          platform: 'soundcloud',
-          fromGenius: true,
-          isCached: false,
-          isExplicit: isTextExplicit(cleanSongTitle)
-        });
-      }
-    } catch (_) {}
+    }
 
-     
     for (const rawSc of scRawCollection) {
       if (!rawSc || !rawSc.title) continue;
       const scArtist = (rawSc.user && (rawSc.user.username || rawSc.user.name)) || '';
@@ -9219,123 +9429,55 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
       });
     }
 
-     
-    if (tracks.length < 10) {
-      try {
-        const lfmTopUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=25`;
-        const lfmTopData = await httpGetJson(lfmTopUrl, 4000);
-        const lfmList = lfmTopData?.toptracks?.track;
-        const arr = Array.isArray(lfmList) ? lfmList : (lfmList ? [lfmList] : []);
-        for (const item of arr) {
-          if (!item || !item.name) continue;
-          const artName = item.artist?.name || resolvedName;
-          if (!matchesTargetArtist(artName, item.name)) continue;
-          const cTitle = cleanTitleForMatching(item.name);
-          if (!cTitle || existingNormTitles.has(cTitle)) continue;
-          existingNormTitles.add(cTitle);
-          const scMatch = findScMatch(item.name);
-          const scRaw = scMatch?.rawHit;
-          const scClean = scMatch?.cleanHit;
-          const imgs = Array.isArray(item.image) ? item.image : [];
-          const rawImg = (imgs.find(x => x.size === 'extralarge') || imgs[imgs.length - 1])?.['#text'] || '';
-          const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : '';
-          const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (scCover || avatar || '');
-          const playcount = Math.max(Number(scRaw?.playback_count) || 0, parseInt(item.playcount || '0', 10));
-          const dur = scClean?.duration || (Number(item.duration) > 0 ? Number(item.duration) : 0);
-          const cleanLfmTitle = String(item.name || '').trim();
-          tracks.push({
-            id: scClean?.id ? String(scClean.id) : `lfm_${crypto.createHash('md5').update(artName + '::' + cleanLfmTitle).digest('hex').slice(0, 10)}`,
-            title: cleanLfmTitle,
-            artist: artName,
-            duration: dur,
-            durationMs: dur * 1000,
-            thumbnail: validImg,
-            cover: validImg,
-            playCount: playcount > 0 ? playcount : undefined,
-            playsText: playcount > 0 ? playcount.toLocaleString('en-US') : undefined,
-            url: scClean?.url || scRaw?.permalink_url || '',
-            searchQuery: `${artName} - ${cleanLfmTitle}`,
-            platform: 'soundcloud',
-            isCached: false,
-            isExplicit: isTextExplicit(cleanLfmTitle)
-          });
-        }
-      } catch (_) {}
-    }
-  }
-
-  if (geniusArt && geniusArt.banner) {
-    banner = geniusArt.banner;
-  }
-  if (!avatar && geniusArt && geniusArt.avatar) {
-    avatar = geniusArt.avatar;
-  }
-
-  bio = await fetchMusicBio(cleanName, geniusArt?.id);
-
-  try {
-    const lfmUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json`;
-    const lfmData = await httpGetJson(lfmUrl, 4000);
-    if (lfmData && lfmData.artist) {
-      const lfmListeners = parseInt(lfmData.artist.stats?.listeners || '0', 10);
-      if (lfmListeners > 0) {
-        fansCount = Math.max(fansCount, lfmListeners);
-        monthlyListeners = `${lfmListeners.toLocaleString()} monthly listeners`;
+    if (tracks.length < 10 && lfmTopData?.toptracks?.track) {
+      const lfmList = lfmTopData.toptracks.track;
+      const arr = Array.isArray(lfmList) ? lfmList : [lfmList];
+      for (const item of arr) {
+        if (!item || !item.name) continue;
+        const artName = item.artist?.name || resolvedName;
+        if (!matchesTargetArtist(artName, item.name)) continue;
+        const cTitle = cleanTitleForMatching(item.name);
+        if (!cTitle || existingNormTitles.has(cTitle)) continue;
+        existingNormTitles.add(cTitle);
+        const scMatch = findScMatch(item.name);
+        const scRaw = scMatch?.rawHit;
+        const scClean = scMatch?.cleanHit;
+        const imgs = Array.isArray(item.image) ? item.image : [];
+        const rawImg = (imgs.find(x => x.size === 'extralarge') || imgs[imgs.length - 1])?.['#text'] || '';
+        const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : '';
+        const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (scCover || avatar || '');
+        const playcount = Math.max(Number(scRaw?.playback_count) || 0, parseInt(item.playcount || '0', 10));
+        const dur = scClean?.duration || (Number(item.duration) > 0 ? Number(item.duration) : 0);
+        const cleanLfmTitle = String(item.name || '').trim();
+        tracks.push({
+          id: scClean?.id ? String(scClean.id) : `lfm_${crypto.createHash('md5').update(artName + '::' + cleanLfmTitle).digest('hex').slice(0, 10)}`,
+          title: cleanLfmTitle,
+          artist: artName,
+          duration: dur,
+          durationMs: dur * 1000,
+          thumbnail: validImg,
+          cover: validImg,
+          playCount: playcount > 0 ? playcount : undefined,
+          playsText: playcount > 0 ? playcount.toLocaleString('en-US') : undefined,
+          url: scClean?.url || scRaw?.permalink_url || '',
+          searchQuery: `${artName} - ${cleanLfmTitle}`,
+          platform: 'soundcloud',
+          isCached: false,
+          isExplicit: isTextExplicit(cleanLfmTitle)
+        });
       }
     }
-  } catch (_) {}
+  }
 
   if (fansCount > 12000 || (tracks && tracks.length >= 5)) {
     isVerified = true;
     isKnownArtist = true;
   }
 
-  try {
-    const fetchDisambiguatedItunesAlbums = async () => {
-      if (!hintTrack) return [];
-      const cleanHint = cleanTitleForMatching(hintTrack);
-      const itSongData = await fetchItunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanName + ' ' + hintTrack)}&entity=song&limit=15`).catch(() => null);
-      const songResults = Array.isArray(itSongData?.results) ? itSongData.results : [];
-      const matchedSong = songResults.find(r => {
-        const cTit = cleanTitleForMatching(r?.trackName || '');
-        const cArt = r?.artistName || '';
-        return r?.artistId && cTit && cleanHint && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(cArt) === normClean || normTranslit(cArt) === normTranslit(cleanName));
-      });
-      if (!matchedSong || !matchedSong.artistId) return [];
-      const lookupData = await fetchItunesJson(`https://itunes.apple.com/lookup?id=${encodeURIComponent(matchedSong.artistId)}&entity=album&limit=40`).catch(() => null);
-      const colls = Array.isArray(lookupData?.results) ? lookupData.results : [];
-      return colls
-        .filter(c => c && c.wrapperType === 'collection' && c.collectionName && (c.trackCount || 0) >= 2 && !/\s-\s*Single$/i.test(c.collectionName))
-        .map(c => ({
-          id: String(c.collectionId),
-          title: c.collectionName,
-          artist: c.artistName || resolvedName,
-          cover: upgradeArtworkUrl(c.artworkUrl100 || ''),
-          year: c.releaseDate ? c.releaseDate.slice(0, 4) : '',
-          trackCount: c.trackCount || 0,
-          recordType: 'album',
-          source: 'itunes'
-        }));
-    };
-
-    const [geniusAlbums, extraAlbums, lfmTopData] = await Promise.all([
-      (!hintTrack || geniusArt?.id) ? fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id).catch(() => []) : Promise.resolve([]),
-      hintTrack ? fetchDisambiguatedItunesAlbums().catch(() => []) : (albums.length === 0 ? fetchArchivedAlbums(resolvedName || cleanName).catch(() => []) : Promise.resolve([])),
-      httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=50`, 4000).catch(() => null)
-    ]);
-
-    const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
-    for (const galb of [...(extraAlbums || []), ...(geniusAlbums || [])]) {
-      const normT = (galb.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
-      if (normT && !existingTitles.has(normT)) {
-        existingTitles.add(normT);
-        albums.push(galb);
-      }
-    }
-
+  if (lfmTopData?.toptracks?.track && tracks.length > 0) {
     const lfmPlaysMap = new Map();
-    const lfmTrackList = lfmTopData?.toptracks?.track;
-    const lfmArr = Array.isArray(lfmTrackList) ? lfmTrackList : (lfmTrackList ? [lfmTrackList] : []);
+    const lfmTrackList = lfmTopData.toptracks.track;
+    const lfmArr = Array.isArray(lfmTrackList) ? lfmTrackList : [lfmTrackList];
     for (const lt of lfmArr) {
       if (lt && lt.name && lt.playcount) {
         const ct = cleanTitleForMatching(lt.name);
@@ -9343,7 +9485,6 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
         if (ct && cnt > 0) lfmPlaysMap.set(ct, Math.max(lfmPlaysMap.get(ct) || 0, cnt));
       }
     }
-
     tracks.forEach((t, idx) => {
       const ct = cleanTitleForMatching(t.title);
       const lfmCnt = ct ? (lfmPlaysMap.get(ct) || 0) : 0;
@@ -9356,40 +9497,37 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
         t._origOrder = idx;
       }
     });
-
     tracks.sort((a, b) => {
       const pa = Number(a.playCount || a.plays || a.listeners || 0);
       const pb = Number(b.playCount || b.plays || b.listeners || 0);
       if (pb !== pa) return pb - pa;
       return (a._origOrder ?? 0) - (b._origOrder ?? 0);
     });
-  } catch (_) {}
-
-  let uniqueBanners = [];
-  if (lfmPhotos.length > 0) {
-    uniqueBanners = lfmPhotos;
-  } else {
-    const singleFallback = geniusArt?.banner || banner || avatar || '';
-    if (singleFallback) uniqueBanners = [singleFallback];
   }
 
-  if (!avatar && lfmPhotos.length > 0) {
-    avatar = lfmPhotos[0];
-  }
-  if (!avatar) {
-    try {
-      const dzFallback = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=5`, 3500);
-      const dzCand = Array.isArray(dzFallback?.data)
-        ? dzFallback.data.find(a => a && (a.picture_xl || a.picture_big) && !/\/images\/artist\/\/|default/i.test(a.picture_xl || a.picture_big || ''))
-        : null;
-      if (dzCand) avatar = upgradeArtworkUrl(dzCand.picture_xl || dzCand.picture_big || dzCand.picture_medium || '');
-    } catch (_) {}
+  const uniqueBanners = [];
+  const seenBanners = new Set();
+  const pushBanner = (u) => {
+    const s = String(u || '').trim();
+    if (!s) return;
+    const k = s.split('?')[0].toLowerCase();
+    if (seenBanners.has(k)) return;
+    seenBanners.add(k);
+    uniqueBanners.push(s);
+  };
+  if (cachedBanner && Array.isArray(cachedBanner.banners)) cachedBanner.banners.forEach(pushBanner);
+  pushBanner(geniusArt?.banner);
+  pushBanner(banner);
+  pushBanner(avatar);
+  if (!avatar && tracks[0] && (tracks[0].thumbnail || tracks[0].cover)) {
+    avatar = tracks[0].thumbnail || tracks[0].cover;
+    pushBanner(avatar);
   }
 
   const result = {
     name: resolvedName,
     bio: (bio || '').trim(),
-    avatar: avatar || (lfmPhotos[0] || ''),
+    avatar: avatar || uniqueBanners[0] || '',
     banner: uniqueBanners[0] || '',
     banners: uniqueBanners,
     albums: albums,
@@ -9397,11 +9535,30 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     isKnownArtist: isKnownArtist,
     fans: fansCount,
     monthlyListeners: monthlyListeners,
-    tracks: tracks.slice(0, 100)
+    tracks: tracks.slice(0, 100),
+    _cachedAt: Date.now()
   };
 
+  setCachedArtistBanner(cleanName, artistMatch?.id || '', result);
+  artistCache.delete(cacheKey);
   artistCache.set(cacheKey, result);
-  boundMap(artistCache, 35);
+  if (baseCacheKey !== cacheKey) {
+    artistCache.delete(baseCacheKey);
+    artistCache.set(baseCacheKey, result);
+  }
+  boundMap(artistCache, 60);
+  const metaNormKey = normalizeArtistName(cleanName) || normClean;
+  lruSet(artistMetaCache, metaNormKey, {
+    name: result.name,
+    avatar: result.avatar,
+    banner: result.banner,
+    banners: result.banners,
+    bio: result.bio,
+    fans: result.fans,
+    nb_fan: result.fans,
+    monthlyListeners: result.monthlyListeners,
+    isVerified: result.isVerified
+  }, 20 * 60 * 1000, 80);
   return result;
 }
 
@@ -13166,7 +13323,7 @@ function fetchHtmlWithRedirects(targetUrl, maxRedirects = 5, timeoutMs = 15000) 
       try { parsed = new URL(currentUrl); } catch (e) { return reject(e); }
       const client = parsed.protocol === 'http:' ? http : https;
       const req = client.get(currentUrl, {
-        agent: parsed.protocol === 'https:' ? keepAliveHttpsAgent : keepAliveHttpAgent,
+        agent: parsed.protocol === 'https:' ? keepAliveHttpsAgentV4 : keepAliveHttpAgent,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept-Language': 'en-US,en;q=0.9'
@@ -15253,31 +15410,48 @@ function setAlbumCache(key, data) {
   albumCache.set(key, { data, expires: Date.now() + 15 * 60 * 1000 });
 }
 
-function fetchItunesJson(url) {
+function fetchItunesJson(url, timeoutMs = 4500) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, {
+    let settled = false;
+    let req = null;
+    const finish = (err, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve(val);
+    };
+    const timer = setTimeout(() => {
+      if (req) {
+        try { req.destroy(); } catch (_) {}
+      }
+      finish(new Error('timeout'));
+    }, timeoutMs);
+    req = https.get(url, {
+      agent: keepAliveHttpsAgentV4,
       headers: { 'User-Agent': 'Mozilla/5.0' },
-      timeout: 10000
+      timeout: timeoutMs
     }, (res) => {
       if (res.statusCode < 200 || res.statusCode >= 300) {
         res.resume();
-        return reject(new Error(`HTTP ${res.statusCode}`));
+        return finish(new Error(`HTTP ${res.statusCode}`));
       }
       let raw = '';
       res.on('data', c => raw += c);
       res.on('end', () => {
         try {
-          resolve(JSON.parse(raw));
+          finish(null, JSON.parse(raw));
         } catch (e) {
-          reject(e);
+          finish(e);
         }
       });
+      res.on('error', err => finish(err));
     });
     req.on('timeout', () => {
-      req.destroy();
-      reject(new Error('timeout'));
+      try { req.destroy(); } catch (_) {}
+      finish(new Error('timeout'));
     });
-    req.on('error', err => reject(err));
+    req.on('error', err => finish(err));
   });
 }
 
@@ -17265,46 +17439,73 @@ async function requestHandler(req, res) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
     }
-    const targetNorm = normalizeArtistName(name);
-    const [dzRes, gnRes, bioRes] = await Promise.allSettled([
-      httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=6`, 4000),
-      fetchGeniusArtistArt(name),
-      fetchMusicBio(name)
-    ]);
-    let dzArtist = null;
-    if (dzRes.status === 'fulfilled' && Array.isArray(dzRes.value?.data)) {
-      dzArtist = dzRes.value.data.find(a => a && normalizeArtistName(a.name) === targetNorm) || dzRes.value.data[0] || null;
+    const targetNorm = normalizeArtistName(name) || name.toLowerCase();
+    const cachedMeta = lruGet(artistMetaCache, targetNorm);
+    if (cachedMeta) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, meta: cachedMeta }));
     }
-    const gnArt = gnRes.status === 'fulfilled' ? gnRes.value : null;
-    const bio = bioRes.status === 'fulfilled' && typeof bioRes.value === 'string' ? bioRes.value : '';
-    const banners = [];
-    const seen = new Set();
-    const pushImg = (u) => {
-      const s = String(u || '').trim();
-      if (!s) return;
-      const k = s.split('?')[0].toLowerCase();
-      if (seen.has(k)) return;
-      seen.add(k);
-      banners.push(s);
-    };
-    pushImg(gnArt?.banner);
-    pushImg(dzArtist?.picture_xl || dzArtist?.picture_big);
-    pushImg(gnArt?.avatar);
-    const avatar = dzArtist?.picture_xl || dzArtist?.picture_big || dzArtist?.picture_medium || gnArt?.avatar || banners[0] || '';
-    const fans = Number(dzArtist?.nb_fan) || 0;
+    let pending = artistMetaInFlight.get(targetNorm);
+    if (!pending) {
+      pending = (async () => {
+        const [dzRes, gnRes, lfmRes] = await Promise.allSettled([
+          resolveDeezerArtistCached(name),
+          fetchGeniusArtistArt(name),
+          fetchLfmArtistInfoCached(name)
+        ]);
+        const dzArtist = dzRes.status === 'fulfilled' ? dzRes.value : null;
+        const gnArt = gnRes.status === 'fulfilled' ? gnRes.value : null;
+        const lfmInfo = lfmRes.status === 'fulfilled' ? lfmRes.value : null;
+        let bio = '';
+        let monthlyListeners = '';
+        let fans = Number(dzArtist?.nb_fan) || 0;
+        if (lfmInfo && lfmInfo.artist) {
+          const bioSummary = lfmInfo.artist.bio?.summary || lfmInfo.artist.bio?.content || '';
+          if (bioSummary) {
+            const cleanBio = bioSummary.replace(/<[^>]*>/g, '').replace(/\s*Read more on Last\.fm.*/i, '').trim();
+            if (cleanBio.length > 20) bio = cleanBio;
+          }
+          const lfmListeners = parseListenerCount(lfmInfo.artist.stats?.listeners || 0);
+          if (lfmListeners > 0) {
+            fans = Math.max(fans, lfmListeners);
+            monthlyListeners = `${lfmListeners.toLocaleString('en-US')} monthly listeners`;
+          }
+        }
+        const banners = [];
+        const seen = new Set();
+        const pushImg = (u) => {
+          const s = String(u || '').trim();
+          if (!s) return;
+          const k = s.split('?')[0].toLowerCase();
+          if (seen.has(k)) return;
+          seen.add(k);
+          banners.push(s);
+        };
+        pushImg(gnArt?.banner);
+        pushImg(dzArtist?.picture_xl || dzArtist?.picture_big);
+        pushImg(gnArt?.avatar);
+        const avatar = dzArtist?.picture_xl || dzArtist?.picture_big || dzArtist?.picture_medium || gnArt?.avatar || banners[0] || '';
+        const meta = {
+          name: dzArtist?.name || gnArt?.name || name,
+          avatar,
+          banner: banners[0] || avatar,
+          banners,
+          bio,
+          fans,
+          nb_fan: fans,
+          monthlyListeners,
+          isVerified: fans > 12000
+        };
+        lruSet(artistMetaCache, targetNorm, meta, 20 * 60 * 1000, 80);
+        return meta;
+      })().finally(() => {
+        artistMetaInFlight.delete(targetNorm);
+      });
+      artistMetaInFlight.set(targetNorm, pending);
+    }
+    const meta = await pending;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({
-      success: true,
-      meta: {
-        name: dzArtist?.name || gnArt?.name || name,
-        avatar,
-        banner: banners[0] || avatar,
-        banners,
-        bio,
-        fans,
-        nb_fan: fans
-      }
-    }));
+    return res.end(JSON.stringify({ success: true, meta }));
   }
 
   if (parsedUrl.pathname === '/api/artist/albums') {
@@ -17313,48 +17514,66 @@ async function requestHandler(req, res) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
     }
-    const targetNorm = normalizeArtistName(name);
-    const fetchDeezerAlbums = async () => {
-      try {
-        const dzSearch = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=6`, 4000);
-        const list = Array.isArray(dzSearch?.data) ? dzSearch.data : [];
-        const dzArtist = list.find(a => a && normalizeArtistName(a.name) === targetNorm) || list[0] || null;
-        if (!dzArtist || !dzArtist.id) return [];
-        const albData = await httpGetJson(`https://api.deezer.com/artist/${dzArtist.id}/albums?limit=50`, 4500);
-        const rows = Array.isArray(albData?.data) ? albData.data : [];
-        return rows.map(a => ({
-          id: String(a.id),
-          title: String(a.title || '').trim(),
-          artist: dzArtist.name || name,
-          cover: a.cover_xl || a.cover_big || a.cover_medium || '',
-          year: a.release_date ? String(a.release_date).slice(0, 4) : '',
-          trackCount: Number(a.nb_tracks) || 0,
-          recordType: a.record_type || 'album',
-          source: 'deezer'
-        })).filter(a => a.title && a.recordType !== 'single' && (a.trackCount === 0 || a.trackCount > 1));
-      } catch (_) {
-        return [];
-      }
-    };
-    const [dzAlbRes, gnAlbRes] = await Promise.allSettled([
-      fetchDeezerAlbums(),
-      fetchGeniusArtistAlbums(name)
-    ]);
-    const combined = [];
-    const seenTitles = new Set();
-    const addAlb = (a) => {
-      if (!a || !a.title) return;
-      const key = cleanTitleForMatching(a.title);
-      if (!key || seenTitles.has(key)) return;
-      seenTitles.add(key);
-      combined.push(a);
-    };
-    if (dzAlbRes.status === 'fulfilled' && Array.isArray(dzAlbRes.value)) {
-      dzAlbRes.value.forEach(addAlb);
+    const targetNorm = normalizeArtistName(name) || name.toLowerCase();
+    const cachedAlbums = lruGet(artistAlbumsCache, targetNorm);
+    if (cachedAlbums) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, albums: cachedAlbums }));
     }
-    if (gnAlbRes.status === 'fulfilled' && Array.isArray(gnAlbRes.value)) {
-      gnAlbRes.value.forEach(addAlb);
+    let pending = artistAlbumsInFlight.get(targetNorm);
+    if (!pending) {
+      pending = (async () => {
+        const fetchDeezerAlbums = async () => {
+          try {
+            const dzArtist = await resolveDeezerArtistCached(name);
+            if (!dzArtist || !dzArtist.id) return [];
+            const albData = await fetchDeezerArtistAlbumsCached(dzArtist.id);
+            const rows = Array.isArray(albData?.data) ? albData.data : [];
+            return rows.map(a => ({
+              id: String(a.id),
+              title: String(a.title || '').trim(),
+              artist: dzArtist.name || name,
+              cover: a.cover_xl || a.cover_big || a.cover_medium || '',
+              year: a.release_date ? String(a.release_date).slice(0, 4) : '',
+              trackCount: Number(a.nb_tracks) || 0,
+              recordType: a.record_type || 'album',
+              source: 'deezer'
+            })).filter(a => a.title && a.recordType !== 'single' && (a.trackCount === 0 || a.trackCount > 1));
+          } catch (_) {
+            return [];
+          }
+        };
+        const [dzAlbRes, gnAlbRes] = await Promise.allSettled([
+          fetchDeezerAlbums(),
+          fetchGeniusArtistAlbums(name)
+        ]);
+        const combined = [];
+        const seenTitles = new Set();
+        const addAlb = (a) => {
+          if (!a || !a.title) return;
+          const key = cleanTitleForMatching(a.title);
+          if (!key || seenTitles.has(key)) return;
+          seenTitles.add(key);
+          combined.push(a);
+        };
+        if (dzAlbRes.status === 'fulfilled' && Array.isArray(dzAlbRes.value)) {
+          dzAlbRes.value.forEach(addAlb);
+        }
+        if (gnAlbRes.status === 'fulfilled' && Array.isArray(gnAlbRes.value)) {
+          gnAlbRes.value.forEach(addAlb);
+        }
+        if (combined.length === 0) {
+          const itAlbums = await fetchArchivedAlbums(name).catch(() => []);
+          if (Array.isArray(itAlbums)) itAlbums.forEach(addAlb);
+        }
+        lruSet(artistAlbumsCache, targetNorm, combined, combined.length > 0 ? 20 * 60 * 1000 : 2 * 60 * 1000, 80);
+        return combined;
+      })().finally(() => {
+        artistAlbumsInFlight.delete(targetNorm);
+      });
+      artistAlbumsInFlight.set(targetNorm, pending);
     }
+    const combined = await pending;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true, albums: combined }));
   }
@@ -17365,58 +17584,73 @@ async function requestHandler(req, res) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
     }
-    const targetNorm = normalizeArtistName(name);
-    const fetchDeezerRelated = async () => {
-      try {
-        const dzSearch = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=6`, 4000);
-        const list = Array.isArray(dzSearch?.data) ? dzSearch.data : [];
-        const dzArtist = list.find(a => a && normalizeArtistName(a.name) === targetNorm) || list[0] || null;
-        if (!dzArtist || !dzArtist.id) return [];
-        const relData = await httpGetJson(`https://api.deezer.com/artist/${dzArtist.id}/related?limit=14`, 4500);
-        const rows = Array.isArray(relData?.data) ? relData.data : [];
-        return rows.filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm).map(a => ({
-          name: String(a.name).trim(),
-          avatar: a.picture_big || a.picture_medium || a.picture_xl || '',
-          fans: Number(a.nb_fan) || 0
-        }));
-      } catch (_) {
-        return [];
-      }
-    };
-    const fetchLfmSimilar = async () => {
-      try {
-        const lfm = await httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.getsimilar&artist=${encodeURIComponent(name)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=12`, 4000);
-        const rows = Array.isArray(lfm?.similarartists?.artist) ? lfm.similarartists.artist : [];
-        return rows.filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm).map(a => ({
-          name: String(a.name).trim(),
-          avatar: '',
-          fans: 0
-        }));
-      } catch (_) {
-        return [];
-      }
-    };
-    const [dzRelRes, lfmRelRes] = await Promise.allSettled([
-      fetchDeezerRelated(),
-      fetchLfmSimilar()
-    ]);
-    const artists = [];
-    const seenNames = new Set([targetNorm]);
-    const addArtist = (a) => {
-      if (!a || !a.name) return;
-      const k = normalizeArtistName(a.name);
-      if (!k || seenNames.has(k)) return;
-      seenNames.add(k);
-      artists.push(a);
-    };
-    if (dzRelRes.status === 'fulfilled' && Array.isArray(dzRelRes.value)) {
-      dzRelRes.value.forEach(addArtist);
+    const targetNorm = normalizeArtistName(name) || name.toLowerCase();
+    const cachedSimilar = lruGet(artistSimilarCache, targetNorm);
+    if (cachedSimilar) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, artists: cachedSimilar }));
     }
-    if (artists.length < 8 && lfmRelRes.status === 'fulfilled' && Array.isArray(lfmRelRes.value)) {
-      lfmRelRes.value.forEach(addArtist);
+    let pending = artistSimilarInFlight.get(targetNorm);
+    if (!pending) {
+      pending = (async () => {
+        const fetchDeezerRelated = async () => {
+          try {
+            const dzArtist = await resolveDeezerArtistCached(name);
+            if (!dzArtist || !dzArtist.id) return [];
+            const relData = await httpGetJson(`https://api.deezer.com/artist/${dzArtist.id}/related?limit=14`, 2600);
+            const rows = Array.isArray(relData?.data) ? relData.data : [];
+            return rows.filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm).map(a => ({
+              name: String(a.name).trim(),
+              avatar: a.picture_big || a.picture_medium || a.picture_xl || '',
+              fans: Number(a.nb_fan) || 0
+            }));
+          } catch (_) {
+            return [];
+          }
+        };
+        const fetchLfmSimilar = async () => {
+          try {
+            const lfm = await httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.getsimilar&artist=${encodeURIComponent(name)}&api_key=${LASTFM_ARTIST_API_KEY}&format=json&limit=12`, 2400);
+            const rows = Array.isArray(lfm?.similarartists?.artist) ? lfm.similarartists.artist : [];
+            return rows.filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm).map(a => ({
+              name: String(a.name).trim(),
+              avatar: '',
+              fans: 0
+            }));
+          } catch (_) {
+            return [];
+          }
+        };
+        const [dzRelRes, lfmRelRes] = await Promise.allSettled([
+          fetchDeezerRelated(),
+          fetchLfmSimilar()
+        ]);
+        const artists = [];
+        const seenNames = new Set([targetNorm]);
+        const addArtist = (a) => {
+          if (!a || !a.name) return;
+          const k = normalizeArtistName(a.name);
+          if (!k || seenNames.has(k)) return;
+          seenNames.add(k);
+          artists.push(a);
+        };
+        if (dzRelRes.status === 'fulfilled' && Array.isArray(dzRelRes.value)) {
+          dzRelRes.value.forEach(addArtist);
+        }
+        if (artists.length < 8 && lfmRelRes.status === 'fulfilled' && Array.isArray(lfmRelRes.value)) {
+          lfmRelRes.value.forEach(addArtist);
+        }
+        const finalList = artists.slice(0, 14);
+        lruSet(artistSimilarCache, targetNorm, finalList, finalList.length > 0 ? 20 * 60 * 1000 : 2 * 60 * 1000, 80);
+        return finalList;
+      })().finally(() => {
+        artistSimilarInFlight.delete(targetNorm);
+      });
+      artistSimilarInFlight.set(targetNorm, pending);
     }
+    const finalList = await pending;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, artists: artists.slice(0, 14) }));
+    return res.end(JSON.stringify({ success: true, artists: finalList }));
   }
 
   if (parsedUrl.pathname === '/api/artist/tracks' || parsedUrl.pathname === '/api/artist') {

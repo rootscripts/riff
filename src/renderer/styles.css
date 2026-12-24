@@ -38032,3 +38032,65 @@ html body :is(#view-favorites, #view-local) .playlist-actions-tools {
   align-items: center !important;
   gap: 8px !important;
 }
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-discover.is-default-app-icon .nav-home-app-icon {
+  display: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-discover.is-default-app-icon .nav-indicator::before {
+  content: "" !important;
+  display: block !important;
+  width: 34px !important;
+  height: 34px !important;
+  background-color: var(--md-sys-color-on-surface) !important;
+  -webkit-mask: url('../../assets/riff.svg') no-repeat center / contain !important;
+  mask: url('../../assets/riff.svg') no-repeat center / contain !important;
+  pointer-events: none !important;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.intensity-zero):not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-discover.is-default-app-icon .nav-indicator::before {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 78%, var(--md-sys-color-on-surface)) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.sidebar-expanded):not(.mini) #sidebar .sidebar-nav #nav-discover.is-default-app-icon:is(:active, .pressed) .nav-indicator::before {
+  transform: scale(0.88) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) .app-icon-option[data-icon="01-default.svg"] .app-icon-option-box img {
+  display: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) .app-icon-option[data-icon="01-default.svg"] .app-icon-option-box::before {
+  content: "" !important;
+  display: block !important;
+  width: 34px !important;
+  height: 34px !important;
+  background-color: var(--md-sys-color-on-surface) !important;
+  -webkit-mask: url('../../assets/riff.svg') no-repeat center / contain !important;
+  mask: url('../../assets/riff.svg') no-repeat center / contain !important;
+  pointer-events: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.intensity-zero) .app-icon-option[data-icon="01-default.svg"] .app-icon-option-box::before {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 78%, var(--md-sys-color-on-surface)) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) .is-default-setting-icon > #setting-home-app-icon {
+  display: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) .is-default-setting-icon::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0 !important;
+  background-color: var(--md-sys-color-on-surface) !important;
+  -webkit-mask: url('../../assets/riff.svg') no-repeat center / contain !important;
+  mask: url('../../assets/riff.svg') no-repeat center / contain !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]):not(.intensity-zero) .is-default-setting-icon::before {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 78%, var(--md-sys-color-on-surface)) !important;
+}

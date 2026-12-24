@@ -6082,6 +6082,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       state._activePlaylistDetailId = state.currentPlaylistId;
     }
     if (state.currentView && state.currentView !== viewName) {
+      if (state.currentView === 'artist') {
+        state.artistLoadToken = (state.artistLoadToken || 0) + 1;
+        if (state._artistAbortCtrl) {
+          try { state._artistAbortCtrl.abort(); } catch (_) {}
+          state._artistAbortCtrl = null;
+        }
+      }
       state.previousView = state.currentView;
     }
     state.currentView = viewName;
@@ -10202,10 +10209,20 @@ function bindCoverHoldZoom(wrapEl) {
       try { window.flushSync(); } catch (_) {}
     }
     const resolved = resolveAppIconSrc(chosen);
+    const isDefaultIcon = chosen === '01-default.svg' || chosen.replace(/^.*assets\//, '') === '01-default.svg';
+    const navDiscoverBtn = document.getElementById('nav-discover');
+    if (navDiscoverBtn) navDiscoverBtn.classList.toggle('is-default-app-icon', isDefaultIcon);
     const homeImg = document.getElementById('nav-home-app-icon');
-    if (homeImg) homeImg.src = resolved;
+    if (homeImg) {
+      homeImg.src = resolved;
+      homeImg.classList.toggle('is-default-app-icon', isDefaultIcon);
+    }
     const settingHomeImg = document.getElementById('setting-home-app-icon');
-    if (settingHomeImg) settingHomeImg.src = resolved;
+    if (settingHomeImg) {
+      settingHomeImg.src = resolved;
+      settingHomeImg.classList.toggle('is-default-app-icon', isDefaultIcon);
+      if (settingHomeImg.parentElement) settingHomeImg.parentElement.classList.toggle('is-default-setting-icon', isDefaultIcon);
+    }
     const isCustom = !isPresetAppIcon(chosen);
     const customBtn = document.getElementById('btn-custom-app-icon');
     if (customBtn) {
