@@ -398,16 +398,16 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   injectM3Shapes();
 
 
-  if (localStorage.getItem('riff_ui_scale_reset_100_v2') !== '1') {
-    localStorage.setItem('riff_ui_scale_reset_100_v2', '1');
-    localStorage.setItem('devsize_ui_scale', '100');
+  if (localStorage.getItem('riff_ui_scale_reset_95_v1') !== '1') {
+    localStorage.setItem('riff_ui_scale_reset_95_v1', '1');
+    localStorage.setItem('devsize_ui_scale', '95');
   }
-  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '100');
+  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '95');
   applyScale(savedScale);
 
   function applyScale(scalePercent) {
-    const pct = Number.isFinite(Number(scalePercent)) ? Number(scalePercent) : 100;
-    const factor = Math.max(0.75, Math.min(1.5, (pct / 100) * 0.95));
+    const pct = Number.isFinite(Number(scalePercent)) ? Number(scalePercent) : 95;
+    const factor = pct === 100 ? 1 : Math.max(0.75, Math.min(1.5, pct / 100));
     document.documentElement.style.setProperty('--app-scale', factor.toString());
     if (window.electronAPI && window.electronAPI.setZoomFactor) {
       window.electronAPI.setZoomFactor(factor);

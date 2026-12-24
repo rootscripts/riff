@@ -689,7 +689,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
     }
     if (!localStorage.getItem('devsize_ui_scale')) {
-      localStorage.setItem('devsize_ui_scale', '100');
+      localStorage.setItem('devsize_ui_scale', '95');
     }
   }
 
