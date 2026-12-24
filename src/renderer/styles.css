@@ -38101,10 +38101,17 @@ html body:is(.light, .theme-light, [data-theme="light"]):not(.intensity-zero) .i
   --ear-r: 16px;
 }
 
-html:not(.mini),
+html:not(.mini) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
 body:not(.mini) {
   background: var(--shell-frame-bg) !important;
   background-color: var(--shell-frame-bg) !important;
+  border-bottom-left-radius: 22px !important;
+  border-bottom-right-radius: 22px !important;
+  clip-path: inset(0 round 0 0 22px 22px) !important;
 }
 
 html body:not(.mini) .top-nav,
@@ -38156,7 +38163,7 @@ html body.queue-panel-closing.ui-translucent:not(.perf):not(.no-panel-blur):not(
   height: 84px !important;
   margin: 0 !important;
   padding: 0 18px 0 14px !important;
-  border-radius: 0 !important;
+  border-radius: 0 0 22px 22px !important;
   overflow: visible !important;
   background: var(--shell-frame-bg) !important;
   background-color: var(--shell-frame-bg) !important;
@@ -38167,16 +38174,16 @@ html body.queue-panel-closing.ui-translucent:not(.perf):not(.no-panel-blur):not(
 }
 
 html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-wrap {
-  border-radius: 0 !important;
-  clip-path: inset(0) !important;
+  border-radius: 0 0 22px 22px !important;
+  clip-path: inset(0 round 0 0 22px 22px) !important;
 }
 
 html body.bar-viz-behind:not(.mini) #bottom-visualizer,
 html body.bar-viz-behind:not(.mini) .playbar-bg-visualizer,
 html body.viz-swift:not(.mini) #bottom-visualizer,
 html body.viz-swift:not(.mini) .playbar-bg-visualizer {
-  border-radius: 0 !important;
-  clip-path: inset(0) !important;
+  border-radius: 0 0 22px 22px !important;
+  clip-path: inset(0 round 0 0 22px 22px) !important;
 }
 
 html body:not(.classic-sidebar):not(.mini) .app-layout,
@@ -38256,7 +38263,7 @@ html body.sidebar-expanded.classic-sidebar:not(.mini) .main-content {
   margin-right: 0 !important;
   margin-bottom: 0 !important;
   border-top-left-radius: 16px !important;
-  border-bottom-left-radius: 16px !important;
+  border-bottom-left-radius: 24px !important;
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
   background: var(--md-sys-color-surface-container-low-solid, #161616) !important;
@@ -38281,7 +38288,7 @@ html body.queue-panel-closing.classic-sidebar:not(.mini) .main-content {
   max-height: 100% !important;
   margin: 0 !important;
   border-top-left-radius: 16px !important;
-  border-bottom-left-radius: 16px !important;
+  border-bottom-left-radius: 24px !important;
   border-top-right-radius: 16px !important;
   border-bottom-right-radius: 16px !important;
 }
