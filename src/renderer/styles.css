@@ -11757,8 +11757,7 @@ body.no-clip-fx .main-content { background: transparent !important; }
   backdrop-filter: blur(8px);
 }
 
-:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid),
-:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid):is(:active, .is-dragging, .is-scrolling, .fade-left, .fade-right),
+:is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid):not(.fade-left):not(.fade-right),
 :is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid)::before,
 :is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid)::after {
   box-shadow: none !important;
@@ -33357,19 +33356,19 @@ body.perf .account-recap-card-hover {
   word-break: break-word;
 }
 
-#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .fav-artists-row).fade-left {
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row).fade-left:not(.fade-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 100%) !important;
 }
 
-#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .fav-artists-row).fade-right {
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row).fade-right:not(.fade-left) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 64px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 64px), transparent 100%) !important;
 }
 
-#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .fav-artists-row).fade-left.fade-right {
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+#view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row).fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 calc(100% - 64px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 calc(100% - 64px), transparent 100%) !important;
 }
 
 html.hide-scrollbars,
@@ -37604,19 +37603,22 @@ html body.perf #sp-home .home-marquee-inner {
   transition: none !important;
 }
 
-html body :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-right:not(.fade-left) {
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 56px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 56px), transparent 100%) !important;
+html body #view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row).fade-right:not(.fade-left),
+html body :is(#view-discover, #view-artist, #view-library) :is(.search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-right:not(.fade-left) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 64px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 64px), transparent 100%) !important;
 }
 
-html body :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-left:not(.fade-right) {
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 100%) !important;
-  mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 100%) !important;
+html body #view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row).fade-left:not(.fade-right),
+html body :is(#view-discover, #view-artist, #view-library) :is(.search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-left:not(.fade-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 100%) !important;
 }
 
-html body :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-left.fade-right {
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 calc(100% - 56px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 calc(100% - 56px), transparent 100%) !important;
+html body #view-discover #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row).fade-left.fade-right,
+html body :is(#view-discover, #view-artist, #view-library) :is(.search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 calc(100% - 64px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 64px, #000 calc(100% - 64px), transparent 100%) !important;
 }
 
 html body #playlist-detail-cover.comm-halftone-wrap {
@@ -37687,60 +37689,4 @@ html body :is(#saved-albums-grid, #artist-albums-grid, .sp-cat-cards-grid) {
 
 html body #view-library .unified-library-grid :is(.sp-card-cover, .unified-library-card-cover) {
   border-radius: 6px !important;
-}
-
-html body :is(.search-album-title, .unified-library-card-title, .sp-cat-cards-grid .sp-card-title) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 500 !important;
-  font-size: 13.5px !important;
-  line-height: 1.25 !important;
-  letter-spacing: -0.005em !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: clip !important;
-}
-
-html body :is(.search-album-sub, .search-album-artist, .unified-library-card-sub, .sp-cat-cards-grid .sp-card-sub) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 400 !important;
-  font-size: 13px !important;
-  line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: clip !important;
-}
-
-html body #view-library :is(.unified-library-card, .sp-tile, .sp-card, .search-album-card) :is(.sp-card-title, .sp-tile-title, .search-album-title, .unified-library-card-title, .playlist-item-name) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 500 !important;
-  font-size: 13.5px !important;
-  line-height: 1.25 !important;
-  letter-spacing: -0.005em !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
-}
-
-html body #view-library :is(.unified-library-card, .sp-tile, .sp-card, .search-album-card) :is(.sp-card-sub, .sp-tile-sub, .search-album-artist, .search-album-sub, .unified-library-card-sub, .playlist-item-count, .playlist-item-sub) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 400 !important;
-  font-size: 13px !important;
-  line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
-}
-
-html body :is(.home-compact-title, .track-row-title, .track-title-text) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 500 !important;
-  font-size: 13.5px !important;
-  line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
-}
-
-html body :is(.home-compact-artist, .track-row-artist) {
-  font-family: "Inter", var(--font-ui) !important;
-  font-weight: 400 !important;
-  font-size: 13px !important;
-  line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
 }
