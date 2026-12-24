@@ -1257,7 +1257,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
   })();
 
   (function initUnifiedDropdownController() {
-    const parentSelector = '.settings-card, .settings-row, .setting-item, .setting-row, .m3-group, .settings-section, .tvk-row, .hq-control-group';
+    const parentSelector = '.settings-card, .settings-row, .setting-item, .setting-row, .setting-collapse, .settings-group-collapse, .m3-group, .settings-section, .tvk-row, .hq-control-group';
     const closeTokens = new WeakMap();
     const closeTimers = new WeakMap();
     const openState = new WeakMap();
@@ -2151,6 +2151,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         );
         railDrawer.classList.remove('open');
         document.body.classList.remove('rail-drawer-open');
+        if (typeof window.cancelPresetAutoClose === 'function') window.cancelPresetAutoClose();
         if (noAnim) {
           railDrawer.classList.add('hidden');
           if (sidebarEl) sidebarEl.classList.remove('has-drawer-open');
@@ -2161,7 +2162,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
               railDrawer.classList.add('hidden');
               if (sidebarEl) sidebarEl.classList.remove('has-drawer-open');
             }
-          }, 145);
+          }, 190);
         }
       }
     } else {
@@ -5942,6 +5943,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
   }
 
+  window.closePresetsDrawer = () => {
+    if (openDrawerState === 'presets') {
+      openDrawerState = null;
+      applyDrawerState();
+    }
+  };
+
   var settingsCloseTimer = null;
   function openSettingsModal(cat) {
     if (!el.viewSettings) return;
@@ -5951,8 +5959,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     el.viewSettings.classList.add('active', 'modal-open');
     el.viewSettings._activeCat = null;
     showSettingsCategory((savedCat === 'overview' || !savedCat) ? 'interface' : savedCat);
+    if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(true);
     setTimeout(() => {
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(true);
       if (typeof syncAllThemeToggleIndicators === 'function') syncAllThemeToggleIndicators();
+      if (typeof window.syncSettingsNavIndicator === 'function') window.syncSettingsNavIndicator();
       updateOfflineStorageUI();
       updateMusicFolderUI();
       updateDownloadFolderUI();
@@ -7855,6 +7866,7 @@ function bindCoverHoldZoom(wrapEl) {
       btnHideEngineBtns.classList.toggle('active', next);
       document.body.classList.toggle('hide-engine-btns', next);
       localStorage.setItem('riff_hide_engine_btns', next ? '1' : '0');
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       updateEngineWidthVar();
       setTimeout(updateEngineWidthVar, 350);
     });
@@ -7873,6 +7885,7 @@ function bindCoverHoldZoom(wrapEl) {
       btnRiffLibrary.classList.toggle('active', next);
       localStorage.setItem('riff_library_enabled', next ? '1' : '0');
       document.body.classList.toggle('riff-library-on', next);
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       updateEngineWidthVar();
       setTimeout(updateEngineWidthVar, 350);
       const q = (el.searchInput && el.searchInput.value.trim()) || state.searchQuery || '';
@@ -9866,6 +9879,7 @@ function bindCoverHoldZoom(wrapEl) {
           const thumb = getTrackThumbUrl(state.currentTrack);
           updateRightPanelBanner(thumb);
           updatePlaylistDetailBanner(thumb);
+          if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
         }
       }
     });
@@ -9877,6 +9891,7 @@ function bindCoverHoldZoom(wrapEl) {
       const thumb = getTrackThumbUrl(state.currentTrack);
       updateRightPanelBanner(thumb);
       updatePlaylistDetailBanner(thumb);
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
     });
   }
 
@@ -10517,7 +10532,9 @@ function bindCoverHoldZoom(wrapEl) {
     }
     requestAnimationFrame(() => {
       refreshStacks();
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(true);
       if (typeof syncAllThemeToggleIndicators === 'function') syncAllThemeToggleIndicators();
+      if (typeof window.syncSettingsNavIndicator === 'function') window.syncSettingsNavIndicator();
     });
   }
   window.showSettingsCategory = showSettingsCategory;
@@ -10585,10 +10602,13 @@ function bindCoverHoldZoom(wrapEl) {
         sections.forEach(sec => {
           sec.style.display = '';
           sec.classList.toggle('active', sec.dataset.cat === activeCat);
-          sec.querySelectorAll('.setting-item, .m3-group, .settings-group-heading, .settings-section-title, details, .ct-head, .ct-list, .about-hero').forEach(elNode => {
+          sec.querySelectorAll('.setting-item, .m3-group, .settings-group-heading, .settings-section-title, details, .ct-head, .ct-list, .about-hero, .setting-collapse, .settings-group-collapse').forEach(elNode => {
             elNode.style.display = '';
+            elNode.classList.remove('search-reveal');
           });
         });
+        if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(true);
+        if (typeof window.syncSettingsNavIndicator === 'function') requestAnimationFrame(window.syncSettingsNavIndicator);
         return;
       }
 
@@ -10601,6 +10621,11 @@ function bindCoverHoldZoom(wrapEl) {
           const hintText = (item.querySelector('.setting-hint')?.textContent || '').toLowerCase();
           const matched = nameText.includes(q) || hintText.includes(q);
           item.style.display = matched ? '' : 'none';
+          const rWrap = item.parentElement?.classList.contains('setting-collapse-inner') ? item.parentElement.parentElement : null;
+          if (rWrap && rWrap.classList.contains('setting-collapse')) {
+            rWrap.classList.toggle('search-reveal', matched);
+            rWrap.style.display = matched ? '' : 'none';
+          }
           if (matched) sectionMatchCount++;
         });
 
@@ -10608,6 +10633,11 @@ function bindCoverHoldZoom(wrapEl) {
           const visibleInGrp = Array.from(grp.querySelectorAll('.setting-item')).some(it => it.style.display !== 'none');
           grp.style.display = visibleInGrp ? '' : 'none';
           if (visibleInGrp && grp.tagName === 'DETAILS') grp.open = true;
+          const gWrap = grp.parentElement?.classList.contains('setting-collapse-inner') ? grp.parentElement.parentElement : null;
+          if (gWrap && gWrap.classList.contains('settings-group-collapse')) {
+            gWrap.classList.toggle('search-reveal', visibleInGrp);
+            gWrap.style.display = visibleInGrp ? '' : 'none';
+          }
         });
 
         sec.querySelectorAll('.settings-group-heading, .settings-section-title, .ct-head, .ct-list, .about-hero').forEach(extra => {
@@ -10622,6 +10652,7 @@ function bindCoverHoldZoom(wrapEl) {
           sec.style.display = 'none';
         }
       });
+      if (typeof window.syncSettingsNavIndicator === 'function') requestAnimationFrame(window.syncSettingsNavIndicator);
     });
   }
 
@@ -17044,6 +17075,10 @@ function bindCoverHoldZoom(wrapEl) {
       }
     }, false);
     window.addEventListener('resize', () => requestAnimationFrame(syncSlidingIndicators));
+    var settingsNavForRO = document.getElementById('settings-nav');
+    if (settingsNavForRO && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => requestAnimationFrame(syncSlidingIndicators)).observe(settingsNavForRO);
+    }
 
     var viewSettingsEl = document.getElementById('view-settings');
     if (viewSettingsEl) {

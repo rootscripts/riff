@@ -2299,6 +2299,7 @@ window.scrubProgress = scrubProgress;
       const next = !btnBarWave.classList.contains('active');
       btnBarWave.classList.toggle('active', next);
       localStorage.setItem('riff_bar_wave', next ? '1' : '0');
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       syncVizSettingsCache();
       applyBarWave(next);
       if (typeof resizeCanvases === 'function') resizeCanvases();
@@ -2327,6 +2328,7 @@ window.scrubProgress = scrubProgress;
       const next = !btnNpViz.classList.contains('active');
       btnNpViz.classList.toggle('active', next);
       localStorage.setItem('riff_np_viz', next ? '1' : '0');
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       document.body.classList.toggle('np-viz-on', next);
       if (!next) {
         const c = document.getElementById('np-visualizer-canvas');

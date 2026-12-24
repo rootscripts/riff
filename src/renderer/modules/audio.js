@@ -5234,6 +5234,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state.trEnabled = !state.trEnabled;
       localStorage.setItem('riff_tr_enabled', String(state.trEnabled));
       updateLyricsTranslationUI();
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       if (!state.trEnabled) {
         state.trActive = false;
         state.currentTranslations = null;
@@ -5532,6 +5533,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
     const card = document.getElementById('card-discord-rpc');
     if (card) card.classList.toggle('enabled', enabled);
+    if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
   }
   window.syncDiscordRpcUI = syncDiscordRpcUI;
 

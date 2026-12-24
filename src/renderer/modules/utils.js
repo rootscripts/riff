@@ -1608,6 +1608,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         localStorage.setItem('riff_proxy_enabled', next ? 'true' : 'false');
         btnProxyEnable.classList.toggle('active', next);
         syncActiveProxyToBackend();
+        if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       });
     }
 

@@ -229,6 +229,67 @@
     return [...def, ...cust];
   }
 
+  var presetAutoCloseTimer = 0;
+
+  function cancelPresetAutoClose() {
+    if (presetAutoCloseTimer) {
+      clearTimeout(presetAutoCloseTimer);
+      presetAutoCloseTimer = 0;
+    }
+  }
+  window.cancelPresetAutoClose = cancelPresetAutoClose;
+
+  function syncPresetActivePill(container, immediate) {
+    if (!container) return;
+    let ind = container.querySelector('.presets-active-pill');
+    if (!ind) {
+      ind = document.createElement('div');
+      ind.className = 'presets-active-pill';
+      container.prepend(ind);
+    }
+    const activeChip = container.querySelector('.preset-chip.active');
+    if (!activeChip || activeChip.offsetWidth <= 0 || activeChip.offsetHeight <= 0) {
+      ind._wasVisible = false;
+      ind.style.opacity = '0';
+      container.classList.remove('preset-pill-ready');
+      return;
+    }
+    const x = activeChip.offsetLeft;
+    const y = activeChip.offsetTop;
+    const w = activeChip.offsetWidth;
+    const h = activeChip.offsetHeight;
+    if (immediate || !ind._wasVisible) {
+      ind.classList.add('no-anim');
+      ind.style.width = `${w}px`;
+      ind.style.height = `${h}px`;
+      ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      ind.style.opacity = '1';
+      container.classList.add('preset-pill-ready');
+      ind._wasVisible = true;
+      void ind.offsetWidth;
+      requestAnimationFrame(() => ind.classList.remove('no-anim'));
+    } else {
+      ind.style.width = `${w}px`;
+      ind.style.height = `${h}px`;
+      ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      ind.style.opacity = '1';
+      container.classList.add('preset-pill-ready');
+    }
+  }
+  window.syncPresetActivePill = syncPresetActivePill;
+
+  function updatePresetActiveChipInPlace(presetId) {
+    const pc = document.getElementById('presets-container') || el.presetsContainer;
+    if (!pc) return false;
+    const chips = pc.querySelectorAll('.preset-chip');
+    if (!chips.length) return false;
+    chips.forEach((c) => {
+      c.classList.toggle('active', c.dataset.presetId === presetId);
+    });
+    syncPresetActivePill(pc, false);
+    return true;
+  }
+
   function renderPresets() {
     const all = getAllPresets();
 
@@ -261,12 +322,14 @@
         if (btnRename) {
           btnRename.addEventListener('click', (e) => {
             e.stopPropagation();
+            cancelPresetAutoClose();
             openRenamePresetModal(p);
           });
         }
         if (btnDelete) {
           btnDelete.addEventListener('click', (e) => {
             e.stopPropagation();
+            cancelPresetAutoClose();
             openDeletePresetConfirm(p);
           });
         }
@@ -274,19 +337,22 @@
 
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
-        applyPreset(p);
+        applyPreset(p, { fromClick: true });
       });
 
       return chip;
     };
 
     if (el.presetsContainer) {
+      const oldInd = el.presetsContainer.querySelector('.presets-active-pill');
       el.presetsContainer.innerHTML = '';
+      if (oldInd) el.presetsContainer.appendChild(oldInd);
       all.forEach(p => {
         el.presetsContainer.appendChild(createPresetChip(p));
       });
       invalidateFadeCache(el.presetsContainer);
       updatePresetsFade();
+      requestAnimationFrame(() => syncPresetActivePill(el.presetsContainer, true));
     }
   }
 
@@ -363,12 +429,23 @@
     })(t0);
   }
 
-  function applyPreset(preset) {
+  function applyPreset(preset, opts) {
     const normalized = normalizePreset(preset);
     if (!normalized) return;
     state.activePresetId = normalized.id;
     initAudioContext();
-    renderPresets();
+    if (!updatePresetActiveChipInPlace(normalized.id)) {
+      renderPresets();
+    }
+    if (opts && opts.fromClick) {
+      cancelPresetAutoClose();
+      presetAutoCloseTimer = setTimeout(() => {
+        presetAutoCloseTimer = 0;
+        if (typeof window.closePresetsDrawer === 'function') {
+          window.closePresetsDrawer();
+        }
+      }, 120);
+    }
     if (Math.abs((normalized.settings.speedPitch ?? 1.0) - 1.0) > 0.001) {
       localStorage.setItem('riff_link_speed_pitch', '1');
     } else if (Math.abs((normalized.settings.speed ?? 1.0) - 1.0) > 0.001) {

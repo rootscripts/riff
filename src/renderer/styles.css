@@ -5172,8 +5172,7 @@ body.perf .playbar .time-label { transition: none !important; }
   border-radius: 50% !important;
 }
 .theme-swatch.active {
-  outline: 3px solid var(--md-sys-color-on-surface) !important;
-  outline-offset: 3px;
+  border-radius: 50%;
 }
 .theme-custom-color-btn {
   width: 36px;
@@ -5322,7 +5321,6 @@ body.perf .playbar .time-label { transition: none !important; }
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 1px solid var(--md-sys-color-outline-variant);
   box-sizing: border-box;
 }
 .palette-dot.dot-primary { background: var(--md-sys-color-primary); }
@@ -11586,7 +11584,7 @@ body.perf .home-out, body.perf .home-in {
 
 #tr-lang-menu { max-height: 280px; display: flex; flex-direction: column; overflow: hidden; }
 #audio-output-menu { max-height: 240px; overflow-y: auto; }
-.m3-dropdown-search-wrap { padding: 6px 8px; position: sticky; top: 0; background: transparent; z-index: 2; border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 30%, transparent); box-sizing: border-box; }
+.m3-dropdown-search-wrap { padding: 6px 8px; position: sticky; top: 0; background: transparent; z-index: 2; box-sizing: border-box; }
 .m3-dropdown-search { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: var(--md-shape-corner-s, 8px); border: none !important; outline: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: calc(12px * var(--font-scale, 1)); }
 .m3-dropdown-search:focus, .m3-dropdown-search:focus-visible { outline: none !important; border: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container-highest); }
 .m3-dropdown-list { overflow-y: auto; max-height: 230px; flex: 1; }
@@ -24193,7 +24191,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         z-index: 1 !important;
         opacity: 0;
         will-change: transform, opacity;
-        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease !important;
+        transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
       }
       .settings-nav-active-pill.no-anim,
       .speed-pill-sliding-indicator.no-anim,
@@ -36229,7 +36227,7 @@ html body:not(.ui-translucent) .m3-dropdown-menu {
   outline: none !important;
   box-shadow: none !important;
   transform-origin: top center !important;
-  transform: translate3d(0, -6px, 0) scale(0.98) !important;
+  transform: translate3d(0, -4px, 0) scale(0.98) !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -36252,7 +36250,7 @@ html body .sp-chart-country-wrap.flip-up > .sp-chart-country-menu {
   top: auto !important;
   bottom: calc(100% + 6px) !important;
   transform-origin: bottom center !important;
-  transform: translate3d(0, 6px, 0) scale(0.98) !important;
+  transform: translate3d(0, 4px, 0) scale(0.98) !important;
 }
 
 html body .m3-dropdown.is-closing > .m3-dropdown-menu,
@@ -36262,14 +36260,14 @@ html body .sp-chart-country-menu.is-closing {
   visibility: visible !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translate3d(0, -6px, 0) scale(0.98) !important;
+  transform: translate3d(0, -4px, 0) scale(0.98) !important;
   transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1) !important;
   z-index: 99999 !important;
 }
 
 html body .m3-dropdown.flip-up.is-closing > .m3-dropdown-menu,
 html body .sp-chart-country-wrap.flip-up.is-closing > .sp-chart-country-menu {
-  transform: translate3d(0, 6px, 0) scale(0.98) !important;
+  transform: translate3d(0, 4px, 0) scale(0.98) !important;
 }
 
 html body .m3-dropdown.open > .m3-dropdown-menu,
@@ -37322,9 +37320,9 @@ html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   transform: translate3d(-100%, 0, 0) !important;
   clip-path: inset(0 0 0 100%) !important;
   will-change: transform, clip-path !important;
-  transition: transform 135ms cubic-bezier(0.4, 0, 0.2, 1),
-              clip-path 135ms cubic-bezier(0.4, 0, 0.2, 1),
-              visibility 0s linear 135ms !important;
+  transition: transform 180ms cubic-bezier(0.4, 0, 1, 1),
+              clip-path 180ms cubic-bezier(0.4, 0, 1, 1),
+              visibility 0s linear 180ms !important;
 }
 
 html body:not(.classic-sidebar):not(.mini) .rail-drawer,
@@ -38619,4 +38617,361 @@ html body .track-row .explicit-badge {
   transform: scale(1) !important;
   opacity: 0.75 !important;
   transform-origin: left center !important;
+}
+
+html body #view-settings {
+  --settings-shell-bg: #000000;
+  --settings-panel-bg: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #0f0f0f) 96%, #000000);
+  --settings-card-bg: var(--md-sys-color-surface-container-solid, #1b1b1b);
+  --settings-control-bg: var(--md-sys-color-surface-container-high-solid, #232323);
+  --settings-control-hover-bg: var(--md-sys-color-surface-container-highest-solid, #2a2a2a);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-settings {
+  --settings-shell-bg: var(--md-sys-color-surface-dim-solid, #e4e4e7);
+  --settings-panel-bg: var(--md-sys-color-surface-container-low-solid, #f4f4f6);
+  --settings-card-bg: var(--md-sys-color-surface-container-lowest-solid, #ffffff);
+  --settings-control-bg: var(--md-sys-color-surface-container-high-solid, #e9e9ec);
+  --settings-control-hover-bg: var(--md-sys-color-surface-container-highest-solid, #dfdfe4);
+}
+
+html body #view-settings .settings-view,
+html body:not(.ui-translucent) #view-settings .settings-view {
+  background: color-mix(in srgb, var(--settings-shell-bg) var(--ui-alpha, 100%), transparent) !important;
+  border-radius: 20px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .settings-layout {
+  padding: 0 !important;
+  gap: 0 !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .settings-nav,
+html body:not(.ui-translucent) #view-settings .settings-nav {
+  flex: 0 0 236px !important;
+  width: 236px !important;
+  background: transparent !important;
+  padding: 14px 10px 12px 10px !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .settings-nav .settings-search-box {
+  background: var(--settings-control-bg) !important;
+  border-radius: 10px !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  margin: 0 0 6px 0 !important;
+}
+
+html body #view-settings .settings-nav .settings-search-box:focus-within {
+  background: var(--settings-control-hover-bg) !important;
+}
+
+html body #view-settings .settings-nav:not(.pill-ready) .settings-nav-btn.active,
+html body #view-settings .settings-nav-active-pill {
+  background: var(--settings-control-bg) !important;
+  border-radius: 10px !important;
+}
+
+html body #view-settings .settings-nav.pill-ready .settings-nav-btn.active {
+  background: transparent !important;
+}
+
+html body #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings #settings-nav-account.settings-account-nav-btn {
+  padding: 8px 10px !important;
+  min-height: 52px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 12px !important;
+}
+
+html body #view-settings .settings-nav-account-meta {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+html body #view-settings .settings-nav-account-name-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+}
+
+html body #view-settings .settings-nav-account-name {
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+html body #view-settings .settings-pane,
+html body:not(.ui-translucent) #view-settings .settings-pane {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 10px 10px 10px 0 !important;
+  padding: 26px 48px 34px 28px !important;
+  border-radius: 14px !important;
+  background: color-mix(in srgb, var(--settings-panel-bg) var(--ui-alpha, 100%), transparent) !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .settings-modal-close-btn {
+  top: 22px !important;
+  right: 22px !important;
+  width: 30px !important;
+  height: 30px !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  z-index: 30 !important;
+}
+
+html body #view-settings .settings-modal-close-btn:hover {
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings .m3-group {
+  background: var(--settings-card-bg) !important;
+  border-radius: 14px !important;
+  padding: 4px 16px !important;
+  gap: 0 !important;
+  margin-bottom: 18px !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .m3-group .setting-item {
+  background: transparent !important;
+  border-radius: 10px !important;
+  padding: 11px 4px !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .m3-group .setting-item:hover {
+  background: transparent !important;
+}
+
+html body #view-settings :is(.btn-pill-primary, .btn-outline-pill, .acc-btn, .apple-storage-btn, #btn-manage-blocked, #btn-acc-lan-merge, #btn-acc-export-rfacc, #btn-acc-import-rfacc, #btn-reset-account-avatar) {
+  background: var(--settings-control-bg) !important;
+  color: var(--md-sys-color-on-surface-solid, #e2e2e2) !important;
+  border-radius: 10px !important;
+}
+
+html body #view-settings :is(.btn-pill-primary, .btn-outline-pill, .acc-btn, .apple-storage-btn, #btn-manage-blocked, #btn-acc-lan-merge, #btn-acc-export-rfacc, #btn-acc-import-rfacc, #btn-reset-account-avatar):hover {
+  background: var(--settings-control-hover-bg) !important;
+}
+
+html body #view-settings :is(.pill-text-input, .m3-dropdown-trigger, .m3-dropdown-search, .theme-mode-toggle, .cache-limit-seg, .setting-stepper) {
+  background: var(--settings-control-bg) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border-radius: 10px !important;
+}
+
+html body #view-settings :is(.m3-dropdown-trigger:hover, .pill-text-input:focus, .m3-dropdown-search:focus) {
+  background: var(--settings-control-hover-bg) !important;
+}
+
+html body #view-settings .m3-dropdown-menu {
+  background: var(--settings-control-bg) !important;
+  background-color: var(--settings-control-bg) !important;
+  border-radius: 12px !important;
+}
+
+html body #view-settings .integration-theme-icon {
+  color: var(--md-sys-color-primary) !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: color 180ms ease !important;
+}
+
+html body.intensity-zero #view-settings .integration-theme-icon {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings .palette-style-inline-controls {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex-shrink: 0 !important;
+}
+
+html body #view-settings .palette-preview-dots {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body #view-settings .palette-dot {
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+}
+
+html body #view-settings .setting-accent-row {
+  gap: 16px !important;
+}
+
+html body #view-settings .theme-palette-picker {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 9px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+html body #view-settings .theme-swatch,
+html body #view-settings .theme-custom-color-btn {
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px !important;
+  border-radius: 50% !important;
+  margin: 0 !important;
+}
+
+html body #view-settings .theme-custom-color-btn {
+  background: var(--settings-control-bg) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings .theme-custom-color-btn:hover {
+  background: var(--settings-control-hover-bg) !important;
+}
+
+html body #view-settings .theme-swatch.active,
+html body #view-settings .theme-custom-color-btn.active {
+  box-shadow: 0 0 0 2px var(--settings-card-bg), 0 0 0 3.5px var(--swatch-ring, var(--md-sys-color-primary)) !important;
+}
+
+html body #view-settings .setting-hue-row {
+  gap: 18px !important;
+}
+
+html body #view-settings .setting-hue-inline {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  flex: 1 1 auto !important;
+  max-width: 340px !important;
+  min-width: 180px !important;
+}
+
+html body #view-settings .setting-hue-inline .hue-seg {
+  flex: 1 1 auto !important;
+  min-width: 120px !important;
+  max-width: 290px !important;
+  margin: 0 !important;
+}
+
+html body #view-settings .setting-hue-inline #val-theme-hue {
+  min-width: 38px !important;
+  text-align: right !important;
+  flex-shrink: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html body #view-settings .setting-item-top-inline .theme-mode-toggle {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  padding: 3px !important;
+}
+
+html body #view-settings .setting-item-top-inline .theme-mode-btn {
+  padding: 6px 12px !important;
+  white-space: nowrap !important;
+}
+
+html body #view-settings .setting-collapse,
+html body #view-settings .settings-group-collapse {
+  display: grid !important;
+  grid-template-rows: 1fr !important;
+  opacity: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease !important;
+}
+
+html body #view-settings .setting-collapse > .setting-collapse-inner,
+html body #view-settings .settings-group-collapse > .setting-collapse-inner {
+  overflow: hidden !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+html body #view-settings .setting-collapse.is-collapsed,
+html body #view-settings .settings-group-collapse.is-collapsed {
+  grid-template-rows: 0fr !important;
+  opacity: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+}
+
+html body #view-settings .setting-collapse.search-reveal,
+html body #view-settings .settings-group-collapse.search-reveal {
+  grid-template-rows: 1fr !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+html body #view-settings .setting-collapse.no-collapse-anim,
+html body #view-settings .settings-group-collapse.no-collapse-anim {
+  transition: none !important;
+}
+
+html body #view-settings .setting-collapse:not(.is-collapsed).dropdown-parent-open > .setting-collapse-inner,
+html body #view-settings .settings-group-collapse:not(.is-collapsed).dropdown-parent-open > .setting-collapse-inner {
+  overflow: visible !important;
+}
+
+html body #presets-container {
+  position: relative !important;
+  isolation: isolate !important;
+}
+
+html body #presets-container .presets-active-pill {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  border-radius: 10px !important;
+  background: var(--md-sys-color-primary, #1ed760) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  opacity: 0;
+  will-change: transform, width, height, opacity !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1), height 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease !important;
+}
+
+html body #presets-container .presets-active-pill.no-anim {
+  transition: none !important;
+}
+
+html body #presets-container .preset-chip {
+  position: relative !important;
+  z-index: 2 !important;
+  transition: background-color 180ms ease, color 180ms ease !important;
+}
+
+html body #presets-container.preset-pill-ready .preset-chip.active {
+  background: transparent !important;
+  color: var(--md-sys-color-on-primary, #000000) !important;
 }

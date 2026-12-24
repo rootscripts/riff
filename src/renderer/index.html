@@ -1503,12 +1503,12 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 <div class="setting-item" id="setting-track-style-row">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name" data-i18n>Track card style</span>
-              </div>
-              <div class="theme-mode-toggle" id="track-style-toggle">
-                <button type="button" class="theme-mode-btn active" id="track-style-default" data-style="default" data-i18n>Default</button>
-                <button type="button" class="theme-mode-btn" id="track-style-compact" data-style="compact" data-i18n>Compact</button>
+                <div class="theme-mode-toggle" id="track-style-toggle">
+                  <button type="button" class="theme-mode-btn active" id="track-style-default" data-style="default" data-i18n>Default</button>
+                  <button type="button" class="theme-mode-btn" id="track-style-compact" data-style="compact" data-i18n>Compact</button>
+                </div>
               </div>
             </div>
 <div class="setting-item">
@@ -1600,12 +1600,12 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 <div class="setting-item" id="setting-np-align-row">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name" data-i18n>Now Playing title alignment</span>
-              </div>
-              <div class="theme-mode-toggle" id="np-align-toggle">
-                <button type="button" class="theme-mode-btn active" id="np-align-left" data-align="left" data-i18n>Left</button>
-                <button type="button" class="theme-mode-btn" id="np-align-center" data-align="center" data-i18n>Center</button>
+                <div class="theme-mode-toggle" id="np-align-toggle">
+                  <button type="button" class="theme-mode-btn active" id="np-align-left" data-align="left" data-i18n>Left</button>
+                  <button type="button" class="theme-mode-btn" id="np-align-center" data-align="center" data-i18n>Center</button>
+                </div>
               </div>
             </div>
 <div class="setting-item" id="setting-np-toolbar-pos-row">
@@ -1643,44 +1643,44 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="settings-group-heading" data-i18n>Search & sources</div>
 <div class="m3-group">
 <div class="setting-item" id="setting-search-pos-row">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name">Position of searchbar</span>
-              </div>
-              <select class="pill-select" id="select-search-pos" style="display:none">
-                <option value="left">Left</option>
-                <option value="middle" selected>Middle</option>
-                <option value="right">Right</option>
-              </select>
-              <div class="m3-dropdown" id="search-pos-dropdown">
-                <button class="m3-dropdown-trigger" id="search-pos-trigger" type="button">
-                  <span id="search-pos-label">Middle</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="search-pos-menu">
-                  <button class="m3-dropdown-option" data-value="left" type="button">Left</button>
-                  <button class="m3-dropdown-option selected" data-value="middle" type="button">Middle</button>
-                  <button class="m3-dropdown-option" data-value="right" type="button">Right</button>
+                <select class="pill-select" id="select-search-pos" style="display:none">
+                  <option value="left">Left</option>
+                  <option value="middle" selected>Middle</option>
+                  <option value="right">Right</option>
+                </select>
+                <div class="m3-dropdown setting-inline-dropdown" id="search-pos-dropdown">
+                  <button class="m3-dropdown-trigger" id="search-pos-trigger" type="button">
+                    <span id="search-pos-label">Middle</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="search-pos-menu">
+                    <button class="m3-dropdown-option" data-value="left" type="button">Left</button>
+                    <button class="m3-dropdown-option selected" data-value="middle" type="button">Middle</button>
+                    <button class="m3-dropdown-option" data-value="right" type="button">Right</button>
+                  </div>
                 </div>
               </div>
             </div>
 <div class="setting-item" id="setting-engine-api-row">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name">Search engine</span>
-              </div>
-              <select class="pill-select" id="select-engine-api" style="display:none">
-                <option value="youtube">YouTube</option>
-                <option value="ytmusic" selected>YouTube Music</option>
-                <option value="soundcloud">SoundCloud</option>
-              </select>
-              <div class="m3-dropdown" id="engine-api-dropdown">
-                <button class="m3-dropdown-trigger" id="engine-api-trigger" type="button">
-                  <span id="engine-api-label">YouTube Music</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="engine-api-menu">
-                  <button class="m3-dropdown-option" data-value="youtube" type="button">YouTube</button>
-                  <button class="m3-dropdown-option selected" data-value="ytmusic" type="button">YouTube Music</button>
-                  <button class="m3-dropdown-option" data-value="soundcloud" type="button">SoundCloud</button>
+                <select class="pill-select" id="select-engine-api" style="display:none">
+                  <option value="youtube">YouTube</option>
+                  <option value="ytmusic" selected>YouTube Music</option>
+                  <option value="soundcloud">SoundCloud</option>
+                </select>
+                <div class="m3-dropdown setting-inline-dropdown" id="engine-api-dropdown">
+                  <button class="m3-dropdown-trigger" id="engine-api-trigger" type="button">
+                    <span id="engine-api-label">YouTube Music</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="engine-api-menu">
+                    <button class="m3-dropdown-option" data-value="youtube" type="button">YouTube</button>
+                    <button class="m3-dropdown-option selected" data-value="ytmusic" type="button">YouTube Music</button>
+                    <button class="m3-dropdown-option" data-value="soundcloud" type="button">SoundCloud</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2038,68 +2038,72 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
                 <div class="settings-group-heading" data-i18n>Mode & palette</div>
 <div class="m3-group">
 <div class="setting-item">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name">Theme mode</span>
-              </div>
-              <div class="theme-mode-toggle">
-                <button class="theme-mode-btn active" data-theme-mode="light">Light</button>
-                <button class="theme-mode-btn" data-theme-mode="dark">Dark</button>
-                <button class="theme-mode-btn" data-theme-mode="auto">Auto (album)</button>
+                <div class="theme-mode-toggle">
+                  <button class="theme-mode-btn active" data-theme-mode="light">Light</button>
+                  <button class="theme-mode-btn" data-theme-mode="dark">Dark</button>
+                  <button class="theme-mode-btn" data-theme-mode="auto">Auto (album)</button>
+                </div>
               </div>
             </div>
 <div class="setting-item" id="setting-palette-style">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name">Palette style</span>
-              </div>
-              <div class="m3-dropdown" id="palette-style-dropdown">
-                <button class="m3-dropdown-trigger" id="palette-style-trigger" type="button">
-                  <span id="palette-style-trigger-label">Classic</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="palette-style-menu">
-                  <button class="m3-dropdown-option selected" data-value="classic" type="button">Classic</button>
-                  <button class="m3-dropdown-option" data-value="tonal-spot" type="button">Tonal spot</button>
-                  <button class="m3-dropdown-option" data-value="expressive" type="button">Expressive</button>
-                  <button class="m3-dropdown-option" data-value="vibrant" type="button">Vibrant</button>
-                  <button class="m3-dropdown-option" data-value="neutral" type="button">Neutral</button>
+                <div class="palette-style-inline-controls">
+                  <div class="palette-preview-dots" id="palette-preview-dots">
+                    <span class="palette-dot dot-primary" data-tooltip="Primary"></span>
+                    <span class="palette-dot dot-primary-container" data-tooltip="Primary container"></span>
+                    <span class="palette-dot dot-secondary" data-tooltip="Secondary"></span>
+                    <span class="palette-dot dot-tertiary" data-tooltip="Tertiary"></span>
+                    <span class="palette-dot dot-surface" data-tooltip="Surface"></span>
+                  </div>
+                  <div class="m3-dropdown setting-inline-dropdown" id="palette-style-dropdown">
+                    <button class="m3-dropdown-trigger" id="palette-style-trigger" type="button">
+                      <span id="palette-style-trigger-label">Classic</span>
+                      <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="m3-dropdown-menu" id="palette-style-menu">
+                      <button class="m3-dropdown-option selected" data-value="classic" type="button">Classic</button>
+                      <button class="m3-dropdown-option" data-value="tonal-spot" type="button">Tonal spot</button>
+                      <button class="m3-dropdown-option" data-value="expressive" type="button">Expressive</button>
+                      <button class="m3-dropdown-option" data-value="vibrant" type="button">Vibrant</button>
+                      <button class="m3-dropdown-option" data-value="neutral" type="button">Neutral</button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div class="palette-preview-dots" id="palette-preview-dots">
-                <span class="palette-dot dot-primary" data-tooltip="Primary"></span>
-                <span class="palette-dot dot-primary-container" data-tooltip="Primary container"></span>
-                <span class="palette-dot dot-secondary" data-tooltip="Secondary"></span>
-                <span class="palette-dot dot-tertiary" data-tooltip="Tertiary"></span>
-                <span class="palette-dot dot-surface" data-tooltip="Surface"></span>
               </div>
             </div>
 </div>
 <div class="settings-group-heading" data-i18n>Color & brightness</div>
 <div class="m3-group">
 <div class="setting-item theme-palette-setting">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline setting-accent-row">
                 <span class="setting-name">Accent color</span>
-                <span class="setting-value" id="settings-theme-color-label">Custom</span>
-              </div>
-              <div class="theme-palette-picker">
-                <button type="button" class="theme-swatch" data-color="#B69DF8" style="background: #B69DF8;" data-tooltip="Purple" aria-label="Purple"></button>
-                <button type="button" class="theme-swatch" data-color="#7AA7FF" style="background: #7AA7FF;" data-tooltip="Blue" aria-label="Blue"></button>
-                <button type="button" class="theme-swatch" data-color="#56C5C5" style="background: #56C5C5;" data-tooltip="Teal" aria-label="Teal"></button>
-                <button type="button" class="theme-swatch" data-color="#6DD58C" style="background: #6DD58C;" data-tooltip="Green" aria-label="Green"></button>
-                <button type="button" class="theme-swatch" data-color="#F5B83D" style="background: #F5B83D;" data-tooltip="Amber" aria-label="Amber"></button>
-                <button type="button" class="theme-swatch" data-color="#F28B82" style="background: #F28B82;" data-tooltip="Red" aria-label="Red"></button>
-                <button type="button" class="theme-swatch" data-color="#F48FB1" style="background: #F48FB1;" data-tooltip="Pink" aria-label="Pink"></button>
-                <label class="theme-custom-color-btn" data-tooltip="Choose custom color">
-                  <input type="color" id="settings-custom-color-input" value="#5247d1">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                </label>
+                <span class="setting-value hidden" id="settings-theme-color-label">Custom</span>
+                <div class="theme-palette-picker">
+                  <button type="button" class="theme-swatch" data-color="#B69DF8" style="background: #B69DF8; --swatch-ring: #B69DF8;" data-tooltip="Purple" aria-label="Purple"></button>
+                  <button type="button" class="theme-swatch" data-color="#7AA7FF" style="background: #7AA7FF; --swatch-ring: #7AA7FF;" data-tooltip="Blue" aria-label="Blue"></button>
+                  <button type="button" class="theme-swatch" data-color="#56C5C5" style="background: #56C5C5; --swatch-ring: #56C5C5;" data-tooltip="Teal" aria-label="Teal"></button>
+                  <button type="button" class="theme-swatch" data-color="#6DD58C" style="background: #6DD58C; --swatch-ring: #6DD58C;" data-tooltip="Green" aria-label="Green"></button>
+                  <button type="button" class="theme-swatch" data-color="#F5B83D" style="background: #F5B83D; --swatch-ring: #F5B83D;" data-tooltip="Amber" aria-label="Amber"></button>
+                  <button type="button" class="theme-swatch" data-color="#F28B82" style="background: #F28B82; --swatch-ring: #F28B82;" data-tooltip="Red" aria-label="Red"></button>
+                  <button type="button" class="theme-swatch" data-color="#F48FB1" style="background: #F48FB1; --swatch-ring: #F48FB1;" data-tooltip="Pink" aria-label="Pink"></button>
+                  <label class="theme-custom-color-btn" id="theme-custom-color-btn" data-tooltip="Choose custom color">
+                    <input type="color" id="settings-custom-color-input" value="#5247d1">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  </label>
+                </div>
               </div>
             </div>
-<div class="setting-item">
-              <div class="setting-item-top">
+<div class="setting-item" id="setting-theme-hue-row">
+              <div class="setting-item-top setting-item-top-inline setting-hue-row">
                 <span class="setting-name">Hue</span>
-                <span class="setting-value" id="val-theme-hue">246°</span>
+                <div class="setting-hue-inline">
+                  <div class="sl hue-seg" id="hue-seg"><div class="hue-seg-track"></div><input type="range" class="theme-hue-slider" id="slider-theme-hue" min="0" max="360" step="1" value="246"></div>
+                  <span class="setting-value" id="val-theme-hue">246°</span>
+                </div>
               </div>
-              <div class="sl hue-seg" id="hue-seg"><div class="hue-seg-track"></div><input type="range" class="theme-hue-slider" id="slider-theme-hue" min="0" max="360" step="1" value="246"></div>
             </div>
 <div class="setting-item">
               <div class="setting-item-top">
@@ -2186,23 +2190,23 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 <div class="setting-item" id="setting-banner-fit-row">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name">Banner fit</span>
-              </div>
-              <select class="pill-select" id="select-banner-fit" style="display:none">
-                <option value="fit">Fit</option>
-                <option value="zoom">Zoom</option>
-                <option value="stretch">Stretch</option>
-              </select>
-              <div class="m3-dropdown" id="banner-fit-dropdown">
-                <button class="m3-dropdown-trigger" id="banner-fit-trigger" type="button">
-                  <span id="banner-fit-label">Zoom</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="banner-fit-menu">
-                  <button class="m3-dropdown-option" data-value="fit" type="button">Fit</button>
-                  <button class="m3-dropdown-option selected" data-value="zoom" type="button">Zoom</button>
-                  <button class="m3-dropdown-option" data-value="stretch" type="button">Stretch</button>
+                <select class="pill-select" id="select-banner-fit" style="display:none">
+                  <option value="fit">Fit</option>
+                  <option value="zoom">Zoom</option>
+                  <option value="stretch">Stretch</option>
+                </select>
+                <div class="m3-dropdown setting-inline-dropdown" id="banner-fit-dropdown">
+                  <button class="m3-dropdown-trigger" id="banner-fit-trigger" type="button">
+                    <span id="banner-fit-label">Zoom</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="banner-fit-menu">
+                    <button class="m3-dropdown-option" data-value="fit" type="button">Fit</button>
+                    <button class="m3-dropdown-option selected" data-value="zoom" type="button">Zoom</button>
+                    <button class="m3-dropdown-option" data-value="stretch" type="button">Stretch</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2395,30 +2399,30 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
               </div>
             </div>
 <div class="setting-item" id="setting-tr-lang-row">
-              <div class="setting-item-top">
+              <div class="setting-item-top setting-item-top-inline">
                 <span class="setting-name">Translation language</span>
-              </div>
-              <select class="pill-select" id="select-tr-lang" style="display:none">
-                <option value="en">English (en)</option>
-                <option value="ru">Russian (ru)</option>
-                <option value="es">Spanish (es)</option>
-                <option value="de">German (de)</option>
-                <option value="fr">French (fr)</option>
-                <option value="pt">Portuguese (pt)</option>
-                <option value="ja">Japanese (ja)</option>
-                <option value="ko">Korean (ko)</option>
-                <option value="zh-CN">Chinese (zh-CN)</option>
-              </select>
-              <div class="m3-dropdown" id="tr-lang-dropdown">
-                <button class="m3-dropdown-trigger" id="tr-lang-trigger" type="button">
-                  <span id="tr-lang-label">🇺🇸 English (en)</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="tr-lang-menu">
-                  <div class="m3-dropdown-search-wrap">
-                    <input type="text" class="m3-dropdown-search" id="tr-lang-search" placeholder="Search language..." autocomplete="off">
+                <select class="pill-select" id="select-tr-lang" style="display:none">
+                  <option value="en">English (en)</option>
+                  <option value="ru">Russian (ru)</option>
+                  <option value="es">Spanish (es)</option>
+                  <option value="de">German (de)</option>
+                  <option value="fr">French (fr)</option>
+                  <option value="pt">Portuguese (pt)</option>
+                  <option value="ja">Japanese (ja)</option>
+                  <option value="ko">Korean (ko)</option>
+                  <option value="zh-CN">Chinese (zh-CN)</option>
+                </select>
+                <div class="m3-dropdown setting-inline-dropdown" id="tr-lang-dropdown">
+                  <button class="m3-dropdown-trigger" id="tr-lang-trigger" type="button">
+                    <span id="tr-lang-label">🇺🇸 English (en)</span>
+                    <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="tr-lang-menu">
+                    <div class="m3-dropdown-search-wrap">
+                      <input type="text" class="m3-dropdown-search" id="tr-lang-search" placeholder="Search language..." autocomplete="off">
+                    </div>
+                    <div class="m3-dropdown-list" id="tr-lang-list"></div>
                   </div>
-                  <div class="m3-dropdown-list" id="tr-lang-list"></div>
                 </div>
               </div>
             </div>
@@ -2446,8 +2450,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="m3-group">
 <div class="setting-item" id="card-discord-rpc">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <svg width="20" height="20" viewBox="0 0 127.14 96.36" fill="currentColor" style="color: #5865F2;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 127.14 96.36" fill="currentColor">
                     <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.31,60,73.31,53s5-12.74,11.43-12.74S96.1,46,96,53,91.08,65.69,84.69,65.69Z"/>
                   </svg>
                   <span class="setting-name" data-i18n-fixed>Discord RPC</span>
@@ -2479,8 +2483,8 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-lastfm">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                  <span style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #d51007;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <span class="integration-theme-icon" style="width: 22px; height: 22px;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.285 4.81 3.409 0 5.718-1.045 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.93-1.457-4.59-3.464l-.907-2.749c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.334 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z"/>
                     </svg>
                   </span>
@@ -2501,7 +2505,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-spotify-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/spotify/1ED760" alt="Spotify" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>Spotify</span>
                 </div>
                 <button class="btn-pill-primary" id="btn-open-spotify-import" type="button">Import</button>
@@ -2510,7 +2516,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-yt-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>YouTube</span>
                 </div>
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-link-import" data-platform="youtube" type="button">Import</button>
@@ -2519,7 +2527,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-ytm-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/youtubemusic/FF0000" alt="YouTube Music" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>YouTube Music</span>
                 </div>
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-ytm-import" data-platform="ytmusic" type="button">Import</button>
@@ -2528,7 +2538,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-sc-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/soundcloud/FF5500" alt="SoundCloud" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M11.56 8.87V17h8.76c1.5 0 2.68-1.15 2.68-2.61 0-1.35-1.01-2.46-2.34-2.59-.3-2.68-2.57-4.76-5.34-4.76-1.46 0-2.79.58-3.76 1.83zm-1.15.65c-.36-.08-.74-.12-1.12-.12-.18 0-.35.01-.52.03V17h1.64V9.52zm-2.65.43c-.43.16-.83.39-1.19.67V17h1.19V9.95zm-2.2 1.72c-.34.4-.6.86-.77 1.37V17h.77v-5.33zm-1.78 2.26c-.03.18-.05.36-.05.55 0 .93.45 1.75 1.14 2.27V13.9c-.4.24-.75.56-1.09 0zm-1.41.36c-.24.31-.37.7-.37 1.13 0 .67.35 1.25.88 1.58v-2.99c-.2.08-.37.18-.51.28z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>SoundCloud</span>
                 </div>
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-sc-import" data-platform="soundcloud" type="button">Import</button>
@@ -2537,7 +2549,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-apple-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/applemusic/FA243C" alt="Apple Music" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>Apple Music</span>
                 </div>
                 <button class="btn-pill-primary" id="btn-open-apple-import" type="button">Import</button>
@@ -2546,7 +2560,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-deezer-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/deezer/A238FF" alt="Deezer" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M18.81 4.16v3.03H24V4.16h-5.19zM6.27 8.38v3.027h5.189V8.38h-5.19zm12.54 0v3.027H24V8.38h-5.19zM6.27 12.594v3.027h5.189v-3.027h-5.19zm6.271 0v3.027h5.19v-3.027h-5.19zm6.27 0v3.027H24v-3.027h-5.19zM0 16.81v3.029h5.19v-3.03H0zm6.27 0v3.029h5.189v-3.03h-5.19zm6.271 0v3.029h5.19v-3.03h-5.19zm6.27 0v3.029H24v-3.03h-5.19z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>Deezer</span>
                 </div>
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-deezer-import" data-platform="deezer" type="button">Import</button>
@@ -2555,7 +2571,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-yandex-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" alt="Yandex Music" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm4.03 18.6h-2.18v-5.73h-1.36L9.45 18.6H7.12l3.31-6.15C8.73 11.79 7.82 10.56 7.82 8.75c0-2.61 1.78-3.85 4.7-3.85h3.51v13.7zm-2.18-7.43V6.68h-1.32c-1.56 0-2.46.7-2.46 2.2 0 1.59.89 2.29 2.52 2.29h1.26z"/>
+                  </svg>
                   <span class="setting-name" data-i18n-fixed>Yandex Music</span>
                 </div>
                 <button class="btn-pill-primary btn-open-link-import" id="btn-open-yandex-import" data-platform="yandex" type="button">Import</button>
@@ -2564,7 +2582,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-tiktok-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
                   </svg>
                   <span class="setting-name" data-i18n-fixed>TikTok</span>
@@ -2575,7 +2593,7 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-vk-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="#0077FF">
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 16.945h-1.668c-.63 0-.824-.5-1.957-1.636-1-.986-1.443-1.113-1.689-1.113-.346 0-.444.1-.444.577v1.547c0 .414-.133.625-1.23.625-1.815 0-3.83-1.101-5.253-3.155-2.14-3.033-2.73-5.319-2.73-5.787 0-.256.1-.495.59-.495h1.668c.444 0 .61.205.78.69.854 2.476 2.28 4.646 2.872 4.646.222 0 .324-.102.324-.662V9.827c-.07-.946-.554-1.026-.554-1.365 0-.166.138-.33.364-.33h2.3c.312 0 .424.164.424.536v3.29c0 .354.156.495.259.495.223 0 .408-.141.818-.55 1.254-1.405 2.148-3.565 2.148-3.565.118-.256.326-.406.77-.406h1.668c.501 0 .607.256.499.614-.205.952-2.186 3.73-2.287 3.883-.242.36-.337.52 0 .967.238.32 1.026.997 1.554 1.611.968 1.121 1.705 2.062 1.902 2.712.197.64-.108.971-.74.971z"/>
                   </svg>
                   <span class="setting-name" data-i18n-fixed>VK Music</span>
@@ -2586,7 +2604,9 @@ body:not(.home-next-to-search) .bs-home-circle { display: none !important; }
 <div class="setting-item" id="card-json-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img class="brand-icon-img" src="https://cdn.simpleicons.org/json/9E9AA8" alt="JSON" width="24" height="24" />
+                  <svg class="integration-theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M5.792 2.008C4.422 2.176 3.556 3.235 3.556 4.788v4.205c0 .99-.556 1.547-1.473 1.787L1 11.06v1.88l1.083.28c.917.24 1.473.797 1.473 1.787v4.205c0 1.553.866 2.612 2.236 2.78.587.072 1.208.008 1.208.008v-2.012s-.497.02-.813-.043c-.433-.085-.63-.363-.63-.955v-4.262c0-1.268-.52-2.203-1.49-2.728.97-.525 1.49-1.46 1.49-2.728V5.01c0-.592.197-.87.63-.955.316-.063.813-.043.813-.043V2s-.621-.064-1.208.008zm12.416 0C17.621 1.936 17 2 17 2v2.012s.497-.02.813.043c.433.085.63.363.63.955v4.262c0 1.268.52 2.203 1.49 2.728-.97.525-1.49 1.46-1.49 2.728v4.262c0 .592-.197.87-.63.955-.316.063-.813.043-.813.043V22s.621.064 1.208-.008c1.37-.168 2.236-1.227 2.236-2.78v-4.205c0-.99.556-1.547 1.473-1.787L23 12.94v-1.88l-1.083-.28c-.917-.24-1.473-.797-1.473-1.787V4.788c0-1.553-.866-2.612-2.236-2.78zM9.2 14.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm5.6 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm-2.8-4.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/>
+                  </svg>
                   <span class="setting-name">JSON Playlist</span>
                 </div>
                 <button class="btn-pill-primary" id="btn-open-json-import" type="button">Import</button>
