@@ -339,7 +339,10 @@
       }
 
       const avatarUrl = artist.avatar || (searchTracks && searchTracks[0] ? searchTracks[0].thumbnail : '');
-      const fans = parseListenerCount(artist.monthlyListeners) || parseListenerCount(artist.fans || artist.nb_fan || 0);
+      const directMonthly = Number(artist.monthlyListenersCount);
+      const fans = (Number.isFinite(directMonthly) && directMonthly > 0)
+        ? Math.round(directMonthly)
+        : (parseListenerCount(artist.monthlyListeners) || parseListenerCount(artist.fans || artist.nb_fan || 0));
       const formattedFans = fans > 0 ? formatCount(fans) : '';
       const label = formattedFans ? `Artist \u2022 ${formattedFans} listeners` : 'Artist';
       container.innerHTML = `
@@ -1259,21 +1262,22 @@
     if (!raw) return 0;
     const s = String(raw).replace(/[\u00a0\u202f\s]+/g, ' ').trim();
     if (!s) return 0;
-    const m = s.match(/(\d+(?:[.,\s]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(k|m|b|тыс\.?|млн|млрд)?/i);
+    const m = s.match(/(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?!\d)(?:\s*(k|m|b|t|тыс\.?|тис\.?|млн\.?|млрд\.?|трлн\.?|thousand|million|billion|trillion)(?![a-zа-яё]))?/i);
     if (!m) return 0;
     let numStr = m[1].trim();
-    const suf = (m[2] || '').toLowerCase();
+    const suf = (m[2] || '').toLowerCase().replace(/\.$/, '');
     let multiplier = 1;
-    if (suf.startsWith('k') || suf.startsWith('тыс')) multiplier = 1e3;
-    else if (suf.startsWith('m') || suf.startsWith('млн')) multiplier = 1e6;
-    else if (suf.startsWith('b') || suf.startsWith('млрд')) multiplier = 1e9;
+    if (suf === 'k' || suf === 'тыс' || suf === 'тис' || suf === 'thousand') multiplier = 1e3;
+    else if (suf === 'm' || suf === 'млн' || suf === 'million') multiplier = 1e6;
+    else if (suf === 'b' || suf === 'млрд' || suf === 'billion') multiplier = 1e9;
+    else if (suf === 't' || suf === 'трлн' || suf === 'trillion') multiplier = 1e12;
     if (multiplier > 1) {
       if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(numStr)) {
         numStr = numStr.replace(/,/g, '');
       } else if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(numStr)) {
         numStr = numStr.replace(/\./g, '').replace(',', '.');
-      } else if (/^\d{1,3}(?:\s\d{3})+$/.test(numStr)) {
-        numStr = numStr.replace(/\s+/g, '');
+      } else if (/^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(numStr)) {
+        numStr = numStr.replace(/\s+/g, '').replace(',', '.');
       } else {
         numStr = numStr.replace(/\s+/g, '').replace(',', '.');
       }
@@ -1292,6 +1296,10 @@
       const val = parseFloat(numStr.replace(/\./g, '').replace(',', '.'));
       return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
     }
+    if (/^\d{1,3}(?:\s\d{3})+[.,]\d+$/.test(numStr)) {
+      const val = parseFloat(numStr.replace(/\s+/g, '').replace(',', '.'));
+      return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+    }
     const clean = numStr.replace(/\s+/g, '').replace(',', '.');
     const val = parseFloat(clean);
     return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
@@ -1299,12 +1307,22 @@
   window.parseListenerCount = parseListenerCount;
 
   function formatCount(raw) {
-    const num = parseListenerCount(raw);
+    const num = (typeof raw === 'number')
+      ? (Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0)
+      : parseListenerCount(raw);
     if (!num || num <= 0) return '';
     const lang = localStorage.getItem('riff_ui_lang') || 'en';
     try {
       return new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(num);
     } catch (e) {
+      if (num >= 1e12) {
+        const v = (num / 1e12).toFixed(1);
+        return (v.endsWith('.0') ? v.slice(0, -2) : v) + 'T';
+      }
+      if (num >= 1e9) {
+        const v = (num / 1e9).toFixed(1);
+        return (v.endsWith('.0') ? v.slice(0, -2) : v) + 'B';
+      }
       if (num >= 1000000) {
         const v = (num / 1000000).toFixed(1);
         return (v.endsWith('.0') ? v.slice(0, -2) : v) + 'M';
@@ -1497,7 +1515,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       }
     }
     if (window.HomeCache && typeof window.HomeCache.get === 'function') {
-      const cached = window.HomeCache.get('artist_cache_v6_' + key, 6 * 3600 * 1000) || window.HomeCache.get('artist_cache_v5_' + key, 6 * 3600 * 1000);
+      const cached = window.HomeCache.get('artist_cache_v7_' + key, 6 * 3600 * 1000) || window.HomeCache.get('artist_cache_v6_' + key, 6 * 3600 * 1000);
       const url = cached && (cached.avatar || (Array.isArray(cached.banners) && cached.banners[0]) || '');
       if (url) {
         _cacheArtistAvatar(name, url);
@@ -2903,7 +2921,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
 
     const fans = artistData.fans || artistData.nb_fan || 0;
-    let numListeners = parseListenerCount(artistData.monthlyListeners);
+    const directMonthly = Number(artistData.monthlyListenersCount);
+    let numListeners = (Number.isFinite(directMonthly) && directMonthly > 0)
+      ? Math.round(directMonthly)
+      : parseListenerCount(artistData.monthlyListeners);
     if (!numListeners) numListeners = parseListenerCount(fans);
     const trackLen = Array.isArray(artistData.tracks) ? artistData.tracks.length : 0;
     if (el.artistFansLine) {
@@ -2911,7 +2932,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       const metaParts = [];
       if (numListeners > 0) {
         const formattedCount = formatCount(numListeners);
-        const isMonthly = Boolean(artistData.monthlyListeners);
+        const isMonthly = Boolean(artistData.monthlyListeners || (Number.isFinite(directMonthly) && directMonthly > 0));
         const suffix = lang === 'ru'
           ? (isMonthly ? 'слушателей в месяц' : 'слушателей')
           : (isMonthly ? 'monthly listeners' : 'listeners');
@@ -3004,7 +3025,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const metaCache = safeJson('riff_artist_meta_cache', {});
     metaCache[lower] = {
       avatar: artistData.avatar || artistData.banner || (metaCache[lower] && metaCache[lower].avatar) || '',
-      fans: artistData.fans || artistData.nb_fan || (metaCache[lower] && metaCache[lower].fans) || 0,
+      fans: parseListenerCount(artistData.fans || artistData.nb_fan || (metaCache[lower] && metaCache[lower].fans) || 0),
       plays: (metaCache[lower] && metaCache[lower].plays) || 0
     };
     localStorage.setItem('riff_artist_meta_cache', JSON.stringify(metaCache));
@@ -3092,11 +3113,14 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (el.artistFansLine && allTracks.length > 0 && state.currentArtistData) {
       const lang = localStorage.getItem('riff_ui_lang') || 'en';
       const fans = state.currentArtistData.fans || state.currentArtistData.nb_fan || 0;
-      let numListeners = parseListenerCount(state.currentArtistData.monthlyListeners);
+      const directMonthly = Number(state.currentArtistData.monthlyListenersCount);
+      let numListeners = (Number.isFinite(directMonthly) && directMonthly > 0)
+        ? Math.round(directMonthly)
+        : parseListenerCount(state.currentArtistData.monthlyListeners);
       if (!numListeners) numListeners = parseListenerCount(fans);
       const parts = [];
       if (numListeners > 0) {
-        const isMonthly = Boolean(state.currentArtistData.monthlyListeners);
+        const isMonthly = Boolean(state.currentArtistData.monthlyListeners || (Number.isFinite(directMonthly) && directMonthly > 0));
         const suffix = lang === 'ru'
           ? (isMonthly ? 'слушателей в месяц' : 'слушателей')
           : (isMonthly ? 'monthly listeners' : 'listeners');
@@ -3228,7 +3252,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   var ARTIST_STALE_MS = 6 * 3600 * 1000;
 
   function normalizeArtistCacheKey(cleanName) {
-    return 'artist_cache_v6_' + String(cleanName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return 'artist_cache_v7_' + String(cleanName || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
   function getArtistProfileCached(cleanName) {
@@ -3244,7 +3268,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       artistProfileLru.delete(key);
     }
     if (window.HomeCache && window.HomeCache.store) {
-      const raw = window.HomeCache.store[key] || window.HomeCache.store['artist_cache_v5_' + String(cleanName || '').trim().toLowerCase()];
+      const raw = window.HomeCache.store[key];
       if (raw && raw.ts && raw.data) {
         const age = Date.now() - raw.ts;
         if (age <= ARTIST_STALE_MS) {
@@ -3562,6 +3586,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           merged.nb_fan = m.fans;
         }
         if (m.monthlyListeners && !merged.monthlyListeners) merged.monthlyListeners = m.monthlyListeners;
+        if (Number(m.monthlyListenersCount) > 0 && !(Number(merged.monthlyListenersCount) > 0)) {
+          merged.monthlyListenersCount = Math.round(Number(m.monthlyListenersCount));
+        }
         if (typeof m.isVerified === 'boolean' && typeof merged.isVerified !== 'boolean') merged.isVerified = m.isVerified;
         state.currentArtistData = merged;
         applyArtistHeroMeta(merged, cleanName, myArtistToken);
@@ -3606,6 +3633,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         merged.nb_fan = merged.fans;
       }
       if (full.monthlyListeners) merged.monthlyListeners = full.monthlyListeners;
+      if (Number(full.monthlyListenersCount) > 0) {
+        merged.monthlyListenersCount = Math.round(Number(full.monthlyListenersCount));
+      }
       if (typeof full.isVerified === 'boolean') merged.isVerified = full.isVerified;
       merged.tracks = Array.isArray(full.tracks) ? full.tracks : (Array.isArray(data.tracks) ? data.tracks : []);
       if (Array.isArray(full.albums) && full.albums.length > 0) {

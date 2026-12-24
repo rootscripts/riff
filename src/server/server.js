@@ -4152,22 +4152,23 @@ function parseListenerCount(raw) {
   if (!raw) return 0;
   const s = String(raw).replace(/[\u00a0\u202f\s]+/g, ' ').trim();
   if (!s) return 0;
-  const m = s.match(/(\d+(?:[.,\s]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(k|m|b|тыс\.?|млн|млрд)?/i);
+  const m = s.match(/(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?!\d)(?:\s*(k|m|b|t|тыс\.?|тис\.?|млн\.?|млрд\.?|трлн\.?|thousand|million|billion|trillion)(?![a-zа-яё]))?/i);
   if (!m) return 0;
   let numStr = m[1].trim();
-  const suf = (m[2] || '').toLowerCase();
+  const suf = (m[2] || '').toLowerCase().replace(/\.$/, '');
   let multiplier = 1;
-  if (suf.startsWith('k') || suf.startsWith('тыс')) multiplier = 1e3;
-  else if (suf.startsWith('m') || suf.startsWith('млн')) multiplier = 1e6;
-  else if (suf.startsWith('b') || suf.startsWith('млрд')) multiplier = 1e9;
+  if (suf === 'k' || suf === 'тыс' || suf === 'тис' || suf === 'thousand') multiplier = 1e3;
+  else if (suf === 'm' || suf === 'млн' || suf === 'million') multiplier = 1e6;
+  else if (suf === 'b' || suf === 'млрд' || suf === 'billion') multiplier = 1e9;
+  else if (suf === 't' || suf === 'трлн' || suf === 'trillion') multiplier = 1e12;
 
   if (multiplier > 1) {
     if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(numStr)) {
       numStr = numStr.replace(/,/g, '');
     } else if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(numStr)) {
       numStr = numStr.replace(/\./g, '').replace(',', '.');
-    } else if (/^\d{1,3}(?:\s\d{3})+$/.test(numStr)) {
-      numStr = numStr.replace(/\s+/g, '');
+    } else if (/^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(numStr)) {
+      numStr = numStr.replace(/\s+/g, '').replace(',', '.');
     } else {
       numStr = numStr.replace(/\s+/g, '').replace(',', '.');
     }
@@ -4187,6 +4188,10 @@ function parseListenerCount(raw) {
     const val = parseFloat(numStr.replace(/\./g, '').replace(',', '.'));
     return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
   }
+  if (/^\d{1,3}(?:\s\d{3})+[.,]\d+$/.test(numStr)) {
+    const val = parseFloat(numStr.replace(/\s+/g, '').replace(',', '.'));
+    return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+  }
   const clean = numStr.replace(/\s+/g, '').replace(',', '.');
   const val = parseFloat(clean);
   return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
@@ -4195,10 +4200,10 @@ function parseListenerCount(raw) {
 function parsePlays(str) {
   if (!str) return 0;
   const s = String(str).replace(/[\u00a0\u202f\s]+/g, ' ').trim();
-  const m = s.match(/(\d+(?:[.,\s]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(k|m|b|тыс\.?|млн|млрд)?\s*(?:plays?|views?|listeners?|прослуш\S*|просмотр\S*|слушател\S*|слухач\S*)/i)
-    || s.match(/^(\d+(?:[.,\s]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(k|m|b|тыс\.?|млн|млрд)$/i);
+  const m = s.match(/(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?!\d)(?:\s*(k|m|b|t|тыс\.?|тис\.?|млн\.?|млрд\.?|трлн\.?)(?![a-zа-яё]))?\s*(?:monthly\s+)?(?:plays?|views?|listeners?|прослуш\S*|просмотр\S*|слушател\S*|слухач\S*)/i)
+    || s.match(/^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(k|m|b|t|тыс\.?|тис\.?|млн\.?|млрд\.?|трлн\.?)?$/i);
   if (!m) return 0;
-  return parseListenerCount(`${m[1]}${m[2] || ''}`);
+  return parseListenerCount(`${m[1]}${m[2] ? ' ' + m[2] : ''}`);
 }
 
 function extractYtmRunSegments(runs, fallbackPlayRuns = []) {
@@ -9116,6 +9121,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   let isKnownArtist = false;
   let fansCount = 0;
   let monthlyListeners = '';
+  let monthlyListenersCount = 0;
   let tracks = [];
   let albums = [];
   let resolvedName = cleanName;
@@ -9164,6 +9170,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     const lfmListeners = parseListenerCount(lfmInfoData.artist.stats?.listeners || 0);
     if (lfmListeners > 0) {
       fansCount = Math.max(fansCount, lfmListeners);
+      monthlyListenersCount = lfmListeners;
       monthlyListeners = `${lfmListeners.toLocaleString('en-US')} monthly listeners`;
     }
   }
@@ -9535,6 +9542,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     isKnownArtist: isKnownArtist,
     fans: fansCount,
     monthlyListeners: monthlyListeners,
+    monthlyListenersCount: monthlyListenersCount,
     tracks: tracks.slice(0, 100),
     _cachedAt: Date.now()
   };
@@ -9557,6 +9565,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     fans: result.fans,
     nb_fan: result.fans,
     monthlyListeners: result.monthlyListeners,
+    monthlyListenersCount: result.monthlyListenersCount,
     isVerified: result.isVerified
   }, 20 * 60 * 1000, 80);
   return result;
@@ -17458,6 +17467,7 @@ async function requestHandler(req, res) {
         const lfmInfo = lfmRes.status === 'fulfilled' ? lfmRes.value : null;
         let bio = '';
         let monthlyListeners = '';
+        let monthlyListenersCount = 0;
         let fans = Number(dzArtist?.nb_fan) || 0;
         if (lfmInfo && lfmInfo.artist) {
           const bioSummary = lfmInfo.artist.bio?.summary || lfmInfo.artist.bio?.content || '';
@@ -17468,6 +17478,7 @@ async function requestHandler(req, res) {
           const lfmListeners = parseListenerCount(lfmInfo.artist.stats?.listeners || 0);
           if (lfmListeners > 0) {
             fans = Math.max(fans, lfmListeners);
+            monthlyListenersCount = lfmListeners;
             monthlyListeners = `${lfmListeners.toLocaleString('en-US')} monthly listeners`;
           }
         }
@@ -17494,6 +17505,7 @@ async function requestHandler(req, res) {
           fans,
           nb_fan: fans,
           monthlyListeners,
+          monthlyListenersCount,
           isVerified: fans > 12000
         };
         lruSet(artistMetaCache, targetNorm, meta, 20 * 60 * 1000, 80);

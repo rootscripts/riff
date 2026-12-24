@@ -17706,24 +17706,26 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var parseCommViewsCount = (str) => {
-      if (typeof str === 'number' && Number.isFinite(str)) return Math.max(0, Math.round(str));
+      if (typeof str === 'number') return Number.isFinite(str) && str > 0 ? Math.round(str) : 0;
       if (!str) return 0;
-      const s = String(str).replace(/[\u00a0\u202f]+/g, ' ').trim();
+      if (typeof window.parseListenerCount === 'function') return window.parseListenerCount(str);
+      const s = String(str).replace(/[\u00a0\u202f\s]+/g, ' ').trim();
       if (!s) return 0;
-      const spacedInt = s.match(/^(\d{1,3}(?:[\s,]\d{3})+)\b/);
-      if (spacedInt) {
-        const val = parseInt(spacedInt[1].replace(/[\s,]/g, ''), 10);
-        return Number.isFinite(val) ? val : 0;
-      }
-      const m = s.match(/(\d+(?:[.,]\d+)?)\s*([kmb]|тыс\.?|тис\.?|млн\.?|млрд\.?)?/i);
+      const m = s.match(/(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?!\d)(?:\s*(k|m|b|t|тыс\.?|тис\.?|млн\.?|млрд\.?|трлн\.?|thousand|million|billion|trillion)(?![a-zа-яё]))?/i);
       if (!m) return 0;
-      const num = parseFloat(m[1].replace(',', '.'));
-      if (!Number.isFinite(num) || num <= 0) return 0;
-      const suf = (m[2] || '').toLowerCase();
-      if (suf === 'k' || suf.startsWith('тыс') || suf.startsWith('тис')) return Math.round(num * 1e3);
-      if (suf === 'm' || suf.startsWith('млн')) return Math.round(num * 1e6);
-      if (suf === 'b' || suf.startsWith('млрд')) return Math.round(num * 1e9);
-      return Math.round(num);
+      let numStr = m[1].trim();
+      const suf = (m[2] || '').toLowerCase().replace(/\.$/, '');
+      let mult = 1;
+      if (suf === 'k' || suf === 'тыс' || suf === 'тис' || suf === 'thousand') mult = 1e3;
+      else if (suf === 'm' || suf === 'млн' || suf === 'million') mult = 1e6;
+      else if (suf === 'b' || suf === 'млрд' || suf === 'billion') mult = 1e9;
+      else if (suf === 't' || suf === 'трлн' || suf === 'trillion') mult = 1e12;
+      if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(numStr)) numStr = numStr.replace(/,/g, '');
+      else if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(numStr)) numStr = numStr.replace(/\./g, '').replace(',', '.');
+      else if (/^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(numStr)) numStr = numStr.replace(/\s+/g, '').replace(',', '.');
+      else numStr = numStr.replace(/\s+/g, '').replace(',', '.');
+      const num = parseFloat(numStr);
+      return Number.isFinite(num) && num > 0 ? Math.round(num * mult) : 0;
     };
 
     var getCommunityTastePayload = () => {
