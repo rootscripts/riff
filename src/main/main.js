@@ -92,6 +92,7 @@ if (process.platform === 'linux') {
 if (process.platform === 'win32') {
   enabledFeatures.push('HardwareMediaKeyHandling', 'MediaSessionService');
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,MediaRouter,OptimizationGuideModelDownloading,Translate');
+  app.commandLine.appendSwitch('disable-lcd-text');
 }
 
 if (enabledFeatures.length > 0) {
@@ -108,17 +109,10 @@ app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-speech-api');
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512 --expose-gc');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512');
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
 
-function performAppMemoryTrim() {
-  try {
-    if (global.gc) global.gc();
-  } catch (_) {}
-}
-
-const _memTrimInterval = setInterval(performAppMemoryTrim, 180000);
-if (_memTrimInterval && typeof _memTrimInterval.unref === 'function') _memTrimInterval.unref();
+function performAppMemoryTrim() {}
 app.on('ready', () => {
   const cleanUA = (app.userAgentFallback || '').replace(/\s*Electron\/[^\s]+/gi, '').replace(/\s*riff\/[^\s]+/gi, '');
   if (cleanUA) app.userAgentFallback = cleanUA;
@@ -153,7 +147,7 @@ if (process.argv.includes('lyrics') || process.argv.includes('--lyrics')) {
 }
 
 function runGUI() {
-  const { startServer, PORT, getServerToken } = require('../server/server');
+  const { startServer, stopServer, PORT, getServerToken } = require('../server/server');
   const discordRPC = require('./discord');
 
   let mainWindow = null;
@@ -221,7 +215,7 @@ function runGUI() {
     if (!data || typeof data !== 'object') return;
     const file = getActiveStorageFile();
     const tmpFile = file + '.tmp';
-    const serialized = JSON.stringify(data, null, 2);
+    const serialized = JSON.stringify(data);
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(tmpFile, serialized, 'utf8');
@@ -237,6 +231,32 @@ function runGUI() {
         fs.writeFileSync(FALLBACK_STORAGE_FILE, serialized, 'utf8');
       } catch (_) {}
     }
+  }
+
+  let storageWriteChain = Promise.resolve();
+  function writeStorageDiskAsync(data) {
+    if (!data || typeof data !== 'object') return Promise.resolve();
+    const file = getActiveStorageFile();
+    const tmpFile = file + '.tmp';
+    const serialized = JSON.stringify(data);
+    storageWriteChain = storageWriteChain.then(async () => {
+      try {
+        await fs.promises.mkdir(path.dirname(file), { recursive: true });
+        await fs.promises.writeFile(tmpFile, serialized, 'utf8');
+        try {
+          await fs.promises.rename(tmpFile, file);
+        } catch (_) {
+          await fs.promises.writeFile(file, serialized, 'utf8');
+          try { await fs.promises.unlink(tmpFile); } catch (_) {}
+        }
+      } catch (_) {
+        try {
+          await fs.promises.mkdir(path.dirname(FALLBACK_STORAGE_FILE), { recursive: true });
+          await fs.promises.writeFile(FALLBACK_STORAGE_FILE, serialized, 'utf8');
+        } catch (_) {}
+      }
+    }).catch(() => {});
+    return storageWriteChain;
   }
 
   let storageFlushTimer = null;
@@ -279,30 +299,41 @@ function runGUI() {
     event.returnValue = latestStorageSnapshot || readStorageDiskSync();
   });
 
+  function syncAutoMiniFromStorageObj(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.riff_auto_mini_minimize !== undefined && data.riff_auto_mini_minimize !== null) {
+      const raw = String(data.riff_auto_mini_minimize).trim().toLowerCase();
+      const next = raw !== '0' && raw !== 'false';
+      if (autoMiniOnMinimize !== next) {
+        autoMiniOnMinimize = next;
+        try { writeStartupConfig({ autoMiniOnMinimize }); } catch (_) {}
+      }
+    }
+  }
+
   ipcMain.on('storage-save-batch', (event, data) => {
     if (!data || typeof data !== 'object') return;
     latestStorageSnapshot = data;
+    syncAutoMiniFromStorageObj(data);
     storageDirty = true;
     if (storageFlushTimer) clearTimeout(storageFlushTimer);
     storageFlushTimer = setTimeout(() => {
       storageFlushTimer = null;
+      if (!storageDirty || !latestStorageSnapshot) return;
       storageDirty = false;
-      writeStorageDiskSync(latestStorageSnapshot);
-    }, 250);
+      writeStorageDiskAsync(latestStorageSnapshot);
+    }, 1000);
   });
 
   ipcMain.on('storage-save-sync', (event, data) => {
     if (data && typeof data === 'object') {
       if (storageFlushTimer) { clearTimeout(storageFlushTimer); storageFlushTimer = null; }
       latestStorageSnapshot = data;
+      syncAutoMiniFromStorageObj(data);
       storageDirty = false;
       writeStorageDiskSync(latestStorageSnapshot);
     }
     event.returnValue = true;
-  });
-
-  app.on('before-quit', () => {
-    flushPendingStorageSync();
   });
 
   ipcMain.handle('cache-read', async () => {
@@ -314,8 +345,18 @@ function runGUI() {
     return null;
   });
 
-  ipcMain.on('cache-write', (event, data) => {
-    if (!data || typeof data !== 'object') return;
+  let cacheFlushTimer = null;
+  let pendingCacheSnapshot = null;
+  let cacheWriteChain = Promise.resolve();
+
+  function flushPendingCacheSync() {
+    if (cacheFlushTimer) {
+      clearTimeout(cacheFlushTimer);
+      cacheFlushTimer = null;
+    }
+    if (!pendingCacheSnapshot) return;
+    const data = pendingCacheSnapshot;
+    pendingCacheSnapshot = null;
     const tmp = CACHE_FILE + '.tmp';
     try {
       fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
@@ -323,21 +364,34 @@ function runGUI() {
     } catch (_) {
       try { fs.unlinkSync(tmp); } catch (_) {}
     }
+  }
+
+  ipcMain.on('cache-write', (event, data) => {
+    if (!data || typeof data !== 'object') return;
+    pendingCacheSnapshot = data;
+    if (cacheFlushTimer) clearTimeout(cacheFlushTimer);
+    cacheFlushTimer = setTimeout(() => {
+      cacheFlushTimer = null;
+      const snap = pendingCacheSnapshot;
+      pendingCacheSnapshot = null;
+      if (!snap) return;
+      const tmp = CACHE_FILE + '.tmp';
+      const payload = JSON.stringify(snap);
+      cacheWriteChain = cacheWriteChain.then(async () => {
+        try {
+          await fs.promises.writeFile(tmp, payload, 'utf8');
+          await fs.promises.rename(tmp, CACHE_FILE);
+        } catch (_) {
+          try { await fs.promises.unlink(tmp); } catch (_) {}
+        }
+      }).catch(() => {});
+    }, 500);
   });
 
   let lastNormalBounds = null;
   let lastIsMaximized = false;
   let windowStateSaveTimer = null;
   let windowStateReady = false;
-
-  app.on('before-quit', () => {
-    persistWindowState();
-    if (storageFlushTimer) {
-      clearTimeout(storageFlushTimer);
-      storageFlushTimer = null;
-      if (latestStorageSnapshot) writeStorageDiskSync(latestStorageSnapshot);
-    }
-  });
 
   function readWindowState() {
     try {
@@ -586,9 +640,10 @@ function runGUI() {
       height: initialBounds.height,
       minWidth: 800,
       minHeight: 540,
-      ...(IS_MAC
-        ? { backgroundColor: firstRun ? '#8d5ef2' : '#000000' }
-        : { transparent: true, backgroundColor: '#00000000' }),
+      transparent: true,
+      backgroundColor: '#00000000',
+      hasShadow: false,
+      roundedCorners: true,
       title: 'Riff',
       icon: path.join(__dirname, '../../assets', 'icon.png'),
       frame: IS_MAC,
@@ -684,11 +739,12 @@ function runGUI() {
         return;
       }
       safeSend(mainWindow, 'window-visibility', false);
-      if (global.gc) global.gc();
     });
 
     mainWindow.on('blur', () => {
-      if (global.gc) global.gc();
+      if (isMiniWindow && isWindowPinned) {
+        applyWindowAlwaysOnTop(mainWindow, true);
+      }
     });
 
     mainWindow.on('restore', () => {
@@ -866,6 +922,10 @@ function runGUI() {
         chunk('IEND', Buffer.alloc(0))
       ]);
       const img = nativeImage.createFromBuffer(png);
+      if (thumbarIconCache.size >= 16) {
+        const oldestKey = thumbarIconCache.keys().next().value;
+        if (oldestKey !== undefined) thumbarIconCache.delete(oldestKey);
+      }
       thumbarIconCache.set(type, img);
       return img;
     }
@@ -932,6 +992,31 @@ function runGUI() {
     });
     ipcMain.on('open-logs-folder', () => { shell.openPath(LOG_DIR); });
 
+    function emitDownloadProgress(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      const percent = Number.isFinite(Number(payload.percent))
+        ? Math.max(0, Math.min(100, Number(payload.percent)))
+        : 0;
+      const receivedBytes = Number.isFinite(Number(payload.receivedBytes))
+        ? Math.max(0, Number(payload.receivedBytes))
+        : 0;
+      const totalBytes = Number.isFinite(Number(payload.totalBytes))
+        ? Math.max(0, Number(payload.totalBytes))
+        : 0;
+      safeSend(mainWindow, 'download-progress', {
+        percent,
+        receivedBytes,
+        totalBytes,
+        done: Boolean(payload.done),
+        error: payload.error ? String(payload.error) : null
+      });
+    }
+    global.riffEmitDownloadProgress = emitDownloadProgress;
+
+    ipcMain.on('download-progress-report', (_e, payload) => {
+      emitDownloadProgress(payload);
+    });
+
       ipcMain.handle('get-server-port', () => serverPort);
       ipcMain.handle('set-app-proxy', async (event, proxyUrl) => {
         try {
@@ -949,8 +1034,58 @@ function runGUI() {
       });
       ipcMain.handle('get-gpu-compositing', () => { try { return String(app.getGPUFeatureStatus().gpu_compositing || ''); } catch (e) { return ''; } });
       ipcMain.handle('launcher-info', () => getLauncherInfo());
+      function applyNativeAppIconImage(img) {
+        if (!img || img.isEmpty()) return false;
+        if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setIcon === 'function') {
+          mainWindow.setIcon(img);
+        }
+        if (tray && typeof tray.setImage === 'function') {
+          tray.setImage(img.resize({ width: 22, height: 22 }));
+        }
+        if (process.platform === 'darwin' && app.dock) {
+          app.dock.setIcon(img);
+        }
+        return true;
+      }
+      function syncAppIconFromStorage() {
+        try {
+          const snap = latestStorageSnapshot || readStorageDiskSync() || {};
+          const rawIcon = String(snap.riff_app_icon || snap.riff_custom_icon || '').replace(/^"|"$/g, '').trim();
+          if (rawIcon.startsWith('data:image/')) {
+            const dataImg = nativeImage.createFromDataURL(rawIcon);
+            if (applyNativeAppIconImage(dataImg)) return;
+          }
+          if (rawIcon.startsWith('file://')) {
+            try {
+              const fileImg = nativeImage.createFromPath(url.fileURLToPath(rawIcon));
+              if (applyNativeAppIconImage(fileImg)) return;
+            } catch (_) {}
+          }
+          const cleanName = rawIcon ? rawIcon.replace(/^.*assets\//, '') : '';
+          const assetsDir = path.join(__dirname, '../../assets');
+          const candidates = [];
+          if (cleanName) {
+            const pngVariant = cleanName.replace(/\.svg$/i, '.png');
+            candidates.push(path.join(assetsDir, pngVariant));
+            candidates.push(path.join(assetsDir, cleanName));
+          }
+          candidates.push(path.join(assetsDir, 'icon.png'));
+          for (const candidate of candidates) {
+            if (fs.existsSync(candidate)) {
+              const img = nativeImage.createFromPath(candidate);
+              if (applyNativeAppIconImage(img)) break;
+            }
+          }
+        } catch (_) {}
+      }
+
+      ipcMain.on('sync-app-icon', () => {
+        syncAppIconFromStorage();
+      });
+
       ipcMain.handle('install-launcher', () => {
         try {
+          syncAppIconFromStorage();
           return installLauncher();
         } catch (err) {
           return { ok: false, error: err.message || String(err) };
@@ -1690,11 +1825,33 @@ function runGUI() {
         syncGlobalShortcuts();
       });
 
+      try {
+        const initStorage = readStorageDiskSync();
+        if (initStorage && initStorage.riff_auto_mini_minimize !== undefined) {
+          syncAutoMiniFromStorageObj(initStorage);
+        }
+      } catch (_) {}
+
+      function applyAutoMiniOnMinimizeSetting(val) {
+        autoMiniOnMinimize = val !== false && val !== '0' && val !== 'false';
+        try { writeStartupConfig({ autoMiniOnMinimize }); } catch (_) {}
+        try {
+          const snap = (latestStorageSnapshot && typeof latestStorageSnapshot === 'object')
+            ? latestStorageSnapshot
+            : (readStorageDiskSync() || {});
+          snap.riff_auto_mini_minimize = autoMiniOnMinimize ? '1' : '0';
+          latestStorageSnapshot = snap;
+          storageDirty = true;
+        } catch (_) {}
+        return autoMiniOnMinimize;
+      }
+
       ipcMain.removeHandler('get-auto-mini-on-minimize');
       ipcMain.handle('get-auto-mini-on-minimize', () => autoMiniOnMinimize);
+      ipcMain.removeHandler('set-auto-mini-on-minimize');
+      ipcMain.handle('set-auto-mini-on-minimize', (e, val) => applyAutoMiniOnMinimizeSetting(val));
       ipcMain.on('set-auto-mini-on-minimize', (e, val) => {
-        autoMiniOnMinimize = val !== false;
-        writeStartupConfig({ autoMiniOnMinimize });
+        applyAutoMiniOnMinimizeSetting(val);
       });
 
       const MEDIA_KEYS = { MediaPlayPause: 'toggle', MediaNextTrack: 'next', MediaPreviousTrack: 'prev', MediaStop: 'stop' };
@@ -1773,21 +1930,57 @@ function runGUI() {
       }
 
       let preMiniLyricsH = null;
+      let isWindowPinned = false;
+
+      function applyWindowAlwaysOnTop(win, enabled) {
+        if (!win || win.isDestroyed()) return false;
+        const pin = !!enabled;
+        isWindowPinned = pin;
+        try {
+          if (IS_MAC) {
+            win.setAlwaysOnTop(pin, pin ? 'floating' : 'normal');
+            win.setVisibleOnAllWorkspaces(pin, { visibleOnFullScreen: true });
+          } else {
+            win.setAlwaysOnTop(pin, pin ? 'screen-saver' : 'normal');
+            if (pin && typeof win.moveTop === 'function') {
+              win.moveTop();
+            }
+          }
+        } catch (_) {
+          try { win.setAlwaysOnTop(pin); } catch (__) {}
+        }
+        safeSend(win, 'always-on-top-state', isWindowPinned);
+        return isWindowPinned;
+      }
+
+      ipcMain.removeHandler('set-always-on-top');
+      ipcMain.handle('set-always-on-top', (_event, enabled) => {
+        const next = (enabled === undefined || enabled === null) ? !isWindowPinned : !!enabled;
+        return applyWindowAlwaysOnTop(mainWindow, next);
+      });
+
+      ipcMain.removeHandler('get-always-on-top');
+      ipcMain.handle('get-always-on-top', () => isWindowPinned);
+
       function enterMiniWindow(auto = false) {
         if (!mainWindow || mainWindow.isDestroyed()) return false;
         if (isMiniWindow) return true;
         isMiniWindow = true;
         isAutoMiniWindow = !!auto;
-        preMiniBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
+        const candidateBounds = (mainWindow.isMaximized() || mainWindow.isMinimized())
           ? mainWindow.getNormalBounds()
           : mainWindow.getBounds();
-        if (mainWindow.isMaximized()) mainWindow.unmaximize();
-        if (!IS_MAC) {
-          try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        if (candidateBounds && candidateBounds.width >= 800 && candidateBounds.height >= 540) {
+          preMiniBounds = candidateBounds;
+        } else {
+          preMiniBounds = lastNormalBounds || getResponsiveWindowBounds();
         }
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        try { if (typeof mainWindow.setHasShadow === 'function') mainWindow.setHasShadow(false); } catch (_) {}
         mainWindow.setMinimumSize(260, 64);
-        mainWindow.setSize(360, 64);
-        mainWindow.setAlwaysOnTop(true);
+        mainWindow.setSize(384, 64);
+        applyWindowAlwaysOnTop(mainWindow, true);
         syncWindowButtons();
         safeSend(mainWindow, 'mini-window-state', true);
         return true;
@@ -1799,10 +1992,9 @@ function runGUI() {
         isMiniWindow = false;
         isAutoMiniWindow = false;
         preMiniLyricsH = null;
-        mainWindow.setAlwaysOnTop(false);
-        if (!IS_MAC) {
-          try { mainWindow.setBackgroundColor('#000000'); } catch (_) {}
-        }
+        applyWindowAlwaysOnTop(mainWindow, false);
+        try { mainWindow.setBackgroundColor('#00000000'); } catch (_) {}
+        try { if (typeof mainWindow.setHasShadow === 'function') mainWindow.setHasShadow(false); } catch (_) {}
         syncWindowButtons();
         mainWindow.setMinimumSize(800, 540);
         if (preMiniBounds) {
@@ -2933,21 +3125,46 @@ function runGUI() {
 
       app.on('before-quit', () => {
         isQuitting = true;
+        persistWindowState();
+        flushPendingStorageSync();
+        flushPendingCacheSync();
         discordRPC.destroyRPC();
         try { require('./lan-sync').stop(); } catch (_) {}
+        try { stopServer(); } catch (_) {}
       });
 
       app.whenReady().then(() => {
-        if (!fs.existsSync(YT_LOGOUT_FLAG)) exportYoutubeCookiesToDisk().catch(() => {});
         global.riffSessionFetch = (urlStr, opts) => session.defaultSession.fetch(urlStr, opts);
-        if (process.platform === 'darwin' && app.dock) {
-          try {
-            const dockIcon = nativeImage.createFromPath(path.join(__dirname, '../../assets', 'icon.png'));
-            if (!dockIcon.isEmpty()) app.dock.setIcon(dockIcon);
-          } catch (_) {}
-        }
-        setupTray();
-        try { require('./launcher').refreshLauncherOnStartup?.(); } catch (_) {}
+        try {
+          session.defaultSession.on('will-download', (_event, item) => {
+            const reportItem = (doneState, errMsg) => {
+              const receivedBytes = Number(item.getReceivedBytes()) || 0;
+              const totalBytes = Number(item.getTotalBytes()) || 0;
+              const percent = doneState
+                ? 100
+                : (totalBytes > 0 ? Math.min(99, (receivedBytes / totalBytes) * 100) : 0);
+              emitDownloadProgress({
+                percent,
+                receivedBytes,
+                totalBytes,
+                done: Boolean(doneState),
+                error: errMsg || null
+              });
+            };
+            item.on('updated', (_e, state) => {
+              if (state === 'progressing' && !item.isPaused()) {
+                reportItem(false, null);
+              }
+            });
+            item.once('done', (_e, state) => {
+              if (state === 'completed') {
+                reportItem(true, null);
+              } else {
+                reportItem(false, state || 'Download failed');
+              }
+            });
+          });
+        } catch (_) {}
         try {
           session.defaultSession.webRequest.onBeforeSendHeaders(
             { urls: ['*://*.googlevideo.com/*'] },
@@ -3005,9 +3222,30 @@ function runGUI() {
             }
           );
         } catch (_) {}
-        createWindow();
-        syncGlobalShortcuts();
-        if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
+        let deferredStartupRan = false;
+        const runMainDeferredStartup = () => {
+          if (deferredStartupRan) return;
+          deferredStartupRan = true;
+          if (!fs.existsSync(YT_LOGOUT_FLAG)) exportYoutubeCookiesToDisk().catch(() => {});
+          if (process.platform === 'darwin' && app.dock) {
+            try {
+              const dockIcon = nativeImage.createFromPath(path.join(__dirname, '../../assets', 'icon.png'));
+              if (!dockIcon.isEmpty()) app.dock.setIcon(dockIcon);
+            } catch (_) {}
+          }
+          setupTray();
+          try { require('./launcher').refreshLauncherOnStartup?.(); } catch (_) {}
+          syncGlobalShortcuts();
+          if (tutorialDone()) require('./updater').initUpdater(() => mainWindow);
+        };
+        createWindow().then(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.once('ready-to-show', () => setTimeout(runMainDeferredStartup, 50));
+          }
+          setTimeout(runMainDeferredStartup, 1200);
+        }).catch(() => {
+          setTimeout(runMainDeferredStartup, 500);
+        });
         app.on('activate', () => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             if (mainWindow.isMinimized()) mainWindow.restore();
@@ -3021,6 +3259,7 @@ function runGUI() {
 
       app.on('window-all-closed', () => {
         flushPendingStorageSync();
+        flushPendingCacheSync();
         discordRPC.destroyRPC();
         if (process.platform !== 'darwin') app.quit();
       });

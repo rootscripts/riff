@@ -55,6 +55,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   pickDownloadDir: () => ipcRenderer.invoke('pick-download-dir'),
   setDownloadDir: (dir) => ipcRenderer.invoke('set-download-dir', { dir }),
   resetDownloadDir: () => ipcRenderer.invoke('set-download-dir', { reset: true }),
+  onDownloadProgress: (cb) => ipcRenderer.on('download-progress', (_e, d) => cb(d)),
+  reportDownloadProgress: (d) => ipcRenderer.send('download-progress-report', d),
   restartApp: () => ipcRenderer.send('restart-app'),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   checkForUpdates: () => ipcRenderer.invoke('update-check'),
@@ -75,11 +77,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getGlobalShortcuts: () => ipcRenderer.invoke('get-global-shortcuts'),
   setGlobalShortcuts: (v) => ipcRenderer.send('set-global-shortcuts', v),
   getAutoMiniOnMinimize: () => ipcRenderer.invoke('get-auto-mini-on-minimize'),
-  setAutoMiniOnMinimize: (v) => ipcRenderer.send('set-auto-mini-on-minimize', v),
+  setAutoMiniOnMinimize: (v) => {
+    const enabled = v !== false && v !== '0' && v !== 'false';
+    ipcRenderer.send('set-auto-mini-on-minimize', enabled);
+    return enabled;
+  },
   onMiniWindowState: (cb) => ipcRenderer.on('mini-window-state', (e, isMini) => cb(isMini)),
   onMediaCommand: (cb) => ipcRenderer.on('media-command', (e, cmd) => cb(cmd)),
   onMediaControl: (cb) => ipcRenderer.on('media-control', (e, action) => cb(action)),
   toggleMiniWindow: () => ipcRenderer.invoke('toggle-mini-window'),
+  setAlwaysOnTop: (enabled) => ipcRenderer.invoke('set-always-on-top', enabled),
+  getAlwaysOnTop: () => ipcRenderer.invoke('get-always-on-top'),
+  onAlwaysOnTopState: (cb) => ipcRenderer.on('always-on-top-state', (e, pinned) => cb(pinned)),
   setMiniLyrics: (enabled) => ipcRenderer.invoke('set-mini-lyrics', enabled),
   isWindows: process.platform === 'win32',
   platform: process.platform,
@@ -88,6 +97,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   mediaKeysActive: () => ipcRenderer.send('media-keys-active'),
   welcomeFinish: (detail) => ipcRenderer.send('welcome-finish', detail),
   onWelcomeResult: (cb) => ipcRenderer.on('welcome-result', (e, d) => cb(d)),
+  syncAppIcon: () => ipcRenderer.send('sync-app-icon'),
   getLauncherInfo: () => ipcRenderer.invoke('launcher-info'),
   installLauncher: () => ipcRenderer.invoke('install-launcher'),
   listThemes: () => ipcRenderer.invoke('themes-list'),

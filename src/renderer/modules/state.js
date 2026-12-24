@@ -71,7 +71,7 @@ function attachRiffStorageDaemon() {
       if (window.electronAPI && typeof window.electronAPI.storageSaveBatch === 'function') {
         window.electronAPI.storageSaveBatch(diskMap);
       }
-    }, 200);
+    }, 800);
   }
 
   function flushSync() {
@@ -212,10 +212,23 @@ attachRiffStorageDaemon();
         myWaveCurrentTracks = cachedVibe;
       }
       const cachedMixes = window.HomeCache.get('daily_mixes', 24 * 3600 * 1000) || safeJson('riff_daily_mixes', null);
-      if (cachedMixes && Array.isArray(cachedMixes.mixes) && cachedMixes.mixes.length > 0) {
+      const validCachedMixes = cachedMixes && Array.isArray(cachedMixes.mixes)
+        ? cachedMixes.mixes.filter(m => m && Array.isArray(m.tracks) && m.tracks.length > 0)
+        : [];
+      if (validCachedMixes.length > 0) {
         try {
-          localStorage.setItem('riff_daily_mixes', JSON.stringify(cachedMixes));
+          localStorage.setItem('riff_daily_mixes', JSON.stringify({ ...cachedMixes, mixes: validCachedMixes }));
         } catch (_) {}
+      } else {
+        try { localStorage.removeItem('riff_daily_mixes'); } catch (_) {}
+        if (window.HomeCache.store && 'daily_mixes' in window.HomeCache.store) {
+          delete window.HomeCache.store['daily_mixes'];
+        }
+        setTimeout(() => {
+          if (typeof hasEnoughForYouData === 'function' && hasEnoughForYouData() && typeof generateDailyMixes === 'function' && !state.mixesBusy) {
+            generateDailyMixes(false);
+          }
+        }, 400);
       }
     }
   } catch (err) {

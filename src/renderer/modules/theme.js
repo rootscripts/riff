@@ -59,8 +59,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function applyReducedMotionSetting() {
-    const reduced = getAdv('reduce_motion', systemPrefersReducedMotion());
-    document.documentElement.classList.toggle('force-reduced-motion', reduced);
+    const disabled = localStorage.getItem('riff_disable_animations') === '1';
+    document.documentElement.classList.toggle('force-reduced-motion', disabled);
+    if (document.body) {
+      document.body.classList.toggle('perf', disabled);
+      document.body.classList.toggle('reduce-motion', disabled);
+    }
   }
 
   var PALETTE_STYLES = {
@@ -228,72 +232,69 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-outline-variant', '#CAC4D0');
       }
     } else {
-      const B = (v) => Math.max(0, Math.min(24, Math.round(v * (0.35 + br * 0.95))));
+      const brScale = br <= 0.2 ? (0.35 + (br / 0.2) * 0.65) : (1.0 + ((br - 0.2) / 0.8) * 0.9);
+      const DL = (v) => Math.max(0, Math.min(28, Math.round(v * brScale * 10) / 10));
       if (isMonochrome) {
-        
-
         const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
-        const monoPriL = Math.min(100, Math.round(50 + monoBr * 50));
+        const monoPriL = Math.min(90, Math.round(52 + monoBr * 38));
         const monoPriHex = hslToHex(0, 0, monoPriL);
         setToken('--md-sys-color-primary', monoPriHex);
         setToken('--md-sys-color-on-primary', '#121212');
-        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, B(24)));
+        setSurfaceToken('--md-sys-color-primary-container', hslToHex(0, 0, DL(16.5)));
         setToken('--md-sys-color-on-primary-container', monoPriHex);
-        setToken('--md-sys-color-secondary', hslToHex(0, 0, Math.max(40, monoPriL - 12)));
-        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, B(24)));
+        setToken('--md-sys-color-secondary', hslToHex(0, 0, Math.max(46, monoPriL - 14)));
+        setSurfaceToken('--md-sys-color-secondary-container', hslToHex(0, 0, DL(15)));
         setToken('--md-sys-color-on-secondary-container', monoPriHex);
-        setToken('--md-sys-color-tertiary', hslToHex(0, 0, Math.max(40, monoPriL - 12)));
-        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, B(24)));
-        setToken('--md-sys-color-background', hslToHex(0, 0, B(7)));
-        setToken('--md-sys-color-surface', hslToHex(0, 0, B(7)));
-        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, B(7)));
-        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, B(19)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, B(5)));
-        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, B(10)));
-        setToken('--md-sys-color-surface-container', hslToHex(0, 0, B(13)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, B(16)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, B(20)));
-        setToken('--md-sys-color-on-surface', '#FFFFFF');
-        setToken('--md-sys-color-on-surface-variant', '#CFCFCF');
-        setToken('--md-sys-color-outline', '#8A8A8A');
-        setSurfaceToken('--md-sys-color-outline-variant', '#3A3A3A');
-        setToken('--md-sys-color-error', '#8A8A8A');
-        setToken('--md-sys-color-on-error', '#121212');
+        setToken('--md-sys-color-tertiary', hslToHex(0, 0, Math.max(46, monoPriL - 14)));
+        setSurfaceToken('--md-sys-color-tertiary-container', hslToHex(0, 0, DL(15)));
+        setToken('--md-sys-color-background', hslToHex(0, 0, DL(7)));
+        setToken('--md-sys-color-surface', hslToHex(0, 0, DL(7)));
+        setToken('--md-sys-color-surface-dim', hslToHex(0, 0, DL(7)));
+        setToken('--md-sys-color-surface-bright', hslToHex(0, 0, DL(19)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(0, 0, DL(6)));
+        setToken('--md-sys-color-surface-container-low', hslToHex(0, 0, DL(8.6)));
+        setToken('--md-sys-color-surface-container', hslToHex(0, 0, DL(10.6)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(0, 0, DL(13.7)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(0, 0, DL(16.5)));
+        setToken('--md-sys-color-on-surface', '#e2e2e2');
+        setToken('--md-sys-color-on-surface-variant', '#a0a0a0');
+        setToken('--md-sys-color-outline', '#707070');
+        setSurfaceToken('--md-sys-color-outline-variant', '#2a2a2a');
+        setToken('--md-sys-color-error', '#d8a09c');
+        setToken('--md-sys-color-on-error', '#181010');
       } else {
-        
-
         const sat = Math.min(100, Math.round(60 * intensityFactor * style.priSatScale));
         const satMed = Math.min(100, Math.round(50 * intensityFactor * style.priSatScale));
         const satLow = Math.min(100, Math.round(15 * intensityFactor * style.contSatScale));
         const satLow2 = Math.min(100, Math.round(30 * intensityFactor * style.contSatScale));
-        const priHex = hslToHex(h, sat, 75);
+        const priHex = hslToHex(h, sat, 72);
         const priRgb = hexToRgb(priHex);
-        
-
-        const SB = (v) => applyBgIntensity ? Math.max(Math.round(intensityFactor * 4), B(v)) : B(v);
+        const darkHue = applyBgIntensity ? h : 0;
+        const darkSat = applyBgIntensity ? surfSat : 0;
+        const DLB = (v) => applyBgIntensity ? Math.min(28, Math.max(Math.round(intensityFactor * 4), DL(v))) : DL(v);
 
         setToken('--md-sys-color-primary', priHex);
-        setToken('--md-sys-color-on-primary', hslToHex(h, satMed, 20));
+        setToken('--md-sys-color-on-primary', hslToHex(h, satMed, 18));
         setToken('--md-sys-color-primary-container', `rgba(${priRgb.r}, ${priRgb.g}, ${priRgb.b}, 0.18)`);
         setToken('--md-sys-color-on-primary-container', priHex);
-        setToken('--md-sys-color-secondary', hslToHex(hSec, satLow2, 75));
-        setToken('--md-sys-color-secondary-container', hslToHex(hSec, satLow, 22));
-        setToken('--md-sys-color-on-secondary-container', hslToHex(hSec, satLow2, 85));
-        setToken('--md-sys-color-tertiary', hslToHex(hTert, satLow2, 75));
-        setToken('--md-sys-color-tertiary-container', hslToHex(hTert, satLow, 22));
-        setToken('--md-sys-color-background', hslToHex(h, surfSat, SB(7)));
-        setToken('--md-sys-color-surface', hslToHex(h, surfSat, SB(8)));
-        setToken('--md-sys-color-surface-dim', hslToHex(h, surfSat, SB(7)));
-        setToken('--md-sys-color-surface-bright', hslToHex(h, surfSat, SB(24)));
-        setToken('--md-sys-color-surface-container-lowest', hslToHex(h, surfSat, SB(5)));
-        setToken('--md-sys-color-surface-container-low', hslToHex(h, surfSat, SB(10)));
-        setToken('--md-sys-color-surface-container', hslToHex(h, surfSat, SB(13)));
-        setToken('--md-sys-color-surface-container-high', hslToHex(h, surfSat, SB(16)));
-        setToken('--md-sys-color-surface-container-highest', hslToHex(h, surfSat, SB(20)));
-        setToken('--md-sys-color-on-surface', '#e2e2e9');
-        setToken('--md-sys-color-on-surface-variant', '#c4c6d0');
-        setToken('--md-sys-color-outline', '#8e9099');
-        setToken('--md-sys-color-outline-variant', '#282a33');
+        setToken('--md-sys-color-secondary', hslToHex(hSec, satLow2, 72));
+        setToken('--md-sys-color-secondary-container', hslToHex(hSec, satLow, 20));
+        setToken('--md-sys-color-on-secondary-container', hslToHex(hSec, satLow2, 84));
+        setToken('--md-sys-color-tertiary', hslToHex(hTert, satLow2, 72));
+        setToken('--md-sys-color-tertiary-container', hslToHex(hTert, satLow, 20));
+        setToken('--md-sys-color-background', hslToHex(darkHue, darkSat, DLB(7)));
+        setToken('--md-sys-color-surface', hslToHex(darkHue, darkSat, DLB(7)));
+        setToken('--md-sys-color-surface-dim', hslToHex(darkHue, darkSat, DLB(7)));
+        setToken('--md-sys-color-surface-bright', hslToHex(darkHue, darkSat, DLB(19)));
+        setToken('--md-sys-color-surface-container-lowest', hslToHex(darkHue, darkSat, DLB(6)));
+        setToken('--md-sys-color-surface-container-low', hslToHex(darkHue, darkSat, DLB(8.6)));
+        setToken('--md-sys-color-surface-container', hslToHex(darkHue, darkSat, DLB(10.6)));
+        setToken('--md-sys-color-surface-container-high', hslToHex(darkHue, darkSat, DLB(13.7)));
+        setToken('--md-sys-color-surface-container-highest', hslToHex(darkHue, darkSat, DLB(16.5)));
+        setToken('--md-sys-color-on-surface', '#e2e2e2');
+        setToken('--md-sys-color-on-surface-variant', '#a0a0a0');
+        setToken('--md-sys-color-outline', '#707070');
+        setToken('--md-sys-color-outline-variant', '#2a2a2a');
       }
     }
   }
@@ -602,11 +603,19 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   var coverBgIdx = 0;
+  var coverBgGenToken = 0;
+  var coverBgSwapRaf = 0;
+  var coverBgHasActiveLayer = false;
   var activeCoverBgUrl = '';
+  var activeCoverBgKey = '';
+  var committedCoverBgUrl = '';
+  var committedCoverBgKey = '';
+  var activeCoverBgImage = null;
+  var activeCoverBgImageUrl = '';
   var pendingCoverBgUrl = '';
-  var coverBgBakedCache = new Map();
-  var coverBgOffscreenCanvas = null;
-  var coverBgOffscreenCtx = null;
+  var coverBgTextureCache = new Map();
+  var coverBgScratchCanvas = null;
+  var coverBgScratchCtx = null;
 
   function isCoverBgWindowHidden() {
     return Boolean(
@@ -616,47 +625,219 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     );
   }
 
-  function bakeCoverBgTexture(img, cb) {
-    if (!coverBgOffscreenCanvas) {
-      coverBgOffscreenCanvas = document.createElement('canvas');
-      coverBgOffscreenCanvas.width = 64;
-      coverBgOffscreenCanvas.height = 64;
-      coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
-    }
-    const ctx = coverBgOffscreenCtx;
-    if (!ctx) {
-      if (typeof cb === 'function') cb('');
-      return '';
-    }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'medium';
-    ctx.filter = 'none';
-    ctx.drawImage(img, 0, 0, 64, 64);
-    if (typeof cb === 'function' && typeof coverBgOffscreenCanvas.toBlob === 'function') {
-      coverBgOffscreenCanvas.toBlob((blob) => {
-        if (!blob) {
-          cb('');
-          return;
-        }
-        cb(URL.createObjectURL(blob));
-      }, 'image/jpeg', 0.82);
-      return '';
-    }
-    return '';
+  function getCoverBgUserBlurPx() {
+    const raw = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '75', 10);
+    return Number.isFinite(raw) ? Math.min(120, Math.max(10, raw)) : 75;
   }
 
-  function setCoverBg(url) {
+  function getCoverBgDownscaleSize(userBlurPx) {
+    const b = Number.isFinite(userBlurPx) ? Math.min(120, Math.max(10, userBlurPx)) : getCoverBgUserBlurPx();
+    if (b <= 10) return 56;
+    if (b <= 15) return Math.round(56 - ((b - 10) / 5) * (56 - 40));
+    if (b <= 25) return Math.round(40 - ((b - 15) / 10) * (40 - 24));
+    if (b <= 40) return Math.round(24 - ((b - 25) / 15) * (24 - 14));
+    return Math.max(8, Math.round(14 - ((b - 40) / 80) * (14 - 8)));
+  }
+
+  function isCoverBgBlobInUse(blobUrl) {
+    if (!blobUrl || !blobUrl.startsWith('blob:')) return false;
+    for (const val of coverBgTextureCache.values()) {
+      if (val === blobUrl) return true;
+    }
+    const host = document.getElementById('cover-bg');
+    if (host) {
+      const layers = host.querySelectorAll('.cover-bg-layer');
+      for (let i = 0; i < layers.length; i++) {
+        if (layers[i]._blobUrl === blobUrl) return true;
+      }
+    }
+    return false;
+  }
+
+  function scheduleRevokeCoverBgBlob(blobUrl, delayMs = 760) {
+    if (!blobUrl || !blobUrl.startsWith('blob:')) return;
+    setTimeout(() => {
+      if (!isCoverBgBlobInUse(blobUrl)) {
+        try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+      }
+    }, delayMs);
+  }
+
+  function putCoverBgTextureCache(key, blobUrl) {
+    if (!key || !blobUrl) return;
+    if (coverBgTextureCache.has(key)) {
+      const prev = coverBgTextureCache.get(key);
+      coverBgTextureCache.delete(key);
+      if (prev && prev !== blobUrl) scheduleRevokeCoverBgBlob(prev, 760);
+    }
+    coverBgTextureCache.set(key, blobUrl);
+    while (coverBgTextureCache.size > 24) {
+      const oldestKey = coverBgTextureCache.keys().next().value;
+      const oldestUrl = coverBgTextureCache.get(oldestKey);
+      coverBgTextureCache.delete(oldestKey);
+      if (oldestUrl) scheduleRevokeCoverBgBlob(oldestUrl, 760);
+    }
+  }
+
+  async function predecodeCoverBgUrl(srcUrl) {
+    if (!srcUrl) return;
+    const dec = new Image();
+    dec.decoding = 'async';
+    dec.src = srcUrl;
+    if (typeof dec.decode === 'function') {
+      try {
+        await dec.decode();
+        return;
+      } catch (_) {}
+    }
+    if (dec.complete) return;
+    await new Promise((resolve) => {
+      dec.onload = () => resolve();
+      dec.onerror = () => resolve();
+    });
+  }
+
+  function renderCoverBgOffscreenBlobUrl(img, userBlurPx = 75) {
+    return new Promise((resolve) => {
+      try {
+        const size = getCoverBgDownscaleSize(userBlurPx);
+        if (!coverBgScratchCanvas) {
+          coverBgScratchCanvas = document.createElement('canvas');
+          coverBgScratchCtx = coverBgScratchCanvas.getContext('2d', { alpha: false });
+        }
+        if (coverBgScratchCanvas.width !== size || coverBgScratchCanvas.height !== size) {
+          coverBgScratchCanvas.width = size;
+          coverBgScratchCanvas.height = size;
+        }
+        const sctx = coverBgScratchCtx;
+        if (!sctx) {
+          resolve('');
+          return;
+        }
+
+        const iw = img.naturalWidth || img.width || size;
+        const ih = img.naturalHeight || img.height || size;
+
+        sctx.save();
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = 'high';
+        sctx.fillStyle = '#121212';
+        sctx.fillRect(0, 0, size, size);
+
+        const scale = Math.max(size / iw, size / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (size - dw) * 0.5;
+        const dy = (size - dh) * 0.5;
+        sctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+
+        sctx.globalAlpha = 0.24;
+        sctx.save();
+        sctx.translate(size * 0.25, size * 0.27);
+        sctx.rotate(-0.28);
+        sctx.drawImage(img, 0, 0, iw * 0.85, ih * 0.85, -size * 0.42, -size * 0.42, size * 0.84, size * 0.84);
+        sctx.restore();
+
+        sctx.save();
+        sctx.translate(size * 0.75, size * 0.29);
+        sctx.rotate(0.32);
+        sctx.drawImage(img, iw * 0.15, 0, iw * 0.85, ih * 0.85, -size * 0.42, -size * 0.42, size * 0.84, size * 0.84);
+        sctx.restore();
+        sctx.globalAlpha = 1;
+
+        const sampleData = sctx.getImageData(0, 0, size, size).data;
+        let lumSum = 0;
+        let sampleCount = 0;
+        const sampleStep = Math.max(4, Math.floor(sampleData.length / 64) * 4);
+        for (let i = 0; i < sampleData.length; i += sampleStep) {
+          lumSum += (0.2126 * sampleData[i] + 0.7152 * sampleData[i + 1] + 0.0722 * sampleData[i + 2]) / 255;
+          sampleCount++;
+        }
+        const meanLum = sampleCount > 0 ? (lumSum / sampleCount) : 0.35;
+
+        const pocket1 = sctx.createRadialGradient(size * 0.17, size * 0.56, size * 0.02, size * 0.17, size * 0.56, size * 0.44);
+        pocket1.addColorStop(0, 'rgba(10, 10, 10, 0.36)');
+        pocket1.addColorStop(1, 'rgba(10, 10, 10, 0)');
+        sctx.fillStyle = pocket1;
+        sctx.fillRect(0, 0, size, size);
+
+        const pocket2 = sctx.createRadialGradient(size * 0.83, size * 0.61, size * 0.02, size * 0.83, size * 0.61, size * 0.46);
+        pocket2.addColorStop(0, 'rgba(10, 10, 10, 0.34)');
+        pocket2.addColorStop(1, 'rgba(10, 10, 10, 0)');
+        sctx.fillStyle = pocket2;
+        sctx.fillRect(0, 0, size, size);
+
+        const vignette = sctx.createLinearGradient(0, 0, 0, size);
+        const topDim = meanLum > 0.60 ? 0.32 : 0.10;
+        const midDim = meanLum > 0.60 ? 0.44 : 0.22;
+        vignette.addColorStop(0, `rgba(10, 10, 10, ${topDim})`);
+        vignette.addColorStop(0.58, `rgba(10, 10, 10, ${midDim})`);
+        vignette.addColorStop(1, 'rgba(12, 12, 12, 0.78)');
+        sctx.fillStyle = vignette;
+        sctx.fillRect(0, 0, size, size);
+        sctx.restore();
+
+        coverBgScratchCanvas.toBlob((blob) => {
+          if (!blob) {
+            resolve('');
+            return;
+          }
+          resolve(URL.createObjectURL(blob));
+        }, 'image/jpeg', 0.86);
+      } catch (_) {
+        resolve('');
+      }
+    });
+  }
+
+  function sanitizeCoverBgHost() {
+    const host = document.getElementById('cover-bg');
+    if (!host) return [];
+    host.style.backgroundImage = 'none';
+    host.querySelectorAll('.cover-bg-vignette, .cover-bg-scrim, .cover-bg-blob').forEach(n => n.remove());
+    let layers = host.querySelectorAll('.cover-bg-layer');
+    if (layers.length < 2) {
+      host.innerHTML = '<div class="cover-bg-layer cover-bg-layer-a" id="cover-bg-layer-a" data-layer="a"></div><div class="cover-bg-layer cover-bg-layer-b" id="cover-bg-layer-b" data-layer="b"></div>';
+      layers = host.querySelectorAll('.cover-bg-layer');
+    } else {
+      layers.forEach(l => {
+        if (l.childElementCount > 0) l.innerHTML = '';
+      });
+    }
+    return layers;
+  }
+
+  function setCoverBg(url, forceRegen = false) {
     const enabled = getAdv('cover_bg', false);
-    const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
+    const layers = sanitizeCoverBgHost();
     if (!enabled || !url) {
+      coverBgGenToken++;
+      if (coverBgSwapRaf) {
+        cancelAnimationFrame(coverBgSwapRaf);
+        coverBgSwapRaf = 0;
+      }
       activeCoverBgUrl = '';
+      activeCoverBgKey = '';
+      committedCoverBgUrl = '';
+      committedCoverBgKey = '';
+      coverBgHasActiveLayer = false;
       pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
-      layers.forEach(l => l.classList.remove('on'));
+      layers.forEach(l => {
+        const oldBlob = l._blobUrl || '';
+        l._blobUrl = '';
+        l.classList.remove('on', 'active');
+        l.style.opacity = '0';
+        if (oldBlob) scheduleRevokeCoverBgBlob(oldBlob, 760);
+      });
       return;
     }
 
-    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) {
+    const userBlurPx = getCoverBgUserBlurPx();
+    const downscaleSize = getCoverBgDownscaleSize(userBlurPx);
+    const cacheKey = `${url}|${downscaleSize}`;
+
+    if (!forceRegen && activeCoverBgKey === cacheKey && document.body.classList.contains('cover-bg-on')) {
       pendingCoverBgUrl = '';
       return;
     }
@@ -667,28 +848,110 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
 
     pendingCoverBgUrl = '';
+    const isSameTrackBlurUpdate = Boolean(
+      coverBgHasActiveLayer &&
+      committedCoverBgUrl === url &&
+      (forceRegen || committedCoverBgKey !== cacheKey)
+    );
     activeCoverBgUrl = url;
+    activeCoverBgKey = cacheKey;
+    const myToken = ++coverBgGenToken;
+    if (coverBgSwapRaf) {
+      cancelAnimationFrame(coverBgSwapRaf);
+      coverBgSwapRaf = 0;
+    }
     document.body.classList.add('cover-bg-on');
 
-    const applyBakedUrl = (texUrl) => {
-      if (activeCoverBgUrl !== url || layers.length < 2) return;
-      const cssUrl = `url(${JSON.stringify(texUrl)})`;
-      const nextIdx = 1 - coverBgIdx;
-      const nextLayer = layers[nextIdx];
-      const prevLayer = layers[coverBgIdx];
-      if (!nextLayer.querySelector('.cover-bg-blob')) {
-        nextLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
+    const commitLayerSwap = (texUrl, directActiveUpdate = false, instant = false) => {
+      if (myToken !== coverBgGenToken || layers.length < 2) return;
+      const finalUrl = texUrl || url;
+      if (!finalUrl) return;
+
+      const bgCss = `url("${finalUrl}")`;
+
+      if (directActiveUpdate && coverBgHasActiveLayer) {
+        const curLayer = layers[coverBgIdx];
+        const otherLayer = layers[1 - coverBgIdx];
+        const prevBlobUrl = curLayer._blobUrl || '';
+        curLayer.style.backgroundImage = bgCss;
+        curLayer._blobUrl = finalUrl.startsWith('blob:') ? finalUrl : '';
+        curLayer.classList.add('on', 'active');
+        curLayer.style.opacity = '1';
+        otherLayer.classList.remove('on', 'active');
+        otherLayer.style.opacity = '0';
+        committedCoverBgUrl = url;
+        committedCoverBgKey = cacheKey;
+        if (prevBlobUrl && prevBlobUrl !== finalUrl) {
+          scheduleRevokeCoverBgBlob(prevBlobUrl, 120);
+        }
+        return;
       }
-      nextLayer.style.backgroundImage = cssUrl;
-      nextLayer.style.removeProperty('filter');
-      nextLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
-      nextLayer.classList.add('on');
-      prevLayer.classList.remove('on');
-      coverBgIdx = nextIdx;
+
+      const op0 = parseFloat(getComputedStyle(layers[0]).opacity) || 0;
+      const op1 = parseFloat(getComputedStyle(layers[1]).opacity) || 0;
+      let outgoingIdx = coverBgIdx;
+      let incomingIdx = 1 - coverBgIdx;
+      if (!coverBgHasActiveLayer && op0 === 0 && op1 === 0) {
+        incomingIdx = 0;
+        outgoingIdx = 1;
+      } else if (Math.abs(op0 - op1) > 0.04) {
+        outgoingIdx = op0 >= op1 ? 0 : 1;
+        incomingIdx = 1 - outgoingIdx;
+      }
+
+      const incomingLayer = layers[incomingIdx];
+      const outgoingLayer = layers[outgoingIdx];
+      const oldIncomingBlob = incomingLayer._blobUrl || '';
+      const oldOutgoingBlob = outgoingLayer._blobUrl || '';
+
+      incomingLayer.style.transition = 'none';
+      incomingLayer.classList.remove('on', 'active');
+      incomingLayer.style.opacity = '0';
+      incomingLayer.style.backgroundImage = bgCss;
+      incomingLayer._blobUrl = finalUrl.startsWith('blob:') ? finalUrl : '';
+      void incomingLayer.offsetWidth;
+      incomingLayer.style.transition = '';
+
+      coverBgIdx = incomingIdx;
+      coverBgHasActiveLayer = true;
+      committedCoverBgUrl = url;
+      committedCoverBgKey = cacheKey;
+      incomingLayer.classList.add('on', 'active');
+      incomingLayer.style.opacity = '1';
+      outgoingLayer.classList.remove('on', 'active');
+      outgoingLayer.style.opacity = '0';
+      outgoingLayer._blobUrl = '';
+      if (oldIncomingBlob && oldIncomingBlob !== finalUrl && oldIncomingBlob !== oldOutgoingBlob) {
+        scheduleRevokeCoverBgBlob(oldIncomingBlob, 420);
+      }
+      if (oldOutgoingBlob && oldOutgoingBlob !== finalUrl) {
+        scheduleRevokeCoverBgBlob(oldOutgoingBlob, 420);
+      }
+      if (!instant && finalUrl.startsWith('blob:')) {
+        predecodeCoverBgUrl(finalUrl);
+      }
     };
 
-    if (coverBgBakedCache.has(url)) {
-      applyBakedUrl(coverBgBakedCache.get(url));
+    if (!forceRegen && coverBgTextureCache.has(cacheKey)) {
+      commitLayerSwap(coverBgTextureCache.get(cacheKey), isSameTrackBlurUpdate, true);
+      return;
+    }
+
+    if (!isSameTrackBlurUpdate) {
+      commitLayerSwap(url, false, true);
+    }
+
+    if (activeCoverBgImage && activeCoverBgImageUrl === url && activeCoverBgImage.complete && activeCoverBgImage.naturalWidth > 0) {
+      renderCoverBgOffscreenBlobUrl(activeCoverBgImage, userBlurPx).then((blobUrl) => {
+        if (myToken !== coverBgGenToken) {
+          if (blobUrl) scheduleRevokeCoverBgBlob(blobUrl, 0);
+          return;
+        }
+        if (blobUrl) {
+          putCoverBgTextureCache(cacheKey, blobUrl);
+          commitLayerSwap(blobUrl, true, true);
+        }
+      });
       return;
     }
 
@@ -696,31 +959,27 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
-      if (activeCoverBgUrl !== url) return;
-      try {
-        bakeCoverBgTexture(img, (downscaledUrl) => {
-          const finalUrl = downscaledUrl || url;
-          if (downscaledUrl) {
-            coverBgBakedCache.set(url, downscaledUrl);
-            if (coverBgBakedCache.size > 32) {
-              const oldestKey = coverBgBakedCache.keys().next().value;
-              const oldestVal = coverBgBakedCache.get(oldestKey);
-              coverBgBakedCache.delete(oldestKey);
-              if (typeof oldestVal === 'string' && oldestVal.startsWith('blob:') && oldestVal !== finalUrl) {
-                try { URL.revokeObjectURL(oldestVal); } catch (_) {}
-              }
-            }
-          }
-          if (activeCoverBgUrl === url) {
-            applyBakedUrl(finalUrl);
-          }
-        });
-      } catch (_) {
-        applyBakedUrl(url);
-      }
+      if (myToken !== coverBgGenToken) return;
+      activeCoverBgImage = img;
+      activeCoverBgImageUrl = url;
+      renderCoverBgOffscreenBlobUrl(img, userBlurPx).then((blobUrl) => {
+        if (myToken !== coverBgGenToken) {
+          if (blobUrl) scheduleRevokeCoverBgBlob(blobUrl, 0);
+          return;
+        }
+        if (blobUrl) {
+          putCoverBgTextureCache(cacheKey, blobUrl);
+          commitLayerSwap(blobUrl, true, true);
+        }
+      });
     };
     img.onerror = () => {
-      if (img.crossOrigin) { img.crossOrigin = null; img.src = url; }
+      if (myToken !== coverBgGenToken) return;
+      if (img.crossOrigin) {
+        img.crossOrigin = null;
+        img.src = url;
+        return;
+      }
     };
     img.src = url;
   }
@@ -743,25 +1002,31 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const view = (typeof state !== 'undefined' && state.currentView) ? state.currentView : '';
     let coverUrl = '';
 
-    if (view === 'playlist-detail') {
-      const pl = state.currentPlaylist || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId));
-      if (pl) {
-        coverUrl = pl.cover || (pl.tracks && pl.tracks[0] && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(pl.tracks[0]) : (pl.tracks[0].thumbnail || pl.tracks[0].cover))) || '';
-      }
-    } else if (view === 'album') {
-      const album = state.currentAlbum;
-      if (album) {
-        coverUrl = album.cover || album.thumbnail || (album.gridCovers && album.gridCovers[0]) || '';
-      }
-    } else if (view === 'artist') {
-      const heroImg = el.artistHeroImg || document.getElementById('artist-hero-img');
-      const heroSrc = heroImg && heroImg.src ? heroImg.src : '';
-      const artistData = state.currentArtistData;
-      coverUrl = (artistData && (artistData.banner || artistData.avatar)) || heroSrc || '';
+    if (state.currentTrack) {
+      coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || '';
     }
 
-    if (!coverUrl && state.currentTrack) {
-      coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || '';
+    if (!coverUrl) {
+      if (view === 'playlist-detail') {
+        const pl = state.currentPlaylist || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId));
+        if (pl) {
+          coverUrl = pl.cover || (pl.tracks && pl.tracks[0] && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(pl.tracks[0]) : (pl.tracks[0].thumbnail || pl.tracks[0].cover))) || '';
+        }
+      } else if (view === 'album') {
+        const album = state.currentAlbum;
+        if (album) {
+          coverUrl = album.cover || album.thumbnail || (album.gridCovers && album.gridCovers[0]) || '';
+        }
+      } else if (view === 'artist') {
+        const heroImg = el.artistHeroImg || document.getElementById('artist-hero-img');
+        const heroSrc = heroImg && heroImg.src ? heroImg.src : '';
+        const artistData = state.currentArtistData;
+        coverUrl = (artistData && (artistData.banner || artistData.avatar)) || heroSrc || '';
+      }
+    }
+
+    if (!coverUrl && state.currentTrack && activeCoverBgUrl) {
+      return;
     }
 
     setCoverBg(coverUrl);
@@ -926,19 +1191,45 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     root.setProperty('--btn-primary-hover', 'color-mix(in srgb, var(--md-sys-color-on-primary) 8%, var(--md-sys-color-primary))');
   }
 
+  var _themeSwitchRaf = 0;
+  var _themeHeavyTimer = 0;
+
   function applyTheme(hexColor, mode, intensity = state.themeIntensity, brightness = state.themeBrightness, accent2 = null, isAuto = false) {
+    const rootEl = document.documentElement;
+    rootEl.classList.add('theme-switching');
+    if (_themeSwitchRaf) cancelAnimationFrame(_themeSwitchRaf);
+    _themeSwitchRaf = requestAnimationFrame(() => {
+      _themeSwitchRaf = requestAnimationFrame(() => {
+        _themeSwitchRaf = 0;
+        rootEl.classList.remove('theme-switching');
+      });
+    });
+
     currentEffectiveMode = mode;
+    onEffectiveModeChanged(mode);
     generateM3Palette(hexColor, mode, intensity, brightness);
-    const themeAccent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
+    const themeAccent = rootEl.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
     applyButtonAccent(themeAccent, mode, intensity < 8);
     document.body.classList.toggle('theme-light', mode === 'light');
     document.body.classList.toggle('light', mode === 'light');
     document.body.setAttribute('data-theme', mode);
     document.body.classList.toggle('theme-dark', mode === 'dark');
     document.body.classList.toggle('intensity-zero', state.themeIntensity < 8);
-    onEffectiveModeChanged(mode);
     if (el.themeSwatches) {
-      el.themeSwatches.forEach(sw => sw.classList.toggle('active', !!(state.themeAccent && sw.dataset.color && sw.dataset.color.toLowerCase() === state.themeAccent.toLowerCase())));
+      let matchedPreset = false;
+      el.themeSwatches.forEach(sw => {
+        const match = !!(state.themeAccent && sw.dataset.color && sw.dataset.color.toLowerCase() === state.themeAccent.toLowerCase());
+        if (match) matchedPreset = true;
+        sw.classList.toggle('active', match);
+        if (sw.dataset.color) sw.style.setProperty('--swatch-ring', sw.dataset.color);
+      });
+      const customBtn = document.getElementById('theme-custom-color-btn');
+      if (customBtn) {
+        const showCustomActive = !matchedPreset && !isAuto && intensity >= 8;
+        customBtn.classList.toggle('active', showCustomActive);
+        customBtn.style.setProperty('--swatch-ring', hexColor);
+        customBtn.style.background = showCustomActive ? hexColor : '';
+      }
     }
     if (el.customColorInput && document.activeElement !== el.customColorInput) el.customColorInput.value = hexColor;
 
@@ -971,10 +1262,107 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     const mono = intensity < 8;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
-    refreshCachedThemeColors();
-    updateLikedCoverTint(hexColor, mode, intensity, brightness);
-    updateLocalCoverTint(hexColor, mode, intensity, brightness);
+    if (typeof window.syncAllSettingsVisibility === 'function') {
+      window.syncAllSettingsVisibility(false);
+    }
+
+    if (_themeHeavyTimer) clearTimeout(_themeHeavyTimer);
+    _themeHeavyTimer = setTimeout(() => {
+      _themeHeavyTimer = 0;
+      refreshCachedThemeColors();
+      updateLikedCoverTint(hexColor, mode, intensity, brightness);
+      updateLocalCoverTint(hexColor, mode, intensity, brightness);
+      if (typeof window.syncThemedCoverAssets === 'function') {
+        window.syncThemedCoverAssets(true);
+      }
+      if (typeof window.initAppIconPicker === 'function') {
+        window.initAppIconPicker();
+      }
+    }, 760);
   }
+
+  function buildRoundedTrianglePolygon(cx, cy, radius, rotationRad, vw, vh) {
+    const cornerRound = 0.28;
+    const segsPerCorner = 6;
+    const rOuter = radius;
+    const rArc = rOuter * cornerRound;
+    const rCenter = rOuter - rArc;
+    const pts = [];
+    for (let i = 0; i < 3; i++) {
+      const a = rotationRad - Math.PI / 2 + (i * Math.PI * 2) / 3;
+      const ccx = cx + Math.cos(a) * rCenter;
+      const ccy = cy + Math.sin(a) * rCenter;
+      const aStart = a - Math.PI / 3;
+      const aEnd = a + Math.PI / 3;
+      for (let s = 0; s <= segsPerCorner; s++) {
+        const ang = aStart + ((aEnd - aStart) * s) / segsPerCorner;
+        const px = ((ccx + Math.cos(ang) * rArc) / vw) * 100;
+        const py = ((ccy + Math.sin(ang) * rArc) / vh) * 100;
+        pts.push(`${px.toFixed(1)}% ${py.toFixed(1)}%`);
+      }
+    }
+    return `polygon(${pts.join(', ')})`;
+  }
+
+  function runThemeTriangleTransition(originEventOrEl, applyFn) {
+    const body = document.body;
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (
+      reduceMotion ||
+      !document.startViewTransition ||
+      (body && (body.classList.contains('disable-animations') || body.classList.contains('perf')))
+    ) {
+      applyFn();
+      return;
+    }
+
+    const vw = Math.max(window.innerWidth || 1, 1);
+    const vh = Math.max(window.innerHeight || 1, 1);
+    let cx = vw / 2;
+    let cy = vh / 2;
+    if (originEventOrEl && typeof originEventOrEl.clientX === 'number' && (originEventOrEl.clientX || originEventOrEl.clientY)) {
+      cx = originEventOrEl.clientX;
+      cy = originEventOrEl.clientY;
+    } else if (originEventOrEl && originEventOrEl.getBoundingClientRect) {
+      const r = originEventOrEl.getBoundingClientRect();
+      cx = r.left + r.width / 2;
+      cy = r.top + r.height / 2;
+    }
+
+    const maxDist = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy));
+    const startR = 16;
+    const endR = maxDist * 2.3;
+    const frames = [];
+    const steps = 12;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      const eased = p * p * (0.45 + 0.55 * p);
+      const r = startR + (endR - startR) * eased;
+      const rot = (Math.PI * 0.9) * eased;
+      frames.push({
+        clipPath: buildRoundedTrianglePolygon(cx, cy, r, rot, vw, vh),
+        offset: p
+      });
+    }
+
+    document.documentElement.classList.add('theme-triangle-transition');
+    const transition = document.startViewTransition(() => {
+      applyFn();
+    });
+    transition.ready.then(() => {
+      const anim = document.documentElement.animate(frames, {
+        duration: 700,
+        easing: 'linear',
+        pseudoElement: '::view-transition-new(root)',
+        fill: 'forwards'
+      });
+      anim.finished.catch(() => {});
+    }).catch(() => {});
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-triangle-transition');
+    });
+  }
+  window.runThemeTriangleTransition = runThemeTriangleTransition;
 
   var _likedBaseImg = null;
   var _likedBaseCanvas = null;
@@ -1000,101 +1388,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     ];
   }
 
-  function updateLikedCoverTint(hexColor, mode, intensity, brightness) {
-    const styleKey = state.paletteStyle || 'classic';
-    const monoBr = typeof state.monoBrightness === 'number' ? state.monoBrightness : 100;
-    const key = `${hexColor}_${mode}_${intensity}_${brightness}_${styleKey}_${monoBr}`;
-    if (key === _lastLikedTintKey) return;
-
-    const runTransform = () => {
-      if (!_likedBaseData || !_likedBaseCanvas) return;
-      _lastLikedTintKey = key;
-      const rgb = hexToRgb(hexColor || '#5247d1');
-      const targetHsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-      const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-      const intensityFactor = Math.max(0, Math.min(1, (typeof intensity === 'number' ? intensity : 85) / 100));
-      const isMono = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
-      const brFactor = (typeof brightness === 'number' ? brightness : 20) / 100;
-      const monoFactor = monoBr / 100;
-
-      const w = _likedBaseCanvas.width;
-      const h = _likedBaseCanvas.height;
-      const ctx = _likedBaseCanvas.getContext('2d');
-      const outImg = ctx.createImageData(w, h);
-      const src = _likedBaseData;
-      const dst = outImg.data;
-      const baseRefHue = 252;
-      const hueSpread = style.secHueShift ? 0.55 : 0.35;
-      const satBoost = (style.priSatScale || 1.0) * intensityFactor * (0.65 + (targetHsl.s / 100) * 0.65);
-
-      for (let i = 0; i < src.length; i += 4) {
-        const r = src[i] / 255;
-        const g = src[i + 1] / 255;
-        const b = src[i + 2] / 255;
-        const a = src[i + 3];
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const d = max - min;
-        const l = (max + min) / 2;
-        const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-        let hDeg = 0;
-        if (d > 0) {
-          if (max === r) hDeg = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-          else if (max === g) hDeg = ((b - r) / d + 2) * 60;
-          else hDeg = ((r - g) / d + 4) * 60;
-        }
-
-        const heartPreserve = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
-
-        let newH, newS, newL;
-        if (isMono) {
-          newH = 0;
-          newS = 0;
-          const mScale = mode === 'light' ? (0.45 + monoFactor * 0.45) : (0.35 + monoFactor * 0.55);
-          newL = Math.max(0.05, Math.min(0.96, l * mScale));
-        } else {
-          let deltaH = ((hDeg - baseRefHue + 540) % 360) - 180;
-          newH = (targetHsl.h + deltaH * hueSpread + (style.secHueShift || 0) * (l * 0.25) + 360) % 360;
-          newS = Math.max(0, Math.min(1, s * satBoost * 1.15));
-          const lOffset = (brFactor - 0.3) * 0.14;
-          newL = Math.max(0.04, Math.min(0.95, l + lOffset * (1 - Math.abs(2 * l - 1))));
-        }
-
-        const [tr, tg, tb] = hslToRgbTuple(newH, newS, newL);
-        dst[i]     = Math.round(tr * (1 - heartPreserve) + src[i] * heartPreserve);
-        dst[i + 1] = Math.round(tg * (1 - heartPreserve) + src[i + 1] * heartPreserve);
-        dst[i + 2] = Math.round(tb * (1 - heartPreserve) + src[i + 2] * heartPreserve);
-        dst[i + 3] = a;
-      }
-
-      ctx.putImageData(outImg, 0, 0);
-      const dataUrl = _likedBaseCanvas.toDataURL('image/png');
-      document.documentElement.style.setProperty('--liked-cover-img', `url("${dataUrl}")`);
-      const heroHex = isMono
-        ? hslToHex(0, 0, Math.round(25 + monoFactor * 35))
-        : hslToHex(targetHsl.h, Math.min(100, Math.round(65 * intensityFactor * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
-      document.documentElement.style.setProperty('--liked-hero-accent', heroHex);
-    };
-
-    if (_likedBaseData) {
-      runTransform();
-    } else if (!_likedBaseImg) {
-      _likedBaseImg = new Image();
-      _likedBaseImg.crossOrigin = 'Anonymous';
-      _likedBaseImg.onload = () => {
-        try {
-          const size = 200;
-          _likedBaseCanvas = document.createElement('canvas');
-          _likedBaseCanvas.width = size;
-          _likedBaseCanvas.height = size;
-          const ctx = _likedBaseCanvas.getContext('2d');
-          ctx.drawImage(_likedBaseImg, 0, 0, size, size);
-          _likedBaseData = new Uint8ClampedArray(ctx.getImageData(0, 0, size, size).data);
-          runTransform();
-        } catch (_) {}
-      };
-      _likedBaseImg.src = '../../assets/liked.png';
-    }
+  function updateLikedCoverTint() {
+    document.documentElement.style.setProperty('--liked-cover-img', 'url("../../assets/liked.png")');
+    document.documentElement.style.setProperty('--liked-hero-accent', '#5038a0');
   }
 
   var _localBaseImg = null;
@@ -1102,109 +1398,23 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var _localBaseData = null;
   var _lastLocalTintKey = '';
 
-  function updateLocalCoverTint(hexColor, mode, intensity, brightness) {
-    const styleKey = state.paletteStyle || 'classic';
-    const monoBr = typeof state.monoBrightness === 'number' ? state.monoBrightness : 100;
-    const key = `${hexColor}_${mode}_${intensity}_${brightness}_${styleKey}_${monoBr}`;
-    if (key === _lastLocalTintKey) return;
-
-    const runTransform = () => {
-      if (!_localBaseData || !_localBaseCanvas) return;
-      _lastLocalTintKey = key;
-      const rgb = hexToRgb(hexColor || '#5247d1');
-      const targetHsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-      const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-      const intensityFactor = Math.max(0, Math.min(1, (typeof intensity === 'number' ? intensity : 85) / 100));
-      const isMono = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
-      const brFactor = (typeof brightness === 'number' ? brightness : 20) / 100;
-      const monoFactor = monoBr / 100;
-
-      const w = _localBaseCanvas.width;
-      const h = _localBaseCanvas.height;
-      const ctx = _localBaseCanvas.getContext('2d');
-      const outImg = ctx.createImageData(w, h);
-      const src = _localBaseData;
-      const dst = outImg.data;
-      const baseRefHue = 35;
-      const hueSpread = style.secHueShift ? 0.55 : 0.35;
-      const satBoost = (style.priSatScale || 1.0) * intensityFactor * (0.65 + (targetHsl.s / 100) * 0.65);
-
-      for (let i = 0; i < src.length; i += 4) {
-        const r = src[i] / 255;
-        const g = src[i + 1] / 255;
-        const b = src[i + 2] / 255;
-        const a = src[i + 3];
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const d = max - min;
-        const l = (max + min) / 2;
-        const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-        let hDeg = 0;
-        if (d > 0) {
-          if (max === r) hDeg = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-          else if (max === g) hDeg = ((b - r) / d + 2) * 60;
-          else hDeg = ((r - g) / d + 4) * 60;
-        }
-
-        const iconPreserve = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
-
-        let newH, newS, newL;
-        if (isMono) {
-          newH = 0;
-          newS = 0;
-          const mScale = mode === 'light' ? (0.45 + monoFactor * 0.45) : (0.35 + monoFactor * 0.55);
-          newL = Math.max(0.05, Math.min(0.96, l * mScale));
-        } else {
-          let deltaH = ((hDeg - baseRefHue + 540) % 360) - 180;
-          newH = (targetHsl.h + deltaH * hueSpread + (style.secHueShift || 0) * (l * 0.25) + 360) % 360;
-          newS = Math.max(0, Math.min(1, s * satBoost * 1.15));
-          const lOffset = (brFactor - 0.3) * 0.14;
-          newL = Math.max(0.04, Math.min(0.95, l + lOffset * (1 - Math.abs(2 * l - 1))));
-        }
-
-        const [tr, tg, tb] = hslToRgbTuple(newH, newS, newL);
-        dst[i]     = Math.round(tr * (1 - iconPreserve) + src[i] * iconPreserve);
-        dst[i + 1] = Math.round(tg * (1 - iconPreserve) + src[i + 1] * iconPreserve);
-        dst[i + 2] = Math.round(tb * (1 - iconPreserve) + src[i + 2] * iconPreserve);
-        dst[i + 3] = a;
-      }
-
-      ctx.putImageData(outImg, 0, 0);
-      const dataUrl = _localBaseCanvas.toDataURL('image/png');
-      document.documentElement.style.setProperty('--local-cover-img', `url("${dataUrl}")`);
-      const heroHex = isMono
-        ? hslToHex(0, 0, Math.round(25 + monoFactor * 35))
-        : hslToHex(targetHsl.h, Math.min(100, Math.round(65 * intensityFactor * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
-      document.documentElement.style.setProperty('--local-hero-accent', heroHex);
-    };
-
-    if (_localBaseData) {
-      runTransform();
-    } else if (!_localBaseImg) {
-      _localBaseImg = new Image();
-      _localBaseImg.crossOrigin = 'Anonymous';
-      _localBaseImg.onload = () => {
-        try {
-          const size = 200;
-          _localBaseCanvas = document.createElement('canvas');
-          _localBaseCanvas.width = size;
-          _localBaseCanvas.height = size;
-          const ctx = _localBaseCanvas.getContext('2d');
-          ctx.drawImage(_localBaseImg, 0, 0, size, size);
-          _localBaseData = new Uint8ClampedArray(ctx.getImageData(0, 0, size, size).data);
-          runTransform();
-        } catch (_) {}
-      };
-      _localBaseImg.src = '../../assets/local.png';
-    }
+  function updateLocalCoverTint() {
+    document.documentElement.style.setProperty('--local-cover-img', 'url("../../assets/local.png")');
+    document.documentElement.style.setProperty('--local-hero-accent', '#5038a0');
   }
 
+  var _themeUpdateToken = 0;
   function updateThemeFromState() {
+    const reqToken = ++_themeUpdateToken;
     if (state.themeMode === 'auto') {
       const coverThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
       if (coverThumb) {
+        const curReqThumb = coverThumb;
         analyzeCover(coverThumb).then(analysis => {
+          if (reqToken !== _themeUpdateToken) return;
           if (state.themeMode !== 'auto') return;
+          const activeThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
+          if (activeThumb !== curReqThumb) return;
 
           const derivedMode = analysis.luminance > 0.58 ? 'light' : 'dark';
           const derivedIntensity = Math.min(85, Math.max(20, Math.round(analysis.saturation * 100 * 0.9)));
@@ -1254,11 +1464,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   window.SF_FONT_STACK = SF_FONT_STACK;
 
   function ensureInterFontLoaded() {
-    if (!document.getElementById('riff-font-inter')) {
+    if (!document.getElementById('font-inter') && !document.getElementById('riff-font-inter')) {
       const link = document.createElement('link');
       link.id = 'riff-font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap';
+      document.head.appendChild(link);
+    }
+  }
+
+  function ensureGoogleFontLoaded() {
+    if (!document.getElementById('font-google-sans')) {
+      const link = document.createElement('link');
+      link.id = 'font-google-sans';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Google+Sans+Text:wght@400;500;600&display=swap';
       document.head.appendChild(link);
     }
   }
@@ -1274,29 +1494,36 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   function applyFont(font) {
-    const f = (typeof font === 'string' && font) ? font : (localStorage.getItem('riff_font') || 'google');
+    const f = (typeof font === 'string' && font) ? font : (localStorage.getItem('riff_font') || 'inter');
     if (typeof state !== 'undefined' && state) {
       state.riffFont = f;
     }
-    if (f === 'inter') {
-      ensureInterFontLoaded();
-      document.documentElement.style.setProperty('--font-family', "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
+    let stack = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
+    if (f === 'google') {
+      ensureGoogleFontLoaded();
+      stack = "'Google Sans', 'Google Sans Text', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
     } else if (f === 'sf') {
       ensureSfFontLoaded();
-      document.documentElement.style.setProperty('--font-family', SF_FONT_STACK);
+      stack = SF_FONT_STACK;
     } else if (f === 'system') {
-      document.documentElement.style.setProperty('--font-family', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+      stack = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     } else {
-      document.documentElement.style.removeProperty('--font-family');
+      ensureInterFontLoaded();
+    }
+    document.documentElement.style.setProperty('--font-ui', stack);
+    document.documentElement.style.setProperty('--font-family', stack);
+    const normF = (f === 'google' || f === 'sf' || f === 'system') ? f : 'inter';
+    if (typeof window.syncInterfaceFontDropdownUI === 'function') {
+      window.syncInterfaceFontDropdownUI(normF);
     }
     const fontOptGoogle = document.getElementById('font-opt-google');
     const fontOptSf = document.getElementById('font-opt-sf');
     const fontOptSystem = document.getElementById('font-opt-system');
     const fontOptInter = document.getElementById('font-opt-inter');
-    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
-    if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
-    if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
-    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter');
+    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', normF === 'google');
+    if (fontOptSf) fontOptSf.classList.toggle('active', normF === 'sf');
+    if (fontOptSystem) fontOptSystem.classList.toggle('active', normF === 'system');
+    if (fontOptInter) fontOptInter.classList.toggle('active', normF === 'inter');
   }
   window.applyFont = applyFont;
 
@@ -1474,12 +1701,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   function applyAppFontWeight(weight) {
     let w = parseInt(weight, 10);
     if (!Number.isFinite(w)) w = 400;
-    w = Math.min(700, Math.max(300, Math.round(w / 25) * 25));
+    w = Math.min(600, Math.max(400, Math.round(w / 100) * 100));
     const root = document.documentElement;
     root.style.setProperty('--app-font-weight', String(w));
-    root.style.setProperty('--app-font-weight-medium', String(Math.min(800, w + 100)));
-    root.style.setProperty('--app-font-weight-semibold', String(Math.min(850, w + 200)));
-    root.style.setProperty('--app-font-weight-bold', String(Math.min(900, w + 300)));
+    root.style.setProperty('--app-font-weight-medium', '500');
+    root.style.setProperty('--app-font-weight-semibold', '600');
+    root.style.setProperty('--app-font-weight-bold', '600');
     const sl = document.getElementById('slider-font-weight');
     const vl = document.getElementById('val-font-weight');
     if (sl && String(sl.value) !== String(w)) sl.value = String(w);
@@ -1500,57 +1727,75 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     sliderFontWeight.addEventListener('change', onFontWeight);
   }
 
-  var fontOptGoogle = document.getElementById('font-opt-google');
-  var fontOptSf = document.getElementById('font-opt-sf');
-  var fontOptSystem = document.getElementById('font-opt-system');
-  var fontToggleContainer = document.getElementById('font-toggle');
-  var fontOptInter = document.getElementById('font-opt-inter');
-  if (fontToggleContainer && !fontOptInter) {
-    fontOptInter = document.createElement('button');
-    fontOptInter.type = 'button';
-    fontOptInter.className = 'theme-mode-btn';
-    fontOptInter.id = 'font-opt-inter';
-    fontOptInter.dataset.font = 'inter';
-    fontOptInter.innerHTML = '<span style="font-weight:700;margin-right:6px;">I</span>Inter';
-    fontToggleContainer.appendChild(fontOptInter);
+  var FONT_DROPDOWN_META = {
+    inter: {
+      label: 'Inter',
+      icon: '<span class="font-dd-glyph font-dd-glyph-inter">I</span>'
+    },
+    google: {
+      label: 'Google Sans',
+      icon: '<svg class="font-dd-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0.9"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>'
+    },
+    sf: {
+      label: 'SF Pro',
+      icon: '<svg class="font-dd-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0.8"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>'
+    },
+    system: {
+      label: 'System',
+      icon: '<svg class="font-dd-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>'
+    }
+  };
+  function syncInterfaceFontDropdownUI(fontKey) {
+    const key = FONT_DROPDOWN_META[fontKey] ? fontKey : 'inter';
+    const meta = FONT_DROPDOWN_META[key];
+    const iconEl = document.getElementById('interface-font-icon');
+    const labelEl = document.getElementById('interface-font-label');
+    if (iconEl) iconEl.innerHTML = meta.icon;
+    if (labelEl) labelEl.textContent = meta.label;
+    const menu = document.getElementById('interface-font-menu');
+    if (menu) {
+      menu.querySelectorAll('.m3-dropdown-option').forEach((opt) => {
+        opt.classList.toggle('selected', opt.dataset.value === key);
+      });
+    }
   }
-
-  var googleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>';
-  var appleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>';
-  var systemIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>';
-  if (fontOptGoogle) {
-    fontOptGoogle.innerHTML = googleIconSvg + 'Google Sans';
-    fontOptGoogle.onclick = () => {
-      localStorage.setItem('riff_font', 'google');
-      applyFont('google');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
+  window.syncInterfaceFontDropdownUI = syncInterfaceFontDropdownUI;
+  var interfaceFontDropdown = document.getElementById('interface-font-dropdown');
+  var interfaceFontTrigger = document.getElementById('interface-font-trigger');
+  var interfaceFontMenu = document.getElementById('interface-font-menu');
+  if (interfaceFontDropdown && interfaceFontTrigger && interfaceFontMenu) {
+    interfaceFontMenu.querySelectorAll('.m3-dropdown-option').forEach((opt) => {
+      const val = opt.dataset.value;
+      const meta = FONT_DROPDOWN_META[val];
+      if (meta) {
+        opt.innerHTML = '<span class="font-dd-option-row"><span class="font-dd-option-icon">' + meta.icon + '</span><span>' + meta.label + '</span></span>';
+      }
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        interfaceFontDropdown.classList.remove('open');
+        localStorage.setItem('riff_font', val);
+        applyFont(val);
+        syncInterfaceFontDropdownUI(val);
+      });
+    });
+    interfaceFontTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !interfaceFontDropdown.classList.contains('open');
+      document.querySelectorAll('.m3-dropdown.open').forEach((d) => {
+        if (d !== interfaceFontDropdown) {
+          d.classList.remove('open');
+        }
+      });
+      interfaceFontDropdown.classList.toggle('open', willOpen);
+    });
+    document.addEventListener('click', () => {
+      if (interfaceFontDropdown.classList.contains('open')) {
+        interfaceFontDropdown.classList.remove('open');
+      }
+    });
   }
-  if (fontOptSf) {
-    fontOptSf.innerHTML = appleIconSvg + 'SF Pro';
-    fontOptSf.onclick = () => {
-      localStorage.setItem('riff_font', 'sf');
-      applyFont('sf');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
-  if (fontOptSystem) {
-    fontOptSystem.innerHTML = systemIconSvg + 'System';
-    fontOptSystem.onclick = () => {
-      localStorage.setItem('riff_font', 'system');
-      applyFont('system');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
-  if (fontOptInter) {
-    fontOptInter.innerHTML = '<span style="font-weight:700;margin-right:6px;">I</span>Inter';
-    fontOptInter.onclick = () => {
-      localStorage.setItem('riff_font', 'inter');
-      applyFont('inter');
-      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
-    };
-  }
-  applyFont(localStorage.getItem('riff_font') || 'google');
+  applyFont(localStorage.getItem('riff_font') || 'inter');
+  syncInterfaceFontDropdownUI(localStorage.getItem('riff_font') || 'inter');
 
   var classicItem = document.getElementById('btn-classic-track-rows')?.closest('.setting-item');
   if (classicItem) classicItem.remove();
@@ -1728,27 +1973,188 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   updateCustomBg();
 
-  function syncBannersDependentVisibility() {
+  function ensureRowCollapseWrap(row) {
+    if (!row || !row.parentNode) return null;
+    if (row.parentElement.classList.contains('setting-collapse-inner') && row.parentElement.parentElement?.classList.contains('setting-collapse')) {
+      return row.parentElement.parentElement;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'setting-collapse';
+    const inner = document.createElement('div');
+    inner.className = 'setting-collapse-inner';
+    row.parentNode.insertBefore(wrap, row);
+    inner.appendChild(row);
+    wrap.appendChild(inner);
+    return wrap;
+  }
+
+  function ensureAllSettingsGroupWraps() {
+    const root = document.getElementById('view-settings');
+    if (!root) return;
+    const groups = Array.from(root.querySelectorAll('.settings-section .m3-group'));
+    groups.forEach((grp) => {
+      if (grp.id === 'custom-themes-list' || grp.id === 'plugins-list') return;
+      if (grp.parentElement && grp.parentElement.classList.contains('setting-collapse-inner') && grp.parentElement.parentElement?.classList.contains('settings-group-collapse')) {
+        return;
+      }
+      const prev = grp.previousElementSibling;
+      const heading = (prev && prev.classList.contains('settings-group-heading')) ? prev : null;
+      const wrap = document.createElement('div');
+      wrap.className = 'settings-group-collapse';
+      const inner = document.createElement('div');
+      inner.className = 'setting-collapse-inner';
+      const anchor = heading || grp;
+      anchor.parentNode.insertBefore(wrap, anchor);
+      if (heading) inner.appendChild(heading);
+      inner.appendChild(grp);
+      wrap.appendChild(inner);
+    });
+  }
+
+  function setCollapseEl(wrap, hidden, immediate) {
+    if (!wrap) return;
+    const isHidden = Boolean(hidden);
+    if (immediate) wrap.classList.add('no-collapse-anim');
+    wrap.classList.toggle('is-collapsed', isHidden);
+    wrap.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+    if (isHidden) {
+      wrap.setAttribute('inert', '');
+    } else {
+      wrap.removeAttribute('inert');
+    }
+    if (immediate) {
+      void wrap.offsetHeight;
+      wrap.classList.remove('no-collapse-anim');
+    }
+  }
+
+  function setSettingRowHidden(row, hidden, immediate) {
+    if (!row) return;
+    row.classList.remove('setting-row-hidden');
+    const wrap = ensureRowCollapseWrap(row);
+    setCollapseEl(wrap, hidden, immediate);
+  }
+
+  function syncAllSettingsVisibility(immediate) {
+    const imm = Boolean(immediate);
+    const root = document.getElementById('view-settings');
+    if (!root) return;
+    ensureAllSettingsGroupWraps();
+
+    const searchInput = document.getElementById('settings-search-input');
+    const isSearching = Boolean(searchInput && searchInput.value.trim());
+
+    const isAuto = state.themeMode === 'auto';
+    const intensity = typeof state.themeIntensity === 'number' ? state.themeIntensity : parseInt(localStorage.getItem('riff_theme_intensity') || '0', 10);
+    const styleKey = state.paletteStyle || 'classic';
+    const intensityFactor = (Number.isFinite(intensity) ? intensity : 0) / 100;
+    const isMonochrome = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
+
+    const intensityBgRow = document.getElementById('btn-intensity-bg')?.closest('.setting-item');
+    const hueRow = document.getElementById('setting-theme-hue-row') || document.getElementById('hue-seg')?.closest('.setting-item');
+    const monoBrRow = document.getElementById('setting-item-mono-brightness') || document.getElementById('slider-theme-mono-brightness')?.closest('.setting-item');
+
+    setSettingRowHidden(intensityBgRow, (Number.isFinite(intensity) ? intensity : 0) <= 0, imm);
+    setSettingRowHidden(hueRow, isAuto || isMonochrome, imm);
+    setSettingRowHidden(monoBrRow, !isMonochrome, imm);
+
     const coverBgBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
     const isCoverBgOn = typeof getAdv === 'function'
       ? Boolean(getAdv('cover_bg', false))
       : Boolean(coverBgBtn && coverBgBtn.classList.contains('active'));
-    const isDriftOn = localStorage.getItem('riff_cover_bg_drift') !== 'false';
     const hasCustomBg = Boolean((localStorage.getItem('riff_bg_url') || '').trim());
+    const hasCustomBanner = Boolean((localStorage.getItem('riff_banner_media') || '').trim());
+    const isTrackBannersOn = typeof getAdv === 'function' ? Boolean(getAdv('track_banners', false)) : false;
+    const hasBanner = hasCustomBanner || isTrackBannersOn;
 
+    const btnRemoveCustomBgEl = document.getElementById('btn-remove-custom-bg');
+    const btnResetBannerMediaEl = document.getElementById('btn-reset-banner-media');
+    if (btnRemoveCustomBgEl) btnRemoveCustomBgEl.classList.toggle('hidden', !hasCustomBg);
+    if (btnResetBannerMediaEl) btnResetBannerMediaEl.classList.toggle('hidden', !hasCustomBanner);
+
+    const bannerFitRow = document.getElementById('setting-banner-fit-row');
     const coverBrightRow = document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item');
     const coverBlurRow = document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item');
-    const coverDriftRow = document.getElementById('setting-cover-bg-drift');
-    const coverSpeedRow = document.getElementById('setting-cover-bg-speed');
     const customBlurRow = document.getElementById('slider-bg-blur')?.closest('.setting-item');
     const customOpacityRow = document.getElementById('slider-bg-opacity')?.closest('.setting-item');
+    const bannerBlurRow = document.getElementById('slider-banner-blur')?.closest('.setting-item');
+    const bannerOpacityRow = document.getElementById('slider-banner-opacity')?.closest('.setting-item');
+    const bannerFadeRow = document.getElementById('slider-banner-fade')?.closest('.setting-item');
 
-    if (coverBrightRow) coverBrightRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
-    if (coverBlurRow) coverBlurRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
-    if (coverDriftRow) coverDriftRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
-    if (coverSpeedRow) coverSpeedRow.classList.toggle('setting-row-hidden', !(isCoverBgOn && isDriftOn));
-    if (customBlurRow) customBlurRow.classList.toggle('setting-row-hidden', !hasCustomBg);
-    if (customOpacityRow) customOpacityRow.classList.toggle('setting-row-hidden', !hasCustomBg);
+    setSettingRowHidden(bannerFitRow, !hasBanner, imm);
+    setSettingRowHidden(coverBrightRow, !isCoverBgOn, imm);
+    setSettingRowHidden(coverBlurRow, !isCoverBgOn, imm);
+    setSettingRowHidden(customBlurRow, !hasCustomBg, imm);
+    setSettingRowHidden(customOpacityRow, !hasCustomBg, imm);
+    setSettingRowHidden(bannerBlurRow, !hasBanner, imm);
+    setSettingRowHidden(bannerOpacityRow, !hasBanner, imm);
+    setSettingRowHidden(bannerFadeRow, !hasBanner, imm);
+
+    const discordBtn = document.getElementById('btn-discord-rpc');
+    const isDiscordOn = typeof state.discordRpcEnabled === 'boolean'
+      ? state.discordRpcEnabled
+      : Boolean(discordBtn && discordBtn.classList.contains('active'));
+    const btnDiscordReconn = document.getElementById('btn-discord-reconnect');
+    if (btnDiscordReconn) btnDiscordReconn.classList.toggle('hidden', !isDiscordOn);
+    setSettingRowHidden(document.getElementById('card-discord-artist-status'), !isDiscordOn, imm);
+    setSettingRowHidden(document.getElementById('card-discord-source-icon'), !isDiscordOn, imm);
+
+    const btnRiffLib = document.getElementById('btn-riff-library');
+    const isRiffLibOn = btnRiffLib ? btnRiffLib.classList.contains('active') : (localStorage.getItem('riff_library_enabled') !== '0');
+    setSettingRowHidden(document.getElementById('setting-riff-library-streaming'), !isRiffLibOn, imm);
+
+    const btnHideEngine = document.getElementById('btn-hide-engine-btns');
+    const isHideEngineOn = btnHideEngine ? btnHideEngine.classList.contains('active') : (localStorage.getItem('riff_hide_engine_btns') === '1');
+    const compactEngineRow = document.getElementById('btn-compact-engine-btns')?.closest('.setting-item');
+    setSettingRowHidden(compactEngineRow, isHideEngineOn, imm);
+
+    const btnBarWaveEl = document.getElementById('btn-bar-wave');
+    const isBarWaveOn = btnBarWaveEl ? btnBarWaveEl.classList.contains('active') : (localStorage.getItem('riff_bar_wave') === '1');
+    const btnNpVizEl = document.getElementById('btn-np-viz');
+    const isNpVizOn = btnNpVizEl ? btnNpVizEl.classList.contains('active') : (localStorage.getItem('riff_np_viz') !== '0');
+    const barVizPosRow = document.getElementById('bar-viz-pos-group')?.closest('.setting-item');
+    setSettingRowHidden(barVizPosRow, !isBarWaveOn, imm);
+    setSettingRowHidden(document.getElementById('setting-bar-viz-opacity'), !isBarWaveOn, imm);
+    setSettingRowHidden(document.getElementById('setting-bar-viz-sens'), !isBarWaveOn, imm);
+    setSettingRowHidden(document.getElementById('setting-bar-viz-smooth'), !isBarWaveOn, imm);
+    setSettingRowHidden(document.getElementById('setting-viz-style-row'), !(isBarWaveOn || isNpVizOn), imm);
+
+    const isTrOn = Boolean(state.trEnabled);
+    setSettingRowHidden(document.getElementById('setting-tr-lang-row'), !isTrOn, imm);
+    setSettingRowHidden(document.getElementById('setting-tr-auto-row'), !isTrOn, imm);
+
+    const proxyBox = document.getElementById('proxy-manager-box');
+    const btnProxy = document.getElementById('btn-proxy-enable');
+    const isProxyOn = btnProxy ? btnProxy.classList.contains('active') : (localStorage.getItem('riff_proxy_enabled') === 'true');
+    if (proxyBox) {
+      const proxyWrap = ensureRowCollapseWrap(proxyBox);
+      setCollapseEl(proxyWrap, !isProxyOn, imm);
+    }
+
+    const isTrackCreditsOn = typeof getAdv === 'function' ? Boolean(getAdv('track_credits', true)) : true;
+    const creditsFallbackRow = document.querySelector('#view-settings [data-adv="credits_fallback"]')?.closest('.setting-item');
+    setSettingRowHidden(creditsFallbackRow, !isTrackCreditsOn, imm);
+
+    if (!isSearching) {
+      root.querySelectorAll('.settings-group-collapse').forEach((gWrap) => {
+        const grp = gWrap.querySelector('.m3-group');
+        if (!grp) return;
+        const rows = Array.from(grp.querySelectorAll('.setting-item'));
+        const hasVisibleRow = rows.some((row) => {
+          if (row.classList.contains('riff-hidden-row') || row.classList.contains('hidden')) return false;
+          if (row.style && row.style.display === 'none') return false;
+          const rWrap = row.closest('.setting-collapse');
+          if (rWrap && grp.contains(rWrap) && rWrap.classList.contains('is-collapsed')) return false;
+          return true;
+        });
+        setCollapseEl(gWrap, !hasVisibleRow, imm);
+      });
+    }
+  }
+  window.syncAllSettingsVisibility = syncAllSettingsVisibility;
+
+  function syncBannersDependentVisibility() {
+    syncAllSettingsVisibility(false);
   }
   window.syncBannersDependentVisibility = syncBannersDependentVisibility;
 
@@ -1756,17 +2162,17 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   if (coverBgAdvBtn && !coverBgAdvBtn._bannersVisBound) {
     coverBgAdvBtn._bannersVisBound = true;
     coverBgAdvBtn.addEventListener('click', () => {
-      setTimeout(syncBannersDependentVisibility, 0);
+      setTimeout(() => syncAllSettingsVisibility(false), 0);
     });
   }
-  syncBannersDependentVisibility();
-  setTimeout(syncBannersDependentVisibility, 0);
-  setTimeout(syncBannersDependentVisibility, 400);
+  syncAllSettingsVisibility(true);
+  setTimeout(() => syncAllSettingsVisibility(true), 0);
+  setTimeout(() => syncAllSettingsVisibility(true), 400);
 
   var sliderCoverBgBrightness = document.getElementById('slider-cover-bg-brightness');
   var valCoverBgBrightness = document.getElementById('val-cover-bg-brightness');
   if (sliderCoverBgBrightness) {
-    const savedBrightness = parseInt(localStorage.getItem('riff_cover_bg_brightness') ?? '45', 10);
+    const savedBrightness = parseInt(localStorage.getItem('riff_cover_bg_brightness') ?? '58', 10);
     sliderCoverBgBrightness.value = savedBrightness;
     if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${savedBrightness}%`;
     document.documentElement.style.setProperty('--cover-bg-brightness', (savedBrightness / 100).toString());
@@ -1781,98 +2187,45 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     sliderCoverBgBrightness.addEventListener('change', onCoverBrightness);
   }
 
-  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '56', 10);
-  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 56;
-  savedCoverBgBlur = Math.min(120, Math.max(20, savedCoverBgBlur));
+  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '75', 10);
+  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 75;
+  savedCoverBgBlur = Math.min(120, Math.max(10, savedCoverBgBlur));
   document.documentElement.style.setProperty('--cover-bg-blur', `${savedCoverBgBlur}px`);
 
   var sliderCoverBgBlur = document.getElementById('slider-cover-bg-blur');
   var valCoverBgBlur = document.getElementById('val-cover-bg-blur');
   if (sliderCoverBgBlur) {
+    sliderCoverBgBlur.min = '10';
+    sliderCoverBgBlur.max = '120';
+    sliderCoverBgBlur.step = '1';
     sliderCoverBgBlur.value = String(savedCoverBgBlur);
     if (valCoverBgBlur) valCoverBgBlur.textContent = `${savedCoverBgBlur}px`;
 
+    let lastAppliedCoverBlurVal = savedCoverBgBlur;
     const onCoverBlur = (e) => {
       let v = parseInt(e.target.value, 10);
-      if (!Number.isFinite(v)) v = 56;
-      v = Math.min(120, Math.max(20, v));
+      if (!Number.isFinite(v)) v = 75;
+      v = Math.min(120, Math.max(10, v));
       if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
+      if (v === lastAppliedCoverBlurVal) return;
+      lastAppliedCoverBlurVal = v;
       localStorage.setItem('riff_cover_bg_blur', String(v));
       document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);
+      if (activeCoverBgUrl && getAdv('cover_bg', false)) {
+        setCoverBg(activeCoverBgUrl, true);
+      }
     };
     sliderCoverBgBlur.addEventListener('input', onCoverBlur);
     sliderCoverBgBlur.addEventListener('change', onCoverBlur);
   }
 
-  var savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
-  document.body.classList.toggle('cover-bg-drift', savedCoverDrift);
-  var savedCoverBgSpeed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
-  document.documentElement.style.setProperty('--cover-bg-speed', `${savedCoverBgSpeed}s`);
+  document.body.classList.remove('cover-bg-drift');
 
   function ensureCoverBgSettingsDOM() {
-    if (document.getElementById('setting-cover-bg-drift')) return;
-    const refInput = document.getElementById('slider-cover-bg-blur') || document.getElementById('slider-cover-bg-brightness');
-    const refItem = refInput ? refInput.closest('.setting-item') : null;
-    if (!refItem || !refItem.parentNode) return;
-
-    const isDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
-    const speed = parseInt(localStorage.getItem('riff_cover_bg_speed') || '24', 10);
-
-    const driftItem = document.createElement('div');
-    driftItem.className = 'setting-item';
-    driftItem.id = 'setting-cover-bg-drift';
-    driftItem.innerHTML = `
-      <div class="setting-item-top" style="align-items: center;">
-        <span class="setting-name" data-i18n>Animate blurred background</span>
-        <button type="button" class="effect-switch-btn ${isDrift ? 'active' : ''}" id="btn-cover-bg-drift">
-          <span class="thumb"></span>
-        </button>
-      </div>
-      <div class="setting-hint" data-i18n>Subtle floating drift motion for blurred cover art</div>
-    `;
-
-    const speedItem = document.createElement('div');
-    speedItem.className = 'setting-item';
-    speedItem.id = 'setting-cover-bg-speed';
-    speedItem.innerHTML = `
-      <div class="setting-item-top">
-        <span class="setting-name" data-i18n>Animation speed</span>
-        <span class="setting-value" id="val-cover-bg-speed">${speed}s</span>
-      </div>
-      <input type="range" class="pill-range" id="slider-cover-bg-speed" min="12" max="48" step="2" value="${speed}">
-      <div class="setting-hints"><span>12s (fast)</span><span>24s</span><span>48s (slow)</span></div>
-    `;
-
-    refItem.parentNode.insertBefore(driftItem, refItem.nextSibling);
-    refItem.parentNode.insertBefore(speedItem, driftItem.nextSibling);
-    if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(speedItem);
-    if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
-
-    const btnDrift = driftItem.querySelector('#btn-cover-bg-drift');
-    if (btnDrift) {
-      btnDrift.onclick = () => {
-        const next = !btnDrift.classList.contains('active');
-        btnDrift.classList.toggle('active', next);
-        localStorage.setItem('riff_cover_bg_drift', String(next));
-        document.body.classList.toggle('cover-bg-drift', next);
-        if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
-      };
-    }
-
-    const slSpeed = speedItem.querySelector('#slider-cover-bg-speed');
-    const vlSpeed = speedItem.querySelector('#val-cover-bg-speed');
-    if (slSpeed) {
-      slSpeed.oninput = (e) => {
-        const v = parseInt(e.target.value, 10);
-        if (vlSpeed) vlSpeed.textContent = `${v}s`;
-        document.documentElement.style.setProperty('--cover-bg-speed', `${v}s`);
-      };
-      slSpeed.onchange = (e) => {
-        const v = parseInt(e.target.value, 10);
-        localStorage.setItem('riff_cover_bg_speed', String(v));
-        document.documentElement.style.setProperty('--cover-bg-speed', `${v}s`);
-      };
-    }
+    const oldDrift = document.getElementById('setting-cover-bg-drift');
+    if (oldDrift) oldDrift.remove();
+    const oldSpeed = document.getElementById('setting-cover-bg-speed');
+    if (oldSpeed) oldSpeed.remove();
   }
   window.ensureCoverBgSettingsDOM = ensureCoverBgSettingsDOM;
   ensureCoverBgSettingsDOM();
@@ -2147,7 +2500,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       setAdv(key, newVal);
 
       if (key === 'reduce_motion') {
-        applyReducedMotionSetting();
+        setDisableAnimations(newVal, false);
       } else if (key === 'classic_sidebar') {
         document.body.classList.toggle('classic-sidebar', !!newVal);
         setTimeout(() => {
@@ -2177,6 +2530,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         applyFxClip();
       } else if (key === 'page_glow_gradients') {
         document.body.classList.toggle('no-page-glow', !newVal);
+      } else if (key === 'track_credits') {
+        if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       } else if (key === 'albums') {
         if (!newVal && state.currentView === 'album') {
           const target = (state.previousView && state.previousView !== 'album') ? state.previousView : 'discover';
@@ -2286,15 +2641,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
   }
 
-  var btnSmooth = document.getElementById('btn-smooth-presets');
-  if (btnSmooth) {
-    btnSmooth.classList.toggle('active', localStorage.getItem('riff_smooth_presets') !== 'false');
-    btnSmooth.addEventListener('click', () => {
-      const v = !btnSmooth.classList.contains('active');
-      btnSmooth.classList.toggle('active', v);
-      localStorage.setItem('riff_smooth_presets', String(v));
-    });
-  }
+  localStorage.setItem('riff_smooth_presets', 'true');
   var sidebarEl = document.getElementById('sidebar') || (el && el.sidebar);
   if (sidebarEl) {
     sidebarEl.classList.add('no-nav-anim');
@@ -2308,25 +2655,37 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var btnShowLocal = document.getElementById('btn-show-local');
 
   function setDisableAnimations(on, showFeedback = false) {
-    isDisableAnimations = !!on;
-    localStorage.setItem('riff_disable_animations', on ? '1' : '0');
-    localStorage.setItem('riff_perf_mode', on ? '1' : '0');
-    document.body.classList.toggle('perf', !!on);
-    document.documentElement.classList.toggle('force-reduced-motion', !!on);
-    if (typeof applyPerfMode === 'function') applyPerfMode(on);
-    if (typeof setAdv === 'function') setAdv('reduce_motion', !!on);
+    const disabled = !!on;
+    isDisableAnimations = disabled;
+    window.isDisableAnimations = disabled;
+    localStorage.setItem('riff_disable_animations', disabled ? '1' : '0');
+    localStorage.setItem('riff_perf_mode', disabled ? '1' : '0');
+    if (typeof setAdv === 'function') setAdv('reduce_motion', disabled);
+    if (document.body) {
+      document.body.classList.toggle('perf', disabled);
+      document.body.classList.toggle('reduce-motion', disabled);
+    }
+    document.documentElement.classList.toggle('force-reduced-motion', disabled);
+    if (typeof applyPerfMode === 'function') applyPerfMode(disabled);
     if (typeof applyReducedMotionSetting === 'function') applyReducedMotionSetting();
 
     const btn = document.getElementById('btn-disable-animations');
-    if (btn) btn.classList.toggle('active', !!on);
+    if (btn) btn.classList.toggle('active', disabled);
     const oldPerfBtn = document.getElementById('btn-perf-mode');
-    if (oldPerfBtn) oldPerfBtn.classList.toggle('active', !!on);
-
-    if (showFeedback && typeof showToast === 'function') {
-      showToast(on ? 'Animations disabled' : 'Animations restored', 'info');
-    }
+    if (oldPerfBtn) oldPerfBtn.classList.toggle('active', disabled);
+    document.querySelectorAll('.effect-switch-btn[data-adv="reduce_motion"]').forEach((b) => {
+      b.classList.toggle('active', disabled);
+    });
+    if (typeof syncTvkAmbientPlayback === 'function') syncTvkAmbientPlayback();
+    if (typeof window.syncTvkBraccatoAnimationState === 'function') window.syncTvkBraccatoAnimationState();
   }
   window.setDisableAnimations = setDisableAnimations;
+
+  function syncAnimationPreferences() {
+    const disabled = localStorage.getItem('riff_disable_animations') === '1';
+    setDisableAnimations(disabled, false);
+  }
+  window.syncAnimationPreferences = syncAnimationPreferences;
 
   function ensureDisableAnimationsDOM() {
     const pane = document.querySelector('#view-settings .settings-section[data-cat="interface"] .m3-group')
@@ -2537,7 +2896,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     customThemes.forEach((t) => {
       const card = document.createElement('div');
       card.className = 'ct-card';
-      card.innerHTML = '<div class="ct-preview"></div><div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" title="Remove"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
+      card.innerHTML = '<div class="ct-preview"></div><div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" data-tooltip="Remove"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
       card.querySelector('.ct-name').textContent = t.name;
       card.querySelector('.ct-meta').textContent = [t.author && `by ${t.author}`, t.description].filter(Boolean).join(' · ');
       const preview = card.querySelector('.ct-preview');
@@ -2555,7 +2914,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         customThemes = customThemes.filter((x) => x.id !== t.id);
         applyCustomStyles();
         renderThemeCards();
-        showToast('Theme removed', 'info');
       });
       list.appendChild(card);
       mountThemePreview(preview, t.css);
@@ -2578,7 +2936,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (!added.length) return;
       customThemes.push(...added);
       renderThemeCards();
-      showToast(`Added ${added.length} theme${added.length > 1 ? 's' : ''}. Turn one on to try it`, 'info');
     });
   }
 
@@ -2624,6 +2981,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (!ambient) return;
     const isDiscoverActive = state.currentView === 'discover' && el.viewDiscover && el.viewDiscover.classList.contains('active');
     const isSearchShowing = el.searchResultsContainer && !el.searchResultsContainer.classList.contains('hidden');
+    if (el.viewDiscover) el.viewDiscover.classList.toggle('has-search-results', Boolean(isSearchShowing));
     const isDiscoverEmptyShowing = el.discoverEmpty && !el.discoverEmpty.classList.contains('hidden');
     const hasModes = typeof availableModes === 'function' ? availableModes().length > 0 : true;
     const isAmbientEnabled = getAdv('my_wave_ambient', true);
@@ -2679,86 +3037,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     };
 
     var refreshLikedCoverTint = () => {
-      const accent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || state.themeAccent || '#5247d1';
-      const mode = document.body.classList.contains('theme-light') ? 'light' : 'dark';
-      const intensity = state.themeIntensity ?? 85;
-      const brightness = state.themeBrightness ?? 20;
-      const monoBr = state.monoBrightness ?? 100;
-      const styleKey = state.paletteStyle || 'classic';
-      const sig = `${accent}|${mode}|${intensity}|${brightness}|${monoBr}|${styleKey}`;
-      if (sig === lastTintSig && likedBasePixels) return;
-
-      const applyPixels = () => {
-        if (!likedBasePixels || !likedCanvas) return;
-        lastTintSig = sig;
-        const rgb = hexToRgb(accent.startsWith('#') ? accent : (state.themeAccent || '#5247d1'));
-        const thsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-        const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-        const intF = Math.max(0, Math.min(1, intensity / 100));
-        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05);
-        const brF = brightness / 100;
-        const monoF = monoBr / 100;
-        const ctx = likedCanvas.getContext('2d');
-        const out = ctx.createImageData(likedCanvas.width, likedCanvas.height);
-        const dst = out.data;
-
-        for (let i = 0; i < likedBasePixels.length; i += 4) {
-          const r = likedBasePixels[i] / 255;
-          const g = likedBasePixels[i + 1] / 255;
-          const b = likedBasePixels[i + 2] / 255;
-          const a = likedBasePixels[i + 3];
-          const max = Math.max(r, g, b), min = Math.min(r, g, b);
-          const d = max - min;
-          const l = (max + min) / 2;
-          const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-          let h = 0;
-          if (d > 0) {
-            if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-            else if (max === g) h = ((b - r) / d + 2) * 60;
-            else h = ((r - g) / d + 4) * 60;
-          }
-          const heartKeep = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
-          let nh, ns, nl;
-          if (isMono) {
-            nh = 0;
-            ns = 0;
-            nl = Math.max(0.05, Math.min(0.96, l * (mode === 'light' ? (0.45 + monoF * 0.45) : (0.35 + monoF * 0.55))));
-          } else {
-            const dh = ((h - 252 + 540) % 360) - 180;
-            nh = (thsl.h + dh * (style.secHueShift ? 0.55 : 0.35) + (style.secHueShift || 0) * l * 0.25 + 360) % 360;
-            ns = Math.max(0, Math.min(1, s * (style.priSatScale || 1) * intF * 1.2));
-            nl = Math.max(0.04, Math.min(0.95, l + (brF - 0.3) * 0.14 * (1 - Math.abs(2 * l - 1))));
-          }
-          const [tr, tg, tb] = hslToRgbArr(nh, ns, nl);
-          dst[i]     = Math.round(tr * (1 - heartKeep) + likedBasePixels[i] * heartKeep);
-          dst[i + 1] = Math.round(tg * (1 - heartKeep) + likedBasePixels[i + 1] * heartKeep);
-          dst[i + 2] = Math.round(tb * (1 - heartKeep) + likedBasePixels[i + 2] * heartKeep);
-          dst[i + 3] = a;
-        }
-        ctx.putImageData(out, 0, 0);
-        document.documentElement.style.setProperty('--liked-cover-img', `url("${likedCanvas.toDataURL('image/png')}")`);
-        const heroHex = isMono
-          ? hslToHex(0, 0, Math.round(25 + monoF * 35))
-          : hslToHex(thsl.h, Math.min(100, Math.round(65 * intF * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
-        document.documentElement.style.setProperty('--liked-hero-accent', heroHex);
-      };
-
-      if (likedBasePixels) {
-        applyPixels();
-      } else if (!likedBaseImg) {
-        likedBaseImg = new Image();
-        likedBaseImg.crossOrigin = 'Anonymous';
-        likedBaseImg.onload = () => {
-          likedCanvas = document.createElement('canvas');
-          likedCanvas.width = 200;
-          likedCanvas.height = 200;
-          const ctx = likedCanvas.getContext('2d');
-          ctx.drawImage(likedBaseImg, 0, 0, 200, 200);
-          likedBasePixels = new Uint8ClampedArray(ctx.getImageData(0, 0, 200, 200).data);
-          applyPixels();
-        };
-        likedBaseImg.src = '../../assets/liked.png';
-      }
+      document.documentElement.style.setProperty('--liked-cover-img', 'url("../../assets/liked.png")');
+      document.documentElement.style.setProperty('--liked-hero-accent', '#5038a0');
     };
     var localBaseImg = null;
     var localCanvas = null;
@@ -2766,94 +3046,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     var lastLocalTintSig = '';
 
     var refreshLocalCoverTint = () => {
-      const accent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || state.themeAccent || '#5247d1';
-      const mode = document.body.classList.contains('theme-light') ? 'light' : 'dark';
-      const intensity = state.themeIntensity ?? 85;
-      const brightness = state.themeBrightness ?? 20;
-      const monoBr = state.monoBrightness ?? 100;
-      const styleKey = state.paletteStyle || 'classic';
-      const sig = `${accent}|${mode}|${intensity}|${brightness}|${monoBr}|${styleKey}`;
-      if (sig === lastLocalTintSig && localBasePixels) return;
-
-      const applyPixels = () => {
-        if (!localBasePixels || !localCanvas) return;
-        lastLocalTintSig = sig;
-        const rgb = hexToRgb(accent.startsWith('#') ? accent : (state.themeAccent || '#5247d1'));
-        const thsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-        const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-        const intF = Math.max(0, Math.min(1, intensity / 100));
-        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05);
-        const brF = brightness / 100;
-        const monoF = monoBr / 100;
-        const ctx = localCanvas.getContext('2d');
-        const out = ctx.createImageData(localCanvas.width, localCanvas.height);
-        const dst = out.data;
-
-        for (let i = 0; i < localBasePixels.length; i += 4) {
-          const r = localBasePixels[i] / 255;
-          const g = localBasePixels[i + 1] / 255;
-          const b = localBasePixels[i + 2] / 255;
-          const a = localBasePixels[i + 3];
-          const max = Math.max(r, g, b), min = Math.min(r, g, b);
-          const d = max - min;
-          const l = (max + min) / 2;
-          const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-          let h = 0;
-          if (d > 0) {
-            if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-            else if (max === g) h = ((b - r) / d + 2) * 60;
-            else h = ((r - g) / d + 4) * 60;
-          }
-          const iconKeep = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
-          let nh, ns, nl;
-          if (isMono) {
-            nh = 0;
-            ns = 0;
-            nl = Math.max(0.05, Math.min(0.96, l * (mode === 'light' ? (0.45 + monoF * 0.45) : (0.35 + monoF * 0.55))));
-          } else {
-            const dh = ((h - 35 + 540) % 360) - 180;
-            nh = (thsl.h + dh * (style.secHueShift ? 0.55 : 0.35) + (style.secHueShift || 0) * l * 0.25 + 360) % 360;
-            ns = Math.max(0, Math.min(1, s * (style.priSatScale || 1) * intF * 1.2));
-            nl = Math.max(0.04, Math.min(0.95, l + (brF - 0.3) * 0.14 * (1 - Math.abs(2 * l - 1))));
-          }
-          const [tr, tg, tb] = hslToRgbArr(nh, ns, nl);
-          dst[i]     = Math.round(tr * (1 - iconKeep) + localBasePixels[i] * iconKeep);
-          dst[i + 1] = Math.round(tg * (1 - iconKeep) + localBasePixels[i + 1] * iconKeep);
-          dst[i + 2] = Math.round(tb * (1 - iconKeep) + localBasePixels[i + 2] * iconKeep);
-          dst[i + 3] = a;
-        }
-        ctx.putImageData(out, 0, 0);
-        document.documentElement.style.setProperty('--local-cover-img', `url("${localCanvas.toDataURL('image/png')}")`);
-        const heroHex = isMono
-          ? hslToHex(0, 0, Math.round(25 + monoF * 35))
-          : hslToHex(thsl.h, Math.min(100, Math.round(65 * intF * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
-        document.documentElement.style.setProperty('--local-hero-accent', heroHex);
-      };
-
-      if (localBasePixels) {
-        applyPixels();
-      } else if (!localBaseImg) {
-        localBaseImg = new Image();
-        localBaseImg.crossOrigin = 'Anonymous';
-        localBaseImg.onload = () => {
-          localCanvas = document.createElement('canvas');
-          localCanvas.width = 200;
-          localCanvas.height = 200;
-          const ctx = localCanvas.getContext('2d');
-          ctx.drawImage(localBaseImg, 0, 0, 200, 200);
-          localBasePixels = new Uint8ClampedArray(ctx.getImageData(0, 0, 200, 200).data);
-          applyPixels();
-        };
-        localBaseImg.src = '../../assets/local.png';
-      }
+      document.documentElement.style.setProperty('--local-cover-img', 'url("../../assets/local.png")');
+      document.documentElement.style.setProperty('--local-hero-accent', '#5038a0');
     };
 
     refreshLikedCoverTint();
     refreshLocalCoverTint();
-    new MutationObserver(() => {
-      refreshLikedCoverTint();
-      refreshLocalCoverTint();
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
 
 

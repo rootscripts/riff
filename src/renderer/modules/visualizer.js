@@ -29,6 +29,7 @@ window.scrubProgress = scrubProgress;
   var cachedTvkWidth = 0;
   var cachedTvkHeight = 0;
   var cachedTvkProgWidth = 320;
+  var cachedTvkScrubber = null;
   var cachedBarBgWidth = 0;
   var cachedBarBgHeight = 0;
   var tvkSmoothedHeights = null;
@@ -122,10 +123,11 @@ window.scrubProgress = scrubProgress;
         const rh = 40;
         const targetW = Math.round(rw * dpr);
         const targetH = Math.round(rh * dpr);
+        const widthChanged = cachedTrackWidth !== rw;
         cachedTrackWidth = rw;
         cachedTrackHeight = rh;
-        if (scrubberCanvas.width !== targetW || scrubberCanvas.height !== targetH || scrubberCanvas._dpr !== dpr) {
-          hasDrawnPausedFrame = false;
+        const canvasResized = scrubberCanvas.width !== targetW || scrubberCanvas.height !== targetH || scrubberCanvas._dpr !== dpr;
+        if (canvasResized) {
           scrubberCanvas.width = targetW;
           scrubberCanvas.height = targetH;
           scrubberCanvas._dpr = dpr;
@@ -134,6 +136,14 @@ window.scrubProgress = scrubProgress;
           const ctx = scrubberCanvas._ctx || (scrubberCanvas._ctx = scrubberCanvas.getContext('2d'));
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
+        if (widthChanged || canvasResized) {
+          hasDrawnPausedFrame = false;
+          if (!animationFrameId && !document.hidden && state.isWindowVisible && typeof startVisualizers === 'function') {
+            startVisualizers();
+          }
+        }
+      } else {
+        cachedTrackWidth = 0;
       }
     }
     if (el.visualizerCanvas) {
@@ -218,13 +228,16 @@ window.scrubProgress = scrubProgress;
         tvkProgRow._roBound = true;
         new ResizeObserver(scheduleResizeCanvases).observe(tvkProgRow);
       }
+      cachedTvkScrubber = tvkSquiggly;
       if (tvkProgRow.offsetParent !== null) {
-        cachedTvkProgWidth = Math.max(220, Math.round(tvkProgRow.clientWidth || 320));
-        const rw = cachedTvkProgWidth;
+        const rw = Math.max(220, Math.round(tvkProgRow.clientWidth || 320));
+        const widthChanged = cachedTvkProgWidth !== rw;
+        cachedTvkProgWidth = rw;
         const rh = 36;
         const targetW = Math.round(rw * dpr);
         const targetH = Math.round(rh * dpr);
-        if (tvkSquiggly.width !== targetW || tvkSquiggly.height !== targetH || tvkSquiggly._dpr !== dpr) {
+        const canvasResized = tvkSquiggly.width !== targetW || tvkSquiggly.height !== targetH || tvkSquiggly._dpr !== dpr;
+        if (canvasResized) {
           tvkSquiggly.width = targetW;
           tvkSquiggly.height = targetH;
           tvkSquiggly._dpr = dpr;
@@ -232,6 +245,12 @@ window.scrubProgress = scrubProgress;
           tvkSquiggly.style.height = '100%';
           const tctx = tvkSquiggly._ctx || (tvkSquiggly._ctx = tvkSquiggly.getContext('2d'));
           if (tctx) tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        if (widthChanged || canvasResized) {
+          hasDrawnPausedFrame = false;
+          if (!animationFrameId && !document.hidden && state.isWindowVisible && typeof startVisualizers === 'function') {
+            startVisualizers();
+          }
         }
       }
     }
@@ -245,6 +264,79 @@ window.scrubProgress = scrubProgress;
   var scrubProgress = 0;
   var scrubBuffered = 0;
   var scrubPrevKnobX = null;
+  var scrubResetAnim = { active: false, from: 0, to: 0, startMs: 0, duration: 260 };
+
+  function isProgressReducedMotion() {
+    return (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  function easeOutQuintLike(t) {
+    const u = 1 - Math.max(0, Math.min(1, t));
+    return 1 - (u * u * u * u);
+  }
+
+  function stepScrubProgress(targetProgress, dt, nowMs) {
+    const target = Math.max(0, Math.min(1, Number.isFinite(targetProgress) ? targetProgress : 0));
+    if (isDraggingScrubber || isProgressReducedMotion()) {
+      scrubResetAnim.active = false;
+      scrubProgress = target;
+      return scrubProgress;
+    }
+    const delta = target - scrubProgress;
+    if (delta < -0.025 || (scrubProgress > 0.01 && target === 0)) {
+      if (!scrubResetAnim.active || Math.abs(scrubResetAnim.to - target) > 0.01) {
+        scrubResetAnim.active = true;
+        scrubResetAnim.from = scrubProgress;
+        scrubResetAnim.to = target;
+        scrubResetAnim.startMs = nowMs;
+      }
+    }
+    if (scrubResetAnim.active) {
+      if (target > scrubResetAnim.to + 0.025) {
+        scrubResetAnim.active = false;
+      } else {
+        const elapsed = Math.max(0, nowMs - scrubResetAnim.startMs);
+        const t = Math.min(1, elapsed / scrubResetAnim.duration);
+        scrubProgress = scrubResetAnim.from + (scrubResetAnim.to - scrubResetAnim.from) * easeOutQuintLike(t);
+        if (t >= 1) {
+          scrubProgress = scrubResetAnim.to;
+          scrubResetAnim.active = false;
+        }
+        return Math.max(0, Math.min(1, scrubProgress));
+      }
+    }
+    if (!state.isPlaying) {
+      scrubProgress = target;
+    } else {
+      scrubProgress += (target - scrubProgress) * Math.min(1, dt * 45);
+    }
+    return Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+  }
+
+  window.triggerScrubberReset = function(targetRatio = 0) {
+    const target = Math.max(0, Math.min(1, Number.isFinite(targetRatio) ? targetRatio : 0));
+    if (isDraggingScrubber || isProgressReducedMotion() || scrubProgress <= target + 0.01) {
+      scrubResetAnim.active = false;
+      scrubProgress = target;
+      if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
+        window.syncPlaybarProgressModeRender(target);
+      }
+      return;
+    }
+    scrubResetAnim.active = true;
+    scrubResetAnim.from = scrubProgress;
+    scrubResetAnim.to = target;
+    scrubResetAnim.startMs = performance.now();
+    hasDrawnPausedFrame = false;
+    if (!animationFrameId && state.isWindowVisible && !document.hidden) {
+      startVisualizers();
+    }
+  };
 
   window.onAudioBufferUpdated = function(ratio, immediate) {
     if (immediate) {
@@ -272,11 +364,16 @@ window.scrubProgress = scrubProgress;
   function fadeOutTvkVisualizer() {
     if (tvkFadeOutRaf) { cancelAnimationFrame(tvkFadeOutRaf); tvkFadeOutRaf = null; }
     const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
-    if (!tvkCanvas) return;
+    if (!tvkCanvas) { tvkSmoothedHeights = null; return; }
     const tvkCtx = tvkCanvas.getContext('2d');
-    if (!tvkCtx) return;
+    if (!tvkCtx) { tvkSmoothedHeights = null; return; }
     const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 500;
     const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+    if (!state.isTvKaraokeOpen || !tvkSmoothedHeights || document.hidden || !state.isWindowVisible) {
+      tvkCtx.clearRect(0, 0, w, h);
+      tvkSmoothedHeights = null;
+      return;
+    }
     let fadeStep = 0;
     function decay() {
       if (state.isPlaying) {
@@ -329,6 +426,14 @@ window.scrubProgress = scrubProgress;
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId);
       animationFrameId = null;
+    }
+    if (resizeCanvasesRaf) {
+      cancelAnimationFrame(resizeCanvasesRaf);
+      resizeCanvasesRaf = 0;
+    }
+    if (m3c && !m3c.isHovered && m3c.raf) {
+      cancelAnimationFrame(m3c.raf);
+      m3c.raf = 0;
     }
     const miniCanvas = el.visualizerCanvas;
     const miniCtx = miniCanvas ? miniCanvas.getContext('2d') : null;
@@ -557,10 +662,10 @@ window.scrubProgress = scrubProgress;
 
   var lastFrameTime = 0;
   function startVisualizers() {
-    if (!state.isWindowVisible || document.hidden) return;
+    if (state.isWindowVisible === false || document.hidden) return;
     const targetBufStart = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
     const isBufAnimatingStart = Math.abs(targetBufStart - scrubBuffered) > 0.002;
-    const isScrubActive = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingStart;
+    const isScrubActive = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingStart || scrubResetAnim.active;
     if (!state.isPlaying && !isScrubActive && hasDrawnPausedFrame) {
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
@@ -610,15 +715,24 @@ window.scrubProgress = scrubProgress;
     let lastGapTime = -1;
 
     function renderLoop(timestamp) {
-      if (document.hidden || !state.isWindowVisible) {
+      if (document.hidden || state.isWindowVisible === false) {
         animationFrameId = null;
         if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
         return;
       }
 
       const targetBufLoop = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
+      const targetThickLoop = (isDraggingScrubber || isHoveringScrubber) ? 1 : 0;
+      const targetTvkThickLoop = (isDraggingScrubber || isHoveringTvkScrubber) ? 1 : 0;
+      if (!state.isPlaying && !isDraggingScrubber && !isHoveringScrubber && !isHoveringTvkScrubber) {
+        scrubBuffered = targetBufLoop;
+        if (scrubThicknessAnim <= 0.005) scrubThicknessAnim = 0;
+        if (tvkThicknessAnim <= 0.005) tvkThicknessAnim = 0;
+      }
       const isBufAnimatingLoop = Math.abs(targetBufLoop - scrubBuffered) > 0.002;
-      const isScrubAnimating = isDraggingScrubber || isHoveringScrubber || isHoveringTvkScrubber || scrubThicknessAnim > 0.005 || tvkThicknessAnim > 0.005 || isBufAnimatingLoop;
+      const isThickAnimating = Math.abs(targetThickLoop - scrubThicknessAnim) > 0.005 || Math.abs(targetTvkThickLoop - tvkThicknessAnim) > 0.005;
+      const isKnobAnimating = Math.abs((isDraggingScrubber ? 1 : 0) - scrubKnobAnim) > 0.005;
+      const isScrubAnimating = isDraggingScrubber || isThickAnimating || isKnobAnimating || isBufAnimatingLoop || scrubResetAnim.active;
       if (!state.isPlaying && !isScrubAnimating) {
         if (hasDrawnPausedFrame) {
           animationFrameId = null;
@@ -632,13 +746,14 @@ window.scrubProgress = scrubProgress;
       }
 
       const isPerf = document.body.classList.contains('perf');
-      const isVisualizerVisible = Boolean(miniCanvas && miniCanvas.offsetParent !== null && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled);
+      const isMiniMode = document.body.classList.contains('mini');
+      const isVisualizerVisible = Boolean(!isPerf && !cachedBarVizBehind && !state.isTvKaraokeOpen && cachedBarWaveEnabled && miniCanvas && miniCanvas.offsetParent !== null);
       const isTvkNoLyrics = Boolean(el.tvKaraoke && (el.tvKaraoke.classList.contains('tv-nolyrics') || el.tvKaraoke.classList.contains('tv-cover-mode')));
-      const isTvkVisualizerVisible = Boolean(state.isTvKaraokeOpen && tvkCanvas && tvkCanvas.offsetParent !== null && !document.hidden && !isTvkNoLyrics);
-      const isBehindVizVisible = Boolean(barBgCanvas && barBgCanvas.offsetParent !== null && (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden);
+      const isTvkVisualizerVisible = Boolean(!isPerf && state.isTvKaraokeOpen && !isTvkNoLyrics && tvkCanvas && tvkCanvas.offsetParent !== null);
+      const isBehindVizVisible = Boolean(!isPerf && !isMiniMode && (cachedBarVizBehind || cachedVizStyle === 'swift') && cachedBarWaveEnabled && barBgCanvas && barBgCanvas.offsetParent !== null);
       const isTvkOpenVisible = Boolean((state.isTvKaraokeOpen || document.body.classList.contains('tv-open')) && el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden'));
       const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
-      const isNpVizVisible = Boolean(npCanvas && npCanvas.offsetParent !== null && cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden);
+      const isNpVizVisible = Boolean(!isPerf && cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && npCanvas && npCanvas.offsetParent !== null);
       const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
       const hasAnyViz = !isPerf && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse);
       const hasActiveLyrics = Boolean((isTvkOpenVisible || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0);
@@ -653,7 +768,7 @@ window.scrubProgress = scrubProgress;
       } else {
         minFrameInterval = 100;
       }
-      if (timestamp - lastFrameTime < minFrameInterval) return;
+      if (!hasDrawnPausedFrame && timestamp - lastFrameTime < minFrameInterval) return;
       lastFrameTime = timestamp;
 
       const dpr = window.devicePixelRatio || 1;
@@ -1083,14 +1198,18 @@ window.scrubProgress = scrubProgress;
       }
 
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
-      if (scrubberCanvas && el.scrubberTrack) {
-        if (!cachedTrackWidth && el.scrubberTrack.offsetParent !== null) {
+      if (!state.isTvKaraokeOpen && el.scrubberTrack && (!scrubberCanvas || !cachedTrackWidth)) {
+        if (el.scrubberTrack.offsetParent !== null) {
           resizeCanvases();
+          scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
         }
-        const sCtx = scrubberCanvas._ctx || (scrubberCanvas._ctx = scrubberCanvas.getContext('2d'));
+      }
+      const hasDesktopBar = Boolean(scrubberCanvas && el.scrubberTrack);
+      if (hasDesktopBar || state.isTvKaraokeOpen) {
+        const sCtx = scrubberCanvas ? (scrubberCanvas._ctx || (scrubberCanvas._ctx = scrubberCanvas.getContext('2d'))) : null;
         const sw = cachedTrackWidth || 0;
         const sh = cachedTrackHeight || 40;
-        if (!state.isTvKaraokeOpen && sw > 0) sCtx.clearRect(0, 0, sw, sh);
+        if (!state.isTvKaraokeOpen && sCtx && sw > 0) sCtx.clearRect(0, 0, sw, sh);
 
         const nowMs = performance.now();
         const dt = (scrubLastTime <= 0 || nowMs <= scrubLastTime) ? 0.016 : Math.min((nowMs - scrubLastTime) / 1000, 0.05);
@@ -1200,14 +1319,15 @@ window.scrubProgress = scrubProgress;
         }
         scrubBuffered = Math.max(0, Math.min(1, Number.isFinite(scrubBuffered) ? scrubBuffered : 0));
 
-        if (!state.isTvKaraokeOpen) {
+        if (!state.isTvKaraokeOpen && sCtx) {
           const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-          if (isDraggingScrubber) {
-            scrubProgress = targetProgress;
-          } else {
-            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
+          scrubProgress = stepScrubProgress(targetProgress, dt, performance.now());
+          if (document.body.getAttribute('data-playbar-progress') === 'fill' && typeof window.syncPlaybarProgressModeRender === 'function') {
+            window.syncPlaybarProgressModeRender(scrubProgress);
           }
-          scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+          if (typeof window.syncClassicSeekSliders === 'function') {
+            window.syncClassicSeekSliders(scrubProgress);
+          }
 
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
@@ -1247,7 +1367,7 @@ window.scrubProgress = scrubProgress;
 
           const centerY = sh / 2;
           const isLightTheme = document.body.classList.contains('light') || document.body.classList.contains('theme-light') || document.body.getAttribute('data-theme') === 'light';
-          const trackBgColor = isLightTheme ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.20)';
+          const trackBgColor = isLightTheme ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.18)';
           const activeFillColor = isLightTheme ? '#111111' : '#ffffff';
           const halfH = currentLineWidth / 2;
           const trackLeft = padLeft - halfH;
@@ -1255,11 +1375,10 @@ window.scrubProgress = scrubProgress;
           const trackTotalW = Math.max(0, trackRight - trackLeft);
           const topY = centerY - halfH;
 
-          const showProgressBg = cachedProgressBgEnabled;
           sCtx.shadowBlur = 0;
           sCtx.shadowColor = 'transparent';
 
-          if (showProgressBg && trackTotalW > 1) {
+          if (trackTotalW > 1) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
@@ -1361,13 +1480,15 @@ window.scrubProgress = scrubProgress;
             sCtx.fillStyle = activeFillColor;
             sCtx.fill();
           }
-        } else {
+        } else if (state.isTvKaraokeOpen) {
           const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
           if (tvkScrubber) {
             const tCtx = tvkScrubber._ctx || (tvkScrubber._ctx = tvkScrubber.getContext('2d'));
             if (!cachedTvkProgWidth) {
               if (!cachedTvkRow || !cachedTvkRow.isConnected) cachedTvkRow = document.getElementById('tvk-progress-row');
-              if (cachedTvkRow && cachedTvkRow.clientWidth > 0) cachedTvkProgWidth = Math.round(cachedTvkRow.clientWidth);
+              if (cachedTvkRow && cachedTvkRow.clientWidth > 0) {
+                cachedTvkProgWidth = Math.max(220, Math.round(cachedTvkRow.clientWidth));
+              }
             }
             const actualTvkW = cachedTvkProgWidth || 320;
             const curDpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : dpr;
@@ -1384,9 +1505,7 @@ window.scrubProgress = scrubProgress;
             tCtx.clearRect(0, 0, tw, th);
 
             const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-            const followSpeed = isDraggingScrubber ? 32 : 45;
-            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * followSpeed);
-            scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+            scrubProgress = stepScrubProgress(targetProgress, dt, performance.now());
 
             const targetAnim = isDraggingScrubber ? 1 : 0;
             scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
@@ -1434,7 +1553,7 @@ window.scrubProgress = scrubProgress;
               tCtx.shadowColor = 'transparent';
               tCtx.beginPath();
               tCtx.roundRect(tvkTrackLeft, tvkTopY, tvkTrackTotalW, currentTvkLineWidth, tvkHalfH);
-              tCtx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+              tCtx.fillStyle = 'rgba(255, 255, 255, 0.18)';
               tCtx.fill();
               tCtx.restore();
             }
@@ -1565,6 +1684,17 @@ window.scrubProgress = scrubProgress;
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
       }
+      if (tvkFadeOutRaf) {
+        cancelAnimationFrame(tvkFadeOutRaf);
+        tvkFadeOutRaf = null;
+      }
+      if (resizeCanvasesRaf) {
+        cancelAnimationFrame(resizeCanvasesRaf);
+        resizeCanvasesRaf = 0;
+      }
+      if (audioEngine && audioEngine.setAnalyserEnabled) {
+        audioEngine.setAnalyserEnabled(false);
+      }
       if (typeof cacheRafId !== 'undefined' && cacheRafId) {
         cancelAnimationFrame(cacheRafId);
         cacheRafId = 0;
@@ -1572,7 +1702,9 @@ window.scrubProgress = scrubProgress;
       document.body.classList.add('app-paused');
       document.body.classList.add('hidden-window');
       if (typeof updateCoverAnimVisibility === 'function') updateCoverAnimVisibility();
+      if (typeof window.trimIdleAudioCaches === 'function') window.trimIdleAudioCaches();
       window.electronAPI?.clearWebFrameCache?.();
+      setTimeout(triggerRendererMemoryTrim, 300);
     } else {
       document.body.classList.remove('app-paused');
       document.body.classList.remove('hidden-window');
@@ -1625,7 +1757,11 @@ window.scrubProgress = scrubProgress;
     setTimeout(triggerRendererMemoryTrim, 800);
   });
   window.addEventListener('focus', () => setUnfocused(false));
-  setInterval(triggerRendererMemoryTrim, 30 * 1000);
+  setInterval(() => {
+    if (!state.isPlaying || document.hidden || !state.isWindowVisible) {
+      triggerRendererMemoryTrim();
+    }
+  }, 30 * 1000);
 
 
   function updateScrubberPositionFromEvent(e) {
@@ -1642,8 +1778,10 @@ window.scrubProgress = scrubProgress;
     const targetTime = pos * dur;
 
     state.scrubberDragTargetTime = targetTime;
+    scrubResetAnim.active = false;
     scrubProgress = pos;
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+    if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(pos);
     return targetTime;
   }
 
@@ -1749,7 +1887,6 @@ window.scrubProgress = scrubProgress;
         e.stopPropagation();
         if (state.currentTrack) {
           removeTopMoment(state.currentTrack);
-          showToast(typeof t === 'function' ? t('Top moment removed') : 'Top moment removed');
         }
         return;
       }
@@ -1861,15 +1998,28 @@ window.scrubProgress = scrubProgress;
   }
 
   function setCoverRotationRate(isPlaying) {
-    if (m3c) m3c.targetRate = isPlaying ? 1 : 0.25;
-    if (typeof m3cEnabled === 'function' && m3cEnabled()) m3cStart();
+    if (m3c) {
+      m3c.targetRate = isPlaying ? 1 : 0;
+      if (!isPlaying) m3c.rotRate = 0;
+    }
+    if (typeof m3cEnabled === 'function' && m3cEnabled()) {
+      if (isPlaying || (m3c && m3c.isHovered)) {
+        m3cStart();
+      } else if (m3c) {
+        if (m3c.raf) {
+          cancelAnimationFrame(m3c.raf);
+          m3c.raf = 0;
+        }
+        m3cDraw(performance.now());
+      }
+    }
   }
 
   function updateCoverAnimVisibility() {
     const isHidden = document.hidden || document.body.classList.contains('hidden-window');
     const playbar = el.playbar || document.getElementById('playbar');
     const isBarHidden = playbar && playbar.offsetParent === null;
-    if (isHidden || isBarHidden) {
+    if (isHidden || isBarHidden || (!state.isPlaying && !(m3c && m3c.isHovered))) {
       if (m3c && m3c.raf) {
         cancelAnimationFrame(m3c.raf);
         m3c.raf = 0;
@@ -1879,10 +2029,11 @@ window.scrubProgress = scrubProgress;
     }
   }
 
+  var cachedM3BarOn = localStorage.getItem('riff_m3_cover') !== '0';
+  var cachedM3HeroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
+
   function m3cEnabled() {
-    const barOn = localStorage.getItem('riff_m3_cover') !== '0';
-    const heroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
-    return (barOn || heroOn) && !document.body.classList.contains('perf');
+    return (cachedM3BarOn || cachedM3HeroOn) && !document.body.classList.contains('perf');
   }
   function m3cInit() {
     m3c.canvas = document.getElementById('m3c-canvas');
@@ -2025,7 +2176,7 @@ window.scrubProgress = scrubProgress;
   }
   function m3cLoop(now) {
     m3c.raf = 0;
-    if (!m3cEnabled() || document.hidden || !m3c.canvas || m3c.canvas.offsetParent === null) return;
+    if (!m3cEnabled() || document.hidden || !state.isWindowVisible || !m3c.canvas || document.body.classList.contains('hidden-window') || (document.body.classList.contains('mini') && !cachedM3HeroOn)) return;
 
     const isPerf = document.body.classList.contains('perf') || !document.hasFocus();
     const minM3cInterval = isPerf ? 50 : 32;
@@ -2067,15 +2218,30 @@ window.scrubProgress = scrubProgress;
       m3c.raf = 0;
     }
   }
-  function m3cStart() { if (m3c && !m3c.raf) m3c.raf = requestAnimationFrame(m3cLoop); }
+  function m3cStart() {
+    if (!m3c || m3c.raf || document.hidden || !state.isWindowVisible) return;
+    if (!state.isPlaying && !m3c.isHovered && Math.abs((m3c.hoverProgress || 0)) <= 0.002) {
+      m3cDraw(performance.now());
+      return;
+    }
+    m3c.raf = requestAnimationFrame(m3cLoop);
+  }
   function applyM3Cover() {
+    cachedM3BarOn = localStorage.getItem('riff_m3_cover') !== '0';
+    cachedM3HeroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
     const on = m3cEnabled();
     document.body.classList.toggle('m3-cover-on', on);
     ensureM3cCoverAnimation();
     if (on) {
-      m3c.targetRate = state.isPlaying ? 1 : 0.25;
+      m3c.targetRate = state.isPlaying ? 1 : 0;
+      if (!state.isPlaying) m3c.rotRate = 0;
       m3cDraw(performance.now());
-      m3cStart();
+      if (state.isPlaying || m3c.isHovered) {
+        m3cStart();
+      } else if (m3c.raf) {
+        cancelAnimationFrame(m3c.raf);
+        m3c.raf = 0;
+      }
     } else {
       if (m3c.raf) {
         cancelAnimationFrame(m3c.raf);
@@ -2133,6 +2299,7 @@ window.scrubProgress = scrubProgress;
       const next = !btnBarWave.classList.contains('active');
       btnBarWave.classList.toggle('active', next);
       localStorage.setItem('riff_bar_wave', next ? '1' : '0');
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       syncVizSettingsCache();
       applyBarWave(next);
       if (typeof resizeCanvases === 'function') resizeCanvases();
@@ -2161,6 +2328,7 @@ window.scrubProgress = scrubProgress;
       const next = !btnNpViz.classList.contains('active');
       btnNpViz.classList.toggle('active', next);
       localStorage.setItem('riff_np_viz', next ? '1' : '0');
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(false);
       document.body.classList.toggle('np-viz-on', next);
       if (!next) {
         const c = document.getElementById('np-visualizer-canvas');
@@ -2302,6 +2470,7 @@ window.scrubProgress = scrubProgress;
     toggleM3Cover.addEventListener('click', () => {
       const next = !toggleM3Cover.classList.contains('active');
       toggleM3Cover.classList.toggle('active', next);
+      cachedM3BarOn = next;
       localStorage.setItem('riff_m3_cover', next ? '1' : '0');
       applyM3Cover();
     });
@@ -2317,24 +2486,14 @@ window.scrubProgress = scrubProgress;
       e.stopPropagation();
       const next = !toggleM3Hero.classList.contains('active');
       toggleM3Hero.classList.toggle('active', next);
+      cachedM3HeroOn = next;
       document.body.classList.toggle('m3-hero-covers-on', next);
       localStorage.setItem('riff_m3_hero_covers', next ? '1' : '0');
       if (typeof m3cStart === 'function') m3cStart();
     };
   }
 
-  var toggleExplicitTag = document.getElementById('toggle-explicit-tag');
-  var isExplicitOn = localStorage.getItem('riff_show_explicit') !== '0';
-  document.body.classList.toggle('hide-explicit-badges', !isExplicitOn);
-  if (toggleExplicitTag) {
-    toggleExplicitTag.classList.toggle('active', isExplicitOn);
-    toggleExplicitTag.addEventListener('click', () => {
-      const next = !toggleExplicitTag.classList.contains('active');
-      toggleExplicitTag.classList.toggle('active', next);
-      localStorage.setItem('riff_show_explicit', next ? '1' : '0');
-      document.body.classList.toggle('hide-explicit-badges', !next);
-    });
-  }
+  document.body.classList.remove('hide-explicit-badges');
 
   if (typeof updateTvkVisualizerSetting === 'function') updateTvkVisualizerSetting(localStorage.getItem('riff_tvk_visualizer') !== 'false');
   if (typeof updateTvkVisualizerLyricsSetting === 'function') updateTvkVisualizerLyricsSetting(localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false');

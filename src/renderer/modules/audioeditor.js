@@ -229,6 +229,67 @@
     return [...def, ...cust];
   }
 
+  var presetAutoCloseTimer = 0;
+
+  function cancelPresetAutoClose() {
+    if (presetAutoCloseTimer) {
+      clearTimeout(presetAutoCloseTimer);
+      presetAutoCloseTimer = 0;
+    }
+  }
+  window.cancelPresetAutoClose = cancelPresetAutoClose;
+
+  function syncPresetActivePill(container, immediate) {
+    if (!container) return;
+    let ind = container.querySelector('.presets-active-pill');
+    if (!ind) {
+      ind = document.createElement('div');
+      ind.className = 'presets-active-pill';
+      container.prepend(ind);
+    }
+    const activeChip = container.querySelector('.preset-chip.active');
+    if (!activeChip || activeChip.offsetWidth <= 0 || activeChip.offsetHeight <= 0) {
+      ind._wasVisible = false;
+      ind.style.opacity = '0';
+      container.classList.remove('preset-pill-ready');
+      return;
+    }
+    const x = activeChip.offsetLeft;
+    const y = activeChip.offsetTop;
+    const w = activeChip.offsetWidth;
+    const h = activeChip.offsetHeight;
+    if (immediate || !ind._wasVisible) {
+      ind.classList.add('no-anim');
+      ind.style.width = `${w}px`;
+      ind.style.height = `${h}px`;
+      ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      ind.style.opacity = '1';
+      container.classList.add('preset-pill-ready');
+      ind._wasVisible = true;
+      void ind.offsetWidth;
+      requestAnimationFrame(() => ind.classList.remove('no-anim'));
+    } else {
+      ind.style.width = `${w}px`;
+      ind.style.height = `${h}px`;
+      ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      ind.style.opacity = '1';
+      container.classList.add('preset-pill-ready');
+    }
+  }
+  window.syncPresetActivePill = syncPresetActivePill;
+
+  function updatePresetActiveChipInPlace(presetId) {
+    const pc = document.getElementById('presets-container') || el.presetsContainer;
+    if (!pc) return false;
+    const chips = pc.querySelectorAll('.preset-chip');
+    if (!chips.length) return false;
+    chips.forEach((c) => {
+      c.classList.toggle('active', c.dataset.presetId === presetId);
+    });
+    syncPresetActivePill(pc, false);
+    return true;
+  }
+
   function renderPresets() {
     const all = getAllPresets();
 
@@ -238,6 +299,7 @@
       if (state.activePresetId === p.id) chip.classList.add('active');
 
       const isCustom = p.id.startsWith('custom_');
+      if (isCustom) chip.classList.add('has-preset-actions');
       chip.dataset.isCustom = isCustom ? 'true' : 'false';
       chip.dataset.presetId = p.id;
 
@@ -245,10 +307,10 @@
       <span class="preset-name-label">${escapeHtml(p.name)}</span>
       ${isCustom ? `
         <div class="preset-actions">
-          <button type="button" class="preset-btn-action btn-rename-p" title="Rename" aria-label="Rename preset">
+          <button type="button" class="preset-btn-action btn-rename-p" data-tooltip="Rename" aria-label="Rename preset">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
           </button>
-          <button type="button" class="preset-btn-action btn-delete-p" title="Delete" aria-label="Delete preset">
+          <button type="button" class="preset-btn-action btn-delete-p" data-tooltip="Delete" aria-label="Delete preset">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>` : ''}
@@ -260,12 +322,14 @@
         if (btnRename) {
           btnRename.addEventListener('click', (e) => {
             e.stopPropagation();
+            cancelPresetAutoClose();
             openRenamePresetModal(p);
           });
         }
         if (btnDelete) {
           btnDelete.addEventListener('click', (e) => {
             e.stopPropagation();
+            cancelPresetAutoClose();
             openDeletePresetConfirm(p);
           });
         }
@@ -273,19 +337,22 @@
 
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
-        applyPreset(p);
+        applyPreset(p, { fromClick: true });
       });
 
       return chip;
     };
 
     if (el.presetsContainer) {
+      const oldInd = el.presetsContainer.querySelector('.presets-active-pill');
       el.presetsContainer.innerHTML = '';
+      if (oldInd) el.presetsContainer.appendChild(oldInd);
       all.forEach(p => {
         el.presetsContainer.appendChild(createPresetChip(p));
       });
       invalidateFadeCache(el.presetsContainer);
       updatePresetsFade();
+      requestAnimationFrame(() => syncPresetActivePill(el.presetsContainer, true));
     }
   }
 
@@ -362,24 +429,29 @@
     })(t0);
   }
 
-  function applyPreset(preset) {
+  function applyPreset(preset, opts) {
     const normalized = normalizePreset(preset);
     if (!normalized) return;
     state.activePresetId = normalized.id;
     initAudioContext();
-    renderPresets();
+    if (!updatePresetActiveChipInPlace(normalized.id)) {
+      renderPresets();
+    }
+    if (opts && opts.fromClick) {
+      cancelPresetAutoClose();
+      presetAutoCloseTimer = setTimeout(() => {
+        presetAutoCloseTimer = 0;
+        if (typeof window.closePresetsDrawer === 'function') {
+          window.closePresetsDrawer();
+        }
+      }, 120);
+    }
     if (Math.abs((normalized.settings.speedPitch ?? 1.0) - 1.0) > 0.001) {
       localStorage.setItem('riff_link_speed_pitch', '1');
     } else if (Math.abs((normalized.settings.speed ?? 1.0) - 1.0) > 0.001) {
       localStorage.setItem('riff_link_speed_pitch', '0');
     }
     if (activeTweenRaf) { cancelAnimationFrame(activeTweenRaf); activeTweenRaf = null; }
-    if (localStorage.getItem('riff_smooth_presets') === 'false') {
-      state.audioSettings = { ...normalized.settings };
-      syncSettingsSlidersToState();
-      applyAudioSettings();
-      return;
-    }
     const fromAudio = JSON.parse(JSON.stringify(state.audioSettings));
     const toAudio = JSON.parse(JSON.stringify(normalized.settings));
     tweenSettings(fromAudio, toAudio, 400, (cur) => {
@@ -894,7 +966,7 @@
           linkWrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-left:auto;';
           linkWrap.innerHTML = `
             <span style="font-size:12px;color:var(--md-sys-color-outline);">Link pitch</span>
-            <button type="button" class="effect-switch-btn ${isSpeedLinkedToPitch() ? 'active' : ''}" id="btn-link-speed-pitch" title="Link speed to pitch"><span class="thumb"></span></button>
+            <button type="button" class="effect-switch-btn ${isSpeedLinkedToPitch() ? 'active' : ''}" id="btn-link-speed-pitch" data-tooltip="Link speed to pitch"><span class="thumb"></span></button>
           `;
           top.appendChild(linkWrap);
         }
@@ -903,8 +975,8 @@
           stepper.className = 'sl-stepper-row';
           stepper.dataset.enhanced = 'true';
           stepper.innerHTML = `
-            <button type="button" class="sl-step-btn" id="btn-speed-dec" title="Decrease speed">-</button>
-            <button type="button" class="sl-step-btn" id="btn-speed-inc" title="Increase speed">+</button>
+            <button type="button" class="sl-step-btn" id="btn-speed-dec" data-tooltip="Decrease speed">-</button>
+            <button type="button" class="sl-step-btn" id="btn-speed-inc" data-tooltip="Increase speed">+</button>
           `;
           speedItem.appendChild(stepper);
         }
@@ -919,8 +991,8 @@
           stepper.className = 'sl-stepper-row';
           stepper.dataset.enhanced = 'true';
           stepper.innerHTML = `
-            <button type="button" class="sl-step-btn" id="btn-pitch-dec" title="Decrease pitch">-</button>
-            <button type="button" class="sl-step-btn" id="btn-pitch-inc" title="Increase pitch">+</button>
+            <button type="button" class="sl-step-btn" id="btn-pitch-dec" data-tooltip="Decrease pitch">-</button>
+            <button type="button" class="sl-step-btn" id="btn-pitch-inc" data-tooltip="Increase pitch">+</button>
           `;
           pitchItem.appendChild(stepper);
         }

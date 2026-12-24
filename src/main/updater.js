@@ -307,7 +307,7 @@ function initUpdater(getWindow) {
           child.unref();
           app.exit(0);
         } else {
-          const child = spawn(tmpFile, ['/S', '--force-run'], {
+          const child = spawn(tmpFile, ['/S', '--updated', '--force-run'], {
             detached: true,
             stdio: 'ignore'
           });

@@ -860,6 +860,7 @@
         for (const track of foundLikes) {
           if (!state.favorites.some(f => isSameTrack(f, track))) {
             state.favorites.push(stampAddedAt(track));
+            if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
             addedFav = true;
           }
         }
@@ -1015,6 +1016,7 @@
         const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
         const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
         state.favorites.push(...newFavs.map(stampAddedAt));
+        if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
         localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
         if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
         if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
@@ -1024,9 +1026,31 @@
         const pl = state.playlists.find(p => p.id === targetVal);
         if (pl) {
           if (!pl.cover && data.cover) pl.cover = data.cover;
-          const existingIds = new Set(pl.tracks.map(t => t.id));
-          const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-          pl.tracks.push(...newTracks.map(stampAddedAt));
+          const normImportText = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+          const normImportUrl = (v) => String(v || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+          const trackDedupKeys = (t) => {
+            const ks = [];
+            if (!t || typeof t !== 'object') return ks;
+            const cid = typeof getTrackCanonicalId === 'function' ? String(getTrackCanonicalId(t) || '').trim().toLowerCase() : '';
+            if (cid) ks.push('cid:' + cid);
+            if (t.id !== undefined && t.id !== null && String(t.id).trim()) ks.push('id:' + String(t.id).trim().toLowerCase());
+            const u = normImportUrl(t.originalUrl || t.webpage_url || t.sourceUrl || t.url || '');
+            if (u) ks.push('url:' + u);
+            const nt = normImportText(t.title);
+            const na = normImportText(t.artist);
+            if (nt) ks.push('ta:' + na + '::' + nt);
+            return ks;
+          };
+          const existingKeys = new Set();
+          (pl.tracks || []).forEach(t => trackDedupKeys(t).forEach(k => existingKeys.add(k)));
+          const newTracks = [];
+          foundTracks.forEach(t => {
+            const ks = trackDedupKeys(t);
+            if (ks.length === 0 || ks.some(k => existingKeys.has(k))) return;
+            ks.forEach(k => existingKeys.add(k));
+            newTracks.push(stampAddedAt(t));
+          });
+          pl.tracks.push(...newTracks);
           localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
           renderPlaylistsList();
           if (state.currentView === 'playlist-detail' && state.currentPlaylistId === targetVal) {
@@ -1433,6 +1457,7 @@
           for (const track of foundLikes) {
             if (!state.favorites.some(f => isSameTrack(f, track))) {
               state.favorites.push(stampAddedAt(track));
+              if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
               addedFav = true;
             }
           }
@@ -1495,6 +1520,7 @@
         const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
         const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
         state.favorites.push(...newFavs.map(stampAddedAt));
+        if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
         localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
         if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
         if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
@@ -1511,9 +1537,31 @@
         const pl = state.playlists.find(p => p.id === targetVal);
         if (pl) {
           if (!pl.cover && data.cover) pl.cover = data.cover;
-          const existingIds = new Set(pl.tracks.map(t => t.id));
-          const newTracks = foundTracks.filter(t => !existingIds.has(t.id));
-          pl.tracks.push(...newTracks.map(stampAddedAt));
+          const normImportText = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+          const normImportUrl = (v) => String(v || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+          const trackDedupKeys = (t) => {
+            const ks = [];
+            if (!t || typeof t !== 'object') return ks;
+            const cid = typeof getTrackCanonicalId === 'function' ? String(getTrackCanonicalId(t) || '').trim().toLowerCase() : '';
+            if (cid) ks.push('cid:' + cid);
+            if (t.id !== undefined && t.id !== null && String(t.id).trim()) ks.push('id:' + String(t.id).trim().toLowerCase());
+            const u = normImportUrl(t.originalUrl || t.webpage_url || t.sourceUrl || t.url || '');
+            if (u) ks.push('url:' + u);
+            const nt = normImportText(t.title);
+            const na = normImportText(t.artist);
+            if (nt) ks.push('ta:' + na + '::' + nt);
+            return ks;
+          };
+          const existingKeys = new Set();
+          (pl.tracks || []).forEach(t => trackDedupKeys(t).forEach(k => existingKeys.add(k)));
+          const newTracks = [];
+          foundTracks.forEach(t => {
+            const ks = trackDedupKeys(t);
+            if (ks.length === 0 || ks.some(k => existingKeys.has(k))) return;
+            ks.forEach(k => existingKeys.add(k));
+            newTracks.push(stampAddedAt(t));
+          });
+          pl.tracks.push(...newTracks);
           localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
           renderPlaylistsList();
           hydrateMissingPlaylistCovers(pl);
@@ -1598,10 +1646,9 @@
       btnGoogleFallback.id = 'btn-google-fallback-login';
       btnGoogleFallback.className = 'btn-outline-pill hidden';
       btnGoogleFallback.textContent = 'Open in browser';
-      btnGoogleFallback.title = 'Open Google sign-in in your default browser';
+      btnGoogleFallback.setAttribute('data-tooltip', 'Open Google sign-in in your default browser');
       btnGoogleFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
-        showToast('Opened Google sign-in in browser.', 'info');
       });
       btnGoogleLogin.parentNode.insertBefore(btnGoogleFallback, googleLoginStatus);
     }
@@ -1617,10 +1664,9 @@
       btnAdvYtFallback.style.padding = '0 12px';
       btnAdvYtFallback.style.fontSize = '12.5px';
       btnAdvYtFallback.textContent = 'Open in browser';
-      btnAdvYtFallback.title = 'Open Google sign-in in your default browser';
+      btnAdvYtFallback.setAttribute('data-tooltip', 'Open Google sign-in in your default browser');
       btnAdvYtFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
-        showToast('Opened Google sign-in in browser.', 'info');
       });
       advLogin.parentNode.appendChild(btnAdvYtFallback);
     }
@@ -1632,10 +1678,9 @@
       btnYtPlaybackFallback.id = 'btn-yt-playback-fallback-login';
       btnYtPlaybackFallback.className = 'btn-outline-pill hidden';
       btnYtPlaybackFallback.textContent = 'Open in browser';
-      btnYtPlaybackFallback.title = 'Open Google sign-in in your default browser';
+      btnYtPlaybackFallback.setAttribute('data-tooltip', 'Open Google sign-in in your default browser');
       btnYtPlaybackFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
-        showToast('Opened Google sign-in in browser.', 'info');
       });
       btnYoutubePlaybackLogin.parentNode.appendChild(btnYtPlaybackFallback);
     }
@@ -1878,7 +1923,6 @@
       checkYoutubePlaybackAuthStatus();
     } else {
       openGoogleLoginFallback();
-      showToast('Opening Google sign-in in your default browser...', 'info');
     }
   }
 
@@ -1918,7 +1962,6 @@
       googleUser = null;
       updateGoogleAuthUI();
       checkYoutubePlaybackAuthStatus();
-      showToast('Signed out of YouTube', 'info');
     });
   }
 
@@ -1935,7 +1978,6 @@
         if (result && result.success) {
           updateYoutubePlaybackAuthUI(false);
           checkGoogleAuthStatus();
-          showToast('YouTube playback session removed from this device.', 'info');
         } else {
           showToast((result && result.error) || 'Could not sign out of YouTube playback.', 'error');
         }
@@ -2044,6 +2086,7 @@
       const existingMap = new Set(state.favorites.map(f => getTrackCanonicalId(f) || f.id));
       const newFavs = foundTracks.filter(t => !existingMap.has(getTrackCanonicalId(t) || t.id));
       state.favorites.push(...newFavs.map(stampAddedAt));
+      if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
       if (typeof updateFavoriteIcon === 'function') updateFavoriteIcon();
@@ -2568,6 +2611,7 @@
             : state.favorites.some(f => isSameTrack(f, track));
           if (!alreadyFav) {
             state.favorites.push(stampAddedAt(track));
+            if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
             addedFav = true;
           }
           importedCount++;
@@ -2871,6 +2915,16 @@
               };
               const blob = new Blob([rawData], { type: mimeTypes[ext] || 'audio/mpeg' });
               const objectUrl = URL.createObjectURL(blob);
+              if (!window.__riffArchiveBlobUrls) {
+                window.__riffArchiveBlobUrls = new Set();
+                window.addEventListener('beforeunload', () => {
+                  for (const u of window.__riffArchiveBlobUrls) {
+                    try { URL.revokeObjectURL(u); } catch (_) {}
+                  }
+                  window.__riffArchiveBlobUrls.clear();
+                });
+              }
+              window.__riffArchiveBlobUrls.add(objectUrl);
               const baseName = fileName.replace(/^.*[\\\/]/, '').replace(/\.[^/.]+$/, '');
               let title = baseName;
               let artist = 'Unknown Artist';
