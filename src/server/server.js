@@ -1788,10 +1788,11 @@ async function getVr(videoId, quality = 'medium', signal = null) {
       webm.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
       const allSorted = [...audioFormats].sort((a, b) => quality === 'low' ? ((a.bitrate || 0) - (b.bitrate || 0)) : ((b.bitrate || 0) - (a.bitrate || 0)));
       let ordered;
-      if (quality === 'low') {
-        ordered = allSorted;
-      } else if (preferAacOnly) {
-        ordered = [...m4a, ...webm, ...allSorted];
+      if (preferAacOnly && m4a.length > 0) {
+        const m4aOrdered = [...m4a].sort((a, b) => quality === 'low' ? ((a.bitrate || 0) - (b.bitrate || 0)) : ((b.bitrate || 0) - (a.bitrate || 0)));
+        ordered = [...m4aOrdered, ...webm, ...allSorted];
+      } else if (quality === 'low') {
+        ordered = [...allSorted, ...m4a];
       } else if (quality === 'high' || quality === 'max') {
         ordered = [...allSorted, ...m4a];
       } else {
@@ -1805,6 +1806,13 @@ async function getVr(videoId, quality = 'medium', signal = null) {
         if (f.contentLength) rememberYtContentLength(f.url, f.contentLength);
         out.push(f.url);
         if (out.length >= 2) break;
+      }
+      if (quality === 'low' && !preferAacOnly && m4a.length > 0 && !out.some(u => !isOpusStreamUrl(u))) {
+        const fallbackM4a = [...m4a].sort((a, b) => (a.bitrate || 0) - (b.bitrate || 0))[0];
+        if (fallbackM4a && fallbackM4a.url && !seen.has(fallbackM4a.url)) {
+          if (fallbackM4a.contentLength) rememberYtContentLength(fallbackM4a.url, fallbackM4a.contentLength);
+          out.push(fallbackM4a.url);
+        }
       }
       if (out.length > 0) return out;
     }
@@ -1821,13 +1829,16 @@ async function getVr(videoId, quality = 'medium', signal = null) {
     for (const chosenUrl of candidates) {
       if (signal && signal.aborted) throw new Error('aborted');
       const opusUrl = isOpusStreamUrl(chosenUrl);
-      if (opusUrl && Date.now() < opusBlockedUntil && candidates.length > 1) continue;
+      if (opusUrl && Date.now() < opusBlockedUntil) continue;
       const check = await verifyStreamPlayableStatus(chosenUrl, userAgent, 3, signal);
       if (check.ok) return chosenUrl;
       lastStatus = check.status;
       if ((check.status === 403 || check.status === 404) && opusUrl) {
+        const wasActive = Date.now() < opusBlockedUntil;
         opusBlockedUntil = Date.now() + STREAM_COOLDOWN_MS;
-        try { logger.log('warn', `opus 403 cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+        if (!wasActive) {
+          try { logger.log('warn', `opus 403 cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+        }
       }
     }
     throw new Error(`${clientName} ${lastStatus || 403}`);
@@ -8002,7 +8013,7 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       if (!vid) return null;
       let s = null;
       if (!forceYtDlp) {
-        if (forceReset || bust) resetStreamCooldowns();
+        if (forceReset) resetStreamCooldowns();
         try {
           s = await getVr(vid, quality, reqAbortCtrl.signal);
           if (s) {
@@ -9849,13 +9860,18 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
       }
       if (sawHardReject && (lastStatus === 403 || lastStatus === 404 || lastStatus === 410)) {
         if (lastStatus === 403 && isOpusStreamUrl(state.url)) {
+          const wasActive = Date.now() < opusBlockedUntil;
           opusBlockedUntil = Date.now() + STREAM_COOLDOWN_MS;
-          try { logger.log('warn', `opus chunk 403 cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+          if (!wasActive) {
+            try { logger.log('warn', `opus chunk 403 cooldown activated (${Math.round(STREAM_COOLDOWN_MS / 1000)}s)`); } catch (_) {}
+          }
         }
         break;
       }
     }
-    throw new Error('chunk refused' + (lastStatus ? ` (${lastStatus})` : ''));
+    const err = new Error('chunk refused' + (lastStatus ? ` (${lastStatus})` : ''));
+    err.status = lastStatus || 502;
+    throw err;
   };
 
   const state = { url: targetUrl, preferHeader: false };
@@ -9901,7 +9917,16 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
         }
       } catch (e) {
         if (first) { evictStreamCache(initialUrl); evictStreamCache(targetUrl); }
-        try { res.destroy(); } catch (_) {}
+        if (!res.headersSent) {
+          try {
+            res.writeHead((e && e.status) || 502, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
+            res.end('chunk refused');
+          } catch (_) {
+            try { res.destroy(); } catch (__) {}
+          }
+        } else {
+          try { res.destroy(); } catch (_) {}
+        }
         return;
       }
       first = false;
@@ -9948,7 +9973,7 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
     if (!res.writableEnded) res.end();
   } catch (e) {
     evictStreamCache(initialUrl);
-    if (!res.headersSent) { res.writeHead(502, { 'Access-Control-Allow-Origin': '*' }); res.end('Proxy error'); }
+    if (!res.headersSent) { res.writeHead((e && e.status) || 502, { 'Access-Control-Allow-Origin': '*' }); res.end('Proxy error'); }
     else { try { res.destroy(); } catch (_) {} }
   }
 }
