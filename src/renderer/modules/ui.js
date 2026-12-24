@@ -11050,20 +11050,24 @@ function bindCoverHoldZoom(wrapEl) {
   var isPlaybarModeScrubbing = false;
   var playbarScrubRatio = null;
 
-  function applyPlaybarAccentVars() {
-    document.body.style.setProperty('--pb-fill-color', 'transparent');
-    document.body.style.setProperty('--pb-fill-color-mid', 'transparent');
-    document.body.style.setProperty('--pb-tm-fill-color', 'transparent');
+  function applyPlaybarAccentVars(fillColor, fillMidColor, tmFillColor) {
+    document.body.style.setProperty('--pb-fill-color', fillColor);
+    document.body.style.setProperty('--pb-fill-color-mid', fillMidColor);
+    document.body.style.setProperty('--pb-tm-fill-color', tmFillColor);
     const pb = document.getElementById('playbar');
     if (pb) {
-      pb.style.setProperty('--pb-fill-color', 'transparent');
-      pb.style.setProperty('--pb-fill-color-mid', 'transparent');
-      pb.style.setProperty('--pb-tm-fill-color', 'transparent');
+      pb.style.setProperty('--pb-fill-color', fillColor);
+      pb.style.setProperty('--pb-fill-color-mid', fillMidColor);
+      pb.style.setProperty('--pb-tm-fill-color', tmFillColor);
     }
   }
 
   function applyDefaultPlaybarAccentVars() {
-    applyPlaybarAccentVars();
+    applyPlaybarAccentVars(
+      'rgba(255, 255, 255, 0.16)',
+      'rgba(255, 255, 255, 0.06)',
+      'rgba(255, 255, 255, 0.14)'
+    );
   }
 
   function applyMiniAccentVars(bgColor, fillColor) {
@@ -11077,9 +11081,9 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function updateMiniPlayerAccent(thumbUrl) {
-    applyDefaultPlaybarAccentVars();
     if (!thumbUrl || typeof getCoverDominantColors !== 'function') {
       applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
+      applyDefaultPlaybarAccentVars();
       if (typeof syncPlaybarProgressModeRender === 'function') syncPlaybarProgressModeRender();
       return;
     }
@@ -11112,7 +11116,14 @@ function bindCoverHoldZoom(wrapEl) {
         `rgb(${bgR}, ${bgG}, ${bgB})`,
         `rgba(${fillR}, ${fillG}, ${fillB}, 0.28)`
       );
-      applyDefaultPlaybarAccentVars();
+      const tmR = Math.min(255, Math.round(fillR * 0.55 + 255 * 0.45));
+      const tmG = Math.min(255, Math.round(fillG * 0.55 + 255 * 0.45));
+      const tmB = Math.min(255, Math.round(fillB * 0.55 + 255 * 0.45));
+      applyPlaybarAccentVars(
+        `rgba(${fillR}, ${fillG}, ${fillB}, 0.24)`,
+        `rgba(${fillR}, ${fillG}, ${fillB}, 0.09)`,
+        `rgba(${tmR}, ${tmG}, ${tmB}, 0.14)`
+      );
       if (typeof syncPlaybarProgressModeRender === 'function') syncPlaybarProgressModeRender();
     }).catch(() => {
       applyMiniAccentVars('#181818', 'rgba(255, 255, 255, 0.14)');
