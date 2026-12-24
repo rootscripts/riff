@@ -3263,7 +3263,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       if (age <= ARTIST_STALE_MS) {
         artistProfileLru.delete(key);
         artistProfileLru.set(key, mem);
-        return { data: mem.data, isFresh: age <= ARTIST_FRESH_MS };
+        const hasMonthly = Boolean(mem.data.monthlyListeners || Number(mem.data.monthlyListenersCount) > 0);
+        return { data: mem.data, isFresh: hasMonthly && age <= ARTIST_FRESH_MS };
       }
       artistProfileLru.delete(key);
     }
@@ -3277,7 +3278,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
             const oldest = artistProfileLru.keys().next().value;
             if (oldest !== undefined) artistProfileLru.delete(oldest);
           }
-          return { data: raw.data, isFresh: age <= ARTIST_FRESH_MS };
+          const hasMonthly = Boolean(raw.data.monthlyListeners || Number(raw.data.monthlyListenersCount) > 0);
+          return { data: raw.data, isFresh: hasMonthly && age <= ARTIST_FRESH_MS };
         }
       }
     }

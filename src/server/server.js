@@ -1294,7 +1294,7 @@ function normalizeTrack(track) {
 function normalizeArtistName(name) {
   return String(name || '')
     .replace(/\b(official|vevo|records|topic)\b/gi, '')
-    .replace(/[^\w\s&-]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s&-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
@@ -8531,10 +8531,11 @@ async function fetchLfmArtistInfoCached(artistName) {
   if (lfmArtistInfoInFlight.has(key)) return lfmArtistInfoInFlight.get(key);
   const p = httpGetJson(
     `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(clean)}&api_key=${LASTFM_ARTIST_API_KEY}&format=json`,
-    2400
+    4000
   ).then((data) => {
-    const valid = data && data.artist ? data : null;
-    lruSet(lfmArtistInfoCache, key, valid, valid ? 30 * 60 * 1000 : 3 * 60 * 1000, 120);
+    if (!data) return null;
+    const valid = data.artist ? data : null;
+    lruSet(lfmArtistInfoCache, key, valid, valid ? 30 * 60 * 1000 : 15 * 1000, 120);
     return valid;
   }).catch(() => null).finally(() => {
     lfmArtistInfoInFlight.delete(key);
@@ -8552,10 +8553,11 @@ async function fetchLfmTopTracksCached(artistName) {
   if (lfmArtistTopInFlight.has(key)) return lfmArtistTopInFlight.get(key);
   const p = httpGetJson(
     `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(clean)}&api_key=${LASTFM_ARTIST_API_KEY}&format=json&limit=50`,
-    2500
+    4000
   ).then((data) => {
-    const valid = data && data.toptracks ? data : null;
-    lruSet(lfmArtistTopCache, key, valid, valid ? 30 * 60 * 1000 : 3 * 60 * 1000, 120);
+    if (!data) return null;
+    const valid = data.toptracks ? data : null;
+    lruSet(lfmArtistTopCache, key, valid, valid ? 30 * 60 * 1000 : 15 * 1000, 120);
     return valid;
   }).catch(() => null).finally(() => {
     lfmArtistTopInFlight.delete(key);
@@ -9139,8 +9141,8 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   const phase1 = await Promise.allSettled([
     pDeezerBundle,
     cachedBanner ? Promise.resolve(null) : withTimeout(fetchGeniusArtistArt(cleanName, hintTrack), 1800, null),
-    withTimeout(fetchLfmArtistInfoCached(cleanName), 2200, null),
-    withTimeout(fetchLfmTopTracksCached(cleanName), 2200, null)
+    withTimeout(fetchLfmArtistInfoCached(cleanName), 3500, null),
+    withTimeout(fetchLfmTopTracksCached(cleanName), 3500, null)
   ]);
 
   const dzBundle = phase1[0].status === 'fulfilled' && phase1[0].value ? phase1[0].value : { artistMatch: null, topData: null, albData: null };
