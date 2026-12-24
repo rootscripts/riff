@@ -2735,6 +2735,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       applyVisualEffects();
       updateThemeFromState();
       updateMediaSession();
+      if (typeof updateRightPanelCredits === 'function') updateRightPanelCredits(npTrackRef);
     };
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => setTimeout(runDeferredNpEffects, 0));
@@ -2826,7 +2827,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       } else if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
         tvCoverSync.dataset.loadedThumb = thumb;
         tvCoverSync.referrerPolicy = 'no-referrer';
-        tvCoverSync.decoding = 'sync';
+        tvCoverSync.decoding = 'async';
         tvCoverSync.src = thumb;
       }
     } else {
@@ -2838,7 +2839,6 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         tvCoverSync.src = thumb;
       }
     }
-    updateRightPanelCredits(track);
     requestAnimationFrame(() => {
       const pick = (n) => (n && (n.querySelector(':scope > .riff-slot-in') || n));
       updateTextFade(pick(el.rightPanelTitle));

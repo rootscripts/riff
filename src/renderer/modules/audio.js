@@ -2031,7 +2031,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     state.isLoadingLyrics = true;
     state.lyricsLoaded = false;
-    if (typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
+    if (state.isTvKaraokeOpen && typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
 
     if (el.lyricsContainer) el.lyricsContainer.scrollTop = 0;
     if (typeof lyricsScrollRaf !== 'undefined' && lyricsScrollRaf) {
@@ -2455,30 +2455,36 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
       if (!isExactSearchTrack && !isStaticTikTokTrack(track) && data.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) {
         const prevTrackId = track.id;
+        const resolvedIdForPin = data.resolvedId;
+        const pinTrackRef = track;
+        const pinToken = currentToken;
         track.resolvedYtId = data.resolvedId;
         track.id = data.resolvedId;
 
-        try {
-          const pinnedList = safeJson('riff_sidebar_pinned_tracks', []);
-          if (Array.isArray(pinnedList) && pinnedList.length > 0) {
-            let updated = false;
-            const isTarget = t => (prevTrackId && t.id === prevTrackId) ||
-                                  isSameTrack(t, track) ||
-                                  (t.title && track.title && typeof getTrackNormalizedKey === 'function' &&
-                                   getTrackNormalizedKey(t.artist, t.title) === getTrackNormalizedKey(track.artist, track.title));
-            if (state.currentTrackContext === 'sidebar-pinned' || pinnedList.some(isTarget)) {
-              pinnedList.forEach(item => {
-                if (isTarget(item)) {
-                  item.id = data.resolvedId;
-                  updated = true;
+        setTimeout(() => {
+          if (pinToken !== state.loadToken) return;
+          try {
+            const pinnedList = safeJson('riff_sidebar_pinned_tracks', []);
+            if (Array.isArray(pinnedList) && pinnedList.length > 0) {
+              let updated = false;
+              const isTarget = t => (prevTrackId && t.id === prevTrackId) ||
+                                    isSameTrack(t, pinTrackRef) ||
+                                    (t.title && pinTrackRef.title && typeof getTrackNormalizedKey === 'function' &&
+                                     getTrackNormalizedKey(t.artist, t.title) === getTrackNormalizedKey(pinTrackRef.artist, pinTrackRef.title));
+              if (state.currentTrackContext === 'sidebar-pinned' || pinnedList.some(isTarget)) {
+                pinnedList.forEach(item => {
+                  if (isTarget(item)) {
+                    item.id = resolvedIdForPin;
+                    updated = true;
+                  }
+                });
+                if (updated) {
+                  localStorage.setItem('riff_sidebar_pinned_tracks', JSON.stringify(pinnedList.slice(0, 50)));
                 }
-              });
-              if (updated) {
-                localStorage.setItem('riff_sidebar_pinned_tracks', JSON.stringify(pinnedList.slice(0, 50)));
               }
             }
-          }
-        } catch (_) {}
+          } catch (_) {}
+        }, 0);
       }
 
       if (preloadAudioEl && track._preloadedStreamUrl && preloadAudioEl.src !== track._preloadedStreamUrl) {
@@ -2506,7 +2512,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
 
   function pauseSmooth() {
-    saveLastPlaybackState();
+    if (isAppClosing) saveLastPlaybackState();
     stopCrossfadeTail();
     clearInitialLoadWatchdog();
     clearPlaybackStallTimer();
@@ -2526,9 +2532,24 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
     }
-    sendDiscordRpcUpdate(null, false);
-    sendStateToServer();
-    updateMediaSession();
+    if (isAppClosing) {
+      sendDiscordRpcUpdate(null, false);
+      sendStateToServer();
+      updateMediaSession();
+    } else {
+      const deferPause = () => {
+        if (curToken !== smoothFadeToken) return;
+        saveLastPlaybackState();
+        sendDiscordRpcUpdate(null, false);
+        sendStateToServer();
+        updateMediaSession();
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => setTimeout(deferPause, 0));
+      } else {
+        setTimeout(deferPause, 0);
+      }
+    }
 
     const audio = el.nativeAudio;
     if (isAppClosing || !audio || audio.paused) {
