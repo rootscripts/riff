@@ -38105,6 +38105,12 @@ html:not(.mini),
 body:not(.mini) {
   background: var(--shell-frame-bg) !important;
   background-color: var(--shell-frame-bg) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 html body:not(.mini) .top-nav,
@@ -38112,7 +38118,13 @@ html body:not(.classic-sidebar):not(.mini) .top-nav,
 html body.classic-sidebar:not(.mini) .top-nav {
   background: var(--shell-frame-bg) !important;
   background-color: var(--shell-frame-bg) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  margin: 0 !important;
   margin-bottom: 0 !important;
+  right: 0 !important;
 }
 
 html body:not(.mini) .sidebar,
@@ -38160,23 +38172,84 @@ html body.queue-panel-closing.ui-translucent:not(.perf):not(.no-panel-blur):not(
   overflow: visible !important;
   background: var(--shell-frame-bg) !important;
   background-color: var(--shell-frame-bg) !important;
+  background-image: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   filter: none !important;
   z-index: 9999 !important;
 }
 
-html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-wrap {
-  border-radius: 0 !important;
-  clip-path: inset(0) !important;
+html body:not(.mini) #playbar .playbar-fill-wrap,
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-wrap,
+html body:not(.mini).playbar-progress-fill #playbar .playbar-fill-wrap,
+html body:not(.mini) #playbar .playbar-fill-bar,
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-bar,
+html body:not(.mini).playbar-progress-fill #playbar .playbar-fill-bar,
+html body:not(.mini) #playbar .playbar-fill-top-moment,
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-fill-top-moment,
+html body:not(.mini).playbar-progress-fill #playbar .playbar-fill-top-moment {
+  display: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .scrubber-bar-wrapper,
+html body:not(.mini).playbar-progress-fill #playbar .scrubber-bar-wrapper {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+html body:not(.mini)[data-playbar-progress="fill"] #playbar #scrubber-track,
+html body:not(.mini).playbar-progress-fill #playbar #scrubber-track {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  position: relative !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+html body:not(.mini)[data-playbar-progress="fill"] #playbar #scrubber-track .squiggly-canvas,
+html body:not(.mini)[data-playbar-progress="fill"] #playbar #scrubber-track #squiggly-canvas,
+html body:not(.mini).playbar-progress-fill #playbar #scrubber-track .squiggly-canvas,
+html body:not(.mini).playbar-progress-fill #playbar #scrubber-track #squiggly-canvas {
+  display: block !important;
+  width: 100% !important;
+  height: 40px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+html body:not(.mini)[data-playbar-progress="fill"] #playbar .playbar-center,
+html body:not(.mini).playbar-progress-fill #playbar .playbar-center {
+  gap: 2px !important;
+}
+
+html body:not(.mini) #bottom-visualizer,
+html body:not(.mini) .playbar-bg-visualizer,
 html body.bar-viz-behind:not(.mini) #bottom-visualizer,
 html body.bar-viz-behind:not(.mini) .playbar-bg-visualizer,
 html body.viz-swift:not(.mini) #bottom-visualizer,
 html body.viz-swift:not(.mini) .playbar-bg-visualizer {
-  border-radius: 0 !important;
-  clip-path: inset(0) !important;
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html body:not(.mini) #ambient-glow-backdrop,
+html body:not(.mini) #bg-mesh-a,
+html body:not(.mini) #bg-mesh-b,
+html body:not(.mini) #cover-bg {
+  pointer-events: none !important;
 }
 
 html body:not(.classic-sidebar):not(.mini) .app-layout,
@@ -38185,6 +38258,9 @@ html body.classic-sidebar:not(.mini) .app-layout {
   margin-top: 0 !important;
   margin-bottom: 84px !important;
   padding: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  right: 0 !important;
   gap: 0 !important;
   height: calc(100vh - 64px - 84px) !important;
   max-height: calc(100vh - 64px - 84px) !important;
@@ -38255,6 +38331,8 @@ html body.sidebar-expanded.classic-sidebar:not(.mini) .main-content {
   margin-left: 0 !important;
   margin-right: 0 !important;
   margin-bottom: 0 !important;
+  right: 0 !important;
+  border-radius: 16px 0 0 16px !important;
   border-top-left-radius: 16px !important;
   border-bottom-left-radius: 16px !important;
   border-top-right-radius: 0 !important;
@@ -38280,10 +38358,20 @@ html body.queue-panel-closing.classic-sidebar:not(.mini) .main-content {
   height: 100% !important;
   max-height: 100% !important;
   margin: 0 !important;
+  border-radius: 16px !important;
   border-top-left-radius: 16px !important;
   border-bottom-left-radius: 16px !important;
   border-top-right-radius: 16px !important;
   border-bottom-right-radius: 16px !important;
+}
+
+html body:not(.mini) #np-queue-panel:not(.open):not(.is-open),
+html body:not(.mini) .np-queue-panel:not(.open):not(.is-open) {
+  width: 0 !important;
+  min-width: 0 !important;
+  flex: 0 0 0px !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 html body:not(.mini) #np-queue-panel,
@@ -38355,7 +38443,7 @@ html body:not(.mini) :is(#favorites-hero-fx, #playlist-hero-fx, #local-hero-fx, 
   bottom: auto !important;
   width: 100% !important;
   max-width: none !important;
-  height: 460px !important;
+  height: 540px !important;
   margin: 0 !important;
   padding: 0 !important;
   border-radius: 0 !important;
@@ -38369,26 +38457,32 @@ html body:not(.mini) :is(#favorites-hero-fx, #playlist-hero-fx, #local-hero-fx, 
 
 html body:not(.mini) #view-favorites #favorites-hero-fx,
 html body:not(.mini) #view-local #local-hero-fx {
+  height: 540px !important;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, #5038a0 62%, transparent) 0%,
-    color-mix(in srgb, #5038a0 42%, transparent) 22%,
-    color-mix(in srgb, #5038a0 24%, transparent) 46%,
-    color-mix(in srgb, #5038a0 11%, transparent) 70%,
-    color-mix(in srgb, #5038a0 3%, transparent) 88%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 58%, transparent) 0%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 44%, transparent) 16%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 31%, transparent) 32%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 20%, transparent) 48%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 11%, transparent) 64%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 5%, transparent) 78%,
+    color-mix(in srgb, var(--liked-hero-accent, #5038a0) 1.5%, transparent) 90%,
     transparent 100%
   ) !important;
 }
 
 html body:not(.mini) #view-album #album-hero-fx,
 html body:not(.mini) #view-playlist-detail #playlist-hero-fx {
+  height: 540px !important;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 56%, transparent) 0%,
-    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 38%, transparent) 22%,
-    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 22%, transparent) 46%,
-    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 10%, transparent) 70%,
-    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 3%, transparent) 88%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 54%, transparent) 0%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 40%, transparent) 16%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 28%, transparent) 32%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 18%, transparent) 48%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 10%, transparent) 64%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 4.5%, transparent) 78%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 1.5%, transparent) 90%,
     transparent 100%
   ) !important;
 }
