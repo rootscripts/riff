@@ -688,8 +688,8 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         localStorage.setItem('riff_theme_brightness', '50');
       }
     }
-    if (!localStorage.getItem('devsize_ui_scale') || localStorage.getItem('devsize_ui_scale') === '100') {
-      localStorage.setItem('devsize_ui_scale', '105');
+    if (!localStorage.getItem('devsize_ui_scale')) {
+      localStorage.setItem('devsize_ui_scale', '100');
     }
   }
 
