@@ -436,7 +436,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       const link = document.createElement('link');
       link.id = 'font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..600&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap';
       document.head.appendChild(link);
     }
   }
@@ -10301,8 +10301,8 @@ function bindCoverHoldZoom(wrapEl) {
       document.head.appendChild(linkShortcut);
     }
     linkShortcut.href = resolved;
-    if (window.electronAPI && typeof window.electronAPI.installLauncher === 'function') {
-      try { window.electronAPI.installLauncher(); } catch (_) {}
+    if (window.electronAPI && typeof window.electronAPI.syncAppIcon === 'function') {
+      try { window.electronAPI.syncAppIcon(); } catch (_) {}
     }
     const grid = document.getElementById('app-icon-picker-grid');
     if (grid) {

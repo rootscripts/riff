@@ -97,6 +97,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   mediaKeysActive: () => ipcRenderer.send('media-keys-active'),
   welcomeFinish: (detail) => ipcRenderer.send('welcome-finish', detail),
   onWelcomeResult: (cb) => ipcRenderer.on('welcome-result', (e, d) => cb(d)),
+  syncAppIcon: () => ipcRenderer.send('sync-app-icon'),
   getLauncherInfo: () => ipcRenderer.invoke('launcher-info'),
   installLauncher: () => ipcRenderer.invoke('install-launcher'),
   listThemes: () => ipcRenderer.invoke('themes-list'),

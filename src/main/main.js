@@ -1079,6 +1079,10 @@ function runGUI() {
         } catch (_) {}
       }
 
+      ipcMain.on('sync-app-icon', () => {
+        syncAppIconFromStorage();
+      });
+
       ipcMain.handle('install-launcher', () => {
         try {
           syncAppIconFromStorage();

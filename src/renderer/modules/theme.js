@@ -1468,7 +1468,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       const link = document.createElement('link');
       link.id = 'riff-font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..600&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap';
       document.head.appendChild(link);
     }
   }

@@ -128,6 +128,7 @@ html {
   font-family: var(--font-ui);
   font-synthesis: none;
   font-synthesis-weight: none;
+  font-synthesis-style: none;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -141,6 +142,7 @@ body {
   font-weight: var(--fw-regular);
   font-synthesis: none;
   font-synthesis-weight: none;
+  font-synthesis-style: none;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -232,13 +234,17 @@ button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn):active, .chip-
 
 html.platform-win32,
 body.platform-win32 {
-  --app-font-weight: 400;
-  --app-font-weight-medium: 500;
-  --app-font-weight-semibold: 600;
-  --app-font-weight-bold: 600;
-  font-weight: 400;
+  --win-wght-regular: 370;
+  --win-wght-medium: 460;
+  --win-wght-semibold: 550;
+  --app-font-weight: var(--win-wght-regular);
+  --app-font-weight-medium: var(--win-wght-medium);
+  --app-font-weight-semibold: var(--win-wght-semibold);
+  --app-font-weight-bold: var(--win-wght-semibold);
+  font-weight: var(--win-wght-regular);
   font-synthesis: none !important;
   font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -249,6 +255,7 @@ body.platform-win32 {
 .platform-win32 *::after {
   font-synthesis: none !important;
   font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
 }
 
 .platform-win32 :is(h1, h2, h3, h4, .section-title, .my-wave-title, .unified-library-title, .artist-section-title, .playlist-meta h2, #album-detail-title, .settings-title-group h3, .dialog-header h3, .modal-title, .right-panel-title) {
@@ -32951,8 +32958,8 @@ body:not(.mini) #view-artist .artist-category-detail {
 
 .supermix-title-line {
   font-family: var(--font-display) !important;
-  font-weight: var(--fw-bold, 700) !important;
-  font-variation-settings: 'wght' 700 !important;
+  font-weight: var(--fw-semibold, 600) !important;
+  font-variation-settings: 'wght' 600 !important;
   font-size: 20px !important;
   line-height: 0.94 !important;
   letter-spacing: -0.025em !important;
@@ -37848,7 +37855,7 @@ html body #view-album #album-detail-title,
 html body #view-playlist-detail #playlist-detail-title {
   font-family: "Inter", var(--font-ui) !important;
   font-size: clamp(28px, 3vw, 40px) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   line-height: 1.08 !important;
   letter-spacing: -0.03em !important;
   color: var(--md-sys-color-on-surface) !important;
@@ -37968,7 +37975,7 @@ html body :is(#view-favorites, #view-local) .playlist-cover-wrapper {
 html body :is(#view-favorites .playlist-meta h2, #view-local #local-hero-title) {
   font-family: "Inter", var(--font-ui) !important;
   font-size: clamp(28px, 3vw, 40px) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   line-height: 1.08 !important;
   letter-spacing: -0.03em !important;
   color: var(--md-sys-color-on-surface) !important;
@@ -38974,4 +38981,30 @@ html body #presets-container .preset-chip {
 html body #presets-container.preset-pill-ready .preset-chip.active {
   background: transparent !important;
   color: var(--md-sys-color-on-primary, #000000) !important;
+}
+
+html.platform-win32 body :is(.hd-card-sub, .hd-artist-sub, .comm-card-sub, .home-compact-artist, .home-compact-duration, .track-row-artist, .track-row-duration, .track-row-num, .track-row-col-album, .track-row-col-plays, .track-row-col-date, .track-artist, .np-queue-artist, .right-panel-artist, .tv-karaoke-artist, .sb-lib-sub, .setting-hint, .setting-desc, .sp-card-sub, .sp-card-sub-artist, .sp-card-sub-views, .sp-tile-sub, .search-album-artist, .search-album-sub, .playlist-item-count, .playlist-item-sub, .album-feat-artist, .fav-artist-plays, .blocked-manager-type, .blocked-empty-state, .shortcut-desc, .dialog-subtitle, .ota-update-notes),
+html.platform-win32 body #view-settings :is(.setting-hint, .setting-desc),
+html.platform-win32 body #tv-karaoke #tv-karaoke-artist,
+html.platform-win32 body #tv-karaoke #tv-karaoke-artist * {
+  font-weight: var(--win-wght-regular, 370) !important;
+  font-variation-settings: 'wght' var(--win-wght-regular, 370) !important;
+}
+
+html.platform-win32 body :is(.setting-name, .nav-item-label, .theme-mode-btn, .m3-dropdown-trigger, .m3-dropdown-option, .m3-dropdown-option span, .riff-ctx-item, .riff-ctx-label, .riff-ctx-item span, .rp-dropdown-item, .tvk-dropdown-item, .chip-btn, .settings-nav-btn, .btn-outline-pill, .btn-pill-primary, .track-row-title, .track-title-text, .track-title, .hd-card-title, .hd-artist-name, .fav-artist-name, .sp-card-title, .sp-tile-title, .home-compact-title, .search-album-title, .playlist-item-name, .np-queue-title, .sb-lib-title, .comm-card-title, .dialog-label, .pill-text-input, .cpm-tab, .blocked-manager-title, .shortcut-label, .shortcut-name, .ota-btn-update, .ota-btn-ignore, .ota-update-version),
+html.platform-win32 body #view-settings :is(.settings-nav-btn, .setting-name, .m3-dropdown-trigger),
+html.platform-win32 body .modal-backdrop :is(.dialog-label, .setting-name, .pill-text-input, .m3-dropdown-trigger, button, .btn-pill-primary, .ota-btn-update) {
+  font-weight: var(--win-wght-medium, 460) !important;
+  font-variation-settings: 'wght' var(--win-wght-medium, 460) !important;
+}
+
+html.platform-win32 body :is(.settings-section-title, .settings-group-heading, .settings-nav-group-label, .settings-nav-account-name, .sb-float-popover-title, .unified-library-title, .section-title, .dialog-header h3, .modal-title, #album-detail-title, #playlist-detail-title, #local-hero-title, #view-favorites .playlist-meta h2),
+html.platform-win32 body #view-settings :is(.settings-group-heading, .settings-nav-group-label),
+html.platform-win32 body .modal-backdrop :is(.modal-title, .dialog-header h3, .settings-card-header h3, .settings-title-group h3, .ota-modal-title) {
+  font-weight: var(--win-wght-semibold, 550) !important;
+  font-variation-settings: 'wght' var(--win-wght-semibold, 550) !important;
+}
+
+html.platform-win32 #tv-karaoke-content .blyrics-container {
+  text-rendering: auto;
 }
