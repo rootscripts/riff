@@ -24193,7 +24193,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         z-index: 1 !important;
         opacity: 0;
         will-change: transform, opacity;
-        transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease !important;
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease !important;
       }
       .settings-nav-active-pill.no-anim,
       .speed-pill-sliding-indicator.no-anim,
@@ -36229,13 +36229,13 @@ html body:not(.ui-translucent) .m3-dropdown-menu {
   outline: none !important;
   box-shadow: none !important;
   transform-origin: top center !important;
-  transform: translate3d(0, -4px, 0) scale(0.98) !important;
+  transform: translate3d(0, -6px, 0) scale(0.98) !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
   backface-visibility: hidden !important;
   will-change: transform, opacity !important;
-  transition: opacity 145ms cubic-bezier(0.4, 0, 1, 1), transform 145ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 145ms !important;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1) !important;
   z-index: 99999 !important;
 }
 
@@ -36262,8 +36262,8 @@ html body .sp-chart-country-menu.is-closing {
   visibility: visible !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translate3d(0, -4px, 0) scale(0.98) !important;
-  transition: opacity 145ms cubic-bezier(0.4, 0, 1, 1), transform 145ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0s !important;
+  transform: translate3d(0, -6px, 0) scale(0.98) !important;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1) !important;
   z-index: 99999 !important;
 }
 
@@ -36289,7 +36289,7 @@ html body .sp-chart-country-menu.visible {
   background-color: var(--md-sys-color-surface-container-high-solid, #232323) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   z-index: 99999 !important;
 }
 
@@ -38619,199 +38619,4 @@ html body .track-row .explicit-badge {
   transform: scale(1) !important;
   opacity: 0.75 !important;
   transform-origin: left center !important;
-}
-
-html body #view-settings .integration-theme-icon {
-  color: var(--md-sys-color-primary, var(--md-sys-color-on-surface)) !important;
-  transition: color 180ms ease !important;
-  flex-shrink: 0;
-}
-
-html body #view-settings .integration-mask-icon {
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
-  display: inline-block;
-  flex-shrink: 0;
-  background-color: var(--md-sys-color-primary, var(--md-sys-color-on-surface));
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  transition: background-color 180ms ease;
-}
-
-html body:not(.ui-translucent) #view-settings .settings-view {
-  background: color-mix(in srgb, #000000 88%, var(--md-sys-color-surface-container-lowest-solid, #0b0b0b)) !important;
-}
-
-html body:not(.ui-translucent):is(.light, .theme-light, [data-theme="light"]) #view-settings .settings-view {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #e7e7e7) 85%, #d6d6d6) !important;
-}
-
-html body #view-settings .settings-layout {
-  padding: 10px 10px 10px 0 !important;
-  gap: 10px !important;
-  box-sizing: border-box !important;
-}
-
-html body #view-settings .settings-nav {
-  background: transparent !important;
-  padding: 12px 10px 10px 12px !important;
-}
-
-html body #view-settings .settings-pane {
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 255, 255, 0.06) !important;
-  padding: 24px 48px 34px 26px !important;
-  box-sizing: border-box !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .settings-pane {
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-}
-
-html body #view-settings .m3-group {
-  border: 1px solid rgba(255, 255, 255, 0.06) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-settings .m3-group {
-  border: 1px solid rgba(0, 0, 0, 0.07) !important;
-}
-
-html body #view-settings :is(.theme-mode-toggle, .cache-limit-seg, .m3-dropdown-trigger, .pill-text-input) {
-  border: 1px solid rgba(255, 255, 255, 0.06) !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-settings :is(.theme-mode-toggle, .cache-limit-seg, .m3-dropdown-trigger, .pill-text-input) {
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-}
-
-html body #view-settings .setting-item-top-inline {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  width: 100% !important;
-}
-
-html body #view-settings .setting-item-top-inline > .setting-name {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-}
-
-html body #view-settings .setting-item-top-inline > .theme-mode-toggle {
-  width: auto !important;
-  margin-top: 0 !important;
-  flex: 0 0 auto !important;
-}
-
-html body #view-settings .setting-palette-inline-right {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 14px !important;
-  flex-shrink: 0 !important;
-  min-width: 0 !important;
-}
-
-html body #view-settings .setting-palette-inline-right .palette-preview-dots {
-  margin-top: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  flex-shrink: 0 !important;
-}
-
-html body #view-settings .setting-palette-inline-right .setting-inline-dropdown {
-  width: 186px !important;
-  max-width: none !important;
-}
-
-html body #view-settings .theme-palette-setting .theme-palette-picker {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-  margin-top: 0 !important;
-}
-
-html body #view-settings .theme-swatch {
-  width: 28px !important;
-  height: 28px !important;
-  flex: 0 0 28px !important;
-  outline: none !important;
-  box-shadow: none !important;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
-html body #view-settings .theme-swatch.active {
-  outline: none !important;
-  box-shadow: 0 0 0 2px var(--md-sys-color-surface-container, #161616), 0 0 0 4px var(--swatch-ring, var(--md-sys-color-primary)) !important;
-}
-
-html body #view-settings .theme-custom-color-btn {
-  width: 28px !important;
-  height: 28px !important;
-  flex: 0 0 28px !important;
-}
-
-html body #view-settings .setting-hue-inline-controls {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 14px !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-}
-
-html body #view-settings .setting-hue-inline-controls > #hue-seg {
-  flex: 1 1 auto !important;
-  max-width: 320px !important;
-  margin-top: 0 !important;
-}
-
-html body #view-settings .setting-hue-inline-controls > #val-theme-hue {
-  flex: 0 0 auto !important;
-  min-width: 40px !important;
-  text-align: right !important;
-}
-
-html body .preset-chip {
-  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
-}
-
-html body #view-settings .setting-collapsible {
-  display: grid !important;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease, padding-top 240ms cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 240ms cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1), min-height 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
-html body #view-settings .setting-collapsible > .setting-collapsible-inner {
-  overflow: hidden;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-html body #view-settings .setting-collapsible.is-collapsed {
-  grid-template-rows: 0fr !important;
-  opacity: 0 !important;
-  min-height: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  pointer-events: none !important;
-  border-color: transparent !important;
-}
-
-html body #view-settings .setting-inline-btn-hidden {
-  display: none !important;
 }

@@ -1422,7 +1422,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (el.themeModeBtns) {
       el.themeModeBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.themeMode === state.themeMode));
     }
-    if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility();
   }
 
 
@@ -1958,87 +1957,27 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   updateCustomBg();
 
-  function setSettingRowVisible(row, visible) {
-    if (!row) return;
-    if (!row.classList.contains('setting-collapsible')) {
-      const inner = document.createElement('div');
-      inner.className = 'setting-collapsible-inner';
-      while (row.firstChild) inner.appendChild(row.firstChild);
-      row.appendChild(inner);
-      row.classList.add('setting-collapsible');
-    }
-    const isHidden = !visible;
-    row.classList.toggle('is-collapsed', isHidden);
-    row.classList.remove('setting-row-hidden');
-    if (isHidden) {
-      row.setAttribute('aria-hidden', 'true');
-      row.setAttribute('inert', '');
-    } else {
-      row.removeAttribute('aria-hidden');
-      row.removeAttribute('inert');
-    }
-  }
-
-  function syncAllSettingsVisibility() {
-    const intensityVal = typeof state.themeIntensity === 'number'
-      ? state.themeIntensity
-      : parseInt(document.getElementById('slider-theme-intensity')?.value || '0', 10);
-    const intensityFactor = (Number.isFinite(intensityVal) ? intensityVal : 0) / 100;
-    const styleKey = state.paletteStyle || 'classic';
-    const isMonochrome = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
-    const hasCover = Boolean(state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail));
-    const isAutoWithCover = state.themeMode === 'auto' && hasCover;
-
-    setSettingRowVisible(document.getElementById('setting-intensity-bg'), intensityVal > 0);
-    setSettingRowVisible(document.getElementById('setting-theme-hue'), !isMonochrome && !isAutoWithCover);
-    setSettingRowVisible(document.getElementById('setting-item-mono-brightness'), isMonochrome);
-
+  function syncBannersDependentVisibility() {
     const coverBgBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
     const isCoverBgOn = typeof getAdv === 'function'
       ? Boolean(getAdv('cover_bg', false))
       : Boolean(coverBgBtn && coverBgBtn.classList.contains('active'));
+    const isDriftOn = localStorage.getItem('riff_cover_bg_drift') !== 'false';
     const hasCustomBg = Boolean((localStorage.getItem('riff_bg_url') || '').trim());
-    const hasCustomBanner = Boolean((localStorage.getItem('riff_banner_media') || '').trim());
 
-    setSettingRowVisible(document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item'), isCoverBgOn);
-    setSettingRowVisible(document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item'), isCoverBgOn);
-    setSettingRowVisible(document.getElementById('slider-bg-blur')?.closest('.setting-item'), hasCustomBg);
-    setSettingRowVisible(document.getElementById('slider-bg-opacity')?.closest('.setting-item'), hasCustomBg);
+    const coverBrightRow = document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item');
+    const coverBlurRow = document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item');
+    const coverDriftRow = document.getElementById('setting-cover-bg-drift');
+    const coverSpeedRow = document.getElementById('setting-cover-bg-speed');
+    const customBlurRow = document.getElementById('slider-bg-blur')?.closest('.setting-item');
+    const customOpacityRow = document.getElementById('slider-bg-opacity')?.closest('.setting-item');
 
-    const btnRmBg = document.getElementById('btn-remove-custom-bg');
-    if (btnRmBg) btnRmBg.classList.toggle('setting-inline-btn-hidden', !hasCustomBg);
-    const btnResetBanner = document.getElementById('btn-reset-banner-media');
-    if (btnResetBanner) btnResetBanner.classList.toggle('setting-inline-btn-hidden', !hasCustomBanner);
-
-    const discordOn = Boolean(document.getElementById('btn-discord-rpc')?.classList.contains('active'));
-    setSettingRowVisible(document.getElementById('card-discord-artist-status'), discordOn);
-    setSettingRowVisible(document.getElementById('card-discord-source-icon'), discordOn);
-    const btnDiscordReconn = document.getElementById('btn-discord-reconnect');
-    if (btnDiscordReconn) btnDiscordReconn.classList.toggle('setting-inline-btn-hidden', !discordOn);
-
-    const riffLibOn = Boolean(document.getElementById('btn-riff-library')?.classList.contains('active'));
-    setSettingRowVisible(document.getElementById('setting-riff-library-streaming'), riffLibOn);
-
-    const barWaveOn = Boolean(document.getElementById('btn-bar-wave')?.classList.contains('active'));
-    const npVizOn = Boolean(document.getElementById('btn-np-viz')?.classList.contains('active'));
-    setSettingRowVisible(document.getElementById('bar-viz-pos-group')?.closest('.setting-item'), barWaveOn);
-    setSettingRowVisible(document.getElementById('setting-viz-style-row'), barWaveOn || npVizOn);
-    setSettingRowVisible(document.getElementById('setting-bar-viz-opacity'), barWaveOn);
-    setSettingRowVisible(document.getElementById('setting-bar-viz-sens'), barWaveOn);
-    setSettingRowVisible(document.getElementById('setting-bar-viz-smooth'), barWaveOn);
-
-    const trEnabledOn = Boolean(document.getElementById('btn-tr-enabled')?.classList.contains('active'));
-    setSettingRowVisible(document.getElementById('setting-tr-lang-row'), trEnabledOn);
-    setSettingRowVisible(document.getElementById('setting-tr-auto-row'), trEnabledOn);
-
-    const proxyOn = Boolean(document.getElementById('btn-proxy-enable')?.classList.contains('active'));
-    const proxyBox = document.getElementById('proxy-manager-box');
-    if (proxyBox) setSettingRowVisible(proxyBox, proxyOn);
-  }
-  window.syncAllSettingsVisibility = syncAllSettingsVisibility;
-
-  function syncBannersDependentVisibility() {
-    syncAllSettingsVisibility();
+    if (coverBrightRow) coverBrightRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverBlurRow) coverBlurRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverDriftRow) coverDriftRow.classList.toggle('setting-row-hidden', !isCoverBgOn);
+    if (coverSpeedRow) coverSpeedRow.classList.toggle('setting-row-hidden', !(isCoverBgOn && isDriftOn));
+    if (customBlurRow) customBlurRow.classList.toggle('setting-row-hidden', !hasCustomBg);
+    if (customOpacityRow) customOpacityRow.classList.toggle('setting-row-hidden', !hasCustomBg);
   }
   window.syncBannersDependentVisibility = syncBannersDependentVisibility;
 

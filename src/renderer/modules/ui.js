@@ -9866,7 +9866,6 @@ function bindCoverHoldZoom(wrapEl) {
           const thumb = getTrackThumbUrl(state.currentTrack);
           updateRightPanelBanner(thumb);
           updatePlaylistDetailBanner(thumb);
-          if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility();
         }
       }
     });
@@ -9878,7 +9877,6 @@ function bindCoverHoldZoom(wrapEl) {
       const thumb = getTrackThumbUrl(state.currentTrack);
       updateRightPanelBanner(thumb);
       updatePlaylistDetailBanner(thumb);
-      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility();
     });
   }
 
@@ -16968,46 +16966,6 @@ function bindCoverHoldZoom(wrapEl) {
       if (_slidingIndRaf) return;
       _slidingIndRaf = requestAnimationFrame(flushSlidingIndicators);
     };
-
-    window.addEventListener('resize', () => {
-      syncSlidingIndicators();
-    }, { passive: true });
-    const _settingsSearchEl = document.getElementById('settings-search-input');
-    if (_settingsSearchEl && !_settingsSearchEl._pillResizeBound) {
-      _settingsSearchEl._pillResizeBound = true;
-      _settingsSearchEl.addEventListener('input', () => {
-        syncSlidingIndicators();
-      });
-    }
-    const _viewSettingsRoot = document.getElementById('view-settings');
-    if (_viewSettingsRoot && !_viewSettingsRoot._visAutoBound) {
-      _viewSettingsRoot._visAutoBound = true;
-      const scheduleVisSync = () => {
-        if (typeof window.syncAllSettingsVisibility === 'function') {
-          setTimeout(window.syncAllSettingsVisibility, 0);
-        }
-      };
-      _viewSettingsRoot.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('.effect-switch-btn, .theme-mode-btn, .theme-swatch, .m3-dropdown-option, button')) {
-          scheduleVisSync();
-        }
-        if (e.target && e.target.closest && e.target.closest('.settings-nav-btn')) {
-          syncSlidingIndicators();
-          scheduleVisSync();
-        }
-      });
-      _viewSettingsRoot.addEventListener('input', scheduleVisSync);
-      _viewSettingsRoot.addEventListener('change', scheduleVisSync);
-      if (typeof MutationObserver !== 'undefined') {
-        const _settingsOpenObs = new MutationObserver(() => {
-          if (_viewSettingsRoot.classList.contains('active')) {
-            syncSlidingIndicators();
-            scheduleVisSync();
-          }
-        });
-        _settingsOpenObs.observe(_viewSettingsRoot, { attributes: true, attributeFilter: ['class'] });
-      }
-    }
 
      
     document.getElementById('setting-art-font-row')?.remove();
