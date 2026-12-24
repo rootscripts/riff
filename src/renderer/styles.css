@@ -23980,7 +23980,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         transition: background-color 160ms ease !important;
       }
       .fav-artist-card:hover {
-        background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) !important;
+        background: transparent !important;
       }
       .fav-artist-sub {
         font-size: 12px !important;
@@ -26481,7 +26481,7 @@ body.perf .quick-search-overlay {
   transition: background-color 150ms ease !important;
 }
 .hd-card:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) !important;
+  background: transparent !important;
 }
 .hd-card .ripple-host {
   display: none !important;
@@ -26533,23 +26533,7 @@ body.perf .quick-search-overlay {
 }
 
 .comm-halftone-overlay {
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 1 !important;
-  pointer-events: none !important;
-  border-radius: inherit !important;
-  background-image: radial-gradient(circle, transparent 36%, rgba(0, 0, 0, 0.88) 44%) !important;
-  background-size: 6.5px 6.5px !important;
-  backdrop-filter: brightness(1.38) contrast(1.25) saturate(1.45) !important;
-  -webkit-backdrop-filter: brightness(1.38) contrast(1.25) saturate(1.45) !important;
-  -webkit-mask-image:
-    radial-gradient(circle 54px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%),
-    radial-gradient(circle 60px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.8) 52%, transparent 100%),
-    radial-gradient(circle 52px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%) !important;
-  mask-image:
-    radial-gradient(circle 54px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%),
-    radial-gradient(circle 60px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.8) 52%, transparent 100%),
-    radial-gradient(circle 52px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%) !important;
+  display: none !important;
 }
 
 .hd-card-avatar {
@@ -26717,7 +26701,7 @@ body.perf .quick-search-overlay {
   transition: background-color 150ms ease !important;
 }
 .hd-artist-card:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) !important;
+  background: transparent !important;
 }
 .hd-artist-card .ripple-host {
   display: none !important;
@@ -28087,8 +28071,8 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
 }
 
 #sp-home .sp-row {
-  grid-auto-columns: minmax(176px, 186px) !important;
-  gap: 18px !important;
+  grid-auto-columns: 156px !important;
+  gap: 14px !important;
 }
 
 .hd-card,
@@ -28097,14 +28081,13 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
 #sp-home .sp-card,
 #sp-home .sp-card.has-cover-tint,
 #sp-home .fav-artist-card {
-  padding: 10px !important;
-  border-radius: 10px !important;
+  padding: 0 !important;
   background-color: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   transform: none !important;
-  transition: background-color 160ms ease !important;
+  transition: none !important;
 }
 
 .hd-card:hover,
@@ -28113,13 +28096,12 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
 #sp-home .sp-card:hover,
 #sp-home .sp-card.has-cover-tint:hover,
 #sp-home .fav-artist-card:hover {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border-radius: 10px !important;
+  background-color: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   transform: none !important;
-  transition: background-color 160ms ease !important;
+  transition: none !important;
 }
 
 #sp-home .sp-tile,
@@ -28132,14 +28114,14 @@ body:is(.light, .theme-light, [data-theme="light"]) .sh-remove:hover {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: background-color 180ms ease, transform 180ms ease !important;
+  transition: none !important;
 }
 
 #sp-home .sp-tile:hover,
 #sp-home .sp-tile.has-cover-tint:hover,
 #sp-home .sp-tile.liked-tile:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  background-color: rgba(255, 255, 255, 0.08) !important;
+  background: transparent !important;
+  background-color: transparent !important;
   border-radius: 10px !important;
   border: none !important;
   outline: none !important;
@@ -28161,7 +28143,7 @@ body:is(.light, .theme-light, [data-theme="light"]) .comm-card:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-card:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-card.has-cover-tint:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .fav-artist-card:hover {
-  background-color: rgba(0, 0, 0, 0.06) !important;
+  background-color: transparent !important;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile,
@@ -28174,8 +28156,8 @@ body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.liked-tile
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.has-cover-tint:hover,
 body:is(.light, .theme-light, [data-theme="light"]) #sp-home .sp-tile.liked-tile:hover {
-  background: rgba(0, 0, 0, 0.06) !important;
-  background-color: rgba(0, 0, 0, 0.06) !important;
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 body.perf .sh-row,
@@ -31476,7 +31458,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #sp-trend.home-compact-grid 
 }
 
 .home-compact-row:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -31495,7 +31477,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #sp-trend.home-compact-grid 
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) .home-compact-row:hover {
-  background: rgba(0, 0, 0, 0.06) !important;
+  background: transparent !important;
 }
 
 .home-compact-row .ripple-host {
@@ -31788,13 +31770,15 @@ html body.perf :is(#rail-drawer, .rail-drawer, #sb-inline-presets-sheet, .sb-inl
 }
 
 html body #sp-made :is(.sp-card-title, .mix-card-title, .hd-card-title) {
-  font-size: calc(14.5px * var(--font-scale, 1)) !important;
-  line-height: 1.3 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
 }
 
 html body #sp-made :is(.sp-card-sub, .sp-card-sub-artist, .mix-card-sub, .hd-card-sub) {
-  font-size: calc(12.5px * var(--font-scale, 1)) !important;
-  line-height: 1.3 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
 }
 
 html body :is(
@@ -37419,4 +37403,200 @@ html body .rail-callout-tip {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+#sp-quick-sec {
+  display: none !important;
+}
+
+html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row) {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: 156px !important;
+  gap: 14px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 0 0 4px 0 !important;
+}
+
+html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row).hd-artist-row,
+html body #sp-home .fav-artists-row {
+  grid-auto-columns: 156px !important;
+  gap: 14px !important;
+}
+
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile, .home-compact-row),
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile, .home-compact-row):is(:hover, :active, :focus, :focus-visible) {
+  background: transparent !important;
+  background-color: transparent !important;
+  --hl: 0% !important;
+}
+
+html body #sp-home :is(.sp-card, .hd-card, .comm-card, .mix-card):is(::before, ::after),
+html body #sp-home :is(.sp-card, .hd-card, .comm-card, .mix-card):hover:is(::before, ::after) {
+  background: transparent !important;
+  opacity: 0 !important;
+}
+
+html body #sp-home :is(.sp-card, .hd-card, .comm-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover, .sp-card-cover.supermix-cover) {
+  position: relative !important;
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 9px !important;
+  overflow: hidden !important;
+}
+
+html body #sp-home .comm-halftone-wrap {
+  background: var(--md-sys-color-surface-container-lowest-solid) !important;
+}
+
+html body #sp-home .comm-halftone-wrap .mix-halftone-img {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+html body #sp-home .comm-halftone-wrap.mix-halftone-ready .mix-halftone-img {
+  opacity: 1 !important;
+}
+
+html body #sp-home .comm-halftone-wrap.mix-halftone-fallback .hd-card-img,
+html body #sp-home .comm-halftone-wrap.mix-halftone-fallback .comm-cover-grid {
+  filter: contrast(1.12) saturate(1.06) brightness(0.94);
+}
+
+html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title) {
+  margin-top: 8px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.005em !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html body #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub) {
+  margin-top: 2px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 400 !important;
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  display: block !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title, .sp-card-sub, .hd-card-sub, .comm-card-sub):is(.fade-overflow, .fade-end, .is-overflowing) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%) !important;
+}
+
+html body #sp-home .home-marquee-wrap {
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+
+html body #sp-home .home-marquee-inner {
+  display: inline-block;
+  white-space: nowrap;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+html body #sp-home .sp-chart-row .riff-skel-album-card {
+  width: 156px !important;
+  min-width: 156px !important;
+  max-width: 156px !important;
+  flex: 0 0 156px !important;
+}
+
+html body #sp-home .sp-chart-row .riff-skel-album-cover {
+  width: 156px !important;
+  height: 156px !important;
+  min-width: 156px !important;
+  min-height: 156px !important;
+  border-radius: 9px !important;
+}
+
+html body #sp-home .fav-artist-card {
+  width: 156px !important;
+  padding: 0 !important;
+}
+
+html body #sp-home .fav-artist-circle {
+  width: 136px !important;
+  height: 136px !important;
+}
+
+html body #sp-home .fav-artist-name {
+  max-width: 156px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+}
+
+html body #sp-home .hd-artist-card {
+  padding: 0 !important;
+}
+
+html body #sp-home .hd-artist-avatar-wrap {
+  width: 136px !important;
+  height: 136px !important;
+  min-width: 136px !important;
+  min-height: 136px !important;
+}
+
+html body #sp-home .hd-artist-name {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+}
+
+html body #sp-home .hd-artist-sub {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+}
+
+html body #sp-chart-sec .sp-sec-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html body #sp-chart-sec .hd-nav-arrows {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+html body #sp-chart-sec .sp-sec-open-btn {
+  margin-left: 2px !important;
+}
+
+html body.perf #sp-home .home-marquee-inner {
+  transition: none !important;
 }

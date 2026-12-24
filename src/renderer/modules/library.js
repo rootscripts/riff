@@ -8645,14 +8645,10 @@ window.HomeCache = HomeCache;
             if (clean && !order.includes(clean)) order.push(clean);
           });
         }
-        if (order.length <= 3) {
-          sub = order.join(', ');
-        } else {
-          sub = order.slice(0, 3).join(', ') + '...';
-        }
+        sub = order.join(', ');
       } else if (Array.isArray(mix.artists) && mix.artists.length > 0) {
         const cleanList = mix.artists.map(a => typeof stripYoutubeTopic === 'function' ? stripYoutubeTopic(a).trim() : String(a).trim()).filter(Boolean);
-        sub = cleanList.slice(0, 3).join(', ') + (cleanList.length > 3 ? '...' : '');
+        sub = cleanList.join(', ');
       }
 
       const card = spCard({
@@ -8677,6 +8673,10 @@ window.HomeCache = HomeCache;
           }
         }
       });
+      const subEl = card.querySelector('.sp-card-sub');
+      if (subEl && typeof window.attachCardTextHoverScroll === 'function') {
+        window.attachCardTextHoverScroll(card, [subEl]);
+      }
       rowFrag.appendChild(card);
     });
 

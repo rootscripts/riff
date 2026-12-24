@@ -3106,10 +3106,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
   window.updateRowFade = updateRowFade;
 
-  var HORIZONTAL_CAROUSEL_SEL = '.sp-row, .hd-row, .comm-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row, .artist-shelf, .discover-row, #sp-community, #sp-similar-artists, #sp-made, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
+  var HORIZONTAL_CAROUSEL_SEL = '.sp-row, .hd-row, .comm-row, .sp-chart-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row, .artist-shelf, .discover-row, #sp-community, #sp-similar-artists, #sp-made, #sp-chart, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
 
   function bindHorizontalWheel(row) {
-    if (!row || row._wheelBound || row.classList.contains('home-compact-grid') || row.id === 'sp-quick' || row.id === 'sp-something-new' || row.id === 'sp-trend' || row.id === 'sp-chart') return;
+    if (!row || row._wheelBound || row.classList.contains('home-compact-grid') || row.id === 'sp-quick' || row.id === 'sp-something-new' || row.id === 'sp-trend') return;
     row._wheelBound = true;
     row.style.scrollBehavior = 'auto';
 
@@ -3486,6 +3486,17 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     container.innerHTML = buildTrackListSkeletonHtml(count);
   }
   window.renderTrackListSkeleton = renderTrackListSkeleton;
+
+  function renderCarouselCardSkeleton(container, count = 8) {
+    if (!container) return;
+    const widths = [74, 62, 80, 68, 72, 60, 76, 64];
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `<div class="riff-skel-album-card sp-skel-card" aria-hidden="true"><div class="riff-skel riff-skel-album-cover"></div><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]}%;margin-top:8px;"></div><div class="riff-skel riff-skel-line sm" style="width:48%;margin-top:4px;"></div></div>`;
+    }
+    container.innerHTML = html;
+  }
+  window.renderCarouselCardSkeleton = renderCarouselCardSkeleton;
 
   function renderHomeCompactSkeleton(container, count = 10) {
     if (!container) return;
@@ -12232,6 +12243,56 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
+  function attachCardTextHoverScroll(cardEl, targets) {
+    if (!cardEl || !Array.isArray(targets) || targets.length === 0) return;
+    const prepared = [];
+    for (const el of targets) {
+      if (!el) continue;
+      let inner = el.querySelector(':scope > .home-marquee-inner');
+      if (!inner) {
+        const text = el.textContent || '';
+        el.textContent = '';
+        inner = document.createElement('span');
+        inner.className = 'home-marquee-inner';
+        inner.textContent = text;
+        el.appendChild(inner);
+      }
+      el.classList.add('home-marquee-wrap');
+      prepared.push({ wrap: el, inner });
+    }
+    if (prepared.length === 0) return;
+
+    const resetScroll = () => {
+      for (let i = 0; i < prepared.length; i++) {
+        const { wrap, inner } = prepared[i];
+        wrap.classList.remove('is-hover-scrolling');
+        inner.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+        inner.style.transform = 'translate3d(0, 0, 0)';
+      }
+    };
+
+    const startScroll = () => {
+      for (let i = 0; i < prepared.length; i++) {
+        const { wrap, inner } = prepared[i];
+        const delta = inner.scrollWidth - wrap.clientWidth;
+        if (delta > 1) {
+          const dist = Math.ceil(delta);
+          const dur = Math.max(1.8, Math.min(12, dist / 38));
+          wrap.classList.add('is-hover-scrolling', 'fade-overflow', 'fade-end', 'is-overflowing');
+          inner.style.transition = `transform ${dur.toFixed(2)}s linear 0.16s`;
+          inner.style.transform = `translate3d(-${dist}px, 0, 0)`;
+        }
+      }
+    };
+
+    if (!cardEl._homeMarqueeBound) {
+      cardEl._homeMarqueeBound = true;
+      cardEl.addEventListener('mouseenter', startScroll);
+      cardEl.addEventListener('mouseleave', resetScroll);
+    }
+  }
+  window.attachCardTextHoverScroll = attachCardTextHoverScroll;
+
   var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .riff-slot-in, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist, .m3-dropdown-label, .m3-dropdown-trigger > span, .hd-card-title, .hd-card-sub, .comm-card-sub';
 
   var _overflowRaf = null;
@@ -13232,128 +13293,11 @@ function bindCoverHoldZoom(wrapEl) {
 
   function renderQuickAccess() {
     const sec = document.getElementById('sp-quick-sec');
-    const container = document.getElementById('sp-quick');
-    if (!sec || !container) return;
-    if (!getAdv('jump_back', true)) {
+    if (sec) {
       sec.hidden = true;
-      return;
+      sec.style.display = 'none';
     }
-
-    const favCount = (state.favorites || []).length;
-    const rawHist = Array.isArray(state.history) ? state.history : [];
-    const seenTracks = new Set();
-    const recentTracks = [];
-    const collectPlayable = (pool) => {
-      for (const item of pool) {
-        if (!isPlayableHomeTrack(item)) continue;
-        if (typeof isTrackBlocked === 'function' && isTrackBlocked(item)) continue;
-        if (typeof isArtistBlocked === 'function' && isArtistBlocked(item.artist)) continue;
-        if (typeof isTrackFailedOrUnavailable === 'function' && isTrackFailedOrUnavailable(item)) continue;
-        const canId = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(item) : '') || item.id || `${item.artist || ''}::${item.title || ''}`;
-        if (!canId || seenTracks.has(canId)) continue;
-        seenTracks.add(canId);
-        recentTracks.push(item);
-        if (recentTracks.length >= 10) break;
-      }
-    };
-    collectPlayable(rawHist);
-    if (recentTracks.length === 0 && Array.isArray(state.favorites)) {
-      collectPlayable(state.favorites);
-    }
-
-    if (recentTracks.length === 0) {
-      sec.hidden = true;
-      container.innerHTML = '';
-      container._lastHomeSig = '';
-      return;
-    }
-
-    sec.hidden = false;
-    const sig = 'compact|' + recentTracks.map(item => (item.id || item.title) + ':' + (item.duration || 0)).join(',');
-    if (container._lastHomeSig === sig && container.children.length > 0) {
-      syncHomeCompactPlayingState();
-      return;
-    }
-    container._lastHomeSig = sig;
-    renderHomeCompactTrackGrid(container, recentTracks, 'history');
     return;
-
-    const likedTile = document.createElement('div');
-    likedTile.className = 'sp-tile';
-    likedTile.innerHTML = `
-      <div class="sp-heart">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-        </svg>
-      </div>
-      <div class="sp-tile-text">
-        <div class="sp-tile-title sp-fade">${escapeHtml(t('Liked songs'))}</div>
-        ${favCount > 0 ? `<div class="sp-tile-sub sp-fade">${favCount} songs</div>` : ''}
-      </div>
-    `;
-    likedTile.addEventListener('click', () => {
-      switchView('favorites');
-    });
-    container.appendChild(likedTile);
-
-    recentTracks.forEach(track => {
-      const tile = document.createElement('div');
-      tile.className = 'sp-tile';
-      const thumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
-      applyCoverTintToCard(tile, thumb);
-      const tileCover = document.createElement('div');
-      tileCover.className = 'sp-tile-cover';
-      appendCoverImage(tileCover, thumb);
-      tile.appendChild(tileCover);
-      const text = document.createElement('div');
-      text.className = 'sp-tile-text';
-      const title = document.createElement('div');
-      title.className = 'sp-tile-title sp-fade';
-      title.textContent = track.title || 'Untitled';
-      const sub = document.createElement('div');
-      sub.className = 'sp-tile-sub sp-fade';
-      sub.textContent = track.artist || track.uploader || 'Unknown artist';
-      text.appendChild(title);
-      text.appendChild(sub);
-      tile.appendChild(text);
-      tile.addEventListener('click', () => {
-        setExact(null);
-        playTrack(track);
-      });
-      container.appendChild(tile);
-    });
-
-    if (recentTracks.length < 5 && Array.isArray(state.playlists)) {
-      const needed = 5 - recentTracks.length;
-      const playlists = state.playlists.slice(0, needed);
-      playlists.forEach(pl => {
-        const tile = document.createElement('div');
-        tile.className = 'sp-tile';
-        const plThumb = pl.cover || (pl.tracks && pl.tracks[0] ? getTrackThumbUrl(pl.tracks[0]) : '');
-        applyCoverTintToCard(tile, plThumb);
-        const coverDiv = document.createElement('div');
-        coverDiv.className = 'playlist-cover-art';
-        renderPlaylistCover(coverDiv, pl, 64);
-        const text = document.createElement('div');
-        text.className = 'sp-tile-text';
-        const title = document.createElement('div');
-        title.className = 'sp-tile-title sp-fade';
-        title.textContent = pl.name || 'Untitled';
-        const sub = document.createElement('div');
-        sub.className = 'sp-tile-sub sp-fade';
-        const trackCount = (pl.tracks || []).length;
-        sub.textContent = `${trackCount} tracks`;
-        text.appendChild(title);
-        text.appendChild(sub);
-        tile.appendChild(coverDiv);
-        tile.appendChild(text);
-        tile.addEventListener('click', () => {
-          openPlaylistDetail(pl.id);
-        });
-        container.appendChild(tile);
-      });
-    }
-    refreshOverflowFades(container);
   }
 
   function getMix4Covers(mix) {
@@ -13462,7 +13406,7 @@ function bindCoverHoldZoom(wrapEl) {
     return img;
   }
 
-  const MIX_HALFTONE_MAX_CACHE = 48;
+  const MIX_HALFTONE_MAX_CACHE = 80;
   const mixHalftoneCache = window._mixHalftoneCache || (window._mixHalftoneCache = new Map());
   const mixHalftonePending = window._mixHalftonePending || (window._mixHalftonePending = new Map());
 
@@ -13533,18 +13477,17 @@ function bindCoverHoldZoom(wrapEl) {
     ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
-  async function renderMixHalftoneDataUrl(urls) {
-    const list = (Array.isArray(urls) ? urls : []).slice(0, 4).map(u => typeof u === 'string' ? u.trim() : '');
-    const nonEmpty = list.filter(Boolean);
+  async function renderMixHalftoneDataUrl(urls, opts) {
+    const isSingle = Boolean(opts && opts.single);
+    const rawList = (Array.isArray(urls) ? urls : []).slice(0, 4).map(u => typeof u === 'string' ? u.trim() : '');
+    const nonEmpty = rawList.filter(Boolean);
     if (nonEmpty.length === 0) return { dataUrl: null, tainted: true };
-    const fourUrls = [];
-    for (let i = 0; i < 4; i++) {
-      fourUrls.push(list[i] || nonEmpty[i % nonEmpty.length]);
-    }
+    const useSingle = isSingle || (nonEmpty.length === 1 && isSingle !== false && Boolean(opts && opts.autoSingle));
+    const drawUrls = useSingle ? [nonEmpty[0]] : [0, 1, 2, 3].map(i => rawList[i] || nonEmpty[i % nonEmpty.length]);
 
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const size = dpr >= 1.5 ? 400 : 320;
-    const key = `${size}::${fourUrls.join('|')}`;
+    const key = `${size}::${useSingle ? 's1' : 'g4'}::${drawUrls.join('|')}`;
     const cached = mixHalftoneLruGet(key);
     if (cached !== undefined) return cached;
     if (mixHalftonePending.has(key)) return mixHalftonePending.get(key);
@@ -13552,7 +13495,7 @@ function bindCoverHoldZoom(wrapEl) {
     const job = (async () => {
       const port = (typeof state !== 'undefined' && state.serverPort) ? state.serverPort : 38472;
       const loadedMap = new Map();
-      const uniqueUrls = Array.from(new Set(fourUrls.filter(Boolean)));
+      const uniqueUrls = Array.from(new Set(drawUrls.filter(Boolean)));
       await Promise.all(uniqueUrls.map(async (rawUrl) => {
         let img = await loadCorsImage(rawUrl, 4500);
         if (!img && /^https?:\/\//i.test(rawUrl)) {
@@ -13570,15 +13513,23 @@ function bindCoverHoldZoom(wrapEl) {
       srcCtx.fillStyle = '#0e0e10';
       srcCtx.fillRect(0, 0, size, size);
 
-      const half = size / 2;
       let drawnCount = 0;
-      for (let i = 0; i < 4; i++) {
-        const img = loadedMap.get(fourUrls[i]);
-        if (!img) continue;
-        const gx = (i % 2) * half;
-        const gy = Math.floor(i / 2) * half;
-        drawCoverCrop(srcCtx, img, gx, gy, half, half);
-        drawnCount++;
+      if (useSingle) {
+        const img = loadedMap.get(drawUrls[0]);
+        if (img) {
+          drawCoverCrop(srcCtx, img, 0, 0, size, size);
+          drawnCount = 1;
+        }
+      } else {
+        const half = size / 2;
+        for (let i = 0; i < 4; i++) {
+          const img = loadedMap.get(drawUrls[i]);
+          if (!img) continue;
+          const gx = (i % 2) * half;
+          const gy = Math.floor(i / 2) * half;
+          drawCoverCrop(srcCtx, img, gx, gy, half, half);
+          drawnCount++;
+        }
       }
 
       if (drawnCount === 0) {
@@ -13687,12 +13638,12 @@ function bindCoverHoldZoom(wrapEl) {
     return job;
   }
 
-  function applyMixHalftone(coverEl, urls) {
+  function applyMixHalftone(coverEl, urls, opts) {
     if (!coverEl) return;
     const imgEl = coverEl.querySelector('.mix-halftone-img');
     const token = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7);
     coverEl.dataset.halftoneToken = token;
-    renderMixHalftoneDataUrl(urls).then((res) => {
+    renderMixHalftoneDataUrl(urls, opts).then((res) => {
       if (!coverEl.isConnected || coverEl.dataset.halftoneToken !== token) return;
       if (res && res.dataUrl && imgEl) {
         imgEl.src = res.dataUrl;
@@ -13942,7 +13893,8 @@ function bindCoverHoldZoom(wrapEl) {
 
   function renderTrendingCards(row, tracks) {
     if (!row) return;
-    const isCompactShelf = row.id === 'sp-trend' || row.id === 'sp-chart';
+    const isCompactShelf = row.id === 'sp-trend';
+    const isChartCarousel = row.id === 'sp-chart';
     const baseFiltered = (tracks || []).filter(item => isPlayableHomeTrack(item) && !isTrackBlocked(item) && !isArtistBlocked(item.artist) && !isTrackFailedOrUnavailable(item) && Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(item) : '') || item.thumbnail || item.cover));
 
     if (isCompactShelf) {
@@ -13966,10 +13918,18 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     const filteredTracks = baseFiltered;
-    const sig = filteredTracks.map(item => item.id).join(',');
-    if (row._lastHomeSig === sig && row.children.length > 0) return;
+    const sig = (isChartCarousel ? 'chart|' : '') + filteredTracks.map(item => item.id).join(',');
+    if (row._lastHomeSig === sig && row.children.length > 0) {
+      if (isChartCarousel && typeof updateDiscoveryRowArrows === 'function') {
+        updateDiscoveryRowArrows('sp-chart', 'btn-chart-prev', 'btn-chart-next');
+      }
+      return;
+    }
     row._lastHomeSig = sig;
     row.innerHTML = '';
+    if (isChartCarousel) {
+      row.className = 'sp-row hd-row sp-chart-row';
+    }
     filteredTracks.forEach((track, idx) => {
       const card = spCard({
         cover: (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '',
@@ -13985,7 +13945,12 @@ function bindCoverHoldZoom(wrapEl) {
       row.appendChild(card);
     });
     bindHorizontalWheel(row);
-    requestAnimationFrame(() => updateRowFade(row));
+    requestAnimationFrame(() => {
+      updateRowFade(row);
+      if (isChartCarousel && typeof updateDiscoveryRowArrows === 'function') {
+        updateDiscoveryRowArrows('sp-chart', 'btn-chart-prev', 'btn-chart-next');
+      }
+    });
     refreshOverflowFades(row);
   }
 
@@ -15018,7 +14983,6 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   var DEFAULT_HOME_ORDER = [
-    'sp-quick-sec',
     'sp-chart-sec',
     'sp-community-sec',
     'sp-made-sec',
@@ -15028,7 +14992,6 @@ function bindCoverHoldZoom(wrapEl) {
   ];
 
   var HOME_SECTION_DEFS = {
-    'sp-quick-sec': { name: 'Jump back in', advKey: 'jump_back', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>' },
     'sp-chart-sec': { name: 'Top chart', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M10.0909 11.9629L19.3636 8.63087V14.1707C18.8126 13.8538 18.1574 13.67 17.4545 13.67C15.4964 13.67 13.9091 15.096 13.9091 16.855C13.9091 18.614 15.4964 20.04 17.4545 20.04C19.4126 20.04 21 18.614 21 16.855L21 7.49236C21 6.37238 21 5.4331 20.9123 4.68472C20.8999 4.57895 20.8852 4.4738 20.869 4.37569C20.7845 3.86441 20.6352 3.38745 20.347 2.98917C19.6621 2.36679 18.0233 1.93852 17.1298 2.14305C16.2657 2.34086 15.1944 2.74368 13.8808 3.23763L11.5963 4.09656C10.0494 4.72734 8.95707 5.57828 8.50501 6.81203C8.4545 7.22978 8.45452 7.7378 8.45455 8.33743V16.1307C7.90347 15.8138 7.24835 15.63 6.54545 15.63C4.58735 15.63 3 17.056 3 18.815C3 20.574 4.58735 22 6.54545 22C8.50355 22 10.0909 20.574 10.0909 18.815L10.0909 11.9629Z"/></svg>' },
     'sp-community-sec': { name: 'Community picks', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.50989 2.00001H15.49C17.1643 2.12352 18.0711 2.78958 18.4556 3.68678H5.54428C5.92879 2.78958 6.83555 2.12352 8.50989 2.00001Z"/><path fill="currentColor" d="M6.31052 4.72312C4.91989 4.72312 3.77963 5.56287 3.37629 6.74693C5.68865 6.35531 7.05399 6.35538 8.64002 6.35547H15.5321C17.1181 6.35538 18.4835 6.35531 20.7958 6.74693C20.3925 5.56287 19.2522 4.72312 17.8616 4.72312H6.31052Z"/><path fill="currentColor" fill-rule="evenodd" d="M15.3276 7.54204H8.67239C5.29758 7.54204 3.61017 7.54204 2.66232 8.52887C1.71447 9.5157 1.93748 11.0403 2.38351 14.0896L2.80648 16.9811C3.15626 19.3724 3.33115 20.568 4.22834 21.284C5.12553 22 6.4488 22 9.09534 22H14.9046C17.5512 22 18.8745 22 19.7717 21.284C20.6689 20.568 20.8437 19.3724 21.1935 16.9811L21.6165 14.0896C22.0625 11.0404 22.2855 9.51569 21.3377 8.52887C20.3898 7.54204 18.7024 7.54204 15.3276 7.54204Z" clip-rule="evenodd"/></svg>' },
     'sp-made-sec': { name: 'Picked for you', advKey: 'my_wave', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
@@ -15047,7 +15010,6 @@ function bindCoverHoldZoom(wrapEl) {
       }
     } catch (_) {}
     if (typeof getAdv === 'function') {
-      if (!getAdv('jump_back', true)) set.add('sp-quick-sec');
       if (!getAdv('my_wave', true)) set.add('sp-made-sec');
       if (!getAdv('fav_artists', true)) set.add('sp-artists-sec');
     }
@@ -17542,7 +17504,7 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var upgradeSpRowCards = (row) => {
-      if (!row) return;
+      if (!row || row.id === 'sp-chart') return;
       row.querySelectorAll('.sp-card').forEach((card, idx) => {
         card.style.setProperty('--elem-idx', String(idx));
         const badge = card.querySelector('.sp-trend-listeners');
@@ -17566,6 +17528,7 @@ function bindCoverHoldZoom(wrapEl) {
     var loadCountryChart = async (force = false) => {
       const row = document.getElementById('sp-chart');
       if (!row) return;
+      row.className = 'sp-row hd-row sp-chart-row';
       const port = state.serverPort || 38472;
       const cacheKey = 'home_chart_riff_v1';
       const cached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
@@ -17573,13 +17536,12 @@ function bindCoverHoldZoom(wrapEl) {
         currentTopChartTracks = cached;
         row._lastHomeSig = '';
         renderTrendingCards(row, cached);
-        upgradeSpRowCards(row);
         return;
       }
       const myToken = ++chartLoadToken;
       if (row.children.length === 0 || force) {
         row._lastHomeSig = '';
-        renderHomeCompactSkeleton(row, 10);
+        renderCarouselCardSkeleton(row, 10);
       }
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/top-chart${force ? '?force=1' : ''}`, {
@@ -17592,7 +17554,6 @@ function bindCoverHoldZoom(wrapEl) {
           if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
           row._lastHomeSig = '';
           renderTrendingCards(row, res.tracks);
-          upgradeSpRowCards(row);
           if (currentHomeCategoryType === 'sp-chart-sec') {
             openSpHomeCategory('sp-chart-sec');
           }
@@ -17614,8 +17575,105 @@ function bindCoverHoldZoom(wrapEl) {
       }
     };
 
-    var COMM_TTL_MS = 18 * 60 * 60 * 1000;
+    var COMM_TTL_MS = 6 * 60 * 60 * 1000;
+    var COMM_RECENT_IDS_KEY = 'riff_comm_recent_ids';
+    var COMM_RECENT_MAX = 60;
+    var SIM_RECENT_SEEDS_KEY = 'riff_similar_recent_seeds';
+    var SIM_RECENT_MAX = 15;
     var commLoadToken = 0;
+
+    var getLocalDayKey = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    var hashStr32 = (str) => {
+      let h = 2166136261 >>> 0;
+      const s = String(str || '');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h >>> 0;
+    };
+
+    var readRecentCommIds = () => {
+      const arr = safeArray(COMM_RECENT_IDS_KEY);
+      return arr.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().toLowerCase()).slice(-COMM_RECENT_MAX);
+    };
+
+    var recordRecentCommIds = (playlists) => {
+      if (!Array.isArray(playlists) || playlists.length === 0) return;
+      const cur = readRecentCommIds();
+      const set = new Set(cur);
+      const next = cur.slice();
+      for (const pl of playlists) {
+        const id = String((pl && (pl.playlistId || pl.browseId)) || '').trim().toLowerCase();
+        if (!id) continue;
+        if (set.has(id)) {
+          const idx = next.indexOf(id);
+          if (idx !== -1) next.splice(idx, 1);
+        } else {
+          set.add(id);
+        }
+        next.push(id);
+      }
+      try {
+        localStorage.setItem(COMM_RECENT_IDS_KEY, JSON.stringify(next.slice(-COMM_RECENT_MAX)));
+      } catch (_) {}
+    };
+
+    var readRecentSimSeeds = () => {
+      const arr = safeArray(SIM_RECENT_SEEDS_KEY);
+      return arr.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().toLowerCase()).slice(-SIM_RECENT_MAX);
+    };
+
+    var recordRecentSimSeed = (seedKey, maxCap = SIM_RECENT_MAX) => {
+      const clean = String(seedKey || '').trim().toLowerCase();
+      if (!clean) return;
+      const cur = readRecentSimSeeds().filter(x => x !== clean);
+      cur.push(clean);
+      try {
+        localStorage.setItem(SIM_RECENT_SEEDS_KEY, JSON.stringify(cur.slice(-Math.max(1, maxCap))));
+      } catch (_) {}
+    };
+
+    var formatCommViewsOnly = (pl) => {
+      const num = parseCommViewsCount(pl && (pl.viewCount || pl.views));
+      if (num > 0) {
+        let compact = String(num);
+        try {
+          compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: num >= 1e6 ? 1 : 0 }).format(num);
+        } catch (_) {
+          if (num >= 1e6) compact = (num / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+          else if (num >= 1e3) compact = Math.round(num / 1e3) + 'K';
+        }
+        return `${compact} views`;
+      }
+      if (pl && typeof pl.views === 'string') {
+        const cleaned = pl.views.split(/[•·]/)[0].trim();
+        if (cleaned) return cleaned;
+      }
+      if (pl && Number(pl.trackCount) > 0) return `${Number(pl.trackCount)} tracks`;
+      if (pl && pl.author && pl.author !== 'Community') return String(pl.author).trim();
+      return 'Playlist';
+    };
+
+    var CLIENT_COLLISION_RE = /(?:\bo\.?s\.?t\.?\b|\boriginal\s+(?:game\s+|motion\s+picture\s+)?(?:soundtrack|score)\b|\bsoundtrack\b|\bgame\s+(?:music|theme|soundtrack|ost|audio|songs)\b|\bvideo\s*game\b|\bgameplay\b|\bboss\s+theme\b|\bbattle\s+theme\b|\bmenu\s+music\b|\bloading\s+screen\b|\bbgm\b|\bsfx\b|\bsound\s+effects?\b|\broulette\b|\bundertale\b|\bminecraft\b|\broblox\b|\bfnf\b|\bfnaf\b|\bgeometry\s+dash\b|\bterraria\b|\bgenshin\b|\bvalorant\b|\bfortnite\b|\bopening\s+theme\b|\bending\s+theme\b|\banime\s+(?:op|ed|opening|ending)\b|\bkaraoke\b|\b8[\s-]?bit\b|\bchiptune\b|\bringtone\b|\bpodcast\b|\baudiobook\b|\basmr\b|\bwhite\s+noise\b|\brain\s+sounds?\b|\btutorial\b|\breview\b|\breaction\b|\bwalkthrough\b|\bplaythrough\b|\bspeedrun\b|\btrailer\b|\bteaser\b|саундтрек|игров(?:ая|ой)\s+музык|меню\s+музык|босс\s+тем|из\s+игр[ы]?)/i;
+    var CLIENT_EDIT_NOISE_RE = /(?:\btik\s*tok\s*(?:slowed|sped|remix|hits|songs|edit)\b|\bslowed\s*(?:\+|&|and|n)?\s*reverb\b|\bsped\s*up\b|\bnightcore\b)/i;
+
+    var isClientCommunityNoise = (pl, seedCorpus = '') => {
+      if (!pl || !pl.title) return true;
+      const text = `${pl.title || ''} ${pl.author || ''} ${pl.description || ''}`;
+      const corpus = String(seedCorpus || '').toLowerCase();
+      if (CLIENT_COLLISION_RE.test(text)) {
+        const m = text.toLowerCase().match(CLIENT_COLLISION_RE);
+        const term = m && m[0] ? m[0].trim() : '';
+        if (!term || !corpus.includes(term)) return true;
+      }
+      if (CLIENT_EDIT_NOISE_RE.test(text) && !CLIENT_EDIT_NOISE_RE.test(corpus)) return true;
+      return false;
+    };
 
     var upgradeCommImgUrl = (raw, size) => {
       if (!raw || typeof raw !== 'string') return '';
@@ -17655,7 +17713,8 @@ function bindCoverHoldZoom(wrapEl) {
       const region = detectUserMusicRegion();
       const artistWeights = new Map();
       const artistDisplay = new Map();
-      const addArtist = (rawArtist, weight) => {
+      const artistTracks = new Map();
+      const addArtist = (rawArtist, weight, rawTitle) => {
         if (!rawArtist || typeof rawArtist !== 'string') return;
         const primary = rawArtist
           .replace(/\s*-\s*Topic$/i, '')
@@ -17667,31 +17726,63 @@ function bindCoverHoldZoom(wrapEl) {
         if (/^(?:unknown\s+artist|various\s+artists|unknown|community)$/i.test(low)) return;
         artistWeights.set(low, (artistWeights.get(low) || 0) + weight);
         if (!artistDisplay.has(low)) artistDisplay.set(low, primary);
+        if (rawTitle && typeof rawTitle === 'string') {
+          const cleanTitle = rawTitle.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').trim();
+          if (cleanTitle && cleanTitle.length >= 2 && cleanTitle.length <= 42) {
+            if (!artistTracks.has(low)) artistTracks.set(low, []);
+            const arr = artistTracks.get(low);
+            if (!arr.includes(cleanTitle) && arr.length < 4) arr.push(cleanTitle);
+          }
+        }
       };
 
       const favs = Array.isArray(state.favorites) ? state.favorites : [];
-      const hist = Array.isArray(state.history) ? state.history.slice(0, 60) : [];
+      const hist = Array.isArray(state.history) ? state.history.slice(0, 80) : [];
       const pls = Array.isArray(state.playlists) ? state.playlists : [];
       const locals = Array.isArray(state.localTracks) ? state.localTracks.slice(0, 100) : [];
 
-      favs.forEach(tr => tr && addArtist(tr.artist || tr.uploader, 3));
-      hist.forEach(tr => tr && addArtist(tr.artist || tr.uploader, 2));
+      favs.forEach(tr => tr && addArtist(tr.artist || tr.uploader, 3, tr.title));
+      hist.forEach(tr => tr && addArtist(tr.artist || tr.uploader, 2, tr.title));
       let plTrackBudget = 160;
       for (const pl of pls) {
         if (!pl || !Array.isArray(pl.tracks)) continue;
         for (const tr of pl.tracks) {
           if (plTrackBudget-- <= 0) break;
-          if (tr) addArtist(tr.artist || tr.uploader, 1.5);
+          if (tr) addArtist(tr.artist || tr.uploader, 1.5, tr.title);
         }
         if (plTrackBudget <= 0) break;
       }
-      locals.forEach(tr => tr && addArtist(tr.artist || tr.uploader, 1));
+      locals.forEach(tr => tr && addArtist(tr.artist || tr.uploader, 1, tr.title));
 
-      const topArtists = [...artistWeights.entries()]
+      const allRanked = [...artistWeights.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 6)
-        .map(([k]) => artistDisplay.get(k))
-        .filter(Boolean);
+        .slice(0, 28)
+        .map(([k]) => ({ key: k, name: artistDisplay.get(k), tracks: artistTracks.get(k) || [] }))
+        .filter(x => x.name);
+
+      const dayKey = getLocalDayKey();
+      const dayShift = allRanked.length > 1 ? (hashStr32(dayKey) % allRanked.length) : 0;
+      const picked = [];
+      if (allRanked.length <= 8) {
+        allRanked.forEach(x => picked.push(x));
+      } else {
+        const stride = Math.max(1, Math.floor(allRanked.length / 6));
+        const usedIdx = new Set();
+        for (let i = 0; i < 8 && picked.length < 8; i++) {
+          let idx = (dayShift + i * stride) % allRanked.length;
+          while (usedIdx.has(idx)) idx = (idx + 1) % allRanked.length;
+          usedIdx.add(idx);
+          picked.push(allRanked[idx]);
+        }
+      }
+
+      const topArtists = picked.map(x => x.name);
+      const seedPairs = picked
+        .filter(x => x.tracks.length > 0)
+        .map(x => ({
+          artist: x.name,
+          track: x.tracks[(hashStr32(dayKey + x.key)) % x.tracks.length]
+        }));
 
       const vibeCorpus = [
         ...pls.map(p => (p && p.name) || ''),
@@ -17726,16 +17817,23 @@ function bindCoverHoldZoom(wrapEl) {
       }
 
       const tasteKey = [
+        dayKey,
         region,
         ...topArtists.map(a => a.toLowerCase()),
         ...vibes.map(v => v.toLowerCase())
       ].join('|');
 
-      return { artists: topArtists, vibes, region, tasteKey };
+      const seedCorpus = [
+        ...topArtists,
+        ...vibes,
+        ...seedPairs.map(p => p.track)
+      ].join(' ');
+
+      return { artists: topArtists, seedPairs, vibes, region, dayKey, tasteKey, seedCorpus };
     };
 
-    var HD_CACHE_KEY = window.HOME_DISCOVERY_CACHE_KEY || 'riff_home_discovery_cache_v2';
-    var HD_TTL_MS = window.HOME_DISCOVERY_TTL_MS || (4 * 3600 * 1000);
+    var HD_CACHE_KEY = 'riff_home_discovery_cache_v3';
+    var HD_TTL_MS = 6 * 3600 * 1000;
     var HD_FRESH_DROPS_TTL_MS = 2 * 3600 * 1000;
     var HD_PLAY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>';
     var HD_PAUSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-pause-bold"><path d="M2 6C2 4.11438 2 3.17157 2.58579 2.58579C3.17157 2 4.11438 2 6 2C7.88562 2 8.82843 2 9.41421 2.58579C10 3.17157 10 4.11438 10 6V18C10 19.8856 10 20.8284 9.41421 21.4142C8.82843 22 7.88562 22 6 22C4.11438 22 3.17157 22 2.58579 21.4142C2 20.8284 2 19.8856 2 18V6Z" fill="currentColor"/><path d="M14 6C14 4.11438 14 3.17157 14.5858 2.58579C15.1716 2 16.1144 2 18 2C19.8856 2 20.8284 2 21.4142 2.58579C22 3.17157 22 4.11438 22 6V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V6Z" fill="currentColor"/></svg>';
@@ -17792,12 +17890,13 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var updateCommunityArrows = () => {
+      updateDiscoveryRowArrows('sp-chart', 'btn-chart-prev', 'btn-chart-next');
       updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
       updateDiscoveryRowArrows('sp-something-new', 'btn-snew-prev', 'btn-snew-next');
       updateDiscoveryRowArrows('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next');
       const spHome = document.getElementById('sp-home');
       if (spHome) {
-        spHome.querySelectorAll('.sp-row, .hd-row, .comm-row, .fav-artists-row').forEach(r => updateRowFade(r));
+        spHome.querySelectorAll('.sp-row, .hd-row, .comm-row, .sp-chart-row, .fav-artists-row').forEach(r => updateRowFade(r));
       }
     };
 
@@ -17825,6 +17924,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (!raw || typeof raw !== 'object') return null;
       return {
         timestamp: Number(raw.timestamp) || 0,
+        dayKey: typeof raw.dayKey === 'string' ? raw.dayKey : '',
         somethingNewTs: Number(raw.somethingNewTs) || 0,
         seedSignature: typeof raw.seedSignature === 'string' ? raw.seedSignature : '',
         seedArtist: typeof raw.seedArtist === 'string' ? raw.seedArtist : '',
@@ -17837,6 +17937,7 @@ function bindCoverHoldZoom(wrapEl) {
     var writeHomeDiscoveryCache = (data) => {
       const payload = {
         timestamp: Number(data.timestamp) || Date.now(),
+        dayKey: typeof data.dayKey === 'string' && data.dayKey ? data.dayKey : getLocalDayKey(),
         somethingNewTs: Number(data.somethingNewTs) || Number(data.timestamp) || Date.now(),
         seedSignature: typeof data.seedSignature === 'string' ? data.seedSignature : '',
         seedArtist: typeof data.seedArtist === 'string' ? data.seedArtist : '',
@@ -17853,11 +17954,10 @@ function bindCoverHoldZoom(wrapEl) {
 
     var isHomeDiscoveryCacheFresh = (cached, expectedSig = '') => {
       if (!cached || !cached.timestamp) return false;
+      if (cached.dayKey !== getLocalDayKey()) return false;
       if (expectedSig && cached.seedSignature !== expectedSig) return false;
       if (Date.now() - cached.timestamp >= HD_TTL_MS) return false;
-      if (!Array.isArray(cached.somethingNew) || cached.somethingNew.length === 0) return false;
-      if (Date.now() - (cached.somethingNewTs || cached.timestamp) >= HD_FRESH_DROPS_TTL_MS) return false;
-      return cached.communityMade.length > 0 || cached.similarArtists.length > 0 || cached.somethingNew.length > 0;
+      return cached.communityMade.length > 0 && cached.similarArtists.length > 0;
     };
 
     var hdNormText = (str) => String(str || '')
@@ -17956,25 +18056,14 @@ function bindCoverHoldZoom(wrapEl) {
         card.style.setProperty('--elem-idx', String(idx));
 
         const coverWrap = document.createElement('div');
-        coverWrap.className = 'hd-card-cover';
-        const seedKey = String(pl.playlistId || pl.browseId || pl.title || idx);
-        let hSeed = 2166136261 >>> 0;
-        for (let si = 0; si < seedKey.length; si++) {
-          hSeed ^= seedKey.charCodeAt(si);
-          hSeed = Math.imul(hSeed, 16777619) >>> 0;
-        }
-        const nextSpot = () => {
-          hSeed ^= hSeed << 13;
-          hSeed ^= hSeed >>> 17;
-          hSeed ^= hSeed << 5;
-          return (hSeed >>> 0) / 4294967296;
-        };
-        coverWrap.style.setProperty('--hx1', Math.round(14 + nextSpot() * 72) + '%');
-        coverWrap.style.setProperty('--hy1', Math.round(14 + nextSpot() * 72) + '%');
-        coverWrap.style.setProperty('--hx2', Math.round(14 + nextSpot() * 72) + '%');
-        coverWrap.style.setProperty('--hy2', Math.round(14 + nextSpot() * 72) + '%');
-        coverWrap.style.setProperty('--hx3', Math.round(14 + nextSpot() * 72) + '%');
-        coverWrap.style.setProperty('--hy3', Math.round(14 + nextSpot() * 72) + '%');
+        coverWrap.className = 'hd-card-cover dm-cover-wrap comm-halftone-wrap';
+
+        const htImg = document.createElement('img');
+        htImg.className = 'mix-halftone-img';
+        htImg.alt = '';
+        htImg.decoding = 'async';
+        htImg.setAttribute('aria-hidden', 'true');
+        coverWrap.appendChild(htImg);
 
         const isPlaceholderCover = (u) => !u || /default_playlist|no_thumbnail|empty_playlist|playlist_placeholder|s\.ytimg\.com\/yts\/img/i.test(String(u));
         const renderFourTrackGrid = async () => {
@@ -18017,6 +18106,9 @@ function bindCoverHoldZoom(wrapEl) {
               grid.appendChild(gImg);
             });
             coverWrap.insertBefore(grid, coverWrap.firstChild);
+            if (typeof window.applyMixHalftone === 'function') {
+              window.applyMixHalftone(coverWrap, thumbs4.slice(0, 4), { single: false });
+            }
           } else {
             showCoverPlaceholder(coverWrap);
           }
@@ -18035,83 +18127,34 @@ function bindCoverHoldZoom(wrapEl) {
             img.remove();
             renderFourTrackGrid();
           });
-          coverWrap.appendChild(img);
+          coverWrap.insertBefore(img, htImg);
+          if (typeof window.applyMixHalftone === 'function') {
+            window.applyMixHalftone(coverWrap, [coverSrc], { single: true });
+          }
         } else {
           renderFourTrackGrid();
         }
-        const halftoneEl = document.createElement('div');
-        halftoneEl.className = 'comm-halftone-overlay';
-        halftoneEl.setAttribute('aria-hidden', 'true');
-        coverWrap.appendChild(halftoneEl);
-
-        const avatarSrc = upgradeCommImgUrl(pl.authorAvatar || '', 120);
-        if (avatarSrc) {
-          const av = document.createElement('img');
-          av.className = 'hd-card-avatar';
-          av.alt = pl.author || '';
-          av.loading = 'lazy';
-          av.decoding = 'async';
-          av.src = avatarSrc;
-          av.addEventListener('error', () => av.remove());
-          coverWrap.appendChild(av);
-        }
-
-        const footerEl = document.createElement('div');
-        footerEl.className = 'hd-card-footer';
-
-        const metaEl = document.createElement('div');
-        metaEl.className = 'hd-card-meta';
 
         const titleEl = document.createElement('div');
         titleEl.className = 'hd-card-title';
         titleEl.textContent = pl.title || 'Community Playlist';
         titleEl.setAttribute('data-tooltip', pl.title || '');
 
-        const subParts = [];
-        if (pl.author) subParts.push(pl.author);
-        if (pl.trackCount && Number(pl.trackCount) > 0) {
-          subParts.push(`${pl.trackCount} ${typeof t === 'function' ? t('tracks') : 'tracks'}`);
-        } else if (pl.views) {
-          subParts.push(pl.views);
-        }
+        const subText = formatCommViewsOnly(pl);
         const subEl = document.createElement('div');
         subEl.className = 'hd-card-sub';
-        subEl.textContent = subParts.join(' • ');
-        subEl.setAttribute('data-tooltip', subEl.textContent);
-
-        metaEl.appendChild(titleEl);
-        metaEl.appendChild(subEl);
-
-        const actionsWrap = document.createElement('div');
-        actionsWrap.className = 'hd-card-actions';
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'hd-play-btn';
-        playBtn.setAttribute('aria-label', 'Play');
-        playBtn.setAttribute('data-tooltip', typeof t === 'function' ? t('Play') : 'Play');
-        playBtn.innerHTML = HD_PLAY_ICON;
-        playBtn.addEventListener('click', async (ev) => {
-          ev.stopPropagation();
-          if (Array.isArray(pl.tracks) && pl.tracks.length > 0 && typeof playTrack === 'function') {
-            playTrack(pl.tracks[0], pl.tracks, 0, 'playlist');
-            return;
-          }
-          if (typeof openCommunityPlaylist === 'function') {
-            await openCommunityPlaylist(Object.assign({}, pl, { thumbnail: coverSrc, authorAvatar: avatarSrc }));
-            const curTracks = state.currentPlaylist && Array.isArray(state.currentPlaylist.tracks) ? state.currentPlaylist.tracks : [];
-            if (curTracks.length > 0 && typeof playTrack === 'function') {
-              playTrack(curTracks[0], curTracks, 0, 'playlist');
-            }
-          }
-        });
-        actionsWrap.appendChild(playBtn);
-
-        footerEl.appendChild(metaEl);
-        footerEl.appendChild(actionsWrap);
+        subEl.textContent = subText;
+        subEl.setAttribute('data-tooltip', subText);
 
         card.appendChild(coverWrap);
-        card.appendChild(footerEl);
+        card.appendChild(titleEl);
+        card.appendChild(subEl);
 
+        if (typeof window.attachCardTextHoverScroll === 'function') {
+          window.attachCardTextHoverScroll(card, [titleEl]);
+        }
+
+        const avatarSrc = upgradeCommImgUrl(pl.authorAvatar || '', 120);
         const openAction = () => {
           if (typeof openCommunityPlaylist === 'function') {
             openCommunityPlaylist(Object.assign({}, pl, { thumbnail: coverSrc, authorAvatar: avatarSrc }));
@@ -18131,6 +18174,7 @@ function bindCoverHoldZoom(wrapEl) {
       requestAnimationFrame(() => {
         updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
         updateRowFade(row);
+        refreshOverflowFades(row);
       });
     };
 
@@ -18139,7 +18183,20 @@ function bindCoverHoldZoom(wrapEl) {
       const row = document.getElementById('sp-similar-artists');
       const titleNode = document.getElementById('sp-similar-artists-title');
       if (!sec || !row) return;
-      const list = (Array.isArray(artists) ? artists : []).filter(a => a && a.name && !(typeof isArtistBlocked === 'function' && isArtistBlocked(a.name)));
+      const seenNames = new Set();
+      const seenIds = new Set();
+      const seedNorm = hdNormText(hdCleanPrimaryArtist(seedArtist || '')).replace(/\s+/g, '');
+      const list = (Array.isArray(artists) ? artists : []).filter(a => {
+        if (!a || !a.name) return false;
+        if (typeof isArtistBlocked === 'function' && isArtistBlocked(a.name)) return false;
+        const nKey = hdNormText(hdCleanPrimaryArtist(a.name)).replace(/\s+/g, '');
+        if (!nKey || (seedNorm && nKey === seedNorm) || seenNames.has(nKey)) return false;
+        const aId = String(a.id || a.browseId || a.channelId || '').trim().toLowerCase();
+        if (aId && seenIds.has(aId)) return false;
+        seenNames.add(nKey);
+        if (aId) seenIds.add(aId);
+        return true;
+      });
       if (list.length === 0) {
         sec.hidden = true;
         row.innerHTML = '';
@@ -18384,7 +18441,7 @@ function bindCoverHoldZoom(wrapEl) {
       const port = state.serverPort || 38472;
       let pageRot = 0;
       try {
-        pageRot = (parseInt(localStorage.getItem('riff_comm_page_rot') || '0', 10) + 1) % 6;
+        pageRot = (parseInt(localStorage.getItem('riff_comm_page_rot') || '0', 10) + 1) % 8;
         localStorage.setItem('riff_comm_page_rot', String(pageRot));
       } catch (_) {}
       const rotSlice = (arr, step) => {
@@ -18394,39 +18451,71 @@ function bindCoverHoldZoom(wrapEl) {
       };
       const rotArtists = rotSlice(taste.artists, pageRot);
       const rotVibes = rotSlice(taste.vibes, pageRot);
+      const recentIds = readRecentCommIds();
       const qs = new URLSearchParams();
       if (rotArtists.length > 0) qs.set('artists', rotArtists.join(','));
       if (rotVibes.length > 0) qs.set('vibes', rotVibes.join(','));
+      if (Array.isArray(taste.seedPairs) && taste.seedPairs.length > 0) {
+        qs.set('pairs', JSON.stringify(taste.seedPairs.slice(0, 8)));
+      }
+      if (recentIds.length > 0) qs.set('exclude', recentIds.join(','));
       if (taste.region) qs.set('region', taste.region);
       qs.set('page', String(pageRot));
       if (force) qs.set('refresh', '1');
-      const queryMods = ['playlist', 'mix playlist', 'vibes playlist', 'essentials playlist', 'chill playlist', 'community playlist'];
-      const seedPool = rotVibes.concat(rotArtists);
-      const seedQ = seedPool.length > 0 ? seedPool[pageRot % seedPool.length] : 'curated';
+
+      const seedPairs = Array.isArray(taste.seedPairs) ? taste.seedPairs : [];
+      const fallbackMods = ['music mix', 'songs playlist', 'essentials playlist', 'vibes playlist', 'radio mix'];
+      let fallbackQ = '';
+      if (seedPairs.length > 0) {
+        const pair = seedPairs[pageRot % seedPairs.length];
+        fallbackQ = `${pair.artist} ${pair.track} ${fallbackMods[pageRot % fallbackMods.length]}`;
+      } else if (rotArtists.length > 0 && rotVibes.length > 0) {
+        fallbackQ = `${rotArtists[0]} ${rotVibes[0]} playlist`;
+      } else if (rotVibes.length > 0) {
+        fallbackQ = `${rotVibes[0]} ${fallbackMods[pageRot % fallbackMods.length]}`;
+      } else if (rotArtists.length > 0) {
+        fallbackQ = `${rotArtists[0]} artist ${fallbackMods[pageRot % fallbackMods.length]}`;
+      }
       const fallbackOffset = (pageRot % 3) * 6;
-      const [commRes, fallbackRes] = await Promise.allSettled([
+      const reqs = [
         hdFetchJson(`http://127.0.0.1:${port}/api/community-playlists?${qs.toString()}`, {}, HD_REQ_TIMEOUT_MS),
-        hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedQ + ' ' + queryMods[pageRot % queryMods.length])}&platform=ytmusic&limit=14&offset=${fallbackOffset}`, {}, HD_REQ_TIMEOUT_MS)
-      ]);
+        fallbackQ
+          ? hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(fallbackQ)}&platform=ytmusic&limit=14&offset=${fallbackOffset}`, {}, HD_REQ_TIMEOUT_MS)
+          : Promise.resolve(null)
+      ];
+      const [commRes, fallbackRes] = await Promise.allSettled(reqs);
       const combined = [];
       const seenKeys = new Set();
-      const pushList = (arr) => {
+      const authorCounts = new Map();
+      const recentSet = new Set(recentIds);
+      const seedCorpus = taste.seedCorpus || [...rotArtists, ...rotVibes].join(' ');
+      const pushList = (arr, isFallback) => {
         if (!Array.isArray(arr)) return;
         for (const p of arr) {
           if (!p || !p.title || (!p.browseId && !p.playlistId)) continue;
+          if (isFallback && isClientCommunityNoise(p, seedCorpus)) continue;
           const k = String(p.playlistId || p.browseId).toLowerCase();
           if (seenKeys.has(k)) continue;
+          const authorLow = String(p.author || '').trim().toLowerCase();
+          if (authorLow && authorLow !== 'community' && authorLow !== 'unknown') {
+            const cnt = authorCounts.get(authorLow) || 0;
+            if (cnt >= 2) continue;
+            authorCounts.set(authorLow, cnt + 1);
+          }
           seenKeys.add(k);
-          combined.push(p);
+          combined.push(Object.assign({}, p, { _isRecent: recentSet.has(k) }));
         }
       };
       if (commRes.status === 'fulfilled' && commRes.value && commRes.value.success) {
-        pushList(commRes.value.playlists);
+        pushList(commRes.value.playlists, false);
       }
       if (fallbackRes.status === 'fulfilled' && fallbackRes.value && fallbackRes.value.success) {
-        pushList(fallbackRes.value.playlists);
+        pushList(fallbackRes.value.playlists, true);
       }
-      return hdShuffleArray(combined)
+      const freshItems = combined.filter(p => !p._isRecent);
+      const oldItems = combined.filter(p => p._isRecent);
+      const ordered = [...hdShuffleArray(freshItems), ...hdShuffleArray(oldItems)];
+      return ordered
         .slice(0, 16)
         .map(p => ({
           title: p.title || '',
@@ -18441,86 +18530,127 @@ function bindCoverHoldZoom(wrapEl) {
         }));
     };
 
-    var fetchSimilarArtistsData = async (taste) => {
+    var fetchSimilarArtistsData = async (taste, excludeSeed = '') => {
       const port = state.serverPort || 38472;
       const blockedCheck = (name) => typeof isArtistBlocked === 'function' && isArtistBlocked(name);
+      const normArtistKey = (raw) => hdNormText(hdCleanPrimaryArtist(raw || '')).replace(/\s+/g, '');
 
       const likedCounts = new Map();
       const seedWeights = new Map();
       const seedDisplay = new Map();
       const favs = Array.isArray(state.favorites) ? state.favorites : [];
-      const hist = Array.isArray(state.history) ? state.history.slice(0, 60) : [];
+      const hist = Array.isArray(state.history) ? state.history.slice(0, 120) : [];
+      const pls = Array.isArray(state.playlists) ? state.playlists : [];
 
       favs.forEach(tr => {
         if (!tr) return;
         const name = hdCleanPrimaryArtist(tr.artist || tr.uploader || '');
-        if (!name || blockedCheck(name)) return;
-        const low = name.toLowerCase();
-        likedCounts.set(low, (likedCounts.get(low) || 0) + 1);
-        seedWeights.set(low, (seedWeights.get(low) || 0) + 3);
-        if (!seedDisplay.has(low)) seedDisplay.set(low, name);
+        const key = normArtistKey(name);
+        if (!name || !key || blockedCheck(name)) return;
+        likedCounts.set(key, (likedCounts.get(key) || 0) + 1);
+        seedWeights.set(key, (seedWeights.get(key) || 0) + 3);
+        if (!seedDisplay.has(key)) seedDisplay.set(key, name);
       });
 
       hist.forEach(tr => {
         if (!tr) return;
         const name = hdCleanPrimaryArtist(tr.artist || tr.uploader || '');
-        if (!name || blockedCheck(name)) return;
-        const low = name.toLowerCase();
-        seedWeights.set(low, (seedWeights.get(low) || 0) + 2);
-        if (!seedDisplay.has(low)) seedDisplay.set(low, name);
+        const key = normArtistKey(name);
+        if (!name || !key || blockedCheck(name)) return;
+        seedWeights.set(key, (seedWeights.get(key) || 0) + 2);
+        if (!seedDisplay.has(key)) seedDisplay.set(key, name);
       });
+
+      if (seedDisplay.size < 15) {
+        let plBudget = 120;
+        for (const pl of pls) {
+          if (!pl || !Array.isArray(pl.tracks)) continue;
+          for (const tr of pl.tracks) {
+            if (plBudget-- <= 0) break;
+            if (!tr) continue;
+            const name = hdCleanPrimaryArtist(tr.artist || tr.uploader || '');
+            const key = normArtistKey(name);
+            if (!name || !key || blockedCheck(name)) continue;
+            seedWeights.set(key, (seedWeights.get(key) || 0) + 1);
+            if (!seedDisplay.has(key)) seedDisplay.set(key, name);
+          }
+          if (plBudget <= 0) break;
+        }
+      }
 
       const followedRaw = safeArray('riff_favorite_artists');
       const followedSet = new Set();
       followedRaw.forEach(item => {
         const n = hdCleanPrimaryArtist(typeof item === 'string' ? item : (item && item.name) || '');
-        if (n) followedSet.add(n.toLowerCase());
+        const k = normArtistKey(n);
+        if (k) followedSet.add(k);
       });
 
-      const rankedSeeds = [...seedWeights.entries()]
+      const allEligible = [...seedWeights.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map(([k]) => seedDisplay.get(k))
-        .filter(Boolean);
+        .map(([k]) => ({ key: k, name: seedDisplay.get(k) }))
+        .filter(x => x.name);
 
-      let seedArtist = '';
-      if (rankedSeeds.length > 0) {
-        seedArtist = rankedSeeds[Math.floor(Math.random() * rankedSeeds.length)];
+      let seedEntry = null;
+      if (allEligible.length > 0) {
+        const recentKeys = readRecentSimSeeds();
+        const recentSet = new Set(recentKeys);
+        const excludeKey = normArtistKey(excludeSeed);
+        let pool = allEligible.filter(x => !recentSet.has(x.key) && (!excludeKey || x.key !== excludeKey));
+        if (pool.length === 0) {
+          const lastTwo = new Set(recentKeys.slice(-Math.min(2, Math.max(0, allEligible.length - 1))));
+          if (excludeKey) lastTwo.add(excludeKey);
+          pool = allEligible.filter(x => !lastTwo.has(x.key));
+          if (pool.length === 0) pool = allEligible;
+        }
+        seedEntry = pool[Math.floor(Math.random() * pool.length)];
       } else {
         const fallbackSeeds = (taste.artists || []).filter(a => a && !blockedCheck(a));
         if (fallbackSeeds.length > 0) {
-          seedArtist = fallbackSeeds[0];
+          const fb = fallbackSeeds[Math.floor(Math.random() * fallbackSeeds.length)];
+          seedEntry = { key: normArtistKey(fb), name: fb };
         } else if (Array.isArray(state.vibeTracks) && state.vibeTracks.length > 0) {
           for (const vt of state.vibeTracks) {
             const cand = hdCleanPrimaryArtist(vt && vt.artist);
             if (cand && !blockedCheck(cand)) {
-              seedArtist = cand;
+              seedEntry = { key: normArtistKey(cand), name: cand };
               break;
             }
           }
         }
       }
-      if (!seedArtist) return { seedArtist: '', artists: [] };
+      if (!seedEntry || !seedEntry.name) return { seedArtist: '', artists: [] };
 
+      const seedArtist = seedEntry.name;
       const seedLow = seedArtist.toLowerCase();
+      const seedKey = seedEntry.key || normArtistKey(seedArtist);
       const freshCandMap = new Map();
       const lightCandMap = new Map();
+      const seenCandIds = new Set();
 
-      const addCand = (rawName, avatarFallback, fansFallback) => {
+      const addCand = (rawName, avatarFallback, fansFallback, rawId) => {
         const name = hdCleanPrimaryArtist(rawName);
         if (!name) return;
         const low = name.toLowerCase();
-        if (low === seedLow || low.includes(seedLow) || seedLow.includes(low) || blockedCheck(name)) return;
-        if (followedSet.has(low)) return;
-        const likedCount = likedCounts.get(low) || 0;
+        const normKey = normArtistKey(name);
+        if (!normKey || normKey === seedKey || low === seedLow || low.includes(seedLow) || seedLow.includes(low) || blockedCheck(name)) return;
+        if (followedSet.has(normKey)) return;
+        const idClean = String(rawId || '').trim().toLowerCase();
+        if (idClean && seenCandIds.has(idClean)) return;
+        const likedCount = likedCounts.get(normKey) || 0;
         if (likedCount >= 2) return;
         const targetMap = likedCount === 0 ? freshCandMap : lightCandMap;
-        if (!targetMap.has(low)) {
-          targetMap.set(low, { name, avatar: avatarFallback || '', fans: Number(fansFallback) || 0 });
+        if (!targetMap.has(normKey)) {
+          targetMap.set(normKey, { id: idClean, name, avatar: avatarFallback || '', fans: Number(fansFallback) || 0 });
+          if (idClean) seenCandIds.add(idClean);
         } else {
-          const existing = targetMap.get(low);
+          const existing = targetMap.get(normKey);
           if (!existing.avatar && avatarFallback) existing.avatar = avatarFallback;
           if (!existing.fans && fansFallback) existing.fans = Number(fansFallback) || 0;
+          if (!existing.id && idClean) {
+            existing.id = idClean;
+            seenCandIds.add(idClean);
+          }
         }
       };
 
@@ -18540,8 +18670,8 @@ function bindCoverHoldZoom(wrapEl) {
         const rel = aObj.relatedArtists || aObj.similarArtists || aObj.related || [];
         if (Array.isArray(rel)) {
           rel.forEach(item => {
-            if (typeof item === 'string') addCand(item, '', 0);
-            else if (item && item.name) addCand(item.name, item.avatar || item.thumbnail || '', item.fans || item.nb_fan || 0);
+            if (typeof item === 'string') addCand(item, '', 0, '');
+            else if (item && item.name) addCand(item.name, item.avatar || item.thumbnail || '', item.fans || item.nb_fan || 0, item.id || item.browseId || item.channelId || '');
           });
         }
         if (Array.isArray(aObj.tracks)) {
@@ -18549,7 +18679,7 @@ function bindCoverHoldZoom(wrapEl) {
             if (!tr) return;
             const tokens = typeof splitArtistTokens === 'function' ? splitArtistTokens(tr.artist || '') : [];
             tokens.forEach(tok => {
-              if (tok && tok.type === 'artist') addCand(tok.value, tr.thumbnail || tr.cover || '', 0);
+              if (tok && tok.type === 'artist') addCand(tok.value, tr.thumbnail || tr.cover || '', 0, '');
             });
           });
         }
@@ -18558,29 +18688,31 @@ function bindCoverHoldZoom(wrapEl) {
       if (vibeRes.status === 'fulfilled' && vibeRes.value && vibeRes.value.success && Array.isArray(vibeRes.value.tracks)) {
         vibeRes.value.tracks.forEach(tr => {
           if (!tr) return;
-          addCand(tr.artist || tr.uploader || '', tr.thumbnail || tr.cover || '', 0);
+          addCand(tr.artist || tr.uploader || '', tr.thumbnail || tr.cover || '', 0, tr.artistId || '');
         });
       }
 
       if (ytmSearchRes.status === 'fulfilled' && ytmSearchRes.value && ytmSearchRes.value.success && Array.isArray(ytmSearchRes.value.tracks)) {
         ytmSearchRes.value.tracks.forEach(tr => {
           if (!tr) return;
-          addCand(tr.artist || tr.uploader || '', tr.thumbnail || tr.cover || '', 0);
+          addCand(tr.artist || tr.uploader || '', tr.thumbnail || tr.cover || '', 0, tr.artistId || '');
         });
       }
 
       if (scSearchRes.status === 'fulfilled' && scSearchRes.value && scSearchRes.value.success && Array.isArray(scSearchRes.value.tracks)) {
         scSearchRes.value.tracks.forEach(tr => {
           if (!tr) return;
-          addCand(tr.artist || tr.uploader || '', tr.thumbnail || tr.cover || '', 0);
+          addCand(tr.artist || tr.uploader || '', tr.thumbnail || tr.cover || '', 0, tr.artistId || '');
         });
       }
 
-      const candidates = Array.from(freshCandMap.values()).slice(0, 10);
+      const candidates = Array.from(freshCandMap.values()).slice(0, 12);
       if (candidates.length < 6) {
         for (const item of lightCandMap.values()) {
-          candidates.push(item);
-          if (candidates.length >= 10) break;
+          if (!candidates.some(c => normArtistKey(c.name) === normArtistKey(item.name))) {
+            candidates.push(item);
+          }
+          if (candidates.length >= 12) break;
         }
       }
 
@@ -18603,8 +18735,10 @@ function bindCoverHoldZoom(wrapEl) {
           if (r && r.success && r.artist) {
             const av = r.artist.avatar || r.artist.banner || '';
             const fn = r.artist.fans || r.artist.nb_fan || 0;
+            const rid = r.artist.id || r.artist.browseId || r.artist.channelId || '';
             if (av) c.avatar = av;
             if (fn) c.fans = fn;
+            if (rid && !c.id) c.id = rid;
             metaCache[c.name.toLowerCase()] = {
               avatar: c.avatar || '',
               fans: c.fans || 0,
@@ -18618,9 +18752,13 @@ function bindCoverHoldZoom(wrapEl) {
         try { localStorage.setItem('riff_artist_meta_cache', JSON.stringify(metaCache)); } catch (_) {}
       }
 
+      if (candidates.length > 0) {
+        recordRecentSimSeed(seedKey, Math.min(SIM_RECENT_MAX, Math.max(1, allEligible.length - 1)));
+      }
+
       return {
         seedArtist,
-        artists: candidates.map(c => ({ name: c.name, avatar: c.avatar || '', fans: c.fans || 0 }))
+        artists: candidates.map(c => ({ id: c.id || '', name: c.name, avatar: c.avatar || '', fans: c.fans || 0 }))
       };
     };
 
@@ -18756,21 +18894,33 @@ function bindCoverHoldZoom(wrapEl) {
       const known = hdBuildKnownTrackSets();
       const cleanCachedNew = cached ? filterValidFreshDrops(cached.somethingNew, topArtists, known) : [];
 
+      const needSimRotate = force || !window._simSeedRotatedThisSession || (cached && cached.dayKey !== getLocalDayKey());
+      const needCommRefresh = force || !isHomeDiscoveryCacheFresh(cached, seedSignature);
+
       if (cached && (cached.communityMade.length > 0 || cached.similarArtists.length > 0 || cleanCachedNew.length > 0)) {
-        renderCommunityCards(commRow, hdShuffleArray(cached.communityMade));
-        renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
+        if (cached.communityMade.length > 0) {
+          renderCommunityCards(commRow, cached.communityMade);
+        }
+        if (cached.similarArtists.length > 0) {
+          renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
+        }
         renderSomethingNewShelf(cleanCachedNew);
       } else {
         renderSomethingNewShelf([]);
       }
 
-      if (!force && isHomeDiscoveryCacheFresh(cached, seedSignature)) {
+      if (!needCommRefresh && !needSimRotate) {
         return;
+      }
+
+      if (needSimRotate) {
+        window._simSeedRotatedThisSession = true;
       }
 
       const myToken = ++commLoadToken;
       const merged = {
         timestamp: Date.now(),
+        dayKey: getLocalDayKey(),
         somethingNewTs: (cached && cached.somethingNewTs) || 0,
         seedSignature,
         seedArtist: cached ? cached.seedArtist : '',
@@ -18779,30 +18929,45 @@ function bindCoverHoldZoom(wrapEl) {
         somethingNew: cleanCachedNew
       };
 
-      const pComm = fetchCommunityMadeList(taste, force).then((list) => {
-        if (myToken !== commLoadToken) return;
-        merged.communityMade = Array.isArray(list) ? list : [];
-        renderCommunityCards(commRow, merged.communityMade);
-      });
+      const pComm = needCommRefresh
+        ? fetchCommunityMadeList(taste, force).then((list) => {
+          if (myToken !== commLoadToken) return;
+          if (Array.isArray(list) && list.length > 0) {
+            merged.communityMade = list;
+            recordRecentCommIds(list);
+            renderCommunityCards(commRow, merged.communityMade);
+          } else if (!merged.communityMade || merged.communityMade.length === 0) {
+            renderCommunityCards(commRow, []);
+          }
+        })
+        : Promise.resolve();
 
-      const pSim = fetchSimilarArtistsData(taste).then((simObj) => {
-        if (myToken !== commLoadToken) return;
-        merged.seedArtist = (simObj && simObj.seedArtist) || '';
-        merged.similarArtists = (simObj && Array.isArray(simObj.artists)) ? simObj.artists : [];
-        renderSimilarArtistsShelf(merged.seedArtist, merged.similarArtists);
-      });
+      const pSim = needSimRotate
+        ? fetchSimilarArtistsData(taste, cached ? cached.seedArtist : '').then((simObj) => {
+          if (myToken !== commLoadToken) return;
+          const nextArtists = (simObj && Array.isArray(simObj.artists)) ? simObj.artists : [];
+          if (nextArtists.length > 0) {
+            merged.seedArtist = (simObj && simObj.seedArtist) || '';
+            merged.similarArtists = nextArtists;
+            renderSimilarArtistsShelf(merged.seedArtist, merged.similarArtists);
+          }
+        })
+        : Promise.resolve();
 
       const pNew = fetchFreshDropsTracks(taste, force).then((tracks) => {
         if (myToken !== commLoadToken) return;
-        merged.somethingNew = Array.isArray(tracks) ? tracks : [];
-        if (merged.somethingNew.length > 0) merged.somethingNewTs = Date.now();
-        renderSomethingNewShelf(merged.somethingNew);
+        if (Array.isArray(tracks) && tracks.length > 0) {
+          merged.somethingNew = tracks;
+          merged.somethingNewTs = Date.now();
+          renderSomethingNewShelf(merged.somethingNew);
+        }
       });
 
       Promise.allSettled([pComm, pSim, pNew]).then(() => {
         if (myToken !== commLoadToken) return;
         if (merged.communityMade.length > 0 || merged.similarArtists.length > 0 || merged.somethingNew.length > 0) {
           merged.timestamp = Date.now();
+          merged.dayKey = getLocalDayKey();
           writeHomeDiscoveryCache(merged);
         }
       });
@@ -18813,7 +18978,8 @@ function bindCoverHoldZoom(wrapEl) {
     var setupSpHomeEnhancements = () => {
       const spHome = document.getElementById('sp-home');
       if (!spHome) return;
-      const quickSec = document.getElementById('sp-quick-sec');
+      const oldQuickSec = document.getElementById('sp-quick-sec');
+      if (oldQuickSec) oldQuickSec.remove();
       const commSec = document.getElementById('sp-community-sec');
       const newSec = document.getElementById('sp-something-new-sec');
       const simSec = document.getElementById('sp-similar-artists-sec');
@@ -18824,16 +18990,18 @@ function bindCoverHoldZoom(wrapEl) {
         chartSec.className = 'sp-section';
         chartSec.id = 'sp-chart-sec';
         chartSec.innerHTML = `
-          <div class="sp-sec-head sp-sec-clickable">
+          <div class="sp-sec-head hd-sec-head sp-sec-clickable">
             <h2>
               <svg class="sp-ico" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M10.0909 11.9629L19.3636 8.63087V14.1707C18.8126 13.8538 18.1574 13.67 17.4545 13.67C15.4964 13.67 13.9091 15.096 13.9091 16.855C13.9091 18.614 15.4964 20.04 17.4545 20.04C19.4126 20.04 21 18.614 21 16.855C21 16.855 21 16.8551 21 16.855L21 7.49236C21 6.37238 21 5.4331 20.9123 4.68472C20.8999 4.57895 20.8852 4.4738 20.869 4.37569C20.7845 3.86441 20.6352 3.38745 20.347 2.98917C20.2028 2.79002 20.024 2.61055 19.8012 2.45628C19.7594 2.42736 19.716 2.39932 19.6711 2.3722L19.6621 2.36679C18.8906 1.90553 18.0233 1.93852 17.1298 2.14305C16.2657 2.34086 15.1944 2.74368 13.8808 3.23763L11.5963 4.09656C10.9806 4.32806 10.4589 4.52419 10.0494 4.72734C9.61376 4.94348 9.23849 5.1984 8.95707 5.57828C8.67564 5.95817 8.55876 6.36756 8.50501 6.81203C8.4545 7.22978 8.45452 7.7378 8.45455 8.33743V16.1307C7.90347 15.8138 7.24835 15.63 6.54545 15.63C4.58735 15.63 3 17.056 3 18.815C3 20.574 4.58735 22 6.54545 22C8.50355 22 10.0909 20.574 10.0909 18.815C10.0909 18.815 10.0909 18.8151 10.0909 18.815L10.0909 11.9629Z"/></svg>
               <span data-i18n>${escapeHtml(t('Top chart'))}</span>
             </h2>
-            <button type="button" class="artist-section-arrow-btn sp-sec-open-btn" aria-label="Show all">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
+            <div class="hd-nav-arrows">
+              <button type="button" class="hd-nav-btn" id="btn-chart-prev" aria-label="Scroll left" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+              <button type="button" class="hd-nav-btn" id="btn-chart-next" aria-label="Scroll right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+              <button type="button" class="artist-section-arrow-btn sp-sec-open-btn" aria-label="Show all"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </div>
           </div>
-          <div class="home-compact-grid" id="sp-chart"></div>
+          <div class="sp-row hd-row sp-chart-row" id="sp-chart"></div>
         `;
         spHome.appendChild(chartSec);
       }
@@ -18842,11 +19010,8 @@ function bindCoverHoldZoom(wrapEl) {
         loadCountryChart(false);
       }
       const firstSec = spHome.querySelector('.sp-section');
-      if (quickSec && quickSec.parentNode === spHome && firstSec && firstSec !== quickSec) {
-        spHome.insertBefore(quickSec, firstSec);
-      }
-      if (chartSec && quickSec && quickSec.parentNode === spHome) {
-        spHome.insertBefore(chartSec, quickSec.nextSibling);
+      if (chartSec && chartSec.parentNode === spHome && firstSec && firstSec !== chartSec) {
+        spHome.insertBefore(chartSec, firstSec);
       }
       if (commSec && chartSec && chartSec.parentNode === spHome) {
         spHome.insertBefore(commSec, chartSec.nextSibling);
@@ -18859,6 +19024,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (simSec && newSec && newSec.parentNode === spHome) {
         spHome.insertBefore(simSec, newSec.nextSibling);
       }
+      bindDiscoveryRowControls('sp-chart', 'btn-chart-prev', 'btn-chart-next');
       bindDiscoveryRowControls('sp-community', 'btn-comm-prev', 'btn-comm-next');
       bindDiscoveryRowControls('sp-something-new', 'btn-snew-prev', 'btn-snew-next');
       bindDiscoveryRowControls('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next');
@@ -18893,16 +19059,15 @@ function bindCoverHoldZoom(wrapEl) {
         if (head && !head._boundOpenCat) {
           head._boundOpenCat = true;
           head.addEventListener('click', (e) => {
-            if (e.target.closest('#btn-regen-mixes')) return;
+            if (e.target.closest('#btn-regen-mixes, .hd-nav-btn, .hd-nav-arrows')) return;
             openSpHomeCategory(sec.id);
           });
         }
       });
 
       upgradeSpRowCards(document.getElementById('sp-trend'));
-      upgradeSpRowCards(document.getElementById('sp-chart'));
 
-      spHome.querySelectorAll('.sp-row, .hd-row, .comm-row, .fav-artists-row').forEach(r => {
+      spHome.querySelectorAll('.sp-row, .hd-row, .comm-row, .sp-chart-row, .fav-artists-row').forEach(r => {
         bindHorizontalWheel(r);
         requestAnimationFrame(() => updateRowFade(r));
       });

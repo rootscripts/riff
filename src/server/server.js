@@ -5533,13 +5533,73 @@ async function handleTopChart(req, res) {
 }
 
 const COMMUNITY_CACHE_FILE = path.join(DATA_DIR, 'community-playlists-cache.json');
-const COMMUNITY_CACHE_TTL_MS = 18 * 60 * 60 * 1000;
+const COMMUNITY_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const communityPlaylistsCache = new Map();
 const communityPlaylistTracksCache = new Map();
 
 const COMMUNITY_SLOP_TITLE_RE = /(?:\btop\s*\d+\b|\bтоп\s*\d+\b|\bfor\s+car\b|\bв\s*машин[уе]\b|\bcar\s+(?:music|hits|bass|songs|mix|playlist)\b|\b(?:driving|road\s*trip)\s+(?:hits|music|songs)\b|\bbest\s+.*\b20[12]\d\b|\b20[12]\d\s+(?:old|hits|mix|best|songs|music|chill|phonk|tiktok)\b|\btik\s*tok\s*20[12]\d\b|\b(?:best\s+hits|hits|new\s+songs|viral\s+hits|chart)\s*20\d\d\b|\b(?:новинки|хиты|лучшие\s+песни|лучшие\s+хиты|сборник\s+хитов)\b|\bworkout\b|\bgym\s+(?:music|hits|beats)\b|\bfitness\b|\bтренировк|\bstudy\s+(?:beats|music|lofi)\b|\bfocus\s+music\b|\bдля\s+(?:уч[её]бы|работы|сна)\b|\brelax(?:ing|ation)?\b|\bsleep(?:ing)?\b|\bmeditation\b|\bрелакс\b|\blo-?fi\s+hip\s*hop\s+radio\b|\b24\/7\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bbass\s*boosted\b|\bмузыка\s+в\s+машину\b|\bхиты\s+в\s+машину\b|\bclub\s+hits\b|\bparty\s+hits\b|\btik\s*tok\s+hits\b|\bai\s+(?:music|generated|hits)\b)/i;
-const COMMUNITY_SLOP_AUTHOR_RE = /(?:\btop\s*\d+\b|\bcar\s+music\b|\bworkout\b|\bstudy\s+beats\b|\brelaxing\b|\bbass\s*boosted\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bмузыка\s+в\s+машину\b|\bхиты\s+20\d\d\b)/i;
+const COMMUNITY_COLLISION_RE = /(?:\bo\.?s\.?t\.?\b|\boriginal\s+(?:game\s+|motion\s+picture\s+)?(?:soundtrack|score)\b|\bsoundtrack\b|\bgame\s+(?:music|theme|soundtrack|ost|audio|songs)\b|\bvideo\s*game\b|\bgameplay\b|\bboss\s+theme\b|\bbattle\s+theme\b|\bmenu\s+music\b|\bloading\s+screen\b|\bbgm\b|\bsfx\b|\bsound\s+effects?\b|\broulette\b|\bundertale\b|\bminecraft\b|\broblox\b|\bfnf\b|\bfriday\s+night\s+funkin\b|\bfnaf\b|\bgeometry\s+dash\b|\bterraria\b|\bgenshin\b|\bvalorant\b|\bfortnite\b|\bopening\s+theme\b|\bending\s+theme\b|\banime\s+(?:op|ed|opening|ending)\b|\bkaraoke\b|\b8[\s-]?bit\b|\bchiptune\b|\bringtone\b|\bpodcast\b|\baudiobook\b|\basmr\b|\bwhite\s+noise\b|\brain\s+sounds?\b|\btutorial\b|\breview\b|\breaction\b|\bwalkthrough\b|\bplaythrough\b|\bspeedrun\b|\btrailer\b|\bteaser\b|саундтрек|игров(?:ая|ой)\s+музык|меню\s+музык|босс\s+тем|из\s+игр[ы]?)/i;
+const COMMUNITY_EDIT_NOISE_RE = /(?:\btik\s*tok\s*(?:slowed|sped|remix|hits|songs|edit)\b|\bslowed\s*(?:\+|&|and|n)?\s*reverb\b|\bsped\s*up\b|\bnightcore\b)/i;
+const COMMUNITY_SLOP_AUTHOR_RE = /(?:\btop\s*\d+\b|\bcar\s+music\b|\bworkout\b|\bstudy\s+beats\b|\brelaxing\b|\bbass\s*boosted\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bмузыка\s+в\s+машину\b|\bхиты\s+20\d\d\b|\bost\b|\bsoundtracks?\b|\bgaming\b)/i;
 const COMMUNITY_AUTO_AUTHOR_RE = /^(?:youtube\s*music|youtube|various\s*artists|topic)$/i;
+
+function getCommunityDayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function hashCommunitySeed(str) {
+  let h = 2166136261 >>> 0;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function seededCommunityShuffle(list, seedStr) {
+  const arr = Array.isArray(list) ? list.slice() : [];
+  let s = hashCommunitySeed(seedStr) || 1;
+  const nextRand = () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return (s >>> 0) / 4294967296;
+  };
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+function hasCommunityWordMatch(hay, term) {
+  const cleanHay = String(hay || '').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const cleanTerm = String(term || '').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleanHay || !cleanTerm || cleanTerm.length < 2) return false;
+  return (` ${cleanHay} `).includes(` ${cleanTerm} `);
+}
+
+function isCommunityCollisionPlaylist(item, seedCorpus = '') {
+  if (!item || !item.title) return true;
+  const text = `${item.title || ''} ${item.author || ''} ${item.description || ''}`;
+  const corpus = String(seedCorpus || '').toLowerCase();
+  if (COMMUNITY_COLLISION_RE.test(text)) {
+    const matches = text.toLowerCase().match(COMMUNITY_COLLISION_RE);
+    const term = matches && matches[0] ? matches[0].trim() : '';
+    if (!term || !corpus.includes(term)) return true;
+  }
+  if (COMMUNITY_EDIT_NOISE_RE.test(text)) {
+    if (!COMMUNITY_EDIT_NOISE_RE.test(corpus)) return true;
+  }
+  return false;
+}
 
 function extractYtmText(node) {
   if (!node) return '';
@@ -5780,14 +5840,22 @@ function parseCommunityViewsCount(str) {
   return Math.round(num);
 }
 
-function filterAndRankCommunityPlaylists(items, userArtists = [], userVibes = []) {
+function filterAndRankCommunityPlaylists(items, userArtists = [], userVibes = [], options = {}) {
   const realCreator = [];
   const genericCreator = [];
   const autoCreator = [];
   const seenIds = new Set();
   const seenTitles = new Set();
   const authorCounts = new Map();
-  const tasteTokens = [...userArtists, ...userVibes]
+  const artistPickCounts = new Map();
+  const excludeIds = options && options.excludeIds instanceof Set ? options.excludeIds : new Set();
+  const seedCorpus = options && options.seedCorpus ? String(options.seedCorpus) : [...userArtists, ...userVibes].join(' ');
+  const dayKey = (options && options.dayKey) || getCommunityDayKey();
+  const pageOffset = Number(options && options.pageOffset) || 0;
+  const artistTokens = (Array.isArray(userArtists) ? userArtists : [])
+    .map(s => String(s || '').toLowerCase().trim())
+    .filter(s => s.length >= 2);
+  const vibeTokens = (Array.isArray(userVibes) ? userVibes : [])
     .map(s => String(s || '').toLowerCase().trim())
     .filter(s => s.length >= 2);
 
@@ -5795,7 +5863,10 @@ function filterAndRankCommunityPlaylists(items, userArtists = [], userVibes = []
     if (!raw || !raw.playlistId || !raw.title || !raw.thumbnail) continue;
     if (!/^(?:VL)?PL[a-zA-Z0-9_-]{8,}$/.test(raw.browseId || raw.playlistId)) continue;
     if (isCommunityPlaylistSlop(raw)) continue;
-    if (seenIds.has(raw.playlistId)) continue;
+    if (isCommunityCollisionPlaylist(raw, seedCorpus)) continue;
+    const plId = String(raw.playlistId);
+    const plIdLow = plId.toLowerCase();
+    if (seenIds.has(plIdLow)) continue;
     const titleKey = normalizeCommunityTitleKey(raw.title);
     if (!titleKey || seenTitles.has(titleKey)) continue;
 
@@ -5810,26 +5881,38 @@ function filterAndRankCommunityPlaylists(items, userArtists = [], userVibes = []
       authorCounts.set(authorKey, cnt + 1);
     }
 
-    seenIds.add(raw.playlistId);
-    seenTitles.add(titleKey);
-
-    const hay = `${raw.title} ${authorClean}`.toLowerCase();
+    const hay = `${raw.title} ${authorClean}`;
+    let matchedArtist = raw._seedArtist ? String(raw._seedArtist).toLowerCase().trim() : '';
     let tasteBoost = 0;
-    for (const tok of tasteTokens) {
-      if (hay.includes(tok)) {
+    for (const tok of artistTokens) {
+      if (hasCommunityWordMatch(hay, tok)) {
+        tasteBoost += 4;
+        if (!matchedArtist) matchedArtist = tok;
+        break;
+      }
+    }
+    for (const tok of vibeTokens) {
+      if (hasCommunityWordMatch(hay, tok)) {
         tasteBoost += 2;
         break;
       }
     }
+    if (raw._verifiedMatch) tasteBoost += 3;
     if (raw.authorAvatar) tasteBoost += 1;
 
+    seenIds.add(plIdLow);
+    seenTitles.add(titleKey);
+
     const viewCount = parseCommunityViewsCount(raw.viewCount || raw.views);
+    const isRecentlyShown = excludeIds.has(plIdLow) || excludeIds.has(String(raw.browseId || '').toLowerCase());
     const enriched = Object.assign({}, raw, {
       thumbnail: upgradeGoogleThumbUrl(raw.thumbnail, 544),
       thumbnails: [upgradeGoogleThumbUrl(raw.thumbnail, 544)],
       authorAvatar: raw.authorAvatar ? upgradeGoogleThumbUrl(raw.authorAvatar, 120) : '',
       viewCount,
-      _tasteBoost: tasteBoost
+      _seedArtistKey: matchedArtist,
+      _tasteBoost: tasteBoost,
+      _recent: isRecentlyShown
     });
 
     if (isAuto) autoCreator.push(enriched);
@@ -5837,22 +5920,62 @@ function filterAndRankCommunityPlaylists(items, userArtists = [], userVibes = []
     else realCreator.push(enriched);
   }
 
-  const sortByViews = (arr) => arr
-    .slice()
-    .sort((a, b) => {
-      const dv = (b.viewCount || 0) - (a.viewCount || 0);
-      if (dv !== 0) return dv;
-      return (b._tasteBoost || 0) - (a._tasteBoost || 0);
-    })
-    .map(item => {
+  const pickDiversePool = (arr) => {
+    const fresh = [];
+    const recent = [];
+    for (const it of arr) {
+      if (it._recent) recent.push(it);
+      else fresh.push(it);
+    }
+    const buildMixedOrder = (bucket, tag) => {
+      if (bucket.length === 0) return [];
+      const sorted = bucket.slice().sort((a, b) => {
+        const dv = (b.viewCount || 0) - (a.viewCount || 0);
+        if (dv !== 0) return dv;
+        return (b._tasteBoost || 0) - (a._tasteBoost || 0);
+      });
+      const popularCut = Math.max(1, Math.ceil(sorted.length * 0.45));
+      const popular = seededCommunityShuffle(sorted.slice(0, popularCut), `${dayKey}|${pageOffset}|pop|${tag}`);
+      const midTier = seededCommunityShuffle(sorted.slice(popularCut), `${dayKey}|${pageOffset}|mid|${tag}`);
+      const interleaved = [];
+      let pi = 0;
+      let mi = 0;
+      while (pi < popular.length || mi < midTier.length) {
+        if (pi < popular.length) interleaved.push(popular[pi++]);
+        if (pi < popular.length) interleaved.push(popular[pi++]);
+        if (mi < midTier.length) interleaved.push(midTier[mi++]);
+      }
+      return interleaved;
+    };
+    const ordered = [...buildMixedOrder(fresh, 'fresh'), ...buildMixedOrder(recent, 'recent')];
+    const capped = [];
+    const overflow = [];
+    for (const item of ordered) {
+      const aKey = item._seedArtistKey || '';
+      if (aKey) {
+        const curCnt = artistPickCounts.get(aKey) || 0;
+        if (curCnt >= 2) {
+          overflow.push(item);
+          continue;
+        }
+        artistPickCounts.set(aKey, curCnt + 1);
+      }
+      capped.push(item);
+    }
+    return [...capped, ...overflow].slice(0, 20).map(item => {
       const copy = Object.assign({}, item);
       delete copy._tasteBoost;
+      delete copy._seedArtistKey;
+      delete copy._seedArtist;
+      delete copy._recent;
+      delete copy._verifiedMatch;
       return copy;
     });
+  };
 
   const preferred = [...realCreator, ...genericCreator];
   const pool = preferred.length >= 6 ? preferred : [...preferred, ...autoCreator];
-  return sortByViews(pool).slice(0, 20);
+  return pickDiversePool(pool);
 }
 
 function extractFromCommunityShelf(json) {
@@ -5972,15 +6095,15 @@ async function fetchCommunityPlaylistsFromHome(region = 'us') {
   return collected;
 }
 
-function buildCommunityTasteQueries(artists, vibes, region) {
-  const queries = [];
+function buildCommunityTasteQueries(artists, vibes, region, artistTracks = {}, pageOffset = 0) {
+  const querySpecs = [];
   const seen = new Set();
-  const addQ = (q) => {
+  const addQ = (q, seedArtist = '', seedTrack = '') => {
     const clean = String(q || '').replace(/\s+/g, ' ').trim();
     const key = clean.toLowerCase();
     if (!clean || seen.has(key)) return;
     seen.add(key);
-    queries.push(clean);
+    querySpecs.push({ q: clean, seedArtist, seedTrack });
   };
 
   const uniqueArtists = [];
@@ -5992,31 +6115,111 @@ function buildCommunityTasteQueries(artists, vibes, region) {
       seenArt.add(k);
       uniqueArtists.push(clean);
     }
-    if (uniqueArtists.length >= 6) break;
+    if (uniqueArtists.length >= 8) break;
   }
 
+  const mods = ['mix', 'songs playlist', 'essentials', 'music mix', 'vibes playlist', 'radio playlist', 'best songs', 'collection'];
+  const dayHash = hashCommunitySeed(getCommunityDayKey());
+  const vibeList = Array.isArray(vibes) ? vibes.filter(Boolean) : [];
+
   for (let i = 0; i < uniqueArtists.length; i++) {
-    addQ(`${uniqueArtists[i]} playlist`);
+    const artist = uniqueArtists[i];
+    const artKey = artist.toLowerCase();
+    const trackList = Array.isArray(artistTracks[artKey]) ? artistTracks[artKey].filter(Boolean) : [];
+    const trackPick = trackList.length > 0 ? trackList[(dayHash + pageOffset + i) % trackList.length] : '';
+    const isSingleWord = artist.split(/\s+/).filter(Boolean).length === 1;
+    const mod = mods[(dayHash + pageOffset + i) % mods.length];
+    if (trackPick) {
+      addQ(`${artist} ${trackPick} ${mod}`, artist, trackPick);
+    } else if (isSingleWord && vibeList.length > 0) {
+      const vb = vibeList[(dayHash + pageOffset + i) % vibeList.length];
+      addQ(`${artist} ${vb} ${mod}`, artist, '');
+    } else if (isSingleWord) {
+      addQ(`${artist} artist ${mod}`, artist, '');
+    } else {
+      addQ(`${artist} ${mod}`, artist, '');
+    }
+    if (querySpecs.length >= 6) break;
   }
-  if (queries.length < 6 && Array.isArray(vibes)) {
-    for (const v of vibes) {
-      if (queries.length >= 6) break;
-      addQ(`${v} playlist`);
+
+  if (querySpecs.length < 6 && vibeList.length > 0) {
+    for (let i = 0; i < vibeList.length && querySpecs.length < 6; i++) {
+      const mod = mods[(dayHash + pageOffset + i + 3) % mods.length];
+      addQ(`${vibeList[i]} ${mod}`, '', '');
     }
   }
 
-  if (queries.length === 0) {
-    const starterSeeds = ['ONDA ANDAR playlist', '2hollis playlist', 'урал гайсин playlist'];
-    for (const d of starterSeeds) addQ(d);
+  if (querySpecs.length === 0) {
+    const starterSeeds = ['ONDA ANDAR music mix', '2hollis vibes playlist', 'урал гайсин songs playlist'];
+    for (const d of starterSeeds) addQ(d, '', '');
   }
-  return queries.slice(0, 6);
+  return querySpecs.slice(0, 6);
 }
 
-async function fetchCommunityPlaylistsByQueries(queries) {
+async function verifyCommunityPlaylistTracks(item, seedArtist, seedCorpus) {
+  if (!item || !item.browseId) return { ok: true, matched: false };
+  const cacheKey = item.browseId;
+  const cached = communityPlaylistTracksCache.get(cacheKey);
+  let tracks = null;
+  if (cached && Array.isArray(cached.tracks) && (Date.now() - cached.ts < COMMUNITY_CACHE_TTL_MS)) {
+    tracks = cached.tracks;
+  } else {
+    try {
+      const json = await ytmBrowseRequest({
+        context: {
+          client: {
+            clientName: 'WEB_REMIX',
+            clientVersion: YTM_CLIENT_VERSION,
+            hl: 'en',
+            gl: 'US'
+          }
+        },
+        browseId: cacheKey
+      }, 2800);
+      if (json) {
+        const parsed = parseYtmPlaylistTracksFromBrowse(json);
+        tracks = Array.isArray(parsed.tracks) ? parsed.tracks : [];
+        if (tracks.length > 0) {
+          communityPlaylistTracksCache.set(cacheKey, { ts: Date.now(), name: parsed.name || item.title, cover: parsed.cover || item.thumbnail, author: parsed.author || item.author, tracks });
+          boundMap(communityPlaylistTracksCache, 64);
+        }
+      }
+    } catch (_) {
+      return { ok: true, matched: false };
+    }
+  }
+  if (!Array.isArray(tracks) || tracks.length === 0) return { ok: true, matched: false };
+  const sample = tracks.slice(0, 12);
+  let collisionHits = 0;
+  let artistHits = 0;
+  const targetLow = String(seedArtist || '').toLowerCase().trim();
+  const corpus = String(seedCorpus || '').toLowerCase();
+  for (const tr of sample) {
+    const trText = `${tr.title || ''} ${tr.artist || ''}`;
+    if (COMMUNITY_COLLISION_RE.test(trText)) {
+      const m = trText.toLowerCase().match(COMMUNITY_COLLISION_RE);
+      const term = m && m[0] ? m[0].trim() : '';
+      if (!term || !corpus.includes(term)) collisionHits++;
+    }
+    if (targetLow && (hasCommunityWordMatch(tr.artist || '', targetLow) || hasCommunityWordMatch(tr.title || '', targetLow))) {
+      artistHits++;
+    }
+  }
+  if (collisionHits >= Math.max(2, Math.ceil(sample.length * 0.25))) {
+    return { ok: false, matched: false };
+  }
+  if (targetLow && targetLow.split(/\s+/).length === 1 && artistHits === 0) {
+    return { ok: false, matched: false };
+  }
+  return { ok: true, matched: artistHits > 0 };
+}
+
+async function fetchCommunityPlaylistsByQueries(querySpecs, seedCorpus = '') {
   const responses = await Promise.all(
-    queries.map(q => ytmSearchRequest(q, 'EgeKAQQoAEAB', 0, 7500, 1).catch(() => null))
+    querySpecs.map(spec => ytmSearchRequest(spec.q, 'EgeKAQQoAEAB', 0, 7500, 1).catch(() => null))
   );
-  const buckets = responses.map(json => {
+  const buckets = responses.map((json, idx) => {
+    const spec = querySpecs[idx] || { q: '', seedArtist: '' };
     const out = [];
     if (!json) return out;
     const seenLocal = new Set();
@@ -6024,8 +6227,9 @@ async function fetchCommunityPlaylistsByQueries(queries) {
       if (!node || typeof node !== 'object' || depth > 22) return;
       if (node.musicResponsiveListItemRenderer || node.musicTwoRowItemRenderer) {
         const parsed = extractCommunityPlaylistItem(node);
-        if (parsed && parsed.thumbnail && !isCommunityPlaylistSlop(parsed) && !seenLocal.has(parsed.playlistId)) {
+        if (parsed && parsed.thumbnail && !isCommunityPlaylistSlop(parsed) && !isCommunityCollisionPlaylist(parsed, seedCorpus) && !seenLocal.has(parsed.playlistId)) {
           seenLocal.add(parsed.playlistId);
+          parsed._seedArtist = spec.seedArtist || '';
           out.push(parsed);
         }
         return;
@@ -6037,17 +6241,43 @@ async function fetchCommunityPlaylistsByQueries(queries) {
       }
     };
     walk(json, 0);
-    return out.slice(0, 2);
+    return out.slice(0, 5);
   });
+
   const merged = [];
   const seenIds = new Set();
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 5; i++) {
     for (const b of buckets) {
       const item = b[i];
       if (item && !seenIds.has(item.playlistId)) {
         seenIds.add(item.playlistId);
         merged.push(item);
       }
+    }
+  }
+
+  const verifyTargets = [];
+  for (const item of merged) {
+    if (verifyTargets.length >= 6) break;
+    if (item._seedArtist && item._seedArtist.split(/\s+/).filter(Boolean).length === 1) {
+      verifyTargets.push(item);
+    }
+  }
+  if (verifyTargets.length > 0) {
+    const results = await Promise.allSettled(
+      verifyTargets.map(item => verifyCommunityPlaylistTracks(item, item._seedArtist, seedCorpus))
+    );
+    const rejectedIds = new Set();
+    results.forEach((res, idx) => {
+      const target = verifyTargets[idx];
+      if (!target) return;
+      if (res.status === 'fulfilled' && res.value) {
+        if (!res.value.ok) rejectedIds.add(target.playlistId);
+        else if (res.value.matched) target._verifiedMatch = true;
+      }
+    });
+    if (rejectedIds.size > 0) {
+      return merged.filter(it => !rejectedIds.has(it.playlistId));
     }
   }
   return merged;
@@ -6103,11 +6333,35 @@ async function handleCommunityPlaylists(req, res) {
   const forceRefresh = q.refresh === '1' || q.refresh === 'true';
   const pageOffset = Math.max(0, parseInt(q.page || '0', 10) || 0);
   const region = String(q.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
+  const dayKey = getCommunityDayKey();
+  const excludeIds = new Set(
+    String(q.exclude || '')
+      .split(/[,;|]/)
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean)
+      .slice(0, 80)
+  );
+  const artistTracks = {};
+  if (q.pairs) {
+    try {
+      const parsedPairs = JSON.parse(String(q.pairs));
+      if (Array.isArray(parsedPairs)) {
+        for (const pair of parsedPairs) {
+          if (!pair || !pair.artist || !pair.track) continue;
+          const ak = stripYoutubeTopic(String(pair.artist)).trim().toLowerCase();
+          const tr = String(pair.track).trim();
+          if (!ak || !tr) continue;
+          if (!artistTracks[ak]) artistTracks[ak] = [];
+          if (!artistTracks[ak].includes(tr)) artistTracks[ak].push(tr);
+        }
+      }
+    } catch (_) {}
+  }
   let rawArtists = String(q.artists || '')
     .split(/[,;|]/)
     .map(s => stripYoutubeTopic(s).trim())
     .filter(s => s && s.length >= 2 && !/^unknown\s+artist$/i.test(s))
-    .slice(0, 6);
+    .slice(0, 12);
   const rawVibes = String(q.vibes || '')
     .split(/[,;|]/)
     .map(s => s.trim())
@@ -6121,65 +6375,71 @@ async function handleCommunityPlaylists(req, res) {
     const off = step % arr.length;
     return arr.slice(off).concat(arr.slice(0, off));
   };
-  const artists = rotArr(rawArtists, pageOffset);
-  const vibes = rotArr(rawVibes, pageOffset);
+  const artists = rotArr(rawArtists, pageOffset + hashCommunitySeed(dayKey)).slice(0, 8);
+  const vibes = rotArr(rawVibes, pageOffset + hashCommunitySeed(dayKey));
+  const seedCorpus = [
+    ...artists,
+    ...vibes,
+    ...Object.values(artistTracks).flat()
+  ].join(' ');
 
   const tasteSeedStr = JSON.stringify({
-    v: 3,
+    v: 4,
+    dayKey,
     region,
-    page: pageOffset % 4,
+    page: pageOffset % 6,
     artists: artists.map(a => a.toLowerCase()),
     vibes: vibes.map(v => v.toLowerCase())
   });
   const tasteHash = crypto.createHash('sha1').update(tasteSeedStr).digest('hex').slice(0, 12);
+  const rankOpts = { excludeIds, seedCorpus, dayKey, pageOffset };
 
   if (!forceRefresh) {
     const mem = communityPlaylistsCache.get(tasteHash);
-    if (mem && Array.isArray(mem.playlists) && mem.playlists.length > 0 && (Date.now() - mem.ts < COMMUNITY_CACHE_TTL_MS)) {
+    if (mem && mem.dayKey === dayKey && Array.isArray(mem.playlists) && mem.playlists.length > 0 && (Date.now() - mem.ts < COMMUNITY_CACHE_TTL_MS)) {
+      const reranked = filterAndRankCommunityPlaylists(mem.playlists, artists, vibes, rankOpts);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: true, tasteHash, playlists: shuffleCommunityPool(mem.playlists) }));
+      return res.end(JSON.stringify({ success: true, tasteHash, dayKey, playlists: reranked.length > 0 ? reranked : mem.playlists }));
     }
     const disk = readCommunityCacheDisk(tasteHash);
-    if (disk) {
+    if (disk && disk.dayKey === dayKey && Array.isArray(disk.playlists) && disk.playlists.length > 0) {
       communityPlaylistsCache.set(tasteHash, disk);
       boundMap(communityPlaylistsCache, 16);
+      const reranked = filterAndRankCommunityPlaylists(disk.playlists, artists, vibes, rankOpts);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: true, tasteHash, playlists: disk.playlists }));
+      return res.end(JSON.stringify({ success: true, tasteHash, dayKey, playlists: reranked.length > 0 ? reranked : disk.playlists }));
     }
   }
 
   let playlists = [];
   try {
     const hasCookies = typeof hasYtLoginCookies === 'function' && hasYtLoginCookies();
-    const homeList = hasCookies
-      ? await fetchCommunityPlaylistsFromHome(region).catch(() => [])
-      : [];
-    const primaryFromHome = filterAndRankCommunityPlaylists(homeList, artists, vibes);
-    if (primaryFromHome.length >= 12) {
-      playlists = primaryFromHome;
-    } else {
-      const queries = buildCommunityTasteQueries(artists, vibes, region);
-      const rawFromSearch = await fetchCommunityPlaylistsByQueries(queries).catch(() => []);
-      let combinedRaw = [...(homeList || []), ...(rawFromSearch || [])];
-      if (!hasCookies && combinedRaw.length < 10) {
-        const anonHome = await fetchCommunityPlaylistsFromHome(region).catch(() => []);
-        if (Array.isArray(anonHome) && anonHome.length > 0) {
-          combinedRaw = [...anonHome, ...combinedRaw];
-        }
+    const querySpecs = buildCommunityTasteQueries(artists, vibes, region, artistTracks, pageOffset);
+    const [homeRes, searchRes] = await Promise.allSettled([
+      hasCookies ? fetchCommunityPlaylistsFromHome(region).catch(() => []) : Promise.resolve([]),
+      fetchCommunityPlaylistsByQueries(querySpecs, seedCorpus).catch(() => [])
+    ]);
+    const homeList = homeRes.status === 'fulfilled' && Array.isArray(homeRes.value) ? homeRes.value : [];
+    const searchList = searchRes.status === 'fulfilled' && Array.isArray(searchRes.value) ? searchRes.value : [];
+    let combinedRaw = [...searchList, ...homeList];
+    if (!hasCookies && combinedRaw.length < 10) {
+      const anonHome = await fetchCommunityPlaylistsFromHome(region).catch(() => []);
+      if (Array.isArray(anonHome) && anonHome.length > 0) {
+        combinedRaw = [...combinedRaw, ...anonHome];
       }
-      playlists = filterAndRankCommunityPlaylists(combinedRaw, artists, vibes);
     }
+    playlists = filterAndRankCommunityPlaylists(combinedRaw, artists, vibes, rankOpts);
   } catch (_) {}
 
   playlists = (playlists || []).slice(0, 20);
   if (playlists.length > 0) {
-    const entry = { ts: Date.now(), tasteHash, playlists };
+    const entry = { ts: Date.now(), dayKey, tasteHash, playlists };
     communityPlaylistsCache.set(tasteHash, entry);
     boundMap(communityPlaylistsCache, 16);
     writeCommunityCacheDisk(tasteHash, entry);
   }
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  return res.end(JSON.stringify({ success: true, tasteHash, playlists }));
+  return res.end(JSON.stringify({ success: true, tasteHash, dayKey, playlists }));
 }
 
 function parseYtmPlaylistTracksFromBrowse(json) {
