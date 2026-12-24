@@ -1643,8 +1643,8 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     let targetX = 0;
     let targetY = 0;
     let placement = 'top';
-    const SHOW_DELAY_MS = 450;
-    const INSTANT_WINDOW_MS = 260;
+    const SHOW_DELAY_MS = 75;
+    const INSTANT_WINDOW_MS = 320;
     const LEAVE_GRACE_MS = 120;
     const GRACE_PAD_PX = 10;
 
@@ -2138,7 +2138,6 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
     if (!openDrawerState) {
       if (activeDrawerMode !== null) {
-        if (sidebarEl) sidebarEl.classList.remove('has-drawer-open');
         if (btnTogglePresets) btnTogglePresets.classList.remove('active');
         if (btnTogglePlaylists) btnTogglePlaylists.classList.remove('active');
         activeDrawerMode = null;
@@ -2146,12 +2145,24 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
           clearTimeout(railDrawerCloseTimeout);
           railDrawerCloseTimeout = null;
         }
+        const noAnim = Boolean(
+          (document.body && (document.body.classList.contains('disable-animations') || document.body.classList.contains('force-reduced-motion') || document.body.classList.contains('perf'))) ||
+          (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        );
         railDrawer.classList.remove('open');
         document.body.classList.remove('rail-drawer-open');
-        railDrawerCloseTimeout = setTimeout(() => {
+        if (noAnim) {
           railDrawer.classList.add('hidden');
-          railDrawerCloseTimeout = null;
-        }, 200);
+          if (sidebarEl) sidebarEl.classList.remove('has-drawer-open');
+        } else {
+          railDrawerCloseTimeout = setTimeout(() => {
+            railDrawerCloseTimeout = null;
+            if (!railDrawer.classList.contains('open')) {
+              railDrawer.classList.add('hidden');
+              if (sidebarEl) sidebarEl.classList.remove('has-drawer-open');
+            }
+          }, 210);
+        }
       }
     } else {
       const isPresets = openDrawerState === 'presets';
@@ -20921,77 +20932,9 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function initCompactRailTooltips() {
-    if (window.__riffCompactRailTooltipsInit) return;
+    const staleTip = document.getElementById('rail-callout-tip');
+    if (staleTip) staleTip.remove();
     window.__riffCompactRailTooltipsInit = true;
-    const nav = document.querySelector('#sidebar .sidebar-nav');
-    if (!nav) return;
-
-    let tip = document.getElementById('rail-callout-tip');
-    if (!tip) {
-      tip = document.createElement('div');
-      tip.id = 'rail-callout-tip';
-      tip.className = 'rail-callout-tip';
-      tip.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(tip);
-    }
-
-    let activeBtn = null;
-
-    const hideTip = () => {
-      activeBtn = null;
-      tip.classList.remove('visible');
-    };
-
-    const showTipFor = (btn) => {
-      if (!btn || document.body.classList.contains('sidebar-expanded') || document.body.classList.contains('mini')) {
-        hideTip();
-        return;
-      }
-      const rawTitle = btn.getAttribute('title');
-      if (rawTitle) {
-        btn.dataset.railTip = rawTitle;
-        btn.removeAttribute('title');
-      }
-      const baseText = btn.dataset.railTip || btn.getAttribute('aria-label') || '';
-      const label = typeof t === 'function' ? t(baseText) : baseText;
-      if (!label) {
-        hideTip();
-        return;
-      }
-      activeBtn = btn;
-      const rect = btn.getBoundingClientRect();
-      tip.textContent = label;
-      tip.style.left = `${Math.round(rect.right + 12)}px`;
-      tip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
-      tip.classList.add('visible');
-    };
-
-    nav.addEventListener('mouseover', (e) => {
-      const btn = e.target.closest('.nav-item, .rail-icon-btn');
-      if (!btn || !nav.contains(btn)) return;
-      if (btn !== activeBtn) showTipFor(btn);
-    });
-
-    nav.addEventListener('mouseout', (e) => {
-      if (!activeBtn) return;
-      const related = e.relatedTarget;
-      if (related && activeBtn.contains(related)) return;
-      const nextBtn = related ? related.closest('.nav-item, .rail-icon-btn') : null;
-      if (nextBtn && nav.contains(nextBtn)) {
-        showTipFor(nextBtn);
-      } else {
-        hideTip();
-      }
-    });
-
-    nav.addEventListener('focusin', (e) => {
-      const btn = e.target.closest('.nav-item, .rail-icon-btn');
-      if (btn && nav.contains(btn)) showTipFor(btn);
-    });
-
-    nav.addEventListener('focusout', hideTip);
-    nav.addEventListener('pointerdown', hideTip);
-    window.addEventListener('blur', hideTip);
   }
 
   function syncSearchShortcutBadges() {
@@ -21008,8 +20951,11 @@ function bindCoverHoldZoom(wrapEl) {
       (qsInput && qsInput.value.trim().length > 0)
     );
     if (topBadge) {
-      topBadge.textContent = isTopActive ? 'ESC' : 'CTRL K';
       topBadge.classList.toggle('is-esc', isTopActive);
+      const nextHtml = isTopActive
+        ? '<span class="search-kbd-chip">ESC</span>'
+        : '<span class="search-kbd-chip">Ctrl</span><span class="search-kbd-chip">K</span>';
+      if (topBadge.innerHTML !== nextHtml) topBadge.innerHTML = nextHtml;
     }
     if (qsBadge) {
       qsBadge.textContent = 'ESC';

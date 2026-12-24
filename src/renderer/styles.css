@@ -15119,7 +15119,7 @@ body.classic-sidebar:not(.mini) .playbar {
 body.classic-sidebar:not(.mini) .rail-drawer,
 body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   position: absolute !important;
-  left: calc(100% + 8px) !important;
+  left: 100% !important;
   top: 0 !important;
   bottom: 0 !important;
   height: 100% !important;
@@ -20322,7 +20322,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       body.classic-sidebar:not(.mini) .rail-drawer,
       body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
         position: absolute !important;
-        left: calc(100% + 8px) !important;
+        left: 100% !important;
         top: 0 !important;
         bottom: 0 !important;
         height: 100% !important;
@@ -30188,29 +30188,10 @@ html body:is(.light, .theme-light, [data-theme="light"]).sidebar-expanded #sideb
 }
 
 .rail-callout-tip {
-  position: fixed !important;
-  z-index: 100050 !important;
-  padding: 6px 10px !important;
-  border-radius: 3px !important;
-  background: var(--md-sys-color-surface-container-highest-solid, #2b2c30) !important;
-  color: var(--md-sys-color-on-surface, #ffffff) !important;
-  font-family: var(--font-family) !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  pointer-events: none !important;
+  display: none !important;
   opacity: 0 !important;
-  transform: translate3d(-4px, -50%, 0) !important;
-  will-change: transform, opacity !important;
-  transition-property: opacity, transform !important;
-  transition-duration: 110ms, 130ms !important;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1) !important;
-  transition-delay: 0ms !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .rail-callout-tip.visible {
@@ -36534,7 +36515,7 @@ html body .apple-storage-tooltip {
   box-shadow: none !important;
   opacity: 0;
   transform: translate3d(0, 4px, 0) scale(0.97);
-  transition: opacity 140ms ease, transform 140ms ease !important;
+  transition: opacity 100ms ease, transform 100ms ease !important;
 }
 
 #riff-unified-tooltip[data-placement="bottom"] .riff-ut-bubble {
@@ -36544,7 +36525,7 @@ html body .apple-storage-tooltip {
 #riff-unified-tooltip.is-visible .riff-ut-bubble {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: opacity 110ms cubic-bezier(0.22, 1, 0.36, 1), transform 110ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 #riff-unified-tooltip .riff-ut-bubble::after {
@@ -37057,4 +37038,218 @@ html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .track-ro
 html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row.playing:hover,
 html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row.playing:hover {
   background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #181818) 11.5%, transparent) !important;
+}
+
+html body:not(.mini) .top-search-home-btn,
+html body.home-next-to-search:not(.mini) .top-search-home-btn,
+html body .top-nav .search-box {
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #232323) 46%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 14%, transparent) !important;
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 20%, transparent),
+              inset 0 -1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 9%, transparent) !important;
+  outline: none !important;
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body .top-nav .search-box {
+  padding: 0 8px 0 16px !important;
+}
+
+html body .top-nav .search-box input {
+  border-radius: 999px !important;
+}
+
+html body:not(.mini) .top-search-home-btn:hover,
+html body .top-nav .search-box:hover {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 56%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 21%, transparent) !important;
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 28%, transparent),
+              inset 0 -1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 13%, transparent) !important;
+}
+
+html body:not(.mini) .top-search-home-btn.active,
+html body .top-nav .search-box:focus-within {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 64%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 25%, transparent) !important;
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 32%, transparent),
+              inset 0 -1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 15%, transparent) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 60%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 11%, transparent) !important;
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 85%, transparent),
+              inset 0 -1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 6%, transparent) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn:hover,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:hover {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 74%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 16%, transparent) !important;
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 92%, transparent),
+              inset 0 -1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 9%, transparent) !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]):not(.mini) .top-search-home-btn.active,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-box:focus-within {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 82%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 20%, transparent) !important;
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 96%, transparent),
+              inset 0 -1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 11%, transparent) !important;
+}
+
+html body:is(.perf, .no-panel-blur):not(.mini) .top-search-home-btn,
+html body:is(.perf, .no-panel-blur) .top-nav .search-box {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html body .top-nav .search-shortcut-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin-left: 8px !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+  cursor: pointer !important;
+}
+
+html body .top-nav .search-shortcut-badge:hover {
+  background: transparent !important;
+}
+
+html body .top-nav .search-kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 78%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 10%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 14%, transparent);
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html body .top-nav .search-shortcut-badge:hover .search-kbd-chip {
+  color: var(--md-sys-color-on-surface-solid, #e2e2e2);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 14%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #e2e2e2) 18%, transparent);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-kbd-chip {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 76%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 10%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #f8f8f8) 72%, transparent);
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .top-nav .search-shortcut-badge:hover .search-kbd-chip {
+  color: var(--md-sys-color-on-surface-solid, #141414);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 11%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #141414) 16%, transparent);
+}
+
+html body:not(.mini) .sidebar.has-drawer-open,
+html body.classic-sidebar:not(.mini) .sidebar.has-drawer-open {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+html body #rail-drawer,
+html body .rail-drawer,
+html body:not(.classic-sidebar):not(.mini) .rail-drawer,
+html body.sidebar-expanded:not(.mini) .rail-drawer,
+html body.classic-sidebar:not(.mini) .rail-drawer,
+html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
+  position: absolute !important;
+  left: 100% !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  border-radius: 0 14px 14px 0 !important;
+  opacity: 1 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translate3d(-100%, 0, 0) !important;
+  clip-path: inset(0 0 0 100%) !important;
+  will-change: transform, clip-path !important;
+  transition: transform 200ms cubic-bezier(0.4, 0, 1, 1),
+              clip-path 200ms cubic-bezier(0.4, 0, 1, 1),
+              visibility 0s linear 200ms !important;
+}
+
+html body:not(.classic-sidebar):not(.mini) .rail-drawer,
+html body.sidebar-expanded:not(.classic-sidebar):not(.mini) .rail-drawer {
+  top: 64px !important;
+  bottom: 0 !important;
+  height: auto !important;
+  max-height: calc(100% - 64px) !important;
+}
+
+html body #rail-drawer.open,
+html body .rail-drawer.open,
+html body:not(.classic-sidebar):not(.mini) .rail-drawer.open,
+html body.sidebar-expanded:not(.mini) .rail-drawer.open,
+html body.classic-sidebar:not(.mini) .rail-drawer.open,
+html body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer.open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translate3d(0, 0, 0) !important;
+  clip-path: inset(0 0 0 0) !important;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+              clip-path 250ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0s !important;
+}
+
+html body #rail-drawer.hidden,
+html body .rail-drawer.hidden,
+html body.classic-sidebar:not(.mini) .rail-drawer.hidden {
+  display: none !important;
+  opacity: 1 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#rail-drawer, .rail-drawer, .top-search-home-btn, .top-nav .search-box, .top-nav .search-kbd-chip) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body :is(#rail-drawer, .rail-drawer, .top-search-home-btn, .top-nav .search-box, .top-nav .search-kbd-chip) {
+    transition: none !important;
+  }
+}
+
+html body #rail-callout-tip,
+html body .rail-callout-tip {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
