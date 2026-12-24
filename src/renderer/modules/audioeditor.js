@@ -275,6 +275,13 @@
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
         applyPreset(p);
+        if (typeof closeDrawer === 'function') {
+          if (window._presetDrawerCloseTimer) clearTimeout(window._presetDrawerCloseTimer);
+          window._presetDrawerCloseTimer = setTimeout(() => {
+            window._presetDrawerCloseTimer = 0;
+            if (typeof closeDrawer === 'function') closeDrawer();
+          }, 140);
+        }
       });
 
       return chip;
@@ -363,12 +370,25 @@
     })(t0);
   }
 
+  function updateActivePresetChips() {
+    if (!el.presetsContainer) return false;
+    const chips = el.presetsContainer.querySelectorAll('.preset-chip');
+    if (!chips.length) return false;
+    let found = false;
+    chips.forEach((chip) => {
+      const match = chip.dataset.presetId === state.activePresetId;
+      chip.classList.toggle('active', match);
+      if (match) found = true;
+    });
+    return found;
+  }
+
   function applyPreset(preset) {
     const normalized = normalizePreset(preset);
     if (!normalized) return;
     state.activePresetId = normalized.id;
     initAudioContext();
-    renderPresets();
+    if (!updateActivePresetChips()) renderPresets();
     if (Math.abs((normalized.settings.speedPitch ?? 1.0) - 1.0) > 0.001) {
       localStorage.setItem('riff_link_speed_pitch', '1');
     } else if (Math.abs((normalized.settings.speed ?? 1.0) - 1.0) > 0.001) {
