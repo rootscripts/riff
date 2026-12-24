@@ -862,13 +862,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
     document.body.classList.add('cover-bg-on');
 
-    const commitLayerSwap = async (texUrl, directActiveUpdate = false) => {
+    const commitLayerSwap = (texUrl, directActiveUpdate = false, instant = false) => {
       if (myToken !== coverBgGenToken || layers.length < 2) return;
       const finalUrl = texUrl || url;
       if (!finalUrl) return;
-
-      await predecodeCoverBgUrl(finalUrl);
-      if (myToken !== coverBgGenToken || layers.length < 2) return;
 
       const bgCss = `url("${finalUrl}")`;
 
@@ -915,30 +912,33 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       void incomingLayer.offsetWidth;
       incomingLayer.style.transition = '';
 
-      coverBgSwapRaf = requestAnimationFrame(() => {
-        coverBgSwapRaf = 0;
-        if (myToken !== coverBgGenToken) return;
-        coverBgIdx = incomingIdx;
-        coverBgHasActiveLayer = true;
-        committedCoverBgUrl = url;
-        committedCoverBgKey = cacheKey;
-        incomingLayer.classList.add('on', 'active');
-        incomingLayer.style.opacity = '1';
-        outgoingLayer.classList.remove('on', 'active');
-        outgoingLayer.style.opacity = '0';
-        outgoingLayer._blobUrl = '';
-        if (oldIncomingBlob && oldIncomingBlob !== finalUrl && oldIncomingBlob !== oldOutgoingBlob) {
-          scheduleRevokeCoverBgBlob(oldIncomingBlob, 760);
-        }
-        if (oldOutgoingBlob && oldOutgoingBlob !== finalUrl) {
-          scheduleRevokeCoverBgBlob(oldOutgoingBlob, 760);
-        }
-      });
+      coverBgIdx = incomingIdx;
+      coverBgHasActiveLayer = true;
+      committedCoverBgUrl = url;
+      committedCoverBgKey = cacheKey;
+      incomingLayer.classList.add('on', 'active');
+      incomingLayer.style.opacity = '1';
+      outgoingLayer.classList.remove('on', 'active');
+      outgoingLayer.style.opacity = '0';
+      outgoingLayer._blobUrl = '';
+      if (oldIncomingBlob && oldIncomingBlob !== finalUrl && oldIncomingBlob !== oldOutgoingBlob) {
+        scheduleRevokeCoverBgBlob(oldIncomingBlob, 420);
+      }
+      if (oldOutgoingBlob && oldOutgoingBlob !== finalUrl) {
+        scheduleRevokeCoverBgBlob(oldOutgoingBlob, 420);
+      }
+      if (!instant && finalUrl.startsWith('blob:')) {
+        predecodeCoverBgUrl(finalUrl);
+      }
     };
 
     if (!forceRegen && coverBgTextureCache.has(cacheKey)) {
-      commitLayerSwap(coverBgTextureCache.get(cacheKey), isSameTrackBlurUpdate);
+      commitLayerSwap(coverBgTextureCache.get(cacheKey), isSameTrackBlurUpdate, true);
       return;
+    }
+
+    if (!isSameTrackBlurUpdate) {
+      commitLayerSwap(url, false, true);
     }
 
     if (activeCoverBgImage && activeCoverBgImageUrl === url && activeCoverBgImage.complete && activeCoverBgImage.naturalWidth > 0) {
@@ -949,8 +949,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         }
         if (blobUrl) {
           putCoverBgTextureCache(cacheKey, blobUrl);
+          commitLayerSwap(blobUrl, true, true);
         }
-        commitLayerSwap(blobUrl || url, isSameTrackBlurUpdate);
       });
       return;
     }
@@ -969,8 +969,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         }
         if (blobUrl) {
           putCoverBgTextureCache(cacheKey, blobUrl);
+          commitLayerSwap(blobUrl, true, true);
         }
-        commitLayerSwap(blobUrl || url, isSameTrackBlurUpdate);
       });
     };
     img.onerror = () => {
@@ -980,7 +980,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         img.src = url;
         return;
       }
-      commitLayerSwap(url, isSameTrackBlurUpdate);
     };
     img.src = url;
   }
@@ -1392,8 +1391,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (state.themeMode === 'auto') {
       const coverThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
       if (coverThumb) {
+        const curReqThumb = coverThumb;
         analyzeCover(coverThumb).then(analysis => {
           if (state.themeMode !== 'auto') return;
+          const activeThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
+          if (activeThumb !== curReqThumb) return;
 
           const derivedMode = analysis.luminance > 0.58 ? 'light' : 'dark';
           const derivedIntensity = Math.min(85, Math.max(20, Math.round(analysis.saturation * 100 * 0.9)));

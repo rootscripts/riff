@@ -2720,16 +2720,14 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     highlightPlayingRow();
     if (typeof window.syncHdTrackCardPlayButtons === 'function') window.syncHdTrackCardPlayButtons();
-    requestAnimationFrame(() => {
-      updateRightPanelBanner(thumb);
-      updateRightPanelGradientColor(thumb);
-      refreshMeshCover();
-      updateActiveCoverBg();
-      syncTvkAmbientBg();
-      applyVisualEffects();
-      updateThemeFromState();
-      updateMediaSession();
-    });
+    updateRightPanelBanner(thumb);
+    updateRightPanelGradientColor(thumb);
+    refreshMeshCover();
+    updateActiveCoverBg();
+    syncTvkAmbientBg();
+    applyVisualEffects();
+    updateThemeFromState();
+    updateMediaSession();
     if (state.isTvKaraokeOpen) {
       const tvkTitleEl = document.getElementById('tv-karaoke-title');
       const tvkArtistEl = document.getElementById('tv-karaoke-artist');
