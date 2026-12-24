@@ -4,9 +4,10 @@ const http = require('http');
 const dgram = require('dgram');
 const os = require('os');
 const crypto = require('crypto');
+const fs = require('fs');
 const { app, ipcMain } = require('electron');
 
-const HTTP_PORT = 48321;
+const HTTP_PORT = Number(process.env.RIFF_LAN_SYNC_PORT) || 48321;
 const UDP_PORT = 48322;
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
 const DEVICE_TTL_MS = 90000;
@@ -33,47 +34,93 @@ let latestPlaybackState = {
 function isVirtualInterfaceName(name) {
   const lower = String(name || '').toLowerCase().trim();
   if (!lower) return false;
-  if (/^(lo|docker|br-|veth|virbr|vmnet|vbox|wsl|tun|tap|utun|wg|tailscale|zerotier|zt|cni|flannel|podman|lxc|lxd|awg|amnezia)/.test(lower)) {
+  if (/^(lo\d*$|docker|br-|veth|virbr|vmnet|vbox|wsl|tun|tap|utun|wg|tailscale|zerotier|zt|cni|flannel|podman|lxc|lxd|awg|amnezia|ppp|nordlynx|proton|mullvad|ipsec|gpd|cscotun)/.test(lower)) {
     return true;
   }
-  return /(docker|veth|virbr|vmnet|vbox|virtualbox|vmware|wsl|hyper-v|vethernet|tailscale|zerotier|wireguard|openvpn|tap-windows|wintun|hamachi|radmin|loopback|bridge|br-\w+)/.test(lower);
+  return /(docker|veth|virbr|vmnet|vbox|virtualbox|vmware|wsl|hyper-v|vethernet|tailscale|zerotier|wireguard|openvpn|tap-windows|wintun|hamachi|radmin|loopback|bridge|br-\w+|cloudflare|warp|vpn|anyconnect|fortinet|outline)/.test(lower);
 }
 
-function getLocalNetworkEntries() {
-  const ifaces = os.networkInterfaces();
+function classifyInterface(name) {
+  const n = String(name || '').toLowerCase().trim();
+  if (isVirtualInterfaceName(n)) return 'virtual';
+  if (/^(ap\d|uap\d|swlan|softap|wlan\d+ap)/.test(n) || /hotspot|\*\s*\d+$/.test(n)) return 'hotspot';
+  if (/^(eth|enp|eno|ens|enx|em\d|ethernet)/.test(n) || n.includes('ethernet') || n.includes('локальной сети')) return 'ethernet';
+  if (/^(wi-fi|wifi|wlan|wlp|wlx|wl\d|ath\d|ra\d)/.test(n) || n.includes('wi-fi') || n.includes('wireless') || n.includes('беспроводн')) return 'wifi';
+  if (/^en\d+$/.test(n)) return 'ethernet';
+  return 'other';
+}
+
+function readDefaultRouteInterfaces() {
+  const out = new Set();
+  if (process.platform !== 'linux') return out;
+  try {
+    const lines = fs.readFileSync('/proc/net/route', 'utf8').split('\n').slice(1);
+    for (const line of lines) {
+      const cols = line.trim().split(/\s+/);
+      if (cols.length > 2 && cols[1] === '00000000') out.add(cols[0]);
+    }
+  } catch (_) {}
+  return out;
+}
+
+function ipv4ToInt(ip) {
+  const p = String(ip || '').split('.').map(Number);
+  if (p.length !== 4 || p.some((x) => !Number.isInteger(x) || x < 0 || x > 255)) return null;
+  return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
+}
+
+function isRfc1918(ip) {
+  return ip.startsWith('192.168.') || ip.startsWith('10.') || /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip);
+}
+
+function rankNetworkEntries(ifaces, defaultIfaces) {
+  const defaults = defaultIfaces instanceof Set ? defaultIfaces : new Set(defaultIfaces || []);
   const entries = [];
   const seen = new Set();
-  for (const name of Object.keys(ifaces)) {
-    if (isVirtualInterfaceName(name)) continue;
-    const list = ifaces[name] || [];
-    for (const info of list) {
+  for (const name of Object.keys(ifaces || {})) {
+    const kind = classifyInterface(name);
+    for (const info of ifaces[name] || []) {
       if (!info || info.internal) continue;
       if (info.family !== 'IPv4' && info.family !== 4) continue;
       const addr = String(info.address || '').trim();
       if (!addr || addr.startsWith('127.') || addr.startsWith('169.254.') || addr === '0.0.0.0') continue;
+      const netmask = info.netmask || '255.255.255.0';
+      if (netmask === '255.255.255.255') continue;
       if (seen.has(addr)) continue;
       seen.add(addr);
-      entries.push({ name, address: addr, netmask: info.netmask || '255.255.255.0' });
+      entries.push({ name, address: addr, netmask, kind, isDefault: defaults.has(name) });
     }
   }
+  const tier = (e) => {
+    if (e.kind === 'virtual') return 5;
+    if (e.kind === 'hotspot') return 4;
+    if (e.isDefault) return 0;
+    if (e.kind === 'ethernet') return 1;
+    if (e.kind === 'wifi') return 2;
+    return 3;
+  };
+  const ipScore = (ip) => {
+    if (ip.startsWith('192.168.')) return 0;
+    if (ip.startsWith('10.')) return 1;
+    if (isRfc1918(ip)) return 2;
+    return 3;
+  };
   entries.sort((a, b) => {
-    const scoreIp = (ip) => {
-      if (ip.startsWith('192.168.')) return 0;
-      if (ip.startsWith('10.')) return 1;
-      if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) return 2;
-      return 3;
-    };
-    const scoreIface = (ifaceName) => {
-      const n = String(ifaceName || '').toLowerCase();
-      if (/^(wi-fi|wifi|wlan|wlp|wlx|en0$)/.test(n) || n.includes('wi-fi') || n.includes('wireless')) return 0;
-      if (/^(eth|enp|eno|en\d|ethernet)/.test(n) || n.includes('ethernet')) return 1;
-      return 2;
-    };
-    const ipDiff = scoreIp(a.address) - scoreIp(b.address);
-    if (ipDiff !== 0) return ipDiff;
-    return scoreIface(a.name) - scoreIface(b.name);
+    const t = tier(a) - tier(b);
+    if (t !== 0) return t;
+    const ip = ipScore(a.address) - ipScore(b.address);
+    if (ip !== 0) return ip;
+    const ga = a.address.endsWith('.1') ? 1 : 0;
+    const gb = b.address.endsWith('.1') ? 1 : 0;
+    if (ga !== gb) return ga - gb;
+    return a.name.localeCompare(b.name);
   });
-  return entries;
+  const physical = entries.filter((e) => e.kind !== 'virtual');
+  return physical.length > 0 ? physical : entries;
+}
+
+function getLocalNetworkEntries() {
+  return rankNetworkEntries(os.networkInterfaces(), readDefaultRouteInterfaces());
 }
 
 function getLocalIPv4s() {
@@ -83,6 +130,34 @@ function getLocalIPv4s() {
 function getPrimaryIp() {
   const ips = getLocalIPv4s();
   return ips[0] || '127.0.0.1';
+}
+
+function normalizeIp(raw) {
+  return String(raw || '').replace(/^::ffff:/, '').trim();
+}
+
+function localIpFor(remoteIp, entries) {
+  const list = entries || getLocalNetworkEntries();
+  const r = ipv4ToInt(normalizeIp(remoteIp));
+  if (r !== null) {
+    for (const e of list) {
+      const a = ipv4ToInt(e.address);
+      const m = ipv4ToInt(e.netmask);
+      if (a !== null && m !== null && ((a & m) >>> 0) === ((r & m) >>> 0)) return e.address;
+    }
+  }
+  return list.length > 0 ? list[0].address : '127.0.0.1';
+}
+
+function orderedIpsFor(localIp) {
+  const ips = getLocalIPv4s();
+  const own = normalizeIp(localIp);
+  if (!own || own.startsWith('127.') || own === '0.0.0.0' || !ips.includes(own)) return ips;
+  return [own, ...ips.filter((x) => x !== own)];
+}
+
+function appVersion() {
+  try { return app.getVersion(); } catch (_) { return ''; }
 }
 
 function computeBroadcastAddress(ip, mask) {
@@ -96,13 +171,14 @@ function computeBroadcastAddress(ip, mask) {
   return bcast.join('.');
 }
 
-function getBroadcastAddresses() {
-  const set = new Set(['255.255.255.255']);
-  for (const entry of getLocalNetworkEntries()) {
+function getBroadcastTargets(entries) {
+  const out = [];
+  for (const entry of entries || getLocalNetworkEntries()) {
+    if (entry.kind === 'virtual') continue;
     const b = computeBroadcastAddress(entry.address, entry.netmask);
-    if (b) set.add(b);
+    if (b && b !== entry.address) out.push({ entry, broadcast: b });
   }
-  return Array.from(set);
+  return out;
 }
 
 function getEstimatedCurrentTime() {
@@ -347,9 +423,10 @@ function requestRendererMerge(payload) {
 }
 
 function extractClientIp(req, bodyIp) {
+  const sock = normalizeIp(req.socket && req.socket.remoteAddress);
+  if (sock && !sock.startsWith('127.') && sock !== '::1') return sock;
   if (bodyIp && typeof bodyIp === 'string') return bodyIp.trim();
-  const raw = String(req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : '');
-  return raw.replace(/^::ffff:/, '');
+  return sock;
 }
 
 async function handleHttpRequest(req, res) {
@@ -367,14 +444,15 @@ async function handleHttpRequest(req, res) {
 
   if (req.method === 'GET' && pathname === '/riff-sync/ping') {
     const curTrack = latestPlaybackState.track;
+    const ips = orderedIpsFor(req.socket && req.socket.localAddress);
     sendJson(res, 200, {
       app: 'riff',
       id: DEVICE_ID,
       deviceName: os.hostname(),
       platform: 'desktop',
-      version: app.getVersion(),
-      ip: getPrimaryIp(),
-      ips: getLocalIPv4s(),
+      version: appVersion(),
+      ip: ips[0] || getPrimaryIp(),
+      ips,
       port: HTTP_PORT,
       nowPlaying: curTrack ? {
         id: curTrack.id || '',
@@ -480,27 +558,89 @@ async function handleHttpRequest(req, res) {
   sendJson(res, 404, { ok: false, error: 'Not found' });
 }
 
-function sendUdpMessage(payload, address, port) {
-  if (!udpSocket) return;
+function sendUdpMessage(payload, address, port, sock) {
+  const s = sock || udpSocket;
+  if (!s) return;
   try {
     const buf = Buffer.from(JSON.stringify(payload), 'utf8');
-    udpSocket.send(buf, 0, buf.length, port, address, () => {});
+    s.send(buf, 0, buf.length, port, address, () => {});
   } catch (_) {}
 }
 
-function broadcastDiscover() {
-  const payload = {
+function discoverPayload(ip) {
+  return {
     type: 'RIFF_SYNC_DISCOVER',
     app: 'riff',
     id: DEVICE_ID,
     name: os.hostname(),
     deviceName: os.hostname(),
     platform: 'desktop',
-    version: app.getVersion(),
+    version: appVersion(),
+    ip,
     port: HTTP_PORT
   };
-  for (const addr of getBroadcastAddresses()) {
-    sendUdpMessage(payload, addr, UDP_PORT);
+}
+
+function broadcastDiscover() {
+  for (const { entry, broadcast } of getBroadcastTargets()) {
+    sendUdpMessage(discoverPayload(entry.address), broadcast, UDP_PORT);
+    let sock = null;
+    try {
+      sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+      const s = sock;
+      s.on('error', () => { try { s.close(); } catch (_) {} });
+      s.on('message', handleUdpMessage);
+      s.bind(0, entry.address, () => {
+        try {
+          s.setBroadcast(true);
+          const payload = discoverPayload(entry.address);
+          sendUdpMessage(payload, broadcast, UDP_PORT, s);
+          sendUdpMessage(payload, '255.255.255.255', UDP_PORT, s);
+        } catch (_) {}
+        setTimeout(() => { try { s.close(); } catch (_) {} }, 2500);
+      });
+    } catch (_) {
+      if (sock) try { sock.close(); } catch (_) {}
+    }
+  }
+}
+
+function handleUdpMessage(msgBuf, rinfo) {
+  const raw = msgBuf.toString('utf8').trim();
+  if (!raw) return;
+  let msg = null;
+  if (raw === 'RIFF_SYNC_DISCOVER' || raw === 'RIFF_SYNC_HELLO') {
+    msg = { type: raw, app: 'riff', port: HTTP_PORT };
+  } else {
+    try { msg = JSON.parse(raw); } catch (_) { return; }
+  }
+  if (!msg || (msg.app && msg.app !== 'riff')) return;
+  if (msg.id && msg.id === DEVICE_ID) return;
+  const ownIps = new Set(getLocalIPv4s());
+  if (ownIps.has(rinfo.address) && (Number(msg.port) || HTTP_PORT) === HTTP_PORT) return;
+  const msgType = String(msg.type || '');
+  if (msgType !== 'RIFF_SYNC_DISCOVER' && msgType !== 'RIFF_SYNC_HELLO') return;
+  upsertDevice({
+    id: msg.id || rinfo.address,
+    name: msg.name || msg.deviceName || rinfo.address,
+    ip: rinfo.address,
+    port: Number(msg.port) || HTTP_PORT,
+    platform: msg.platform || 'mobile',
+    version: msg.version || '',
+    status: 'online'
+  });
+  if (msgType === 'RIFF_SYNC_DISCOVER') {
+    sendUdpMessage({
+      type: 'RIFF_SYNC_HELLO',
+      app: 'riff',
+      id: DEVICE_ID,
+      name: os.hostname(),
+      deviceName: os.hostname(),
+      platform: 'desktop',
+      version: appVersion(),
+      ip: localIpFor(rinfo.address),
+      port: HTTP_PORT
+    }, rinfo.address, rinfo.port || UDP_PORT);
   }
 }
 
@@ -511,9 +651,12 @@ function startHttpServer() {
       try { sendJson(res, 500, { ok: false, error: 'Internal error' }); } catch (_) {}
     });
   });
-  httpServer.on('error', () => {});
+  const srv = httpServer;
+  srv.on('error', () => {
+    if (httpServer === srv) httpServer = null;
+  });
   try {
-    httpServer.listen(HTTP_PORT, '0.0.0.0');
+    srv.listen(HTTP_PORT, '0.0.0.0');
   } catch (_) {}
 }
 
@@ -525,52 +668,7 @@ function startUdpDiscovery() {
       try { sock.close(); } catch (_) {}
       if (udpSocket === sock) udpSocket = null;
     });
-    sock.on('message', (msgBuf, rinfo) => {
-      const raw = msgBuf.toString('utf8').trim();
-      if (!raw) return;
-      let msg = null;
-      if (raw === 'RIFF_SYNC_DISCOVER' || raw === 'RIFF_SYNC_HELLO') {
-        msg = { type: raw, app: 'riff', port: HTTP_PORT };
-      } else {
-        try { msg = JSON.parse(raw); } catch (_) { return; }
-      }
-      if (!msg || (msg.app && msg.app !== 'riff')) return;
-      if (msg.id && msg.id === DEVICE_ID) return;
-      const ownIps = new Set(getLocalIPv4s());
-      if (ownIps.has(rinfo.address) && (Number(msg.port) || HTTP_PORT) === HTTP_PORT) return;
-      const msgType = String(msg.type || '');
-      if (msgType === 'RIFF_SYNC_DISCOVER') {
-        upsertDevice({
-          id: msg.id || rinfo.address,
-          name: msg.name || msg.deviceName || rinfo.address,
-          ip: rinfo.address,
-          port: Number(msg.port) || HTTP_PORT,
-          platform: msg.platform || 'mobile',
-          version: msg.version || '',
-          status: 'online'
-        });
-        sendUdpMessage({
-          type: 'RIFF_SYNC_HELLO',
-          app: 'riff',
-          id: DEVICE_ID,
-          name: os.hostname(),
-          deviceName: os.hostname(),
-          platform: 'desktop',
-          version: app.getVersion(),
-          port: HTTP_PORT
-        }, rinfo.address, rinfo.port || UDP_PORT);
-      } else if (msgType === 'RIFF_SYNC_HELLO') {
-        upsertDevice({
-          id: msg.id || rinfo.address,
-          name: msg.name || msg.deviceName || rinfo.address,
-          ip: rinfo.address,
-          port: Number(msg.port) || HTTP_PORT,
-          platform: msg.platform || 'mobile',
-          version: msg.version || '',
-          status: 'online'
-        });
-      }
-    });
+    sock.on('message', handleUdpMessage);
     sock.bind(UDP_PORT, '0.0.0.0', () => {
       try { sock.setBroadcast(true); } catch (_) {}
       udpSocket = sock;
@@ -668,7 +766,7 @@ function register(windowGetter) {
         id: DEVICE_ID,
         deviceName: os.hostname(),
         platform: 'desktop',
-        ip: getPrimaryIp(),
+        ip: localIpFor(target.ip),
         port: HTTP_PORT,
         track: p.track || null,
         currentTime: Number(p.currentTime) || 0,
@@ -705,7 +803,7 @@ function register(windowGetter) {
         id: DEVICE_ID,
         deviceName: os.hostname(),
         platform: 'desktop',
-        ip: getPrimaryIp(),
+        ip: localIpFor(target.ip),
         port: HTTP_PORT,
         favorites: Array.isArray(p.favorites) ? p.favorites : [],
         playlists: Array.isArray(p.playlists) ? p.playlists : []
@@ -758,4 +856,15 @@ function stop() {
   }
 }
 
-module.exports = { register, stop };
+module.exports = {
+  register,
+  stop,
+  startHttpServer,
+  rankNetworkEntries,
+  classifyInterface,
+  localIpFor,
+  getBroadcastTargets,
+  computeBroadcastAddress,
+  HTTP_PORT,
+  getHttpServer: () => httpServer
+};

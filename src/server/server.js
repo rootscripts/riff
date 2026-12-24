@@ -690,8 +690,12 @@ function saveTrackMetadata(cleanId, meta) {
     lastPlayed: Date.now()
   };
   try {
-    fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8');
-  } catch (e) {}
+    const tmpPath = METADATA_PATH + '.tmp';
+    fs.writeFileSync(tmpPath, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, METADATA_PATH);
+  } catch (e) {
+    try { fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8'); } catch (_) {}
+  }
 }
 
 function touchOnlineLyricsAccess(title, artist) {
@@ -789,7 +793,7 @@ async function enforceAudioCacheLruCap() {
       if (!audioExtRegex.test(file)) continue;
       const cleanId = file.replace(audioExtRegex, '');
       const meta = (trackMetadataIndex[cleanId] && typeof trackMetadataIndex[cleanId] === 'object') ? trackMetadataIndex[cleanId] : {};
-      const isProtected = cleanId.startsWith('tt_') || meta.platform === 'tiktok' || meta.isOffline === true || meta.pinned === true;
+      const isProtected = cleanId.startsWith('tt_') || meta.platform === 'tiktok' || meta.isOffline === true || meta.pinned === true || meta.isFavorite === true;
       if (isProtected) {
         keptIds.add(cleanId);
         continue;
@@ -1399,14 +1403,15 @@ function normalizeSoundCloudUrl(rawUrl) {
 
 const GV_UA = {
   VISIONOS: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
-  ANDROID_VR: 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+  ANDROID_VR: 'com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
   ANDROID_MUSIC: 'com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
   ANDROID_KIDS: 'com.google.android.apps.youtube.kids/9.40.2 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
   TV: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36',
   ANDROID: 'com.google.android.youtube/19.44.38 (Linux; U; Android 14; en_US; sdk_gphone64_x86_64 Build/UE1A.230829.036) gzip',
   ANDROID_TESTSUITE: 'com.google.android.youtube/1.9 (Linux; U; Android 11; en_US) gzip',
   WEB: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  IOS: 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)'
+  IOS: 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
+  IOS_PRODUCER: 'com.google.ios.youtubeproducer/0.10 (iPhone16,2; U; CPU iOS 18_6_2 like Mac OS X)'
 };
 
 function getUa(parsed) {
@@ -1418,6 +1423,7 @@ function getUa(parsed) {
   if (c.startsWith('TVHTML5')) return GV_UA.TV;
   if (c === 'ANDROID_TESTSUITE') return GV_UA.ANDROID_TESTSUITE;
   if (c.startsWith('ANDROID')) return GV_UA.ANDROID;
+  if (c === 'IOS_PRODUCER') return GV_UA.IOS_PRODUCER;
   if (c === 'IOS') return GV_UA.IOS;
   if (c === 'WEB' || c === 'WEB_REMIX' || c === 'MWEB') return GV_UA.WEB;
   return GV_UA.VISIONOS;
@@ -1508,11 +1514,10 @@ function evictStreamCache(rawUrl) {
   }
 }
 
-function verifyStreamPlayableStatus(streamUrl, userAgent, redirectsLeft = 3, signal = null) {
+function probeStreamSingleRange(streamUrl, userAgent, rangeSpec, useQueryRange, redirectsLeft = 3, signal = null) {
   return new Promise((resolve) => {
     if (!streamUrl || typeof streamUrl !== 'string') return resolve({ ok: false, status: 0 });
     if (signal && signal.aborted) return resolve({ ok: false, status: 0 });
-    if (streamUrl.includes('.m3u8')) return resolve({ ok: true, status: 200 });
     let settled = false;
     let activeReq = null;
     const onAbort = () => {
@@ -1528,43 +1533,47 @@ function verifyStreamPlayableStatus(streamUrl, userAgent, redirectsLeft = 3, sig
     if (signal) signal.addEventListener('abort', onAbort, { once: true });
     try {
       const parsed = new URL(streamUrl);
-      const isGv = (parsed.hostname || '').toLowerCase().endsWith('googlevideo.com');
-      const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
-      if (isGv && cParam === 'IOS') return done({ ok: false, status: 403 });
-      const ua = userAgent || (isGv ? getUa(parsed) : GV_UA.WEB);
+      let reqUrl = streamUrl;
+      const reqHeaders = {
+        'Host': parsed.host,
+        'User-Agent': userAgent,
+        'Accept': '*/*',
+        'Accept-Language': 'en-US,en;q=0.9'
+      };
+      if (useQueryRange) {
+        const uu = new URL(streamUrl);
+        uu.searchParams.set('range', rangeSpec);
+        reqUrl = uu.toString();
+      } else {
+        reqHeaders['Range'] = `bytes=${rangeSpec}`;
+      }
       if (serverActiveProxy) {
-        const link = linkAbortSignal(signal, 2200);
-        riffFetch(streamUrl, {
+        const link = linkAbortSignal(signal, 2000);
+        riffFetch(reqUrl, {
           method: 'GET',
-          headers: { 'Range': 'bytes=0-1023', 'User-Agent': ua, 'Accept': '*/*' },
+          headers: reqHeaders,
           signal: link.signal
         }).then((r) => done({ ok: r.status === 200 || r.status === 206, status: r.status || 0 }))
           .catch(() => done({ ok: false, status: 0 }))
           .finally(() => link.cleanup());
         return;
       }
-      const ipMatch = streamUrl.match(/[?&]ip=([^&]+)/i);
+      const ipMatch = reqUrl.match(/[?&]ip=([^&]+)/i);
       const ipVal = ipMatch ? decodeURIComponent(ipMatch[1]) : '';
       const isIpv6Stream = ipVal.includes(':');
       const isIpv4Stream = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(ipVal);
       const streamAgent = isIpv6Stream ? keepAliveHttpsAgentV6 : (isIpv4Stream ? keepAliveHttpsAgentV4 : keepAliveHttpsAgent);
-      const req = https.request(streamUrl, {
+      const req = https.request(reqUrl, {
         method: 'GET',
         agent: streamAgent,
         ...(isIpv6Stream ? { family: 6 } : (isIpv4Stream ? { family: 4 } : {})),
-        timeout: 2200,
-        headers: {
-          'Host': parsed.host,
-          'Range': 'bytes=0-1023',
-          'User-Agent': ua,
-          'Accept': '*/*',
-          'Accept-Language': 'en-US,en;q=0.9'
-        }
+        timeout: 2000,
+        headers: reqHeaders
       }, (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
           res.resume();
-          const nextUrl = new URL(res.headers.location, streamUrl).toString();
-          return verifyStreamPlayableStatus(nextUrl, ua, redirectsLeft - 1, signal).then(done);
+          const nextUrl = new URL(res.headers.location, reqUrl).toString();
+          return probeStreamSingleRange(nextUrl, userAgent, rangeSpec, useQueryRange, redirectsLeft - 1, signal).then(done);
         }
         const status = res.statusCode || 0;
         res.destroy();
@@ -1578,6 +1587,45 @@ function verifyStreamPlayableStatus(streamUrl, userAgent, redirectsLeft = 3, sig
       done({ ok: false, status: 0 });
     }
   });
+}
+
+async function verifyStreamPlayableStatus(streamUrl, userAgent, redirectsLeft = 3, signal = null) {
+  if (!streamUrl || typeof streamUrl !== 'string') return { ok: false, status: 0 };
+  if (signal && signal.aborted) return { ok: false, status: 0 };
+  if (streamUrl.includes('.m3u8')) return { ok: true, status: 200 };
+  try {
+    const parsed = new URL(streamUrl);
+    const isGv = (parsed.hostname || '').toLowerCase().endsWith('googlevideo.com');
+    const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
+    if (isGv && cParam === 'IOS') return { ok: false, status: 403 };
+    const ua = userAgent || (isGv ? getUa(parsed) : GV_UA.WEB);
+    if (isGv) {
+      const clen = parseInt(parsed.searchParams.get('clen') || '0', 10) || ytContentLengthByUrl.get(streamUrl) || 0;
+      const mid = clen > 131072 ? Math.floor(clen / 2) : 0;
+      if (mid > 0) {
+        const [rStart, rMid] = await Promise.all([
+          probeStreamSingleRange(streamUrl, ua, '0-1023', true, redirectsLeft, signal),
+          probeStreamSingleRange(streamUrl, ua, `${mid}-${mid + 1023}`, true, redirectsLeft, signal)
+        ]);
+        if (rStart.ok && rMid.ok) return { ok: true, status: rMid.status || 200 };
+        if (!rStart.ok && !rMid.ok) {
+          const [hStart, hMid] = await Promise.all([
+            probeStreamSingleRange(streamUrl, ua, '0-1023', false, redirectsLeft, signal),
+            probeStreamSingleRange(streamUrl, ua, `${mid}-${mid + 1023}`, false, redirectsLeft, signal)
+          ]);
+          if (hStart.ok && hMid.ok) return { ok: true, status: hMid.status || 206 };
+          return { ok: false, status: hMid.status || rMid.status || hStart.status || rStart.status || 403 };
+        }
+        return { ok: false, status: rMid.ok ? rStart.status : rMid.status };
+      }
+      const r0 = await probeStreamSingleRange(streamUrl, ua, '0-1023', true, redirectsLeft, signal);
+      if (r0.ok) return r0;
+      return probeStreamSingleRange(streamUrl, ua, '0-1023', false, redirectsLeft, signal);
+    }
+    return probeStreamSingleRange(streamUrl, ua, '0-1023', false, redirectsLeft, signal);
+  } catch (_) {
+    return { ok: false, status: 0 };
+  }
 }
 
 function verifyStreamPlayable(streamUrl, userAgent, redirectsLeft = 3, signal = null) {
@@ -1628,6 +1676,28 @@ async function getYtVisitorData(force = false) {
   if (ytVisitorInflight) return ytVisitorInflight;
   if (canForce) lastVisitorForceRefreshTs = Date.now();
   ytVisitorInflight = (async () => {
+    try {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+      let randId = '';
+      for (let i = 0; i < 11; i++) randId += chars[Math.floor(Math.random() * chars.length)];
+      const swTxt = await httpsGetTextKeepAlive('https://www.youtube.com/sw.js_data', {
+        'User-Agent': GV_UA.WEB,
+        'Accept': '*/*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Referer': 'https://www.youtube.com/sw.js',
+        'Cookie': `PREF=tz=Europe.Paris;VISITOR_INFO1_LIVE=${randId};`
+      }, 2800);
+      if (swTxt && swTxt.startsWith(")]}'")) {
+        const parsed = JSON.parse(swTxt.slice(5));
+        const devInfo = parsed && parsed[0] && parsed[0][2] && parsed[0][2][0] && parsed[0][2][0][0];
+        const vd = String((devInfo && devInfo[13]) || '').trim();
+        if (vd && vd.length >= 15) {
+          cachedYtVisitorData = vd;
+          cachedYtVisitorTs = Date.now();
+          return cachedYtVisitorData;
+        }
+      }
+    } catch (_) {}
     const urls = [
       'https://www.youtube.com/watch?bpctr=9999999999&has_verified=1&v=dQw4w9WgXcQ',
       'https://www.youtube.com/'
@@ -1637,8 +1707,8 @@ async function getYtVisitorData(force = false) {
         const txt = await httpsGetTextKeepAlive(u, {
           'User-Agent': GV_UA.WEB,
           'Accept-Language': 'en-US,en;q=0.9'
-        }, 4000);
-        const m = txt.match(/"visitorData"\s*:\s*"([^"]{80,})"/);
+        }, 3500);
+        const m = txt.match(/"visitorData"\s*:\s*"([^"]{15,})"/) || txt.match(/"VISITOR_DATA"\s*:\s*"([^"]+)"/);
         if (m && m[1]) {
           cachedYtVisitorData = m[1];
           cachedYtVisitorTs = Date.now();
@@ -1665,13 +1735,24 @@ const VIS_CLIENT = {
 const VR_CLIENT = {
   clientId: '28',
   clientName: 'ANDROID_VR',
-  clientVersion: '1.61.48',
+  clientVersion: '1.65.10',
   deviceMake: 'Oculus',
   deviceModel: 'Quest 3',
   androidSdkVersion: 32,
   userAgent: GV_UA.ANDROID_VR,
   osName: 'Android',
   osVersion: '12L'
+};
+
+const IOS_PRODUCER_CLIENT = {
+  clientId: '92',
+  clientName: 'IOS_PRODUCER',
+  clientVersion: '0.10',
+  deviceMake: 'Apple',
+  deviceModel: 'iPhone16,2',
+  userAgent: GV_UA.IOS_PRODUCER,
+  osName: 'iPhone',
+  osVersion: '18.6.2.22G100'
 };
 
 const TV_EMB_CLIENT = {
@@ -1891,7 +1972,7 @@ async function getVr(videoId, quality = 'medium', signal = null) {
     } catch (_) {}
   }
 
-  for (const c of (ageGate ? [TV_EMB_CLIENT, VR_CLIENT] : [VR_CLIENT, TV_EMB_CLIENT])) {
+  for (const c of (ageGate ? [TV_EMB_CLIENT, IOS_PRODUCER_CLIENT, VR_CLIENT] : [IOS_PRODUCER_CLIENT, VR_CLIENT, TV_EMB_CLIENT])) {
     if (signal && signal.aborted) return null;
     try {
       const u = await queryClient(c, vd);
@@ -3470,13 +3551,161 @@ async function cacheThumbnailToDisk(cleanId, thumbnailUrl) {
   return null;
 }
 
+let activeStreamInfoCount = 0;
+let _bgCacheActive = 0;
+const _bgCacheQueue = [];
+const _bgCachePendingKeys = new Set();
+
+function enqueueBgCacheTask(dedupeKey, fn) {
+  const key = String(dedupeKey || '');
+  if (key && _bgCachePendingKeys.has(key)) return;
+  if (key) _bgCachePendingKeys.add(key);
+  const runNext = () => {
+    if (_bgCacheActive >= 2 || _bgCacheQueue.length === 0) return;
+    if (activeStreamInfoCount > 0 && _bgCacheActive >= 1) {
+      const t = setTimeout(runNext, 250);
+      if (t && typeof t.unref === 'function') t.unref();
+      return;
+    }
+    const item = _bgCacheQueue.shift();
+    if (!item) return;
+    _bgCacheActive++;
+    Promise.resolve()
+      .then(() => {
+        if (activeStreamInfoCount > 0) {
+          return new Promise((r) => setTimeout(r, 350)).then(item.fn);
+        }
+        return item.fn();
+      })
+      .catch(() => {})
+      .finally(() => {
+        _bgCacheActive = Math.max(0, _bgCacheActive - 1);
+        if (item.key) _bgCachePendingKeys.delete(item.key);
+        runNext();
+      });
+  };
+  _bgCacheQueue.push({ key, fn });
+  runNext();
+}
+
+function fetchGoogleVideoChunkBuffer(urlStr, ua, pos, end, useQuery, redirectsLeft = 3, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    let u = urlStr;
+    const headers = { 'User-Agent': ua, 'Accept': '*/*', 'Accept-Language': 'en-US,en;q=0.9' };
+    if (useQuery) {
+      const uu = new URL(urlStr);
+      uu.searchParams.set('range', `${pos}-${end}`);
+      u = uu.toString();
+    } else {
+      headers['Range'] = `bytes=${pos}-${end}`;
+    }
+    const isIpv6 = /ip=[^&]*(?:%3A|:)/i.test(u);
+    const isIpv4 = !isIpv6 && /ip=\d+\.\d+\.\d+\.\d+/i.test(u);
+    const agent = isIpv6 ? keepAliveHttpsAgentV6 : (isIpv4 ? keepAliveHttpsAgentV4 : keepAliveHttpsAgent);
+    const req = https.request(u, {
+      method: 'GET',
+      ...(isIpv6 ? { family: 6 } : (isIpv4 ? { family: 4 } : {})),
+      agent,
+      headers,
+      timeout: timeoutMs
+    }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
+        res.resume();
+        const nextUrl = new URL(res.headers.location, u).toString();
+        return fetchGoogleVideoChunkBuffer(nextUrl, ua, pos, end, useQuery, redirectsLeft - 1, timeoutMs).then(resolve, reject);
+      }
+      if (res.statusCode !== 200 && res.statusCode !== 206) {
+        res.resume();
+        return reject(new Error('HTTP ' + res.statusCode));
+      }
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ buf: Buffer.concat(chunks), contentRange: res.headers['content-range'] || '', contentLength: res.headers['content-length'] || '' }));
+      res.on('error', reject);
+    });
+    req.on('timeout', () => req.destroy(new Error('chunk timeout')));
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+async function downloadGoogleVideoToBuffer(rawStreamUrl, ua) {
+  const parsed = new URL(rawStreamUrl);
+  let total = parseInt(parsed.searchParams.get('clen') || '0', 10) || ytContentLengthByUrl.get(rawStreamUrl) || 0;
+  const CHUNK = 1024 * 1024;
+  let useQuery = true;
+  if (!total) {
+    let probe;
+    try {
+      probe = await fetchGoogleVideoChunkBuffer(rawStreamUrl, ua, 0, 1023, true);
+    } catch (_) {
+      useQuery = false;
+      probe = await fetchGoogleVideoChunkBuffer(rawStreamUrl, ua, 0, 1023, false);
+    }
+    const cr = /\/(\d+)\s*$/.exec(probe.contentRange || '');
+    if (cr) total = parseInt(cr[1], 10);
+  }
+  if (!total || total > 64 * 1024 * 1024) {
+    const out = [];
+    let pos = 0;
+    while (pos < 48 * 1024 * 1024) {
+      const end = pos + CHUNK - 1;
+      let res;
+      try {
+        res = await fetchGoogleVideoChunkBuffer(rawStreamUrl, ua, pos, end, useQuery);
+      } catch (e) {
+        if (pos === 0 && useQuery) {
+          useQuery = false;
+          res = await fetchGoogleVideoChunkBuffer(rawStreamUrl, ua, pos, end, false);
+        } else {
+          throw e;
+        }
+      }
+      if (!res.buf.length) break;
+      out.push(res.buf);
+      pos += res.buf.length;
+      if (res.buf.length < CHUNK) break;
+    }
+    return Buffer.concat(out);
+  }
+  const ranges = [];
+  for (let start = 0; start < total; start += CHUNK) {
+    ranges.push([start, Math.min(total - 1, start + CHUNK - 1)]);
+  }
+  const results = new Array(ranges.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < ranges.length) {
+      const idx = cursor++;
+      const [s, e] = ranges[idx];
+      let got;
+      try {
+        got = await fetchGoogleVideoChunkBuffer(rawStreamUrl, ua, s, e, useQuery);
+      } catch (_) {
+        got = await fetchGoogleVideoChunkBuffer(rawStreamUrl, ua, s, e, !useQuery);
+      }
+      results[idx] = got.buf;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, ranges.length) }, worker));
+  return Buffer.concat(results);
+}
+
 async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondaryCleanId, platform, meta = {}) {
   const metaCacheId = getMetaCacheId(meta.artist, meta.title);
   const ids = Array.from(new Set([cleanTrackId(primaryCleanId), cleanTrackId(secondaryCleanId), metaCacheId].filter(Boolean)));
   if (!ids.length || !rawStreamUrl) return;
   const mainId = ids[0];
   for (const cid of ids) {
-    if (downloadingSet.has(cid) || await findCachedFile(cid)) return;
+    if (downloadingSet.has(cid)) return;
+    const existing = await findCachedFile(cid);
+    if (existing) {
+      if (meta.isFavorite || meta.pinned) {
+        const existingId = path.basename(existing, path.extname(existing));
+        saveTrackMetadata(existingId, { isFavorite: true, pinned: true });
+      }
+      return;
+    }
   }
   downloadingSet.add(mainId);
 
@@ -3510,6 +3739,7 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
         await fs.promises.rename(tempPath, finalPath);
         saveTrackMetadata(mainId, {
           id: mainId,
+          resolvedId: cleanTrackId(secondaryCleanId) || mainId,
           title: meta.title || '',
           artist: meta.artist || '',
           duration: meta.duration || 0,
@@ -3517,6 +3747,8 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
           platform: platform || 'soundcloud',
           sourceMeta: meta.sourceMeta || null,
           isAutoCache: true,
+          isFavorite: Boolean(meta.isFavorite),
+          pinned: Boolean(meta.pinned || meta.isFavorite),
           fileSize: stat.size
         });
         enforceAudioCacheLruCap().catch(() => {});
@@ -3528,20 +3760,21 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
 
     let parsed;
     try { parsed = new URL(rawStreamUrl); } catch (_) { downloadingSet.delete(mainId); return; }
-    const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
+    let buf;
     if (parsed.hostname.endsWith('googlevideo.com')) {
-      headers['User-Agent'] = googleVideoUserAgent(parsed);
-      headers['Range'] = 'bytes=0-';
+      buf = await downloadGoogleVideoToBuffer(rawStreamUrl, googleVideoUserAgent(parsed));
+    } else {
+      const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
+      const resp = await fetch(rawStreamUrl, { headers, signal: AbortSignal.timeout(45000) });
+      if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
+      buf = Buffer.from(await resp.arrayBuffer());
     }
-    const resp = await fetch(rawStreamUrl, { headers, signal: AbortSignal.timeout(45000) });
-    if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
-    const arrayBuf = await resp.arrayBuffer();
-    const buf = Buffer.from(arrayBuf);
-    if (buf.length > 16000) {
+    if (buf && buf.length > 16000) {
       await fs.promises.writeFile(tempPath, buf);
       await fs.promises.rename(tempPath, finalPath);
       saveTrackMetadata(mainId, {
         id: mainId,
+        resolvedId: cleanTrackId(secondaryCleanId) || mainId,
         title: meta.title || '',
         artist: meta.artist || '',
         duration: meta.duration || 0,
@@ -3549,6 +3782,8 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
         platform: platform || 'ytmusic',
         sourceMeta: meta.sourceMeta || null,
         isAutoCache: true,
+        isFavorite: Boolean(meta.isFavorite),
+        pinned: Boolean(meta.pinned || meta.isFavorite),
         fileSize: buf.length
       });
       enforceAudioCacheLruCap().catch(() => {});
@@ -7306,6 +7541,15 @@ function buildIntactSearchQueries(artist, title, fallbackQuery = '') {
 
 async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube', title = '', artist = '', duration = 0, thumbnail = '', timeoutSec = 20) {
   const resolveStartMs = Date.now();
+  activeStreamInfoCount++;
+  let _releasedStreamCount = false;
+  const releaseStreamCount = () => {
+    if (_releasedStreamCount) return;
+    _releasedStreamCount = true;
+    activeStreamInfoCount = Math.max(0, activeStreamInfoCount - 1);
+  };
+  res.once('finish', releaseStreamCount);
+  res.once('close', releaseStreamCount);
   const reqAbortCtrl = new AbortController();
   const deadlineAt = resolveStartMs + timeoutSec * 1000;
   let timedOut = false;
@@ -9308,7 +9552,8 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
   const cookieHdr = ((cParam === 'WEB' || cParam === 'WEB_REMIX' || cParam.startsWith('TVHTML5')) && fs.existsSync(YT_COOKIES_FILE))
     ? (getYtAuthHeaders()?.Cookie || '')
     : '';
-  const CHUNK = 1536 * 1024;
+  const FIRST_CHUNK = 256 * 1024;
+  const CHUNK = 1024 * 1024;
   const mime = (parsed.searchParams.get('mime') || 'audio/mp4').replace(/%2F/i, '/');
   let total = parseInt(parsed.searchParams.get('clen') || '0', 10) || ytContentLengthByUrl.get(targetUrl) || 0;
 
@@ -9318,15 +9563,18 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
   const hadRange = Boolean(rm);
 
   let aborted = false;
-  let curReq = null;
-  let curRes = null;
+  const activeReqs = new Set();
+  const activeRess = new Set();
   res.on('close', () => {
     aborted = true;
-    try { curReq && curReq.destroy(); } catch (_) {}
-    try { curRes && curRes.destroy(); } catch (_) {}
+    for (const r of activeReqs) { try { r.destroy(); } catch (_) {} }
+    for (const r of activeRess) { try { r.destroy(); } catch (_) {} }
+    activeReqs.clear();
+    activeRess.clear();
   });
 
   const fetchChunk = (pos, end, useQuery, urlStr) => new Promise((resolve, reject) => {
+    if (aborted) return reject(new Error('aborted'));
     let u = urlStr;
     const headers = { 'User-Agent': ua, 'Accept': '*/*', 'Accept-Language': 'en-US,en;q=0.9' };
     if (cookieHdr) headers['Cookie'] = cookieHdr;
@@ -9340,29 +9588,34 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
     const isIpv6Chunk = /ip=[^&]*(?:%3A|:)/i.test(u);
     const isIpv4Chunk = !isIpv6Chunk && /ip=\d+\.\d+\.\d+\.\d+/i.test(u);
     const chunkAgent = isIpv6Chunk ? keepAliveHttpsAgentV6 : (isIpv4Chunk ? keepAliveHttpsAgentV4 : keepAliveHttpsAgent);
-    const r = https.request(u, { method: 'GET', ...(isIpv6Chunk ? { family: 6 } : (isIpv4Chunk ? { family: 4 } : {})), agent: chunkAgent, headers, timeout: 20000 }, (pr) => {
+    const r = https.request(u, { method: 'GET', ...(isIpv6Chunk ? { family: 6 } : (isIpv4Chunk ? { family: 4 } : {})), agent: chunkAgent, headers, timeout: 15000 }, (pr) => {
+      activeReqs.delete(r);
       if ([301, 302, 303, 307, 308].includes(pr.statusCode) && pr.headers.location) {
         pr.resume();
         return resolve({ redirect: new URL(pr.headers.location, u).toString() });
       }
       resolve({ pr });
     });
-    curReq = r;
-    r.on('timeout', () => r.destroy(new Error('chunk timeout')));
-    r.on('error', reject);
+    activeReqs.add(r);
+    r.on('timeout', () => { activeReqs.delete(r); r.destroy(new Error('chunk timeout')); });
+    r.on('error', (err) => { activeReqs.delete(r); reject(err); });
     r.end();
   });
 
   const getChunk = async (pos, end, state) => {
     let lastStatus = 0;
+    const modes = state.preferHeader ? [false, true] : [true, false];
     for (let attempt = 0; attempt < 2; attempt++) {
       let sawHardReject = false;
-      for (const useQuery of [false, true]) {
+      for (const useQuery of modes) {
         if (aborted) throw new Error('aborted');
         let out;
         try { out = await fetchChunk(pos, end, useQuery, state.url); } catch (e) { continue; }
         if (out.redirect) { state.url = out.redirect; try { out = await fetchChunk(pos, end, useQuery, state.url); } catch (e) { continue; } }
-        if (out.pr && (out.pr.statusCode === 206 || out.pr.statusCode === 200)) return out.pr;
+        if (out.pr && (out.pr.statusCode === 206 || out.pr.statusCode === 200)) {
+          state.preferHeader = !useQuery;
+          return out.pr;
+        }
         if (out.pr) {
           lastStatus = out.pr.statusCode || 0;
           out.pr.resume();
@@ -9382,7 +9635,7 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
     throw new Error('chunk refused' + (lastStatus ? ` (${lastStatus})` : ''));
   };
 
-  const state = { url: targetUrl };
+  const state = { url: targetUrl, preferHeader: false };
   try {
     if (!total) {
       const pr0 = await getChunk(start, start + 1, state);
@@ -9407,22 +9660,45 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
 
     let pos = start;
     let first = true;
+    let prefetched = null;
     while (pos <= finalEnd && !aborted) {
-      const end = Math.min(pos + CHUNK - 1, finalEnd);
+      const chunkLen = first ? FIRST_CHUNK : CHUNK;
+      const end = Math.min(pos + chunkLen - 1, finalEnd);
       let pr;
-      try { pr = await getChunk(pos, end, state); }
-      catch (e) {
+      try {
+        if (prefetched && prefetched.pos === pos && prefetched.end === end) {
+          pr = await prefetched.promise;
+          prefetched = null;
+        } else {
+          if (prefetched) {
+            prefetched.promise.then((p) => { try { p && p.destroy(); } catch (_) {} }).catch(() => {});
+            prefetched = null;
+          }
+          pr = await getChunk(pos, end, state);
+        }
+      } catch (e) {
         if (first) { evictStreamCache(initialUrl); evictStreamCache(targetUrl); }
         try { res.destroy(); } catch (_) {}
         return;
       }
       first = false;
-      curRes = pr;
+      activeRess.add(pr);
+      const nextPos = end + 1;
+      if (nextPos <= finalEnd && !aborted) {
+        const nextEnd = Math.min(nextPos + CHUNK - 1, finalEnd);
+        const nextProm = getChunk(nextPos, nextEnd, state).then((np) => {
+          if (aborted) { try { np && np.destroy(); } catch (_) {} return null; }
+          activeRess.add(np);
+          return np;
+        });
+        nextProm.catch(() => {});
+        prefetched = { pos: nextPos, end: nextEnd, promise: nextProm };
+      }
       let got = 0;
       await new Promise((resolve) => {
         const done = () => {
           res.removeListener('close', done);
-          if (curRes === pr) curRes = null;
+          activeRess.delete(pr);
           resolve();
         };
         pr.on('data', (d) => { got += d.length; if (!res.write(d)) { pr.pause(); res.once('drain', () => pr.resume()); } });
@@ -9431,9 +9707,20 @@ async function handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl) {
         pr.on('aborted', done);
         res.once('close', done);
       });
-      if (got === 0) { evictStreamCache(initialUrl); evictStreamCache(targetUrl); break; }
+      if (got === 0) {
+        if (prefetched) {
+          prefetched.promise.then((p) => { try { p && p.destroy(); } catch (_) {} }).catch(() => {});
+          prefetched = null;
+        }
+        evictStreamCache(initialUrl);
+        evictStreamCache(targetUrl);
+        break;
+      }
       pos += got;
       if (!total && got < (end - (pos - got) + 1)) break;
+    }
+    if (prefetched) {
+      prefetched.promise.then((p) => { try { p && p.destroy(); } catch (_) {} }).catch(() => {});
     }
     if (!res.writableEnded) res.end();
   } catch (e) {
@@ -9485,6 +9772,9 @@ async function handleAudioProxy(req, res, targetUrl, redirectsLeft = 5, origUrl 
     }
 
     const isGv = hostLower.endsWith('googlevideo.com');
+    if (isGv && (req.method === 'GET' || req.method === 'HEAD')) {
+      return handleGoogleVideoChunkedProxy(req, res, targetUrl, initialUrl);
+    }
     if (isGv) {
       if (!forward['range']) forward['range'] = 'bytes=0-';
       if (!forward['accept']) forward['accept'] = '*/*';
@@ -17380,12 +17670,14 @@ async function requestHandler(req, res) {
           tracks.push({
             id: meta.id || cleanId,
             cleanId: cleanId,
+            resolvedId: meta.resolvedId || (meta.sourceMeta && meta.sourceMeta.id) || '',
             title: meta.title || cleanId,
             artist: meta.artist || 'Unknown artist',
             duration: meta.duration || 0,
             thumbnail: meta.thumbnail || '',
             localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? `http://127.0.0.1:${ACTIVE_PORT}/api/local-thumbnail?id=${cleanId}` : (meta.thumbnail || ''),
             platform: meta.platform || 'youtube',
+            isFavorite: Boolean(meta.isFavorite || meta.pinned),
             fileSize: stat.size,
             lastPlayed: meta.lastPlayed || stat.mtimeMs,
             analysis: meta.analysis || null
@@ -17450,7 +17742,11 @@ async function requestHandler(req, res) {
         const thumbnail = String(payload.thumbnail || '').trim();
         const sourceMeta = (payload.sourceMeta && typeof payload.sourceMeta === 'object') ? payload.sourceMeta : null;
         const rawStreamUrl = typeof payload.rawStreamUrl === 'string' ? payload.rawStreamUrl.trim() : '';
+        const trackUrl = typeof payload.url === 'string' ? payload.url.trim() : '';
         const shouldCache = Boolean(payload.shouldCache);
+        const isFavorite = Boolean(payload.isFavorite);
+        const resolveIfMissing = Boolean(payload.resolveIfMissing);
+        const quality = String(payload.quality || 'medium').trim() || 'medium';
 
         const cleanId = cleanTrackId(rawId);
         const resolvedCleanId = cleanTrackId(resolvedId);
@@ -17470,24 +17766,89 @@ async function requestHandler(req, res) {
           const existingId = path.basename(existingFile, path.extname(existingFile));
           const now = new Date();
           if (existingId) {
-            saveTrackMetadata(existingId, { lastPlayed: now.getTime() });
+            const metaPatch = { lastPlayed: now.getTime() };
+            if (isFavorite) {
+              metaPatch.isFavorite = true;
+              metaPatch.pinned = true;
+            }
+            if (resolvedCleanId) metaPatch.resolvedId = resolvedCleanId;
+            if (title && !trackMetadataIndex[existingId]?.title) metaPatch.title = title;
+            if (artist && !trackMetadataIndex[existingId]?.artist) metaPatch.artist = artist;
+            saveTrackMetadata(existingId, metaPatch);
           }
           fs.promises.utimes(existingFile, now, now).catch(() => {});
           res.writeHead(200, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: true, cached: true, id: existingId }));
         }
 
-        if (shouldCache && rawStreamUrl && /^https?:\/\//i.test(rawStreamUrl)) {
-          const primaryId = cleanId || metaId || resolvedCleanId;
-          const secondaryId = resolvedCleanId || metaId || cleanId;
-          if (primaryId) {
-            cacheResolvedStreamToDisk(
+        const primaryId = cleanId || metaId || resolvedCleanId;
+        const secondaryId = resolvedCleanId || metaId || cleanId;
+        if (shouldCache && primaryId) {
+          if (rawStreamUrl && /^https?:\/\//i.test(rawStreamUrl)) {
+            enqueueBgCacheTask(primaryId, () => cacheResolvedStreamToDisk(
               rawStreamUrl,
               primaryId,
               secondaryId,
               (sourceMeta && sourceMeta.platform) || platform,
-              { title, artist, duration, thumbnail, sourceMeta, lastPlayed: Date.now() }
-            ).catch(() => {});
+              { title, artist, duration, thumbnail, sourceMeta, isFavorite, pinned: isFavorite, lastPlayed: Date.now() }
+            ));
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, queued: true, id: primaryId }));
+          }
+          if (resolveIfMissing) {
+            enqueueBgCacheTask(primaryId, async () => {
+              let targetRawUrl = '';
+              let finalResolvedId = secondaryId || primaryId;
+              let finalPlatform = (sourceMeta && sourceMeta.platform) || platform;
+              const isScTrack = finalPlatform === 'soundcloud' || (trackUrl && /soundcloud\.com/i.test(trackUrl));
+              const ytVid = extractYtIdFromAny(resolvedId) || extractYtIdFromAny(rawId) || extractYtIdFromAny(trackUrl);
+              if (isScTrack && (trackUrl || cleanId)) {
+                try { targetRawUrl = await fetchDirectSoundCloudStreamServer(trackUrl || cleanId, ''); } catch (_) {}
+              } else if (ytVid) {
+                try { targetRawUrl = await getVr(ytVid, quality); } catch (_) {}
+                finalResolvedId = ytVid;
+              }
+              if (!targetRawUrl && (artist || title)) {
+                const savedSrc = getSavedTrackSource(artist, title);
+                if (savedSrc) {
+                  if (savedSrc.platform === 'soundcloud' && (savedSrc.url || savedSrc.resolvedId)) {
+                    try { targetRawUrl = await fetchDirectSoundCloudStreamServer(savedSrc.url || savedSrc.resolvedId, ''); } catch (_) {}
+                    if (targetRawUrl) {
+                      finalPlatform = 'soundcloud';
+                      finalResolvedId = savedSrc.resolvedId || finalResolvedId;
+                    }
+                  } else if (isStrictYtVideoId(savedSrc.resolvedId)) {
+                    try { targetRawUrl = await getVr(savedSrc.resolvedId, quality); } catch (_) {}
+                    if (targetRawUrl) {
+                      finalResolvedId = savedSrc.resolvedId;
+                    }
+                  }
+                }
+              }
+              if (!targetRawUrl && (artist || title)) {
+                const qStr = [stripYoutubeTopic(artist), title].filter(Boolean).join(' - ');
+                try {
+                  const hits = await ytmusicSearch(qStr, { limit: 5, timeoutMs: 2500, maxRetries: 0, fallback: false });
+                  const best = Array.isArray(hits) ? hits.find(h => h && isStrictYtVideoId(h.id)) : null;
+                  if (best && best.id) {
+                    targetRawUrl = await getVr(best.id, quality);
+                    if (targetRawUrl) {
+                      finalResolvedId = best.id;
+                      finalPlatform = 'ytmusic';
+                    }
+                  }
+                } catch (_) {}
+              }
+              if (targetRawUrl) {
+                await cacheResolvedStreamToDisk(
+                  targetRawUrl,
+                  primaryId,
+                  finalResolvedId,
+                  finalPlatform,
+                  { title, artist, duration, thumbnail, sourceMeta, isFavorite, pinned: isFavorite, lastPlayed: Date.now() }
+                );
+              }
+            });
             res.writeHead(200, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify({ success: true, queued: true, id: primaryId }));
           }

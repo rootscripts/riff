@@ -99,12 +99,18 @@
     });
   }
 
+  const CRITICAL_FLUSH_KEYS = new Set(['devsize_favorites', 'devsize_playlists', 'riff_track_stats']);
+
   function enqueueOp(op) {
     if (op.type === 'clear') {
       clearPending = true;
       pendingOps.clear();
     } else {
       pendingOps.set(op.key, op);
+    }
+    if (op.type !== 'clear' && CRITICAL_FLUSH_KEYS.has(op.key)) {
+      drainQueue();
+      return;
     }
     if (!flushTimer) {
       flushTimer = setTimeout(() => {
@@ -149,9 +155,22 @@
     return activeFlushPromise;
   }
 
-  function flushIdbStorage() {
+  function mirrorToDiskSync() {
+    try {
+      if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function' && mem.size > 0) {
+        const snap = {};
+        for (const [k, v] of mem.entries()) {
+          if (k && k !== MIGRATION_KEY) snap[k] = v;
+        }
+        window.electronAPI.storageSaveSync(snap);
+      }
+    } catch (_) {}
+  }
+
+  function flushIdbStorage(syncDisk = false) {
+    if (syncDisk) mirrorToDiskSync();
     if (clearPending || pendingOps.size > 0) {
-      return drainQueue().then(() => ((clearPending || pendingOps.size > 0) ? flushIdbStorage() : undefined));
+      return drainQueue().then(() => ((clearPending || pendingOps.size > 0) ? flushIdbStorage(false) : undefined));
     }
     return activeFlushPromise;
   }
@@ -314,13 +333,13 @@
         window.__riffIdbShimActive = true;
         window.__riffStorageDaemonAttached = true;
         window.__riffFlushIdbStorage = flushIdbStorage;
-        window.flushAsync = () => { flushIdbStorage(); };
-        window.flushSync = () => { flushIdbStorage(); };
+        window.flushAsync = () => { flushIdbStorage(false); };
+        window.flushSync = () => { flushIdbStorage(true); };
 
-        window.addEventListener('beforeunload', () => { flushIdbStorage(); });
-        window.addEventListener('pagehide', () => { flushIdbStorage(); });
+        window.addEventListener('beforeunload', () => { flushIdbStorage(true); });
+        window.addEventListener('pagehide', () => { flushIdbStorage(true); });
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'hidden') flushIdbStorage();
+          if (document.visibilityState === 'hidden') flushIdbStorage(true);
         });
 
         return true;

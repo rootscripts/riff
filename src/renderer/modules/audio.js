@@ -1412,11 +1412,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function triggerSmartDiskCacheIfEligible(track, statsEntry) {
     if (!track || trackStatsSession.diskCacheNotified) return;
-    trackStatsSession.diskCacheNotified = true;
     const isLocalTrack = track.platform === 'local' || isStaticTikTokTrack(track);
     const isFav = typeof isTrackFavorited === 'function' && isTrackFavorited(track);
     const playCount = Number(statsEntry && statsEntry.plays) || 0;
     const shouldCache = Boolean(!isLocalTrack && !track.isCached && (isFav || playCount >= 2));
+    if (shouldCache) trackStatsSession.diskCacheNotified = true;
     const rawStreamUrl = shouldCache ? extractRawStreamUrlForTrack(track) : '';
     const port = state.serverPort || 38472;
     fetch(`http://127.0.0.1:${port}/api/cache-track`, {
@@ -1425,6 +1425,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       body: JSON.stringify({
         id: track.id || '',
         resolvedId: track.resolvedYtId || track._sourceMeta?.id || '',
+        url: track.url || '',
         platform: track.platform || state.platform || 'ytmusic',
         title: track.title || '',
         artist: track.artist || '',
@@ -1432,8 +1433,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         thumbnail: track.thumbnail || track.cover || '',
         sourceMeta: track._sourceMeta || null,
         rawStreamUrl: rawStreamUrl,
-        shouldCache: Boolean(shouldCache && rawStreamUrl)
+        quality: localStorage.getItem('riff_audio_quality') || 'medium',
+        shouldCache: Boolean(shouldCache && (rawStreamUrl || isFav)),
+        isFavorite: Boolean(isFav),
+        resolveIfMissing: Boolean(isFav && !rawStreamUrl)
       })
+    }).then((r) => (r && r.ok ? r.json() : null)).then((d) => {
+      if (d && d.success && d.cached && d.id) {
+        track.isCached = true;
+        track._cachedId = d.id;
+        if (typeof cachedTrackIds !== 'undefined' && cachedTrackIds instanceof Set) {
+          cachedTrackIds.add(cleanTrackId(d.id));
+          if (track.id) cachedTrackIds.add(cleanTrackId(track.id));
+        }
+      }
     }).catch(() => {});
   }
 
@@ -2236,7 +2249,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const isExactSearchTrack = isTrackExactFromSearch(track, activeCtx);
       const canUseCachedLocal = isExactSearchTrack
         ? (isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id))))
-        : ((track.isCached && (track.id || track.title)) || isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id))));
+        : (isTrackLocallyCached(track));
       if (canUseCachedLocal) {
         track.isCached = true;
         repairTikTokTrack(track);
