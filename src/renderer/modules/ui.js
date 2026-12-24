@@ -20958,7 +20958,8 @@ function bindCoverHoldZoom(wrapEl) {
       if (topBadge.innerHTML !== nextHtml) topBadge.innerHTML = nextHtml;
     }
     if (qsBadge) {
-      qsBadge.textContent = 'ESC';
+      const escHtml = '<span class="search-kbd-chip">ESC</span>';
+      if (qsBadge.innerHTML !== escHtml) qsBadge.innerHTML = escHtml;
       qsBadge.classList.add('is-esc');
     }
   }
