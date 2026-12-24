@@ -38040,11 +38040,15 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row {
-  min-height: 56px !important;
-  padding: 6px 14px 6px 8px !important;
-  gap: 12px !important;
+  min-height: 58px !important;
+  padding: 7px 14px 7px 10px !important;
+  gap: 16px !important;
   border-radius: 10px !important;
   align-items: center !important;
+}
+
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-info {
+  gap: 3px !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-thumb, .track-row-thumb-wrap) {
@@ -38052,33 +38056,34 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
   height: 44px !important;
   min-width: 44px !important;
   min-height: 44px !important;
-  border-radius: 6px !important;
+  border-radius: 7px !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-thumb-wrap img {
-  border-radius: 6px !important;
+  border-radius: 7px !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-title, .track-title-text) {
   font-family: "Inter", var(--font-ui) !important;
   font-weight: 500 !important;
-  font-size: 14px !important;
-  line-height: 1.28 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 97%, transparent) !important;
 }
 
-html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-artist {
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-artist,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-artist :is(.artist-link-part, .artist-sep) {
   font-family: "Inter", var(--font-ui) !important;
   font-weight: 400 !important;
-  font-size: 12.5px !important;
+  font-size: 14px !important;
   line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 58%, transparent) !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 66%, transparent) !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-duration {
-  font-size: 13px !important;
+  font-size: 13.5px !important;
   font-variant-numeric: tabular-nums !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 58%, transparent) !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 66%, transparent) !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions > .btn-row-more {
