@@ -9128,8 +9128,9 @@ function bindCoverHoldZoom(wrapEl) {
     `;
 
     const m3Group = aboutSec.querySelector('.m3-group');
-    if (m3Group) {
-      aboutSec.insertBefore(group, m3Group);
+    const insertRef = m3Group ? (m3Group.closest('.settings-group-collapse') || m3Group) : null;
+    if (insertRef && insertRef.parentNode) {
+      insertRef.parentNode.insertBefore(group, insertRef);
     } else {
       aboutSec.appendChild(group);
     }
