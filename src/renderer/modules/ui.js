@@ -3471,11 +3471,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   function buildTrackListSkeletonHtml(count = 6) {
-    const widths = [54, 68, 46, 62, 58, 50, 64, 48];
-    const subWidths = [34, 42, 30, 38, 36, 28, 40, 32];
+    const widths = ['clamp(120px, 18%, 250px)', 'clamp(150px, 24%, 310px)', 'clamp(105px, 15%, 210px)', 'clamp(140px, 21%, 280px)', 'clamp(125px, 19%, 260px)', 'clamp(115px, 17%, 230px)', 'clamp(155px, 23%, 300px)', 'clamp(130px, 20%, 270px)'];
+    const subWidths = ['clamp(75px, 11%, 145px)', 'clamp(95px, 14%, 185px)', 'clamp(68px, 10%, 130px)', 'clamp(88px, 13%, 170px)', 'clamp(80px, 12%, 155px)', 'clamp(72px, 10.5%, 140px)', 'clamp(98px, 14.5%, 190px)', 'clamp(78px, 11.5%, 150px)'];
     let rows = '';
     for (let i = 0; i < count; i++) {
-      rows += `<div class="riff-skel-track-row"><div class="riff-skel riff-skel-track-cover"></div><div class="riff-skel-track-meta"><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]}%;"></div><div class="riff-skel riff-skel-line sm" style="width:${subWidths[i % subWidths.length]}%;"></div></div><div class="riff-skel riff-skel-dur"></div></div>`;
+      rows += `<div class="riff-skel-track-row"><div class="riff-skel riff-skel-track-cover"></div><div class="riff-skel-track-meta"><div class="riff-skel riff-skel-line" style="width:${widths[i % widths.length]};"></div><div class="riff-skel riff-skel-line sm" style="width:${subWidths[i % subWidths.length]};"></div></div><div class="riff-skel riff-skel-dur"></div></div>`;
     }
     return `<div class="riff-skel-track-list" aria-hidden="true">${rows}</div>`;
   }

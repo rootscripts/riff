@@ -4053,7 +4053,7 @@ async function ytmSearchRequestInner(query, params = YTM_SONGS_PARAMS, attempt =
       hostname: 'music.youtube.com',
       path: '/youtubei/v1/search?prettyPrint=false',
       method: 'POST',
-      agent: attempt === 0 ? keepAliveHttpsAgent : false,
+      agent: attempt === 0 ? keepAliveHttpsAgentV4 : keepAliveHttpsAgent,
       timeout: timeoutMs,
       headers: {
         'Content-Type': 'application/json',
@@ -5233,7 +5233,7 @@ function ytmBrowseRequest(reqBody, timeoutMs = 4500) {
         hostname: 'music.youtube.com',
         path: '/youtubei/v1/browse?prettyPrint=false',
         method: 'POST',
-        agent: keepAliveHttpsAgent,
+        agent: keepAliveHttpsAgentV4,
         timeout: timeoutMs,
         headers
       }, (res) => {
