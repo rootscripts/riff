@@ -407,7 +407,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
   function applyScale(scalePercent) {
     const pct = Number.isFinite(Number(scalePercent)) ? Number(scalePercent) : 100;
-    const factor = pct === 100 ? 1 : Math.max(0.75, Math.min(1.5, pct / 100));
+    const factor = Math.max(0.75, Math.min(1.5, (pct / 100) * 0.95));
     document.documentElement.style.setProperty('--app-scale', factor.toString());
     if (window.electronAPI && window.electronAPI.setZoomFactor) {
       window.electronAPI.setZoomFactor(factor);
