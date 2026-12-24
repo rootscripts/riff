@@ -18076,7 +18076,9 @@ function bindCoverHoldZoom(wrapEl) {
           }
           if (thumbs4.length < 4 && (pl.browseId || pl.playlistId) && state.serverPort) {
             try {
-              const resp = await fetch(`http://127.0.0.1:${state.serverPort}/api/community-playlist-tracks?id=${encodeURIComponent(pl.browseId || pl.playlistId)}`).then(r => r.json()).catch(() => null);
+              const resp = typeof window.prefetchCommunityPlaylistTracks === 'function'
+                ? await window.prefetchCommunityPlaylistTracks(pl)
+                : await fetch(`http://127.0.0.1:${state.serverPort}/api/community-playlist-tracks?id=${encodeURIComponent(pl.browseId || pl.playlistId)}`).then(r => r.json()).catch(() => null);
               if (resp && Array.isArray(resp.tracks) && resp.tracks.length > 0) {
                 const seenT = new Set();
                 const collected = [];
@@ -18172,6 +18174,13 @@ function bindCoverHoldZoom(wrapEl) {
             }));
           }
         };
+        const triggerPrefetch = () => {
+          if (typeof window.prefetchCommunityPlaylistTracks === 'function') {
+            window.prefetchCommunityPlaylistTracks(pl);
+          }
+        };
+        card.addEventListener('pointerenter', triggerPrefetch, { passive: true });
+        card.addEventListener('focus', triggerPrefetch, { passive: true });
         card.addEventListener('click', openAction);
         card.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter' || ev.key === ' ') {
@@ -18183,6 +18192,24 @@ function bindCoverHoldZoom(wrapEl) {
       });
       row.appendChild(frag);
       bindHorizontalWheel(row);
+      const prefetchQueue = list.slice(0, 6);
+      if (prefetchQueue.length > 0 && typeof window.prefetchCommunityPlaylistTracks === 'function') {
+        const curSig = sig;
+        setTimeout(() => {
+          if (row._lastHomeSig !== curSig) return;
+          let qi = 0;
+          const runWorker = async () => {
+            while (qi < prefetchQueue.length && row._lastHomeSig === curSig) {
+              const item = prefetchQueue[qi++];
+              try {
+                await window.prefetchCommunityPlaylistTracks(item);
+              } catch (_) {}
+            }
+          };
+          runWorker();
+          if (prefetchQueue.length > 1) runWorker();
+        }, 250);
+      }
       requestAnimationFrame(() => {
         updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
         updateRowFade(row);

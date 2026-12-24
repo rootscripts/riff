@@ -5189,12 +5189,72 @@ window.HomeCache = HomeCache;
   }
   window.getPlaylistById = getPlaylistById;
 
-  async function openCommunityPlaylist(item) {
-    if (!item || (!item.browseId && !item.playlistId)) return;
+  const _commPlaylistInFlight = new Map();
+  const _commPlaylistMetaCache = new Map();
+  const COMM_PL_CACHE_TTL_MS = 18 * 3600 * 1000;
+
+  function resolveCommunityPlaylistIds(item) {
+    if (!item || (!item.browseId && !item.playlistId)) return null;
     const rawBrowse = String(item.browseId || '').trim();
     const rawPlId = String(item.playlistId || '').trim();
     const playlistId = rawPlId || (rawBrowse.startsWith('VL') ? rawBrowse.slice(2) : rawBrowse);
+    if (!playlistId) return null;
     const browseId = rawBrowse.startsWith('VL') ? rawBrowse : ('VL' + playlistId);
+    return { playlistId, browseId, cacheKey: 'comm_pl_tracks_v1_' + playlistId };
+  }
+
+  function prefetchCommunityPlaylistTracks(item) {
+    const ids = resolveCommunityPlaylistIds(item);
+    if (!ids) return Promise.resolve(null);
+    const cachedTracks = window.HomeCache && window.HomeCache.get(ids.cacheKey, COMM_PL_CACHE_TTL_MS);
+    if (Array.isArray(cachedTracks) && cachedTracks.length > 0) {
+      const meta = _commPlaylistMetaCache.get(ids.playlistId) || {};
+      return Promise.resolve({
+        tracks: cachedTracks,
+        cover: meta.cover || '',
+        name: meta.name || '',
+        author: meta.author || ''
+      });
+    }
+    const existing = _commPlaylistInFlight.get(ids.playlistId);
+    if (existing) return existing;
+    const port = state.serverPort || 38472;
+    const p = fetch(`http://127.0.0.1:${port}/api/community-playlist-tracks?id=${encodeURIComponent(ids.browseId)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
+          if (window.HomeCache) window.HomeCache.set(ids.cacheKey, data.tracks);
+          _commPlaylistMetaCache.set(ids.playlistId, {
+            cover: data.cover || '',
+            name: data.name || '',
+            author: data.author || ''
+          });
+          if (_commPlaylistMetaCache.size > 80) {
+            const firstKey = _commPlaylistMetaCache.keys().next().value;
+            if (firstKey !== undefined) _commPlaylistMetaCache.delete(firstKey);
+          }
+          return {
+            tracks: data.tracks,
+            cover: data.cover || '',
+            name: data.name || '',
+            author: data.author || ''
+          };
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        _commPlaylistInFlight.delete(ids.playlistId);
+      });
+    _commPlaylistInFlight.set(ids.playlistId, p);
+    return p;
+  }
+  window.prefetchCommunityPlaylistTracks = prefetchCommunityPlaylistTracks;
+
+  async function openCommunityPlaylist(item) {
+    const ids = resolveCommunityPlaylistIds(item);
+    if (!ids) return;
+    const { playlistId, browseId, cacheKey } = ids;
     const syncUrl = 'https://music.youtube.com/playlist?list=' + encodeURIComponent(playlistId);
 
     const existingSaved = (state.playlists || []).find(p =>
@@ -5224,8 +5284,7 @@ window.HomeCache = HomeCache;
 
     if (!state.previewPlaylists) state.previewPlaylists = {};
     const previewId = 'comm_' + playlistId;
-    const cacheKey = 'comm_pl_tracks_v1_' + playlistId;
-    const cachedTracks = window.HomeCache && window.HomeCache.get(cacheKey, 18 * 3600 * 1000);
+    const cachedTracks = window.HomeCache && window.HomeCache.get(cacheKey, COMM_PL_CACHE_TTL_MS);
     const hasCached = Array.isArray(cachedTracks) && cachedTracks.length > 0;
 
     state.previewPlaylists[previewId] = {
@@ -5250,34 +5309,20 @@ window.HomeCache = HomeCache;
     openPlaylistDetail(previewId);
     if (hasCached) return;
 
-    try {
-      const port = state.serverPort || 38472;
-      const res = await fetch(`http://127.0.0.1:${port}/api/community-playlist-tracks?id=${encodeURIComponent(browseId)}`);
-      const data = await res.json();
-      const target = state.previewPlaylists && state.previewPlaylists[previewId];
-      if (!target) return;
-      target._loadingTracks = false;
-      if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
-        target.tracks = data.tracks;
-        if (!target.cover && data.cover) target.cover = data.cover;
-        if ((!target.name || target.name === 'Community Playlist') && data.name) target.name = data.name;
-        if (!target.author && data.author) target.author = data.author;
-        if (window.HomeCache) window.HomeCache.set(cacheKey, data.tracks);
-      } else {
-        showToast(typeof t === 'function' ? t('No tracks found') : 'No tracks found', 'error');
-      }
-      if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
-        openPlaylistDetail(previewId);
-      }
-    } catch (_) {
-      const target = state.previewPlaylists && state.previewPlaylists[previewId];
-      if (target) {
-        target._loadingTracks = false;
-        if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
-          openPlaylistDetail(previewId);
-        }
-      }
-      showToast(typeof t === 'function' ? t('Could not load playlist') : 'Could not load playlist', 'error');
+    const data = await prefetchCommunityPlaylistTracks(item);
+    const target = state.previewPlaylists && state.previewPlaylists[previewId];
+    if (!target) return;
+    target._loadingTracks = false;
+    if (data && Array.isArray(data.tracks) && data.tracks.length > 0) {
+      target.tracks = data.tracks;
+      if (!target.cover && data.cover) target.cover = data.cover;
+      if ((!target.name || target.name === 'Community Playlist') && data.name) target.name = data.name;
+      if (!target.author && data.author) target.author = data.author;
+    } else {
+      showToast(typeof t === 'function' ? t('No tracks found') : 'No tracks found', 'error');
+    }
+    if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
+      openPlaylistDetail(previewId);
     }
   }
   window.openCommunityPlaylist = openCommunityPlaylist;
@@ -5668,8 +5713,12 @@ window.HomeCache = HomeCache;
         el.playlistTracksList._lastEndIndex = -1;
         el.playlistTracksList.style.removeProperty('padding-top');
         el.playlistTracksList.style.removeProperty('padding-bottom');
-        el.playlistTracksList.innerHTML = '<div class="view-loading-spinner-wrap"><svg class="riff-g-spinner lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
+        el.playlistTracksList.setAttribute('aria-busy', 'true');
+        el.playlistTracksList.innerHTML = typeof window.buildTrackListSkeletonHtml === 'function'
+          ? window.buildTrackListSkeletonHtml(10)
+          : '';
       } else {
+        el.playlistTracksList.removeAttribute('aria-busy');
         renderTracks(el.playlistTracksList, filtered, 'playlist');
       }
     }

@@ -5771,6 +5771,7 @@ const COMMUNITY_CACHE_FILE = path.join(DATA_DIR, 'community-playlists-cache.json
 const COMMUNITY_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const communityPlaylistsCache = new Map();
 const communityPlaylistTracksCache = new Map();
+const communityPlaylistTracksInFlight = new Map();
 
 const COMMUNITY_SLOP_TITLE_RE = /(?:\btop\s*\d+\b|\bтоп\s*\d+\b|\bfor\s+car\b|\bв\s*машин[уе]\b|\bcar\s+(?:music|hits|bass|songs|mix|playlist)\b|\b(?:driving|road\s*trip)\s+(?:hits|music|songs)\b|\bbest\s+.*\b20[12]\d\b|\b20[12]\d\s+(?:old|hits|mix|best|songs|music|chill|phonk|tiktok)\b|\btik\s*tok\s*20[12]\d\b|\b(?:best\s+hits|hits|new\s+songs|viral\s+hits|chart)\s*20\d\d\b|\b(?:новинки|хиты|лучшие\s+песни|лучшие\s+хиты|сборник\s+хитов)\b|\bworkout\b|\bgym\s+(?:music|hits|beats)\b|\bfitness\b|\bтренировк|\bstudy\s+(?:beats|music|lofi)\b|\bfocus\s+music\b|\bдля\s+(?:уч[её]бы|работы|сна)\b|\brelax(?:ing|ation)?\b|\bsleep(?:ing)?\b|\bmeditation\b|\bрелакс\b|\blo-?fi\s+hip\s*hop\s+radio\b|\b24\/7\b|\bnon[\s-]?stop\b|\bmega\s*mix\b|\bbass\s*boosted\b|\bмузыка\s+в\s+машину\b|\bхиты\s+в\s+машину\b|\bclub\s+hits\b|\bparty\s+hits\b|\btik\s*tok\s+hits\b|\bai\s+(?:music|generated|hits)\b)/i;
 const COMMUNITY_COLLISION_RE = /(?:\bo\.?s\.?t\.?\b|\boriginal\s+(?:game\s+|motion\s+picture\s+)?(?:soundtrack|score)\b|\bsoundtrack\b|\bgame\s+(?:music|theme|soundtrack|ost|audio|songs)\b|\bvideo\s*game\b|\bgameplay\b|\bboss\s+theme\b|\bbattle\s+theme\b|\bmenu\s+music\b|\bloading\s+screen\b|\bbgm\b|\bsfx\b|\bsound\s+effects?\b|\broulette\b|\bundertale\b|\bminecraft\b|\broblox\b|\bfnf\b|\bfriday\s+night\s+funkin\b|\bfnaf\b|\bgeometry\s+dash\b|\bterraria\b|\bgenshin\b|\bvalorant\b|\bfortnite\b|\bopening\s+theme\b|\bending\s+theme\b|\banime\s+(?:op|ed|opening|ending)\b|\bkaraoke\b|\b8[\s-]?bit\b|\bchiptune\b|\bringtone\b|\bpodcast\b|\baudiobook\b|\basmr\b|\bwhite\s+noise\b|\brain\s+sounds?\b|\btutorial\b|\breview\b|\breaction\b|\bwalkthrough\b|\bplaythrough\b|\bspeedrun\b|\btrailer\b|\bteaser\b|саундтрек|игров(?:ая|ой)\s+музык|меню\s+музык|босс\s+тем|из\s+игр[ы]?)/i;
@@ -6397,12 +6398,16 @@ function buildCommunityTasteQueries(artists, vibes, region, artistTracks = {}, p
 
 async function verifyCommunityPlaylistTracks(item, seedArtist, seedCorpus) {
   if (!item || !item.browseId) return { ok: true, matched: false };
-  const cacheKey = item.browseId;
-  const cached = communityPlaylistTracksCache.get(cacheKey);
+  const rawKey = String(item.browseId).trim();
+  const listId = rawKey.startsWith('VL') ? rawKey.slice(2) : rawKey;
+  const vlId = 'VL' + listId;
+  const cached = communityPlaylistTracksCache.get(listId);
   let tracks = null;
-  if (cached && Array.isArray(cached.tracks) && (Date.now() - cached.ts < COMMUNITY_CACHE_TTL_MS)) {
-    tracks = cached.tracks;
-  } else {
+  if (cached && (Date.now() - cached.ts < COMMUNITY_CACHE_TTL_MS)) {
+    const cachedTracks = cached.data && Array.isArray(cached.data.tracks) ? cached.data.tracks : (Array.isArray(cached.tracks) ? cached.tracks : null);
+    if (cachedTracks) tracks = cachedTracks;
+  }
+  if (!tracks) {
     try {
       const json = await ytmBrowseRequest({
         context: {
@@ -6413,14 +6418,22 @@ async function verifyCommunityPlaylistTracks(item, seedArtist, seedCorpus) {
             gl: 'US'
           }
         },
-        browseId: cacheKey
+        browseId: vlId
       }, 2800);
       if (json) {
         const parsed = parseYtmPlaylistTracksFromBrowse(json);
         tracks = Array.isArray(parsed.tracks) ? parsed.tracks : [];
         if (tracks.length > 0) {
-          communityPlaylistTracksCache.set(cacheKey, { ts: Date.now(), name: parsed.name || item.title, cover: parsed.cover || item.thumbnail, author: parsed.author || item.author, tracks });
-          boundMap(communityPlaylistTracksCache, 64);
+          communityPlaylistTracksCache.set(listId, {
+            ts: Date.now(),
+            data: {
+              name: parsed.name || item.title || '',
+              cover: parsed.cover || item.thumbnail || '',
+              author: parsed.author || item.author || '',
+              tracks
+            }
+          });
+          boundMap(communityPlaylistTracksCache, 80);
         }
       }
     } catch (_) {
@@ -6811,56 +6824,98 @@ async function fetchCommunityPlaylistTracks(rawId) {
   const listId = vlId.slice(2);
   const cached = communityPlaylistTracksCache.get(listId);
   if (cached && (Date.now() - cached.ts < COMMUNITY_CACHE_TTL_MS)) {
-    return cached.data;
-  }
-  const ytmCtx = {
-    client: {
-      clientName: 'WEB_REMIX',
-      clientVersion: YTM_CLIENT_VERSION,
-      hl: 'en',
-      gl: 'US'
-    }
-  };
-  let parsed = { name: '', cover: '', author: '', tracks: [], continuation: '' };
-  const json = await ytmBrowseRequest({ context: ytmCtx, browseId: vlId }, 9000);
-  if (json) {
-    parsed = parseYtmPlaylistTracksFromBrowse(json);
-    if (parsed.continuation && parsed.tracks.length > 0 && parsed.tracks.length < 150) {
-      const nextJson = await ytmBrowseRequest({ context: ytmCtx, continuation: parsed.continuation }, 7000);
-      if (nextJson) {
-        const more = parseYtmPlaylistTracksFromBrowse(nextJson);
-        const seen = new Set(parsed.tracks.map(t => t.id));
-        for (const tr of more.tracks) {
-          if (tr && tr.id && !seen.has(tr.id)) {
-            seen.add(tr.id);
-            parsed.tracks.push(tr);
-          }
-        }
-      }
-    }
-  }
-  if (!parsed.tracks.length) {
-    const fb = await fetchYoutubePlaylistDirect(listId, 'ytmusic').catch(() => null);
-    if (fb && Array.isArray(fb.tracks) && fb.tracks.length > 0) {
-      parsed = {
-        name: parsed.name || fb.name || '',
-        cover: parsed.cover || fb.cover || '',
-        author: parsed.author || '',
-        tracks: fb.tracks
+    if (cached.data && Array.isArray(cached.data.tracks)) return cached.data;
+    if (Array.isArray(cached.tracks)) {
+      return {
+        name: cached.name || '',
+        cover: cached.cover || '',
+        author: cached.author || '',
+        tracks: cached.tracks
       };
     }
   }
-  const data = {
-    name: parsed.name || '',
-    cover: parsed.cover || '',
-    author: parsed.author || '',
-    tracks: parsed.tracks || []
-  };
-  if (data.tracks.length > 0) {
-    communityPlaylistTracksCache.set(listId, { ts: Date.now(), data });
-    boundMap(communityPlaylistTracksCache, 40);
-  }
-  return data;
+  const existingFlight = communityPlaylistTracksInFlight.get(listId);
+  if (existingFlight) return existingFlight;
+
+  const task = (async () => {
+    const ytmCtx = {
+      client: {
+        clientName: 'WEB_REMIX',
+        clientVersion: YTM_CLIENT_VERSION,
+        hl: 'en',
+        gl: 'US'
+      }
+    };
+    let parsed = { name: '', cover: '', author: '', tracks: [], continuation: '' };
+    const json = await ytmBrowseRequest({ context: ytmCtx, browseId: vlId }, 6500);
+    if (json) {
+      parsed = parseYtmPlaylistTracksFromBrowse(json);
+      if (parsed.continuation && parsed.tracks.length > 0 && parsed.tracks.length < 25) {
+        const nextJson = await ytmBrowseRequest({ context: ytmCtx, continuation: parsed.continuation }, 3500);
+        if (nextJson) {
+          const more = parseYtmPlaylistTracksFromBrowse(nextJson);
+          const seen = new Set(parsed.tracks.map(t => t.id));
+          for (const tr of more.tracks) {
+            if (tr && tr.id && !seen.has(tr.id)) {
+              seen.add(tr.id);
+              parsed.tracks.push(tr);
+            }
+          }
+          parsed.continuation = '';
+        }
+      }
+    }
+    if (!parsed.tracks.length) {
+      const fb = await fetchYoutubePlaylistDirect(listId, 'ytmusic').catch(() => null);
+      if (fb && Array.isArray(fb.tracks) && fb.tracks.length > 0) {
+        parsed = {
+          name: parsed.name || fb.name || '',
+          cover: parsed.cover || fb.cover || '',
+          author: parsed.author || '',
+          tracks: fb.tracks,
+          continuation: ''
+        };
+      }
+    }
+    const data = {
+      name: parsed.name || '',
+      cover: parsed.cover || '',
+      author: parsed.author || '',
+      tracks: parsed.tracks || []
+    };
+    if (data.tracks.length > 0) {
+      communityPlaylistTracksCache.set(listId, { ts: Date.now(), data });
+      boundMap(communityPlaylistTracksCache, 80);
+      if (parsed.continuation && parsed.tracks.length >= 25 && parsed.tracks.length < 150) {
+        const bgToken = parsed.continuation;
+        const baseData = data;
+        ytmBrowseRequest({ context: ytmCtx, continuation: bgToken }, 5500).then((nextJson) => {
+          if (!nextJson) return;
+          const more = parseYtmPlaylistTracksFromBrowse(nextJson);
+          if (!more || !Array.isArray(more.tracks) || more.tracks.length === 0) return;
+          const merged = baseData.tracks.slice();
+          const seen = new Set(merged.map(t => t.id));
+          for (const tr of more.tracks) {
+            if (tr && tr.id && !seen.has(tr.id)) {
+              seen.add(tr.id);
+              merged.push(tr);
+            }
+          }
+          communityPlaylistTracksCache.set(listId, {
+            ts: Date.now(),
+            data: { ...baseData, tracks: merged }
+          });
+          boundMap(communityPlaylistTracksCache, 80);
+        }).catch(() => {});
+      }
+    }
+    return data;
+  })().finally(() => {
+    communityPlaylistTracksInFlight.delete(listId);
+  });
+
+  communityPlaylistTracksInFlight.set(listId, task);
+  return task;
 }
 
 async function handleCommunityPlaylistTracks(req, res, rawId) {
