@@ -37299,6 +37299,45 @@ html body #quick-search-overlay #quick-search-history .sh-divider {
   display: none !important;
 }
 
+html body .sh-qicon,
+html body .sh-query-icon,
+html body #quick-search-overlay #quick-search-history .sh-qicon,
+html body #quick-search-overlay #quick-search-history .sh-query-icon {
+  background: transparent !important;
+  border-radius: 0 !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+}
+
+html body #quick-search-overlay #quick-search-history {
+  margin-top: 8px !important;
+  border-radius: 14px !important;
+  background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+  overflow: hidden !important;
+}
+
+html body #quick-search-overlay #quick-search-history:empty,
+html body #quick-search-overlay #quick-search-history.qs-no-matches {
+  display: none !important;
+  margin-top: 0 !important;
+}
+
+html body #quick-search-overlay #quick-search-history .search-history-panel {
+  margin: 0 !important;
+  background: transparent !important;
+  padding-top: 16px !important;
+  padding-bottom: 18px !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 14px, #000 calc(100% - 18px), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 14px, #000 calc(100% - 18px), transparent 100%) !important;
+}
+
+html body.perf #quick-search-overlay #quick-search-history .search-history-panel {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
 html body:not(.mini) .sidebar.has-drawer-open,
 html body.classic-sidebar:not(.mini) .sidebar.has-drawer-open {
   border-top-right-radius: 0 !important;

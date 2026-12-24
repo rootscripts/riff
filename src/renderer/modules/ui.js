@@ -20359,6 +20359,7 @@ function bindCoverHoldZoom(wrapEl) {
       }
     });
     panel.classList.toggle('qs-no-matches', visible === 0);
+    host.classList.toggle('qs-no-matches', visible === 0);
   }
 
   function extractQuickSearchArtists(query, tracks, albums, apiArtists) {
