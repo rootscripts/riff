@@ -3050,11 +3050,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     var refreshLikedCoverTint = () => {
       const accent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || state.themeAccent || '#5247d1';
       const mode = document.body.classList.contains('theme-light') ? 'light' : 'dark';
-      const intensity = state.themeIntensity ?? 85;
       const brightness = state.themeBrightness ?? 20;
-      const monoBr = state.monoBrightness ?? 100;
       const styleKey = state.paletteStyle || 'classic';
-      const sig = `${accent}|${mode}|${intensity}|${brightness}|${monoBr}|${styleKey}`;
+      const sig = `${accent}|${mode}|100|${brightness}|${styleKey}`;
       if (sig === lastTintSig && likedBasePixels) return;
 
       const applyPixels = () => {
@@ -3063,10 +3061,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         const rgb = hexToRgb(accent.startsWith('#') ? accent : (state.themeAccent || '#5247d1'));
         const thsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
         const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-        const intF = Math.max(0, Math.min(1, intensity / 100));
-        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05);
+        const intF = 1;
+        const isMono = false;
         const brF = brightness / 100;
-        const monoF = monoBr / 100;
+        const monoF = 1;
         const ctx = likedCanvas.getContext('2d');
         const out = ctx.createImageData(likedCanvas.width, likedCanvas.height);
         const dst = out.data;
@@ -3137,14 +3135,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     var refreshLocalCoverTint = () => {
       const accent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || state.themeAccent || '#5247d1';
       const mode = document.body.classList.contains('theme-light') ? 'light' : 'dark';
-      const rawStoredInt = localStorage.getItem('riff_theme_intensity');
-      const intensity = (typeof state.themeIntensity === 'number' && !Number.isNaN(state.themeIntensity))
-        ? state.themeIntensity
-        : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
       const brightness = state.themeBrightness ?? 20;
-      const monoBr = state.monoBrightness ?? 100;
       const styleKey = state.paletteStyle || 'classic';
-      const sig = `${accent}|${mode}|${intensity}|${brightness}|${monoBr}|${styleKey}`;
+      const sig = `${accent}|${mode}|100|${brightness}|${styleKey}`;
       if (sig === lastLocalTintSig && localBasePixels) return;
 
       const applyPixels = () => {
@@ -3153,10 +3146,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         const rgb = hexToRgb(accent.startsWith('#') ? accent : (state.themeAccent || '#5247d1'));
         const thsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
         const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-        const intF = Math.max(0, Math.min(1, intensity / 100));
-        const isMono = intF < 0.08 || (styleKey === 'neutral' && intF < 0.05) || document.body.classList.contains('intensity-zero');
+        const intF = 1;
+        const isMono = false;
         const brF = brightness / 100;
-        const monoF = monoBr / 100;
+        const monoF = 1;
         const ctx = localCanvas.getContext('2d');
         const out = ctx.createImageData(localCanvas.width, localCanvas.height);
         const dst = out.data;

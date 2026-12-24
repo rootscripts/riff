@@ -9414,21 +9414,15 @@ window.HomeCache = HomeCache;
 
     function syncThemedCoverAssets(force = false) {
       const inlinePrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
-      const rawStoredInt = localStorage.getItem('riff_theme_intensity');
-      const intensity = (typeof state !== 'undefined' && state && typeof state.themeIntensity === 'number' && !Number.isNaN(state.themeIntensity))
-        ? state.themeIntensity
-        : (rawStoredInt !== null ? parseInt(rawStoredInt, 10) : 85);
-      const isZeroBody = document.body && document.body.classList.contains('intensity-zero');
-      const quickSig = `${inlinePrimary || (state && state.themeAccent) || ''}|${intensity}|${isZeroBody ? 1 : 0}`;
+      const quickSig = `${inlinePrimary || (state && state.themeAccent) || ''}|full`;
       if (!force && quickSig === lastTintSig) return;
       const primary = inlinePrimary || (state && state.themeAccent) || '#5247d1';
-      const sig = `${primary}|${intensity}|${isZeroBody ? 1 : 0}`;
+      const sig = `${primary}|full`;
       if (!force && sig === lastTintSig) return;
       lastTintSig = sig;
       const rgb = parseCssColorRgb(primary);
       const [targetH, targetS] = toHsl(rgb.r, rgb.g, rgb.b);
-      const isGray = intensity < 8 || targetS < 0.05 || isZeroBody;
-      tintCover(['../../assets/local.png', '/assets/local.png'], '--local-cover-img', '--local-hero-accent', targetH, targetS, isGray);
+      tintCover(['../../assets/local.png', '/assets/local.png'], '--local-cover-img', '--local-hero-accent', targetH, targetS, false);
     }
 
     window.syncThemedCoverAssets = syncThemedCoverAssets;
