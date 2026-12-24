@@ -24191,7 +24191,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         z-index: 1 !important;
         opacity: 0;
         will-change: transform, opacity;
-        transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
+        transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 120ms ease !important;
       }
       .settings-nav-active-pill.no-anim,
       .speed-pill-sliding-indicator.no-anim,
