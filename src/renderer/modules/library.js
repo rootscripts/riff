@@ -5117,7 +5117,22 @@ window.HomeCache = HomeCache;
       (p.communityPlaylistId && p.communityPlaylistId === playlistId) ||
       (p.syncUrl && p.syncUrl.includes(playlistId))
     );
+    const rawCover = item.thumbnail || (Array.isArray(item.thumbnails) && item.thumbnails[0]) || '';
+    const htUrls = Array.isArray(item.halftoneUrls) && item.halftoneUrls.length > 0
+      ? item.halftoneUrls.slice(0, 4)
+      : (Array.isArray(item.trackThumbnails) && item.trackThumbnails.length >= 4
+        ? item.trackThumbnails.slice(0, 4)
+        : (rawCover ? [rawCover] : []));
+    const htSingle = typeof item.halftoneSingle === 'boolean'
+      ? item.halftoneSingle
+      : !(Array.isArray(item.trackThumbnails) && item.trackThumbnails.length >= 4 && !rawCover);
+
     if (existingSaved && Array.isArray(existingSaved.tracks) && existingSaved.tracks.length > 0) {
+      if (!existingSaved.isCommunityHalftone) {
+        existingSaved.isCommunityHalftone = true;
+        existingSaved.halftoneUrls = htUrls;
+        existingSaved.halftoneSingle = htSingle;
+      }
       openPlaylistDetail(existingSaved.id);
       return;
     }
@@ -5131,12 +5146,16 @@ window.HomeCache = HomeCache;
     state.previewPlaylists[previewId] = {
       id: previewId,
       isCommunityPreview: true,
+      isCommunityHalftone: true,
+      halftoneUrls: htUrls,
+      halftoneSingle: htSingle,
+      trackThumbnails: Array.isArray(item.trackThumbnails) ? item.trackThumbnails.slice(0, 4) : [],
       communityBrowseId: browseId,
       communityPlaylistId: playlistId,
       name: item.title || 'Community Playlist',
       author: item.author || '',
       views: item.views || '',
-      cover: item.thumbnail || (Array.isArray(item.thumbnails) && item.thumbnails[0]) || '',
+      cover: rawCover,
       syncUrl,
       importedPlatform: 'ytmusic',
       tracks: hasCached ? cachedTracks : [],
@@ -5254,6 +5273,9 @@ window.HomeCache = HomeCache;
             syncUrl: pl.syncUrl || '',
             communityBrowseId: pl.communityBrowseId || '',
             communityPlaylistId: pl.communityPlaylistId || '',
+            isCommunityHalftone: true,
+            halftoneUrls: Array.isArray(pl.halftoneUrls) ? pl.halftoneUrls.slice(0, 4) : [],
+            halftoneSingle: Boolean(pl.halftoneSingle),
             skipOpen: true
           });
           if (savedPl) {
@@ -5488,7 +5510,30 @@ window.HomeCache = HomeCache;
     }
     const detailCover = document.getElementById('playlist-detail-cover');
     if (detailCover) {
+      const useCommHalftone = Boolean(pl.isCommunityPreview || pl.isCommunityHalftone || pl.communityBrowseId || pl.communityPlaylistId);
+      detailCover.classList.remove('dm-cover-wrap', 'comm-halftone-wrap', 'mix-halftone-ready', 'mix-halftone-fallback');
+      delete detailCover.dataset.halftoneToken;
       renderPlaylistCover(detailCover, pl, 204);
+      if (useCommHalftone && typeof window.applyMixHalftone === 'function') {
+        const storedUrls = Array.isArray(pl.halftoneUrls) ? pl.halftoneUrls.filter(Boolean) : [];
+        const thumb4 = Array.isArray(pl.trackThumbnails) ? pl.trackThumbnails.filter(Boolean).slice(0, 4) : [];
+        const baseCover = pl.cover && typeof pl.cover === 'string' && pl.cover.trim() ? pl.cover.trim() : '';
+        const firstTrackCover = (!baseCover && Array.isArray(pl.tracks) && pl.tracks[0]) ? getTrackThumbUrl(pl.tracks[0]) : '';
+        const htUrls = storedUrls.length > 0 ? storedUrls : (thumb4.length >= 4 ? thumb4 : (baseCover ? [baseCover] : (firstTrackCover ? [firstTrackCover] : [])));
+        const isSingleHt = typeof pl.halftoneSingle === 'boolean'
+          ? pl.halftoneSingle
+          : (htUrls.length === 1 || (Boolean(baseCover) && thumb4.length < 4));
+        if (htUrls.length > 0) {
+          detailCover.classList.add('dm-cover-wrap', 'comm-halftone-wrap');
+          const htImg = document.createElement('img');
+          htImg.className = 'mix-halftone-img';
+          htImg.alt = '';
+          htImg.decoding = 'async';
+          htImg.setAttribute('aria-hidden', 'true');
+          detailCover.appendChild(htImg);
+          window.applyMixHalftone(detailCover, htUrls, { single: isSingleHt });
+        }
+      }
       if (isPreview) {
         detailCover.style.cursor = 'default';
         detailCover.onclick = null;

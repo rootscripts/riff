@@ -37603,3 +37603,144 @@ html body #sp-chart-sec .sp-sec-open-btn {
 html body.perf #sp-home .home-marquee-inner {
   transition: none !important;
 }
+
+html body :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-right:not(.fade-left) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 56px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 56px), transparent 100%) !important;
+}
+
+html body :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-left:not(.fade-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 100%) !important;
+}
+
+html body :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-fresh-row, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf).fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 calc(100% - 56px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 56px, #000 calc(100% - 56px), transparent 100%) !important;
+}
+
+html body #playlist-detail-cover.comm-halftone-wrap {
+  position: relative !important;
+  overflow: hidden !important;
+  background: var(--md-sys-color-surface-container-lowest-solid) !important;
+}
+
+html body #playlist-detail-cover.comm-halftone-wrap .mix-halftone-img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  opacity: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+html body #playlist-detail-cover.comm-halftone-wrap.mix-halftone-ready .mix-halftone-img {
+  opacity: 1 !important;
+}
+
+html body #playlist-detail-cover.comm-halftone-wrap.mix-halftone-fallback .cover-single-img {
+  filter: contrast(1.12) saturate(1.06) brightness(0.94);
+}
+
+html body :is(.search-albums-row, .search-playlists-row, .artist-albums-shelf) {
+  gap: 24px !important;
+  padding: 0 0 8px 0 !important;
+}
+
+html body :is(.search-albums-row, .search-playlists-row, .artist-albums-shelf) .search-album-card {
+  width: clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  min-width: clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  max-width: clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  flex: 0 0 clamp(156px, calc((100% - 192px) / 8.35), 196px) !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  transform: none !important;
+}
+
+html body .search-album-card:hover {
+  background: transparent !important;
+  transform: none !important;
+}
+
+html body :is(.search-album-cover-box, .search-album-cover, .search-playlist-card .search-album-cover, .search-playlist-cover-wrap) {
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 6px !important;
+}
+
+html body .search-album-info {
+  gap: 2px !important;
+  margin-top: 10px !important;
+}
+
+html body :is(#saved-albums-grid, #artist-albums-grid, .sp-cat-cards-grid) {
+  gap: 24px !important;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+}
+
+html body #view-library .unified-library-grid :is(.sp-card-cover, .unified-library-card-cover) {
+  border-radius: 6px !important;
+}
+
+html body :is(.search-album-title, .unified-library-card-title, .sp-cat-cards-grid .sp-card-title) {
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.005em !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body :is(.search-album-sub, .search-album-artist, .unified-library-card-sub, .sp-cat-cards-grid .sp-card-sub) {
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 400 !important;
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body #view-library :is(.unified-library-card, .sp-tile, .sp-card, .search-album-card) :is(.sp-card-title, .sp-tile-title, .search-album-title, .unified-library-card-title, .playlist-item-name) {
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.005em !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+}
+
+html body #view-library :is(.unified-library-card, .sp-tile, .sp-card, .search-album-card) :is(.sp-card-sub, .sp-tile-sub, .search-album-artist, .search-album-sub, .unified-library-card-sub, .playlist-item-count, .playlist-item-sub) {
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 400 !important;
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+}
+
+html body :is(.home-compact-title, .track-row-title, .track-title-text) {
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+}
+
+html body :is(.home-compact-artist, .track-row-artist) {
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 400 !important;
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+}
