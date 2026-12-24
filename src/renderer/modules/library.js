@@ -9412,33 +9412,13 @@ window.HomeCache = HomeCache;
       } catch (_) {}
     }
 
-    function syncThemedCoverAssets(force = false) {
-      const inlinePrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
-      const quickSig = `${inlinePrimary || (state && state.themeAccent) || ''}|full`;
-      if (!force && quickSig === lastTintSig) return;
-      const primary = inlinePrimary || (state && state.themeAccent) || '#5247d1';
-      const sig = `${primary}|full`;
-      if (!force && sig === lastTintSig) return;
-      lastTintSig = sig;
-      const rgb = parseCssColorRgb(primary);
-      const [targetH, targetS] = toHsl(rgb.r, rgb.g, rgb.b);
-      tintCover(['../../assets/local.png', '/assets/local.png'], '--local-cover-img', '--local-hero-accent', targetH, targetS, false);
+    function syncThemedCoverAssets() {
+      document.documentElement.style.setProperty('--local-cover-img', 'url("../../assets/local.png")');
+      document.documentElement.style.setProperty('--local-hero-accent', '#5038a0');
     }
 
     window.syncThemedCoverAssets = syncThemedCoverAssets;
-    let lastObservedPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
-    let lastObservedZero = document.documentElement.classList.contains('intensity-zero');
-    const obs = new MutationObserver(() => {
-      const curPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary').trim();
-      const curZero = document.documentElement.classList.contains('intensity-zero');
-      if (curPrimary === lastObservedPrimary && curZero === lastObservedZero) return;
-      lastObservedPrimary = curPrimary;
-      lastObservedZero = curZero;
-      if (tintDebounce) clearTimeout(tintDebounce);
-      tintDebounce = setTimeout(() => syncThemedCoverAssets(false), 120);
-    });
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
-    setTimeout(() => syncThemedCoverAssets(true), 80);
+    syncThemedCoverAssets();
   })();
   window.getSidebarLibraryTracks = getSidebarLibraryTracks;
   window.isTrackInSidebarLibrary = isTrackInSidebarLibrary;

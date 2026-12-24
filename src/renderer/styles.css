@@ -17335,7 +17335,7 @@ body:is(.disable-animations, .perf, .force-reduced-motion) :is(#btn-refresh-play
 .favorites-playlist-label { font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface); }
 #favorites-hero-title { font-family: var(--font-family) !important; font-size: clamp(2.4rem, 4.5vw, 4rem) !important; font-weight: var(--fw-semibold, 600); line-height: 1.05; margin: 0; }
 #local-hero-title { font-family: var(--font-family) !important; font-size: clamp(2.4rem, 5vw, 4.2rem) !important; font-weight: var(--fw-semibold, 600) !important; line-height: 1.05 !important; letter-spacing: -0.03em !important; color: var(--md-sys-color-on-surface-solid, #E6E6E8) !important; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; max-width: 100%; }
-#local-hero-fx { --playlist-accent-color: var(--local-hero-accent, var(--liked-hero-accent, var(--md-sys-color-primary, #5038a0))) !important; }
+#local-hero-fx { --playlist-accent-color: #5038a0 !important; }
 .offline-top-banner { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99990; background: var(--md-sys-color-surface-container-highest-solid, #2b2930) !important; color: #ffffff !important; border: none !important; outline: none !important; box-shadow: none !important; border-radius: 999px; height: 32px; padding: 0 6px 0 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
 .offline-top-banner.hidden { display: none !important; }
 .offline-top-retry-btn { height: 22px; padding: 0 10px; border-radius: 999px; border: none; background: #ffffff !important; color: #000000 !important; font-size: 11px; font-weight: var(--fw-semibold, 600); cursor: pointer; }
@@ -23998,7 +23998,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
       #favorites-hero-fx {
-        --playlist-accent-color: var(--liked-hero-accent, var(--md-sys-color-primary, #5038a0)) !important;
+        --playlist-accent-color: #5038a0 !important;
       }
       .favorites-playlist-label,
       #view-favorites > .view-header {
@@ -24063,18 +24063,15 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         gap: 8px !important;
         width: auto !important;
         min-width: 0 !important;
-        height: 40px !important;
-        padding: 0 20px 0 16px !important;
-        border-radius: 10px !important;
-        background: #ffffff !important;
+        height: 36px !important;
+        padding: 0 20px !important;
+        border-radius: 9px !important;
+        background: var(--md-sys-color-primary) !important;
         background-image: none !important;
-        color: #000000 !important;
+        color: var(--md-sys-color-on-primary) !important;
         opacity: 1 !important;
-        border: none !important;
-        outline: none !important;
-        box-shadow: none !important;
         font-family: inherit !important;
-        font-size: calc(14px * var(--font-scale, 1)) !important;
+        font-size: calc(13.5px * var(--font-scale, 1)) !important;
         font-weight: 600 !important;
         line-height: 1 !important;
         letter-spacing: -0.01em !important;
@@ -24092,21 +24089,19 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       #view-favorites #btn-play-favorites:hover,
       #view-playlist-detail #btn-play-playlist:hover {
-        background: #ffffff !important;
+        background: var(--md-sys-color-primary) !important;
         background-image: none !important;
-        color: #000000 !important;
-        opacity: 0.88 !important;
+        color: var(--md-sys-color-on-primary) !important;
+        opacity: 0.9 !important;
         transform: none !important;
-        box-shadow: none !important;
       }
       #view-favorites #btn-play-favorites:is(:active, .pressed),
       #view-playlist-detail #btn-play-playlist:is(:active, .pressed) {
-        background: #ffffff !important;
+        background: var(--md-sys-color-primary) !important;
         background-image: none !important;
-        color: #000000 !important;
-        opacity: 0.78 !important;
+        color: var(--md-sys-color-on-primary) !important;
+        opacity: 0.8 !important;
         transform: none !important;
-        box-shadow: none !important;
       }
       body.light #view-favorites #btn-play-favorites,
       body.theme-light #view-favorites #btn-play-favorites,
@@ -24116,10 +24111,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       body.theme-light #view-favorites #btn-play-favorites:is(:hover, :active, .pressed),
       body.light #view-playlist-detail #btn-play-playlist:is(:hover, :active, .pressed),
       body.theme-light #view-playlist-detail #btn-play-playlist:is(:hover, :active, .pressed) {
-        background: #141414 !important;
+        background: var(--md-sys-color-primary) !important;
         background-image: none !important;
-        color: #ffffff !important;
-        box-shadow: none !important;
+        color: var(--md-sys-color-on-primary) !important;
       }
 
       
@@ -28207,9 +28201,7 @@ body.perf #sp-home .sp-tile {
 
 #playlist-hero-fx::after,
 #album-hero-fx::after,
-#artist-hero-fx::after,
-#favorites-hero-fx::after,
-#local-hero-fx::after {
+#artist-hero-fx::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -28378,16 +28370,14 @@ body.perf #sp-home .sp-tile {
   gap: 6px !important;
   width: fit-content !important;
   max-width: 100% !important;
-  padding: 4px 10px !important;
+  padding: 0 !important;
   margin-top: 2px !important;
-  border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
-  font-weight: 500 !important;
-  line-height: 1.25 !important;
-  border: none !important;
-  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 64%, transparent) !important;
+  font-size: calc(13.5px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
   text-shadow: none !important;
 }
 
@@ -28395,7 +28385,7 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-album #album-detail-co
 body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #playlist-detail-count,
 body:is(.light, .theme-light, [data-theme="light"]) #view-favorites #favorites-subtitle,
 body:is(.light, .theme-light, [data-theme="light"]) #view-local #local-subtitle {
-  background: rgba(0, 0, 0, 0.06) !important;
+  background: transparent !important;
 }
 
 #view-album .album-actions-bar,
@@ -28429,18 +28419,15 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-local #local-subtitle 
   gap: 8px !important;
   width: auto !important;
   min-width: 0 !important;
-  height: 38px !important;
-  padding: 0 18px 0 14px !important;
-  border-radius: 10px !important;
-  background: #ffffff !important;
+  height: 36px !important;
+  padding: 0 20px !important;
+  border-radius: 9px !important;
+  background: var(--md-sys-color-primary) !important;
   background-image: none !important;
-  color: #000000 !important;
+  color: var(--md-sys-color-on-primary) !important;
   opacity: 1 !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
   font-family: inherit !important;
-  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-size: calc(13.5px * var(--font-scale, 1)) !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   letter-spacing: -0.01em !important;
@@ -28464,22 +28451,20 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-local #local-subtitle 
 #view-local #btn-play-local:hover,
 #view-favorites #btn-play-favorites:hover,
 #view-playlist-detail #btn-play-playlist:hover {
-  background: #ffffff !important;
-  color: #000000 !important;
-  opacity: 0.88 !important;
+  background: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-primary) !important;
+  opacity: 0.9 !important;
   transform: none !important;
-  box-shadow: none !important;
 }
 
 #view-album #btn-play-album:is(:active, .pressed),
 #view-local #btn-play-local:is(:active, .pressed),
 #view-favorites #btn-play-favorites:is(:active, .pressed),
 #view-playlist-detail #btn-play-playlist:is(:active, .pressed) {
-  background: #ffffff !important;
-  color: #000000 !important;
-  opacity: 0.78 !important;
+  background: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-primary) !important;
+  opacity: 0.8 !important;
   transform: none !important;
-  box-shadow: none !important;
 }
 
 body:is(.light, .theme-light, [data-theme="light"]) #view-album #btn-play-album,
@@ -28490,9 +28475,8 @@ body:is(.light, .theme-light, [data-theme="light"]) #view-album #btn-play-album:
 body:is(.light, .theme-light, [data-theme="light"]) #view-local #btn-play-local:is(:hover, :active, .pressed),
 body:is(.light, .theme-light, [data-theme="light"]) #view-favorites #btn-play-favorites:is(:hover, :active, .pressed),
 body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #btn-play-playlist:is(:hover, :active, .pressed) {
-  background: #141414 !important;
-  color: #ffffff !important;
-  box-shadow: none !important;
+  background: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-primary) !important;
 }
 
 #view-album .album-actions-bar .sp-quiet-icon-btn,
@@ -28863,7 +28847,7 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row.playing :is(.track-row-title, .track-title-text) {
-  color: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-surface) !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list) .track-row .track-row-artist {
@@ -35137,30 +35121,25 @@ html body #view-album > #album-hero-fx {
 
 html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .playlist-actions :is(#btn-play-favorites, #btn-play-playlist, #btn-play-local),
 html body #view-album .album-actions-bar #btn-play-album {
-  height: 44px !important;
-  min-height: 44px !important;
-  min-width: 136px !important;
-  padding: 0 24px !important;
-  border-radius: 12px !important;
-  background: var(--md-sys-color-on-surface-solid) !important;
-  color: var(--md-sys-color-background-solid) !important;
-  font-weight: var(--fw-medium, 500) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  min-width: 0 !important;
+  padding: 0 20px !important;
+  border-radius: 9px !important;
+  background: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-primary) !important;
+  font-weight: 600 !important;
 }
 
 html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .playlist-actions :is(#btn-shuffle-favorites, #btn-favorites-more, #btn-play-playlist-shuffle, #btn-playlist-more, #btn-shuffle-local),
 html body #view-album .album-actions-bar :is(#btn-shuffle-album, #btn-album-more) {
-  height: 44px !important;
-  min-height: 44px !important;
-  min-width: 46px !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 14%, transparent) !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 10%, transparent) !important;
   color: var(--md-sys-color-on-surface) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
 }
 
 html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header .playlist-actions :is(#btn-shuffle-favorites, #btn-favorites-more, #btn-play-playlist-shuffle, #btn-playlist-more, #btn-shuffle-local),
@@ -37946,8 +37925,8 @@ html body #view-playlist-detail .tracks-list-surface,
 html body #view-favorites .tracks-list-surface,
 html body #view-local .tracks-list-surface {
   border-radius: 14px !important;
-  padding: 8px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 3.5%, transparent) !important;
+  padding: 6px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4.5%, var(--md-sys-color-surface-container-lowest-solid, var(--md-sys-color-background-solid))) !important;
 }
 
 html body :is(#view-favorites, #view-local) .playlist-detail-header {
@@ -37956,14 +37935,27 @@ html body :is(#view-favorites, #view-local) .playlist-detail-header {
   align-items: flex-end !important;
 }
 
-html body :is(#view-favorites, #view-local) .hero-fx {
+html body #view-favorites #favorites-hero-fx,
+html body #view-local #local-hero-fx {
+  --playlist-accent-color: #5038a0 !important;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--playlist-accent-color, var(--liked-hero-accent, var(--md-sys-color-primary))) 48%, transparent) 0%,
-    color-mix(in srgb, var(--playlist-accent-color, var(--liked-hero-accent, var(--md-sys-color-primary))) 22%, transparent) 52%,
+    color-mix(in srgb, #5038a0 58%, transparent) 0%,
+    color-mix(in srgb, #5038a0 24%, transparent) 55%,
     transparent 100%
   ) !important;
-  height: 360px !important;
+  height: 300px !important;
+}
+
+html body #view-album #album-hero-fx,
+html body #view-playlist-detail #playlist-hero-fx {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 54%, transparent) 0%,
+    color-mix(in srgb, var(--playlist-accent-color, var(--md-sys-color-primary)) 22%, transparent) 55%,
+    transparent 100%
+  ) !important;
+  height: 300px !important;
 }
 
 html body :is(#view-favorites, #view-local) .playlist-cover-wrapper {
@@ -37986,7 +37978,10 @@ html body :is(#view-favorites .playlist-meta h2, #view-local #local-hero-title) 
   color: var(--md-sys-color-on-surface) !important;
 }
 
-html body :is(#view-favorites, #view-local) .view-subtitle {
+html body #view-favorites #favorites-subtitle,
+html body #view-local #local-subtitle,
+html body #view-album #album-detail-count,
+html body #view-playlist-detail #playlist-detail-count {
   background: transparent !important;
   background-color: transparent !important;
   padding: 0 !important;
@@ -38005,7 +38000,10 @@ html body :is(#view-favorites, #view-local) .playlist-actions {
   margin-top: 8px !important;
 }
 
-html body :is(#view-favorites, #view-local) .sp-hero-play-btn {
+html body #view-favorites #btn-play-favorites,
+html body #view-local #btn-play-local,
+html body #view-album #btn-play-album,
+html body #view-playlist-detail #btn-play-playlist {
   height: 36px !important;
   min-height: 36px !important;
   padding: 0 20px !important;
@@ -38037,9 +38035,13 @@ html body :is(#view-favorites, #view-local) .playlist-actions-tools {
   gap: 8px !important;
 }
 
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) {
+  gap: 3px !important;
+}
+
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row {
-  min-height: 58px !important;
-  padding: 7px 14px !important;
+  min-height: 56px !important;
+  padding: 6px 14px 6px 8px !important;
   gap: 12px !important;
   border-radius: 10px !important;
   align-items: center !important;
@@ -38050,11 +38052,11 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
   height: 44px !important;
   min-width: 44px !important;
   min-height: 44px !important;
-  border-radius: 7px !important;
+  border-radius: 6px !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-thumb-wrap img {
-  border-radius: 7px !important;
+  border-radius: 6px !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row :is(.track-row-title, .track-title-text) {
@@ -38068,25 +38070,34 @@ html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #albu
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-artist {
   font-family: "Inter", var(--font-ui) !important;
   font-weight: 400 !important;
-  font-size: 13px !important;
+  font-size: 12.5px !important;
   line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 56%, transparent) !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 58%, transparent) !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-duration {
   font-size: 13px !important;
   font-variant-numeric: tabular-nums !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 56%, transparent) !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 58%, transparent) !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions > .btn-row-more {
-  opacity: 0.65 !important;
+  opacity: 0.62 !important;
 }
 
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover .track-row-actions > .btn-row-more {
   opacity: 1 !important;
 }
 
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row:hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 5.5%, transparent) !important;
+}
+
 html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row.playing {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent) !important;
   border-radius: 10px !important;
+}
+
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row.playing:hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent) !important;
 }
